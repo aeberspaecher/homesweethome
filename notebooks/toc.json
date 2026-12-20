@@ -45,7 +45,8 @@
      "title": "Wärmebrücken",
      "intro": "2D-FEM, U-Wert inhomogener Bauteile, ψ-Wert und Temperaturfaktor f_Rsi (DIN EN ISO 10211, DIN 4108-2).",
      "notebooks": [
-      "200_waermeleitung_2d"
+      "200_waermeleitung_2d",
+      "201_waermebruecken_details"
      ]
     }
    ]

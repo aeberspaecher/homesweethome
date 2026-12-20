@@ -56,6 +56,7 @@ print(glaser(wand).summary())
 | 121 | [Vom Schichtaufbau zum RC-Glied](notebooks/121_schichtaufbau_zum_rc_glied.ipynb) |
 | 130 | [Fenster](notebooks/130_fenster.ipynb) |
 | 200 | [Wärmeleitung in 2D](notebooks/200_waermeleitung_2d.ipynb) |
+| 201 | [Wärmebrücken-Details](notebooks/201_waermebruecken_details.ipynb) |
 | 500 | [Klimadaten](notebooks/500_klimadaten.ipynb) |
 <!-- toc:end -->
 
