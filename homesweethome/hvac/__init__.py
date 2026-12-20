@@ -11,6 +11,10 @@ hydraulics
     separator; Newton solution of flows and temperatures.
 heat_pump
     COP model, capacity, bivalence, seasonal performance factor.
+schematic
+    Hydraulic schematics: symbols for boiler, pump, valve, radiator,
+    underfloor heating, mixing valve and separator, pipes coloured by
+    temperature.
 examples
     Example systems, among them a storey-wise system with a hydraulic
     separator and a one-pipe bypass.

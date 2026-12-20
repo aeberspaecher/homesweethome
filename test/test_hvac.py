@@ -136,3 +136,22 @@ def test_heat_pump_by_hand():
     out = hp.operate([5000.0, 12000.0], [5.0, -10.0], [35.0, 45.0])
     assert np.isclose(out["backup_heat"][1], 12000 - 8000*(1 - 0.36))
     assert np.isclose(out["W"], (5000/hp.cop(35, 5) + 8000*0.64/hp.cop(45, -10) + out["backup_heat"][1])/1000)
+
+
+def test_schematic_draws_every_component():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.collections import LineCollection
+    from homesweethome.hvac.schematic import draw_network, etagenanlage_layout
+    net = etagenanlage("CP1")
+    fig, ax = plt.subplots()
+    sm = draw_network(ax, net, etagenanlage_layout(), net.solve())
+    lines = [c for c in ax.collections if isinstance(c, LineCollection)]
+    assert len(lines) == 2*len(net.branches)        # each branch in two halves
+    assert sm is not None and sm.norm.vmin < sm.norm.vmax
+    plt.close(fig)
+    # without result: grey schematic, no colour bar
+    fig, ax = plt.subplots()
+    assert draw_network(ax, net, etagenanlage_layout()) is None
+    plt.close(fig)

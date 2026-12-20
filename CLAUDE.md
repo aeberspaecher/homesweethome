@@ -21,6 +21,14 @@ digit = place in the topic. A new notebook takes the next free number, gets
 entries in `names.json` and `toc.json`, and is run before committing.
 In the book, notebooks are cited only with `\notebook{NNN}`.
 
+## Figures
+
+People read pictures better than text. Every notebook, doc page or book
+section about a heating system shows its hydraulic schematic, drawn with
+`homesweethome.hvac.schematic.draw_network` (pipes coloured by water
+temperature when the network is solved). Assemblies are always drawn with
+`homesweethome.plotting`.
+
 ## Conventions
 
 - Layers are listed from inside to outside; x = 0 at the inner surface.

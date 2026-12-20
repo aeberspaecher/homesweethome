@@ -56,6 +56,7 @@ Anlagentechnik
    homesweethome.hvac.heating_curve
    homesweethome.hvac.hydraulics
    homesweethome.hvac.heat_pump
+   homesweethome.hvac.schematic
    homesweethome.hvac.examples
 
 Klima

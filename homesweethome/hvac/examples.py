@@ -69,7 +69,7 @@ def etagenanlage(hk1="CPmax", hk2_head=1.5, boiler_flow=0.42, theta_boiler=47.1,
     # primary circuit: boiler with internal pump, separator
     net.add_branch("Kessel", "WR", "WV", Pipe(6.0, cu22, zeta=8.0),
                    Pump(H0=6.0, Q0=1.6, mode="flow", setting=boiler_flow, name="Kesselpumpe"),
-                   source=Source(theta_boiler, phi_boiler_max, "Brennwertkessel"))
+                   source=Source(theta_boiler, phi_boiler_max, "Kessel"))
     if separator:
         net.add_branch("Weiche", "WV", "WR", Valve(40.0))
     net.add_branch("Vorlauf Sammler", "WV", "V", Pipe(1.5, cu28, zeta=2.0))
