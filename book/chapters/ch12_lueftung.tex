@@ -78,6 +78,21 @@ Lüftungswärmeverlust sinkt auf $(1 - \eta_\mathrm{WRG})\,\rho c_p\,\dot V\,
 Zulufttemperatur ein. Geräte mit Enthalpietauscher übertragen auch Feuchte und
 halten die Raumluft im Winter feuchter.
 
+\begin{asidebox}{Kleiner Aufwand, guter Hebel: ein kleiner Lüfter im Bad}
+Eine stündliche Feuchtebilanz des Bades im Beispielhaus (\SI{22.5}{\cubic\metre},
+\SI{22}{\celsius}, vier Personen, \SI{1.8}{\kilo\gram} Wasser am Tag, außen
+\SI{0}{\celsius} und \SI{80}{\percent}, Infiltration $0{,}3$ je Stunde) gibt ohne Lüfter
+\SI{70}{\percent} relative Feuchte im Tagesmittel, und die Außenecke mit
+$\fRsi = 0{,}56$ liegt 20 Stunden am Tag über \SI{80}{\percent}. Ein Lüfter mit
+\SI{40}{\cubic\metre\per\hour}, der beim Duschen und eine halbe Stunde danach läuft,
+schafft \SI{51}{\percent} und 14 Stunden; zweimal Stoßlüften \SI{45}{\percent} und
+9 Stunden; ein Dauerlüfter mit nur \SI{15}{\cubic\metre\per\hour} \SI{37}{\percent} und
+5 Stunden. Der kleine Lüfter, der immer läuft, nimmt auch die Feuchte, die Handtücher
+und Wände über Stunden nachliefern. Er kostet ein Gerät mit Einbau, etwa
+\SI{45}{\kilo\watt\hour} Strom und einige hundert Kilowattstunden Lüftungswärme im
+Jahr (\notebook{420}).
+\end{asidebox}
+
 \section{Was die Wärmerückgewinnung bringt}\label{sec:wrg_bilanz}
 
 Im Beispielhaus mit \SI{322}{\cubic\metre} und einem mittleren Luftwechsel von
@@ -94,7 +109,9 @@ die Hälfte des Heizwärmebedarfs von \cref{sec:gradtage}.
 
 Zwei Dinge entscheiden in der Praxis, ob die Rechnung aufgeht. Die Hülle muss
 dicht sein, mit $n_{50}$ unter \SI{1.5}{\per\hour}, sonst strömt die Luft an der
-Anlage vorbei. Und die Anlage muss eingeregelt sein: Ein zu großer
+Anlage vorbei; bei $n_{50} = \SI{3}{\per\hour}$ bleiben von \SI{90}{\percent}
+Rückwärmegrad nur rund \SI{60}{\percent} für den ganzen Luftwechsel
+(\notebook{320}). Und die Anlage muss eingeregelt sein: Ein zu großer
 Volumenstrom trocknet die Luft aus und kostet Strom, ein zu kleiner hält die
 Schlafzimmer nicht frisch. Die Kanäle sollten kurz und weit sein, denn der
 Ventilatorstrom wächst mit dem Druckverlust wie bei der Pumpe von
@@ -105,6 +122,9 @@ Die Lüftungswärmeverluste und ihre Wirkung auf die Heizlast rechnet
 \Notebook{300}, ihre Wirkung auf die Jahresbilanz \Notebook{310}; dort lässt sich
 der Luftwechsel ändern. Eine Wärmerückgewinnung wirkt dort wie ein
 Luftwechsel, der auf das $(1 - \eta_\mathrm{WRG})$-Fache verkleinert ist.
+\Notebook{420} rechnet die Luftmengen nach DIN~1946-6, Feuchte und CO$_2$, die Frage,
+ob die Infiltration für den Feuchteschutz reicht, den Strombedarf von Abluft- und
+WRG-Anlagen mit einer Wärmepumpe, die trockene Winterluft und den Badlüfter.
 \end{computebox}
 
 \begin{problems}

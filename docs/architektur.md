@@ -176,6 +176,11 @@ homesweethome/
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer [da]
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen [da]
+├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser [da]
+├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026) [da]
+├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv [da]
+├── ventilation.py     Lüftung: DIN 1946-6, Feuchte, CO₂, WRG, Ventilatorstrom          [da]
+├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551) [da]
 └── hvac/              emitters, heating_curve, hydraulics (Pumpen, Mischer, Weiche), heat_pump, examples [da]
 data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 ```
@@ -194,11 +199,17 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 300 | Heizlast nach DIN EN 12831-1 | raumweise Heizlast, Sanierungsschritte, Wärmepumpe | M4 ✔ |
 | 310 | Gebäude als RC-Netzwerk | Aufbau, Probe gegen Heizlast, Heizungsausfall, Jahressimulation, Dauerlinie | M5 ✔ |
 | 311 | Sommerlicher Wärmeschutz | Übertemperaturgradstunden (DIN 4108-2), Sonnenschutz, Nachtlüftung, Speichermasse | M5 ✔ |
+| 320 | Luftdichtheit | Blower Door, GModG § 26, Kamineffekt, Infiltration, WRG, Tauwasser durch Fugen | Review ✔ |
+| 330 | Energiesignatur aus dem Verbrauch | Zählerstände, Heizlast aus dem Verbrauch, Witterungsbereinigung, Prebound-Effekt | Review ✔ |
+| 340 | Thermische Behaglichkeit | operative Temperatur, PMV/PPD, kaltes Fenster (Asymmetrie, Kaltluftabfall), Feuchte, adaptives Modell | Review ✔ |
 | 400 | Heizkreis und Heizkurve | Heizkörperkennlinie, Spreizung, Heizkurve, Heizkörper-Check, Mischer | M6 ✔ |
 | 401 | Hydraulik und Pumpen | Druckverlust, Pumpenregelung, Abgleich, Weiche, Bestandsanlage mit Einrohr-Hahnblock | M6 ✔ |
 | 410 | Wärmepumpe im Bestand | COP, Bivalenzpunkt, JAZ aus der Simulation, Kosten | M6 ✔ |
+| 420 | Lüftung und Wärmerückgewinnung | DIN 1946-6, Feuchte, CO₂, Infiltration, WRG mit Wärmepumpe, Enthalpietauscher, Badlüfter | Review ✔ |
+| 430 | Trinkwarmwasser | Bedarf, Speicher- und Zirkulationsverluste, Legionellen, Wärmepumpe | Review ✔ |
 | 500 | Klimadaten | DWD-TRY, Sonnenstand, Strahlung, Gradtagzahl | M2 ✔ |
 | 600 | Sanierungsfahrplan | Maßnahmen, Reihenfolge, Energie, CO₂, Kosten, Effizienzklasse, Anlagenschema | M7 ✔ |
+| 610 | Wirtschaftlichkeit und Förderung | Ohnehin-Kosten, Annuität, Kapitalwert, BEG EM, KfW 458, Wärmepumpe gegen Gas | Review ✔ |
 
 ## 6. Roadmap
 

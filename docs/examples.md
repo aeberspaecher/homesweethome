@@ -84,6 +84,24 @@ Das Haus als RC-Netzwerk: Jahressimulation, Heizwärmebedarf, Heizungsausfall un
 - {doc}`310 Gebäude als RC-Netzwerk <notebooks/310_gebaeude_rc_netzwerk>`
 - {doc}`311 Sommerlicher Wärmeschutz <notebooks/311_sommerlicher_waermeschutz>`
 
+### Luftdichtheit
+
+Blower-Door-Test nach DIN EN ISO 9972, Grenzwerte des GModG, Kamineffekt und Wind, Infiltration, Wärmerückgewinnung und Tauwasser durch Fugen.
+
+- {doc}`320 Luftdichtheit <notebooks/320_luftdichtheit>`
+
+### Messdaten
+
+Energiesignatur aus Zählerständen: Heizlast aus dem Verbrauch, Witterungsbereinigung, Prebound-Effekt.
+
+- {doc}`330 Energiesignatur aus dem Verbrauch <notebooks/330_energiesignatur>`
+
+### Behaglichkeit
+
+PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fenster, adaptives Modell der DIN EN 16798-1 für den Sommer.
+
+- {doc}`340 Thermische Behaglichkeit <notebooks/340_thermische_behaglichkeit>`
+
 ```{toctree}
 :hidden:
 :caption: 3xx Räume und Gebäude
@@ -91,6 +109,9 @@ Das Haus als RC-Netzwerk: Jahressimulation, Heizwärmebedarf, Heizungsausfall un
 notebooks/300_heizlast
 notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
+notebooks/320_luftdichtheit
+notebooks/330_energiesignatur
+notebooks/340_thermische_behaglichkeit
 ```
 
 ## 4xx Anlagentechnik
@@ -110,6 +131,18 @@ Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudes
 
 - {doc}`410 Wärmepumpe im Bestand <notebooks/410_waermepumpe_im_bestand>`
 
+### Lüftung
+
+Luftmengen nach DIN 1946-6, Feuchte und CO₂, Infiltration gegen Feuchteschutz, Abluft und Wärmerückgewinnung, trockene Winterluft, Badlüfter.
+
+- {doc}`420 Lüftung und Wärmerückgewinnung <notebooks/420_lueftung_waermerueckgewinnung>`
+
+### Trinkwarmwasser
+
+Bedarf aus Zapfungen, Verluste von Speicher und Zirkulation, Legionellen nach DVGW W 551, Warmwasser mit der Wärmepumpe.
+
+- {doc}`430 Trinkwarmwasser <notebooks/430_trinkwarmwasser>`
+
 ```{toctree}
 :hidden:
 :caption: 4xx Anlagentechnik
@@ -117,6 +150,8 @@ Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudes
 notebooks/400_heizkreis_heizkurve
 notebooks/401_hydraulik_pumpen
 notebooks/410_waermepumpe_im_bestand
+notebooks/420_lueftung_waermerueckgewinnung
+notebooks/430_trinkwarmwasser
 ```
 
 ## 5xx Klima, Daten und Sanierungsplanung
@@ -135,10 +170,17 @@ Maßnahmen, Reihenfolge und ihre Wirkung auf Heizlast, Vorlauftemperatur, Energi
 
 - {doc}`600 Sanierungsfahrplan <notebooks/600_sanierungsfahrplan>`
 
+### Wirtschaftlichkeit
+
+Ohnehin-Kosten, Annuität, Kosten der eingesparten Kilowattstunde, Kapitalwert, BEG-Förderung und der Vergleich Wärmepumpe gegen Gaskessel.
+
+- {doc}`610 Wirtschaftlichkeit und Förderung <notebooks/610_wirtschaftlichkeit_foerderung>`
+
 ```{toctree}
 :hidden:
 :caption: 5xx Klima, Daten und Sanierungsplanung
 
 notebooks/500_klimadaten
 notebooks/600_sanierungsfahrplan
+notebooks/610_wirtschaftlichkeit_foerderung
 ```

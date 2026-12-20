@@ -22,6 +22,11 @@ west 270); tilt 0 = horizontal, 90 = vertical; irradiance in W/m^2;
 times are hours of the year counted from 1 January 00:00 local standard time
 (CET for German data), so hour k covers the interval [k, k + 1).
 
+For measured consumption, `energy_signature` fits the heating power over the
+outside temperature (a change-point regression) and gives the effective heat
+loss coefficient, the heating limit and an estimate of the heat load;
+`period_means` averages hourly series over weeks or other periods.
+
 References
 ----------
 DWD/BBSR: Ortsgenaue Testreferenzjahre von Deutschland für mittlere,
@@ -29,6 +34,7 @@ extreme und zukünftige Witterungsverhältnisse. Handbuch, 2017.
 J. A. Duffie, W. A. Beckman: Solar Engineering of Thermal Processes, 4th ed.,
 Wiley 2013, chapters 1 and 2.
 VDI 3807-1:2013: Verbrauchskennwerte für Gebäude (degree days).
+ASHRAE Guideline 14-2014 (change-point regression, `energy_signature`).
 
 Examples
 --------
@@ -353,3 +359,106 @@ def synthetic_year(latitude=51.0, longitude=10.0, theta_mean=9.5, amplitude_year
     return ClimateData(hour=hour, theta_e=theta, phi_e=phi, beam=beam, diffuse=diffuse,
                        wind=np.full_like(hour, 3.0), latitude=latitude, longitude=longitude,
                        name=name or "synthetisches Jahr")
+
+
+def period_means(hours, values, period=168):
+    """Means of an hourly series over consecutive periods (default: weeks).
+
+    Parameters
+    ----------
+    hours : array_like
+        Hour of the year of every value (only its length is used).
+    values : array_like
+        Hourly values (temperature, power ...).
+    period : int
+        Hours per period; an incomplete last period is dropped.
+
+    Returns
+    -------
+    ndarray
+        One mean per period.
+    """
+    v = np.asarray(values, dtype=float)
+    n = min(len(np.asarray(hours)), len(v))//period
+    return v[:n*period].reshape(n, period).mean(axis=1)
+
+
+@dataclass
+class EnergySignature:
+    """Heating power as a function of the outside temperature (energy signature).
+
+    P(theta_e) = H max(theta_b - theta_e, 0) + P0
+
+    Attributes
+    ----------
+    H : float
+        Slope, the effective heat loss coefficient in W/K (transmission and
+        ventilation minus the share of the gains that changes with theta_e).
+    theta_b : float
+        Base temperature (heating limit) in degC.
+    P0 : float
+        Power independent of the weather in W (hot water, losses of the
+        boiler), 0 for space heating alone.
+    rmse : float
+        Root mean square deviation of the fit in W.
+    """
+
+    H: float
+    theta_b: float
+    P0: float
+    rmse: float
+
+    def power(self, theta_e):
+        """Power in W at the outside temperature theta_e (degC)."""
+        return self.H*np.maximum(self.theta_b - np.asarray(theta_e, float), 0.0) + self.P0
+
+    def heat_load(self, theta_design=-12.0):
+        """Space heating power in W at the design outside temperature (without P0)."""
+        return self.H*max(self.theta_b - theta_design, 0.0)
+
+
+def energy_signature(theta_e, power, theta_b=None, theta_b_range=(10.0, 20.0)):
+    """Fit an energy signature to measured consumption.
+
+    Least squares fit of P = H max(theta_b - theta_e, 0) + P0 to mean
+    powers over periods (days, weeks, months; e.g. gas meter readings
+    converted to W with the calorific value and the boiler efficiency) and
+    the mean outside temperatures of the same periods. Without a given
+    base temperature, theta_b is found by a scan over theta_b_range.
+
+    Parameters
+    ----------
+    theta_e : array_like
+        Mean outside temperature of each period, degC.
+    power : array_like
+        Mean heating power of each period, W.
+    theta_b : float, optional
+        Base temperature in degC; fitted if None.
+    theta_b_range : (float, float)
+        Range scanned for theta_b, degC.
+
+    Returns
+    -------
+    EnergySignature
+
+    References
+    ----------
+    ASHRAE Guideline 14-2014, Measurement of Energy, Demand, and Water
+    Savings (change-point regression models).
+    """
+    te = np.asarray(theta_e, dtype=float)
+    p = np.asarray(power, dtype=float)
+
+    def fit(tb):
+        x = np.maximum(tb - te, 0.0)
+        A = np.column_stack([x, np.ones_like(x)])
+        (H, P0), *_ = np.linalg.lstsq(A, p, rcond=None)
+        r = p - A @ np.array([H, P0])
+        return float(np.sqrt(np.mean(r*r))), float(H), float(P0)
+
+    if theta_b is None:
+        grid = np.arange(theta_b_range[0], theta_b_range[1] + 1e-9, 0.1)
+        errs = [fit(tb)[0] for tb in grid]
+        theta_b = float(grid[int(np.argmin(errs))])
+    rmse, H, P0 = fit(theta_b)
+    return EnergySignature(H, float(theta_b), P0, rmse)

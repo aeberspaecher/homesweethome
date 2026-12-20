@@ -600,6 +600,39 @@ def plot_geometry(ax, geometry, scale=1000.0, boundaries=True, legend=True):
     return ax
 
 
+def plot_mesh(ax, mesh, scale=1000.0, colours=True, lw=0.25, highlight=None):
+    """The triangle mesh of a 2D model (`homesweethome.fem2d.Mesh`).
+
+    Every triangle is filled with the colour of its material (the rectangle it
+    belongs to) and outlined thinly, so one sees both what is computed where
+    and how fine. `mesh` may also be a solved `Field2D`, whose mesh is drawn.
+    `highlight` is an optional triangle index whose element is outlined thickly
+    with its three nodes (the "one element" of the explanation of the method).
+    """
+    from matplotlib.collections import PolyCollection
+    mesh = getattr(mesh, "mesh", mesh)
+    p = scale*mesh.nodes[mesh.triangles]
+    if colours:
+        face = [(r.colour or "#DDDDDD") for r in mesh.regions]
+        fc = [face[k] for k in mesh.region]
+    else:
+        fc = "none"
+    ax.add_collection(PolyCollection(p, facecolors=fc, edgecolors="0.25", linewidths=lw))
+    if highlight is not None:
+        t = p[highlight]
+        ax.add_collection(PolyCollection([t], facecolors="none", edgecolors="#B22222", linewidths=1.6))
+        ax.plot(t[:, 0], t[:, 1], "o", color="#B22222", ms=3.5)
+    x, y = scale*mesh.nodes[:, 0], scale*mesh.nodes[:, 1]
+    px, py = 0.02*(x.max() - x.min()), 0.02*(y.max() - y.min())
+    ax.set_xlim(x.min() - px, x.max() + px)
+    ax.set_ylim(y.min() - py, y.max() + py)
+    ax.set_aspect("equal")
+    unit = "mm" if scale == 1000 else "m"
+    ax.set_xlabel(f"x [{unit}]")
+    ax.set_ylabel(f"y [{unit}]")
+    return ax
+
+
 # --- buildings --------------------------------------------------------------------------------
 
 _ORIENT_PARTS = {"N": "N", "E": "E", "S": "S", "W": "W", "NE": "NE", "SE": "SE", "SW": "SW",

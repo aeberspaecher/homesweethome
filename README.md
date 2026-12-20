@@ -5,7 +5,7 @@
 
 <!-- docs:about-start -->
 **Bauphysik und Gebäudesimulation in Python: U-Werte, Tauwasser, Wärmebrücken,
-Heizlast und thermische Gebäudemodelle, mit erklärenden Notebooks und einem
+Heizlast, thermische Gebäudemodelle, Anlagentechnik und Sanierungsplanung, mit erklärenden Notebooks und einem
 Begleitbüchlein.**
 <!-- docs:about-end -->
 
@@ -13,7 +13,7 @@ Das Repository hat drei Teile:
 
 | Teil | Ordner | Inhalt |
 |---|---|---|
-| Bibliothek | `homesweethome/` | Materialdatenbank, Schichtaufbau und U-Wert (DIN EN ISO 6946), Glaser-Verfahren (DIN 4108-3), Schimmelkriterium (DIN 4108-2), dynamische Kennwerte (DIN EN ISO 13786), RC-Netzwerke, Fenster (DIN EN ISO 10077-1); geplant: 2D-FEM für Wärmebrücken, Heizlast (DIN EN 12831-1), RC-Gebäudemodelle, Anlagentechnik |
+| Bibliothek | `homesweethome/` | Materialdatenbank, Schichtaufbau und U-Wert (DIN EN ISO 6946), Glaser-Verfahren (DIN 4108-3), Schimmelkriterium (DIN 4108-2), dynamische Kennwerte (DIN EN ISO 13786), RC-Netzwerke, Fenster (DIN EN ISO 10077-1), 2D-FEM für Wärmebrücken (DIN EN ISO 10211), Heizlast (DIN EN 12831-1), dynamische Gebäudesimulation als RC-Netzwerk, Klimadaten, Anlagentechnik (Heizkörper, Hydraulik, Wärmepumpe), Sanierungsplanung |
 | Notebooks | `notebooks/` | erklären die Physik und sind zugleich Werkzeuge für Bauherren („Privat-Ubakus“) |
 | Büchlein | `book/` | *Ein Rundgang durch die Bauphysik*, LaTeX, im Stil des Optik-Buchs ([PDF](book/bauphysik.pdf)) |
 
@@ -60,11 +60,17 @@ print(glaser(wand).summary())
 | 300 | [Heizlast nach DIN EN 12831-1](notebooks/300_heizlast.ipynb) |
 | 310 | [Gebäude als RC-Netzwerk](notebooks/310_gebaeude_rc_netzwerk.ipynb) |
 | 311 | [Sommerlicher Wärmeschutz](notebooks/311_sommerlicher_waermeschutz.ipynb) |
+| 320 | [Luftdichtheit](notebooks/320_luftdichtheit.ipynb) |
+| 330 | [Energiesignatur aus dem Verbrauch](notebooks/330_energiesignatur.ipynb) |
+| 340 | [Thermische Behaglichkeit](notebooks/340_thermische_behaglichkeit.ipynb) |
 | 400 | [Heizkreis und Heizkurve](notebooks/400_heizkreis_heizkurve.ipynb) |
 | 401 | [Hydraulik und Pumpen](notebooks/401_hydraulik_pumpen.ipynb) |
 | 410 | [Wärmepumpe im Bestand](notebooks/410_waermepumpe_im_bestand.ipynb) |
+| 420 | [Lüftung und Wärmerückgewinnung](notebooks/420_lueftung_waermerueckgewinnung.ipynb) |
+| 430 | [Trinkwarmwasser](notebooks/430_trinkwarmwasser.ipynb) |
 | 500 | [Klimadaten](notebooks/500_klimadaten.ipynb) |
 | 600 | [Sanierungsfahrplan](notebooks/600_sanierungsfahrplan.ipynb) |
+| 610 | [Wirtschaftlichkeit und Förderung](notebooks/610_wirtschaftlichkeit_foerderung.ipynb) |
 <!-- toc:end -->
 
 ## Tests

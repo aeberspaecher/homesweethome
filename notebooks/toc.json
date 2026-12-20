@@ -70,6 +70,27 @@
       "310_gebaeude_rc_netzwerk",
       "311_sommerlicher_waermeschutz"
      ]
+    },
+    {
+     "title": "Luftdichtheit",
+     "intro": "Blower-Door-Test nach DIN EN ISO 9972, Grenzwerte des GModG, Kamineffekt und Wind, Infiltration, Wärmerückgewinnung und Tauwasser durch Fugen.",
+     "notebooks": [
+      "320_luftdichtheit"
+     ]
+    },
+    {
+     "title": "Messdaten",
+     "intro": "Energiesignatur aus Zählerständen: Heizlast aus dem Verbrauch, Witterungsbereinigung, Prebound-Effekt.",
+     "notebooks": [
+      "330_energiesignatur"
+     ]
+    },
+    {
+     "title": "Behaglichkeit",
+     "intro": "PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fenster, adaptives Modell der DIN EN 16798-1 für den Sommer.",
+     "notebooks": [
+      "340_thermische_behaglichkeit"
+     ]
     }
    ]
   },
@@ -92,6 +113,20 @@
      "notebooks": [
       "410_waermepumpe_im_bestand"
      ]
+    },
+    {
+     "title": "Lüftung",
+     "intro": "Luftmengen nach DIN 1946-6, Feuchte und CO₂, Infiltration gegen Feuchteschutz, Abluft und Wärmerückgewinnung, trockene Winterluft, Badlüfter.",
+     "notebooks": [
+      "420_lueftung_waermerueckgewinnung"
+     ]
+    },
+    {
+     "title": "Trinkwarmwasser",
+     "intro": "Bedarf aus Zapfungen, Verluste von Speicher und Zirkulation, Legionellen nach DVGW W 551, Warmwasser mit der Wärmepumpe.",
+     "notebooks": [
+      "430_trinkwarmwasser"
+     ]
     }
    ]
   },
@@ -112,6 +147,13 @@
      "intro": "Maßnahmen, Reihenfolge und ihre Wirkung auf Heizlast, Vorlauftemperatur, Energie, CO₂, Kosten und Effizienzklasse.",
      "notebooks": [
       "600_sanierungsfahrplan"
+     ]
+    },
+    {
+     "title": "Wirtschaftlichkeit",
+     "intro": "Ohnehin-Kosten, Annuität, Kosten der eingesparten Kilowattstunde, Kapitalwert, BEG-Förderung und der Vergleich Wärmepumpe gegen Gaskessel.",
+     "notebooks": [
+      "610_wirtschaftlichkeit_foerderung"
      ]
     }
    ]

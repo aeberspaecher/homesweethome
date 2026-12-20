@@ -155,3 +155,23 @@ def test_schematic_draws_every_component():
     fig, ax = plt.subplots()
     assert draw_network(ax, net, etagenanlage_layout()) is None
     plt.close(fig)
+
+
+def test_heat_pump_cycling_losses():
+    # EN 14825: COP_cyc = COP CR/(Cdh CR + 1 - Cdh); CR = 0.5, Cdh = 0.9 -> factor 0.5/0.55
+    import numpy as np
+    from homesweethome.hvac import HeatPump
+    wp = HeatPump(phi_nominal=8000, min_modulation=0.3, capacity_slope=0.0)
+    p_min = 0.3*8000
+    o = wp.operate([p_min/2, 4000.0], [2.0, 2.0], [35.0, 35.0])
+    cop = wp.cop(35.0, 2.0)
+    assert np.isclose(o["cop"][0], cop*0.5/0.55)
+    assert np.isclose(o["cop"][1], cop)
+    assert o["cycling_hours"] == 1
+
+
+def test_sound_point_source():
+    # L_p = L_W + 10 lg(Q/(4 pi r^2)); Q = 4, r = 2 m: 10 lg(4/(16 pi)) = -11.0 dB
+    from homesweethome.hvac import sound_pressure_level, distance_for_level
+    assert abs(sound_pressure_level(60.0, 2.0, "Wand") - (60 - 10.99)) < 0.01
+    assert abs(distance_for_level(60.0, float(sound_pressure_level(60.0, 7.0, "Ecke")), "Ecke") - 7.0) < 1e-9

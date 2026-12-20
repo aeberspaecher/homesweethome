@@ -23,4 +23,4 @@ examples
 from .emitters import Emitter, log_mean_excess
 from .heating_curve import HeatingCurve
 from .hydraulics import HydraulicNetwork, Pipe, Pump, Source, Valve
-from .heat_pump import HeatPump, seasonal_performance
+from .heat_pump import HeatPump, distance_for_level, seasonal_performance, sound_pressure_level

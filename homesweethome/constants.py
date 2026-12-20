@@ -193,3 +193,146 @@ EFFICIENCY_CLASSES = [("A+", 30.0), ("A", 50.0), ("B", 75.0), ("C", 100.0), ("D"
 DHW_DEMAND = 12.5
 #: Supply temperature for domestic hot water with a heat pump, degC.
 DHW_TEMPERATURE = 55.0
+
+# --- Closed shutters (DIN EN ISO 10077-1) -----------------------------------
+#: Additional thermal resistance Delta R = a R_sh + b in m^2 K/W of a closed
+#: external shutter by air permeability class 1 (very high) to 5 (tight), with
+#: the thermal resistance R_sh of the shutter itself (valid for R_sh < 0.3).
+#: DIN EN ISO 10077-1 (annex on shutters), as reproduced in TR Wärmeschutz,
+#: Bundesverband Rollladen + Sonnenschutz, April 2024, table 6.
+SHUTTER_DELTA_R = {1: (0.0, 0.08), 2: (0.25, 0.09), 3: (0.55, 0.11), 4: (0.80, 0.14),
+                   5: (0.95, 0.17)}
+#: Recommended R_sh in m^2 K/W of shutter slats without manufacturer data
+#: (same source, table 4): plastic standard and mini slats, foam-filled and
+#: extruded aluminium.
+SHUTTER_R_SH = {"kunststoff": 0.10, "kunststoff_mini": 0.05, "alu_geschaeumt": 0.03,
+                "alu_stranggepresst": 0.01}
+
+# --- Thermal comfort (DIN EN ISO 7730:2006, DIN EN 16798-1:2022) -------------
+#: Metabolic rate of one met, W/m^2 body surface (DIN EN ISO 7730, 3.1).
+MET = 58.15
+#: Thermal resistance of clothing of one clo, m^2 K/W (DIN EN ISO 7730, 3.2).
+CLO = 0.155
+#: Categories A, B, C of DIN EN ISO 7730, table A.1: largest PPD in %, PMV
+#: band, largest draught rating DR in %, largest percentage dissatisfied by
+#: radiant asymmetry PD in %.
+COMFORT_CATEGORIES = {"A": {"ppd": 6.0, "pmv": 0.2, "dr": 10.0, "pd_asym": 5.0},
+                      "B": {"ppd": 10.0, "pmv": 0.5, "dr": 20.0, "pd_asym": 5.0},
+                      "C": {"ppd": 15.0, "pmv": 0.7, "dr": 30.0, "pd_asym": 10.0}}
+#: Largest radiant temperature asymmetry towards a cold wall (window), K,
+#: categories A/B/C (DIN EN ISO 7730, table A.4).
+ASYMMETRY_COLD_WALL = {"A": 10.0, "B": 10.0, "C": 13.0}
+#: Adaptive model of DIN EN 16798-1, annex B: theta_c = slope theta_rm + offset,
+#: valid for 10 <= theta_rm <= 30 degC; limits (upper, lower) in K by category.
+ADAPTIVE_SLOPE = 0.33
+ADAPTIVE_OFFSET = 18.8
+ADAPTIVE_CATEGORIES = {"I": (2.0, -3.0), "II": (3.0, -4.0), "III": (4.0, -5.0)}
+#: Weights of the plane radiant temperatures (up/down, left/right, front/back)
+#: in the mean radiant temperature of a person (DIN EN ISO 7726:2002, annex B).
+PLANE_RADIANT_WEIGHTS = {"sitzend": (0.18, 0.22, 0.30), "stehend": (0.08, 0.23, 0.35)}
+
+# --- Airtightness (GModG § 26, DIN EN ISO 9972, DIN V 18599-2) ---------------
+#: Largest air flow at 50 Pa, measured with over- and underpressure
+#: (GModG § 26 (2) and (3)): buildings up to 1500 m^3 as air change n50 in
+#: 1/h, larger buildings per m^2 envelope area q50 in m^3/(h m^2); without
+#: and with a mechanical ventilation system.
+AIRTIGHTNESS_LIMIT_N50 = {"ohne": 3.0, "mit": 1.5}
+AIRTIGHTNESS_LIMIT_Q50 = {"ohne": 4.5, "mit": 2.5}
+#: Wind exposure coefficient e_wind of the infiltration air change
+#: n_inf = n50 e_wind (DIN V 18599-2, standard value).
+E_WIND = 0.07
+#: Gravitational acceleration, m/s^2, and gas constant of dry air, J/(kg K).
+GRAVITY = 9.81
+R_AIR = 287.05
+#: Dynamic viscosity of air at 10 degC, Pa s.
+MU_AIR = 1.76e-5
+
+# --- Domestic hot water (GModG Anlage 8, DVGW W 551, EU 812/2013) ------------
+#: Heat capacity of water per litre, Wh/(l K).
+WATER_HEAT_CAPACITY = 1.163
+#: Minimum insulation thickness of hot water and heating pipes in m, by inner
+#: diameter (upper bound in m), for lambda = 0.035 W/(m K) (GModG Anlage 8,
+#: Nr. 1 a); above 35 mm the thickness equals the inner diameter, above 100 mm
+#: it is 100 mm.
+PIPE_INSULATION_GMODG = [(0.022, 0.020), (0.035, 0.030)]
+PIPE_INSULATION_LAMBDA = 0.035
+#: Temperature difference of the standing loss S of a hot water storage tank
+#: (EU regulation 812/2013, EN 12897: 65 degC water, 20 degC room), K.
+STANDING_LOSS_DELTA_T = 45.0
+#: Hygiene temperatures for hot water (DVGW W 551): outlet of the storage
+#: tank at least 60 degC, circulation return at least 55 degC; installations
+#: are "large" with a storage tank over 400 l or more than 3 l of water in a
+#: pipe between the heater and the furthest tap.
+DHW_STORAGE_MIN = 60.0
+DHW_RETURN_MIN = 55.0
+DHW_LARGE_STORAGE = 400.0
+DHW_PIPE_VOLUME_LIMIT = 3.0
+
+# --- Subsidies (BEG, Stand der Richtlinien vom 20.07.2026) -------------------
+#: BEG Einzelmaßnahmen (BAFA), envelope, system technology and heating
+#: optimisation: base rate, iSFP bonus (percentage points, only on the cost
+#: above the cap without iSFP), eligible cost caps per dwelling (1st, 2nd-6th,
+#: from the 7th) without and with iSFP, minimum investment in EUR.
+#: Sources: BEG EM Förderrichtlinie vom 20.07.2026 (BAnz AT 27.08.2026 B1),
+#: www.bafa.de, Einzelmaßnahmen an der Gebäudehülle (abgerufen 20.12.2026).
+BEG_EM_RATE = 0.15
+BEG_EM_ISFP_BONUS = 0.05
+BEG_EM_CAPS = {False: (30000.0, 15000.0, 8000.0), True: (60000.0, 30000.0, 15000.0)}
+BEG_EM_MIN_INVEST = 300.0
+#: KfW 458, heating for private owners (KfW, Infografik "Neue Bedingungen der
+#: Heizungsförderung", Stand 21.07.2026): base rate, climate speed bonus (owner
+#: occupiers replacing an old fossil heating; minus 4 points every half year
+#: from 01.02.2027, gone for applications from 01.08.2028), income bonus by
+#: taxable household income (EUR; one child under 18 lowers the income by
+#: 10000 EUR once), largest total rate and eligible cost of the first dwelling
+#: (minus 750 EUR every half year from 01.02.2027).
+KFW458_BASE = 0.30
+KFW458_CLIMATE_BONUS = 0.16
+KFW458_INCOME_BONUS = [(30000.0, 0.40), (40000.0, 0.30), (50000.0, 0.10)]
+KFW458_CHILD_INCOME_REDUCTION = 10000.0
+KFW458_MAX_RATE = 0.80
+KFW458_COST_CAP = (28000.0, 15000.0, 8000.0)
+KFW458_STEP_START = "2027-02-01"
+KFW458_CLIMATE_BONUS_STEP = 0.04
+KFW458_COST_CAP_STEP = 750.0
+
+# --- Ventilation of dwellings (DIN 1946-6:2019-12, UBA) -----------------------
+#: Total outside air flow of a dwelling for nominal ventilation in m^3/h,
+#: q_NL = a A^2 + b A + c with the floor area A in m^2 (DIN 1946-6).
+DIN1946_6_NL = (-0.002, 1.15, 11.0)
+#: Factors on q_NL for the ventilation levels of DIN 1946-6: ventilation for
+#: moisture protection (FL; f_WS = 0.3 with high, 0.4 with low thermal
+#: protection), reduced (RL) and intensive (IL) ventilation.
+DIN1946_6_FACTORS = {"FL_hoch": 0.3, "FL_gering": 0.4, "RL": 0.7, "NL": 1.0, "IL": 1.3}
+#: Guide values for CO2 in indoor air, ppm (Umweltbundesamt, Ad-hoc-AG
+#: Innenraumrichtwerte 2008): below 1000 harmless, 1000 to 2000 elevated,
+#: above 2000 unacceptable.
+CO2_GUIDE = {"unbedenklich": 1000.0, "inakzeptabel": 2000.0}
+#: CO2 emission of a sitting adult, l/h (typical value), and outdoor CO2, ppm.
+CO2_PER_PERSON = 18.0
+CO2_OUTDOOR = 420.0
+
+# --- Interior insulation without proof (DIN 4108-3:2018-10, 5.3.3) -----------
+#: Interior insulation on masonry or concrete walls needs no moisture
+#: calculation if the wall is protected against driving rain and no room air
+#: can flow behind the insulation, and if the added thermal resistance
+#: Delta R (m^2K/W) and the s_d value of the layers on the room side of the
+#: insulation (m) stay within one of these stages: (largest Delta R, smallest
+#: s_d,i). Beyond them DIN 4108-3 asks for a hygrothermal simulation to
+#: DIN EN 15026 or a proof by WTA-Merkblatt 6-4/6-5.
+INTERIOR_INSULATION_NO_PROOF = [(0.5, 0.0), (1.0, 0.5)]
+
+# --- Heat pumps: part load and sound ------------------------------------------
+#: Degradation coefficient for on/off cycling below the lowest modulation
+#: step, default of DIN EN 14825:2022 for water based heat pumps when no test
+#: value is given: COP_cycling = COP CR/(C_dh CR + 1 - C_dh) with the capacity
+#: ratio CR = demand/lowest power.
+HP_CDH = 0.9
+#: Immission guide values of the TA Lärm (6.1), dB(A), day (6 to 22 h) and
+#: night (22 to 6 h), at the most affected window of a neighbour.
+TA_LAERM = {"reines Wohngebiet": (50.0, 35.0), "allgemeines Wohngebiet": (55.0, 40.0),
+            "Mischgebiet": (60.0, 45.0)}
+#: Directivity factor Q of a point source at its place of installation
+#: (free on the ground 2, in front of a wall 4, in a corner 8); the LAI
+#: guide adds 0/3/6 dB for one or two reflecting surfaces, the same steps.
+SOUND_DIRECTIVITY = {"frei": 2.0, "Wand": 4.0, "Ecke": 8.0}

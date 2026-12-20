@@ -139,6 +139,16 @@ Knoten, und $\tau$ ist die größte und wichtigste davon.
   \label{fig:ch07_network}
 \end{figure}
 
+\begin{asidebox}{Kleiner Aufwand, guter Hebel: Thermostat und Nachtabsenkung}
+Ein Grad weniger in allen Räumen spart im Beispielhaus \SI{3440}{\kilo\watt\hour} im
+Jahr, fast \SI{10}{\percent}; Schlafzimmer mit 17 und \SI{18}{\celsius} sparen
+\SI{2990}{\kilo\watt\hour}. Eine Nachtabsenkung um \SI{4}{\kelvin} von 22 bis 6~Uhr
+bringt im Bestand mit $\tau = \SI{85}{\hour}$ \SI{10}{\percent}, im gedämmten Haus nur
+\SI{7}{\percent}; die ideale Heizung der Simulation heizt morgens ohne
+Leistungsgrenze auf, das ist eine Obergrenze. Kühle Schlafzimmer haben kältere
+Wände und vertragen weniger Feuchte (\cref{sec:schimmel}, \notebook{310}).
+\end{asidebox}
+
 \section{Die Jahresdauerlinie}\label{sec:dauerlinie}
 
 Sortiert man die stündlichen Heizleistungen eines Jahres der Größe nach,
@@ -160,7 +170,10 @@ welche Räume sie heizen. Hat man Messdaten, kann man diese Parameter anpassen.
 Die einfachste Form braucht nur Zählerstände: Man trägt den wöchentlichen oder
 monatlichen Verbrauch gegen die mittlere Außentemperatur auf. Die Punkte liegen
 auf einer Geraden, deren Steigung $H/\eta$ ist und deren Nullstelle die
-Heizgrenze. Mit stündlichen Daten aus einem smarten Thermostat oder einer
+Heizgrenze. Diese \emph{Energiesignatur} liefert die Heizlast, wie das Haus
+bewohnt wird, und eine witterungsbereinigte Einsparung nach einer Maßnahme;
+im Beispielhaus liegt sie gut zehn Prozent unter der Normheizlast, weil die
+Bewohner nicht überall \SI{20}{\celsius} heizen (\notebook{330}). Mit stündlichen Daten aus einem smarten Thermostat oder einer
 Wärmepumpe lassen sich auch $\tau$ und die Aufteilung auf mehrere Kapazitäten
 schätzen, etwa mit einem 2R2C- oder dem 5R1C-Modell und der Methode der
 kleinsten Quadrate. Ein kalibriertes Modell ist die beste Grundlage für die
@@ -170,7 +183,9 @@ Sanierungsplanung von \cref{ch:sanierung}.
 \Notebook{121} reduziert Bauteile auf RC-Glieder und vergleicht sie mit der
 exakten Lösung. \Notebook{310} baut daraus das Netzwerk des Beispielhauses,
 rechnet ein Jahr, den Heizungsausfall und die Jahresdauerlinie und zeigt, wie
-man eigene Häuser beschreibt.
+man eigene Häuser beschreibt. \Notebook{330} fittet die Energiesignatur an
+Zählerstände, schätzt ihre Unsicherheit für tägliches, wöchentliches und
+monatliches Ablesen und bereinigt eine Einsparung um das Wetter.
 \end{computebox}
 
 \begin{problems}

@@ -53,3 +53,14 @@ def test_window_in_insulation_plane_with_reveal_insulation_is_best():
 def test_delta_u_wb_by_hand():
     assert np.isclose(dt.delta_u_wb([(0.1, 20.0), (-0.05, 40.0)], 200.0), 0.0)
     assert np.isclose(dt.delta_u_wb([(0.2, 50.0)], 400.0), 0.025)
+
+
+def test_outside_corner_inner_insulation_warms_the_corner():
+    ins = db["calciumsilikat"]
+    bare = dt.outside_corner(OLD, h=0.02)
+    strip = dt.outside_corner(OLD, h=0.02, inner_insulation=(ins, 0.02, 0.5))
+    # the strip raises the coldest surface temperature and lowers the heat flow
+    assert strip.theta_si_min > bare.theta_si_min + 1.0
+    assert strip.L2D < bare.L2D
+    with pytest.raises(ValueError):
+        dt.outside_corner(OLD, inner_insulation=(ins, 0.6, 0.5))
