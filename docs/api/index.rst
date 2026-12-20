@@ -26,6 +26,14 @@ Bauteile (1D)
    homesweethome.transient
    homesweethome.windows
 
+Klima
+-----
+
+.. autosummary::
+   :toctree: generated
+
+   homesweethome.climate
+
 Netzwerke
 ---------
 

@@ -55,6 +55,7 @@ print(glaser(wand).summary())
 | 120 | [Speichern und Dämpfen](notebooks/120_speichern_und_daempfen.ipynb) |
 | 121 | [Vom Schichtaufbau zum RC-Glied](notebooks/121_schichtaufbau_zum_rc_glied.ipynb) |
 | 130 | [Fenster](notebooks/130_fenster.ipynb) |
+| 500 | [Klimadaten](notebooks/500_klimadaten.ipynb) |
 <!-- toc:end -->
 
 ## Tests

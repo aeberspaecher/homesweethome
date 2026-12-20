@@ -35,6 +35,20 @@
      ]
     }
    ]
+  },
+  {
+   "number": "5",
+   "title": "Klima, Daten und Sanierungsplanung",
+   "intro": "Wetterdaten für die Simulation und die Planung einer Sanierung am ganzen Haus.",
+   "chapters": [
+    {
+     "title": "Klimadaten",
+     "intro": "Testreferenzjahre des DWD, Sonnenstand, Strahlung auf geneigte Flächen, Gradtagzahl.",
+     "notebooks": [
+      "500_klimadaten"
+     ]
+    }
+   ]
   }
  ]
 }

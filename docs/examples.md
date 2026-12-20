@@ -47,3 +47,20 @@ notebooks/120_speichern_und_daempfen
 notebooks/121_schichtaufbau_zum_rc_glied
 notebooks/130_fenster
 ```
+
+## 5xx Klima, Daten und Sanierungsplanung
+
+Wetterdaten für die Simulation und die Planung einer Sanierung am ganzen Haus.
+
+### Klimadaten
+
+Testreferenzjahre des DWD, Sonnenstand, Strahlung auf geneigte Flächen, Gradtagzahl.
+
+- {doc}`500 Klimadaten <notebooks/500_klimadaten>`
+
+```{toctree}
+:hidden:
+:caption: 5xx Klima, Daten und Sanierungsplanung
+
+notebooks/500_klimadaten
+```

@@ -165,9 +165,9 @@ homesweethome/
 ├── assembly.py         Schichtaufbau, U-Wert (ISO 6946, inhomogene Schichten)        [da]
 ├── glaser.py           Glaser (DIN 4108-3:2018/2001), Feuchteprofil, Trocknungsreserve [da]
 ├── plotting.py         Schnittbild, Temperatur, Glaser-Diagramm, Feuchte, report()   [da]
-├── windows.py          Fenster: U_w aus U_g, U_f, ψ_g (EN ISO 10077-1), g-Wert       [M2]
-├── transient.py        1D-Finite-Differenzen, Admittanz (ISO 13786), RC-Reduktion    [M2]
-├── climate.py          DWD-TRY und Open-Data-Leser, Strahlung auf geneigte Flächen   [M2]
+├── windows.py          Fenster: U_w aus U_g, U_f, ψ_g (EN ISO 10077-1), g-Wert       [da]
+├── transient.py        1D-Finite-Differenzen, Admittanz (ISO 13786), RC-Reduktion    [da]
+├── climate.py          DWD-TRY-Leser, Sonnenstand, Strahlung auf geneigte Flächen    [da]
 ├── fem2d/              Netz, Löser, ψ und f_Rsi, Geometrien (JSON)                   [M3]
 ├── building/           model.py, io.py (YAML), heating_load.py (12831-1),           [M4/M5]
 │                       network.py (RC-Graph → Zustandsraum), simulate.py, summer.py
@@ -181,9 +181,9 @@ data/ im Paket: materials.csv; im Repo: geometries_2d/*.json, buildings/*.yaml
 |---|---|---|---|
 | 100 | Schichtaufbau und U-Wert | Privat-Ubakus: U-Wert, Temperatur, Sparren | M1 ✔ |
 | 110 | Tauwasser und Glaser-Verfahren | Diffusion, Glaser, Innendämmung, Grenzen | M1 ✔ |
-| 120 | Speichern und Dämpfen | Phasenverschiebung, Amplitudendämpfung, Dachgeschoss | M2 |
-| 121 | Vom Schichtaufbau zum RC-Glied | Modellreduktion, Vergleich mit FD | M2 |
-| 130 | Fenster | U_w, g-Wert, Austausch alt gegen neu | M2 |
+| 120 | Speichern und Dämpfen | Phasenverschiebung, Amplitudendämpfung, Dachgeschoss | M2 ✔ |
+| 121 | Vom Schichtaufbau zum RC-Glied | Modellreduktion, Vergleich mit FD | M2 ✔ |
+| 130 | Fenster | U_w, g-Wert, Austausch alt gegen neu | M2 ✔ |
 | 200 | Wärmeleitung in 2D | FEM erklärt, Prüfbeispiel ISO 10211 | M3 |
 | 201 | Wärmebrücken-Details | Ecke, Fensterlaibung, Deckenauflager, Sockel: ψ und f_Rsi | M3 |
 | 300 | Heizlast nach DIN EN 12831-1 | raumweise Heizlast des Beispielhauses | M4 |
@@ -192,7 +192,7 @@ data/ im Paket: materials.csv; im Repo: geometries_2d/*.json, buildings/*.yaml
 | 400 | Heizkreis und Heizkurve | Vorlauf, Rücklauf, Heizkörperkennlinie | M6 |
 | 401 | Hydraulik und Pumpen | Abgleich, Weiche, Puffer, Pumpenregelung | M6 |
 | 410 | Wärmepumpe im Bestand | COP, JAZ, Vorlauftemperatur, Heizkörpertausch | M6 |
-| 500 | Klimadaten | DWD-TRY, Standortvergleich, Extremjahre | M2 |
+| 500 | Klimadaten | DWD-TRY, Sonnenstand, Strahlung, Gradtagzahl | M2 ✔ |
 | 600 | Sanierungsfahrplan | Varianten und Reihenfolge am ganzen Haus | M7 |
 
 ## 6. Roadmap
