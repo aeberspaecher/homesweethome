@@ -253,3 +253,31 @@ DHW_STORAGE_MIN = 60.0
 DHW_RETURN_MIN = 55.0
 DHW_LARGE_STORAGE = 400.0
 DHW_PIPE_VOLUME_LIMIT = 3.0
+
+# --- Subsidies (BEG, Stand der Richtlinien vom 20.07.2026) -------------------
+#: BEG Einzelmaßnahmen (BAFA), envelope, system technology and heating
+#: optimisation: base rate, iSFP bonus (percentage points, only on the cost
+#: above the cap without iSFP), eligible cost caps per dwelling (1st, 2nd-6th,
+#: from the 7th) without and with iSFP, minimum investment in EUR.
+#: Sources: BEG EM Förderrichtlinie vom 20.07.2026 (BAnz AT 27.08.2026 B1),
+#: www.bafa.de, Einzelmaßnahmen an der Gebäudehülle (abgerufen 20.12.2026).
+BEG_EM_RATE = 0.15
+BEG_EM_ISFP_BONUS = 0.05
+BEG_EM_CAPS = {False: (30000.0, 15000.0, 8000.0), True: (60000.0, 30000.0, 15000.0)}
+BEG_EM_MIN_INVEST = 300.0
+#: KfW 458, heating for private owners (KfW, Infografik "Neue Bedingungen der
+#: Heizungsförderung", Stand 21.07.2026): base rate, climate speed bonus (owner
+#: occupiers replacing an old fossil heating; minus 4 points every half year
+#: from 01.02.2027, gone for applications from 01.08.2028), income bonus by
+#: taxable household income (EUR; one child under 18 lowers the income by
+#: 10000 EUR once), largest total rate and eligible cost of the first dwelling
+#: (minus 750 EUR every half year from 01.02.2027).
+KFW458_BASE = 0.30
+KFW458_CLIMATE_BONUS = 0.16
+KFW458_INCOME_BONUS = [(30000.0, 0.40), (40000.0, 0.30), (50000.0, 0.10)]
+KFW458_CHILD_INCOME_REDUCTION = 10000.0
+KFW458_MAX_RATE = 0.80
+KFW458_COST_CAP = (28000.0, 15000.0, 8000.0)
+KFW458_STEP_START = "2027-02-01"
+KFW458_CLIMATE_BONUS_STEP = 0.04
+KFW458_COST_CAP_STEP = 750.0

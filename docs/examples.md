@@ -156,10 +156,17 @@ Maßnahmen, Reihenfolge und ihre Wirkung auf Heizlast, Vorlauftemperatur, Energi
 
 - {doc}`600 Sanierungsfahrplan <notebooks/600_sanierungsfahrplan>`
 
+### Wirtschaftlichkeit
+
+Ohnehin-Kosten, Annuität, Kosten der eingesparten Kilowattstunde, Kapitalwert, BEG-Förderung und der Vergleich Wärmepumpe gegen Gaskessel.
+
+- {doc}`610 Wirtschaftlichkeit und Förderung <notebooks/610_wirtschaftlichkeit_foerderung>`
+
 ```{toctree}
 :hidden:
 :caption: 5xx Klima, Daten und Sanierungsplanung
 
 notebooks/500_klimadaten
 notebooks/600_sanierungsfahrplan
+notebooks/610_wirtschaftlichkeit_foerderung
 ```

@@ -68,6 +68,7 @@ print(glaser(wand).summary())
 | 430 | [Trinkwarmwasser](notebooks/430_trinkwarmwasser.ipynb) |
 | 500 | [Klimadaten](notebooks/500_klimadaten.ipynb) |
 | 600 | [Sanierungsfahrplan](notebooks/600_sanierungsfahrplan.ipynb) |
+| 610 | [Wirtschaftlichkeit und Förderung](notebooks/610_wirtschaftlichkeit_foerderung.ipynb) |
 <!-- toc:end -->
 
 ## Tests

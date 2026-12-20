@@ -134,6 +134,13 @@
      "notebooks": [
       "600_sanierungsfahrplan"
      ]
+    },
+    {
+     "title": "Wirtschaftlichkeit",
+     "intro": "Ohnehin-Kosten, Annuität, Kosten der eingesparten Kilowattstunde, Kapitalwert, BEG-Förderung und der Vergleich Wärmepumpe gegen Gaskessel.",
+     "notebooks": [
+      "610_wirtschaftlichkeit_foerderung"
+     ]
     }
    ]
   }

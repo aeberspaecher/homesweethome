@@ -177,6 +177,7 @@ homesweethome/
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer [da]
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen [da]
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser [da]
+├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026) [da]
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv [da]
 ├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551) [da]
 └── hvac/              emitters, heating_curve, hydraulics (Pumpen, Mischer, Weiche), heat_pump, examples [da]
@@ -205,6 +206,7 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 430 | Trinkwarmwasser | Bedarf, Speicher- und Zirkulationsverluste, Legionellen, Wärmepumpe | Review ✔ |
 | 500 | Klimadaten | DWD-TRY, Sonnenstand, Strahlung, Gradtagzahl | M2 ✔ |
 | 600 | Sanierungsfahrplan | Maßnahmen, Reihenfolge, Energie, CO₂, Kosten, Effizienzklasse, Anlagenschema | M7 ✔ |
+| 610 | Wirtschaftlichkeit und Förderung | Ohnehin-Kosten, Annuität, Kapitalwert, BEG EM, KfW 458, Wärmepumpe gegen Gas | Review ✔ |
 
 ## 6. Roadmap
 
