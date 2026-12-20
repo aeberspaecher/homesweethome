@@ -90,6 +90,12 @@ Blower-Door-Test nach DIN EN ISO 9972, Grenzwerte des GModG, Kamineffekt und Win
 
 - {doc}`320 Luftdichtheit <notebooks/320_luftdichtheit>`
 
+### Messdaten
+
+Energiesignatur aus Zählerständen: Heizlast aus dem Verbrauch, Witterungsbereinigung, Prebound-Effekt.
+
+- {doc}`330 Energiesignatur aus dem Verbrauch <notebooks/330_energiesignatur>`
+
 ### Behaglichkeit
 
 PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fenster, adaptives Modell der DIN EN 16798-1 für den Sommer.
@@ -104,6 +110,7 @@ notebooks/300_heizlast
 notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
 notebooks/320_luftdichtheit
+notebooks/330_energiesignatur
 notebooks/340_thermische_behaglichkeit
 ```
 

@@ -170,7 +170,10 @@ welche Räume sie heizen. Hat man Messdaten, kann man diese Parameter anpassen.
 Die einfachste Form braucht nur Zählerstände: Man trägt den wöchentlichen oder
 monatlichen Verbrauch gegen die mittlere Außentemperatur auf. Die Punkte liegen
 auf einer Geraden, deren Steigung $H/\eta$ ist und deren Nullstelle die
-Heizgrenze. Mit stündlichen Daten aus einem smarten Thermostat oder einer
+Heizgrenze. Diese \emph{Energiesignatur} liefert die Heizlast, wie das Haus
+bewohnt wird, und eine witterungsbereinigte Einsparung nach einer Maßnahme;
+im Beispielhaus liegt sie gut zehn Prozent unter der Normheizlast, weil die
+Bewohner nicht überall \SI{20}{\celsius} heizen (\notebook{330}). Mit stündlichen Daten aus einem smarten Thermostat oder einer
 Wärmepumpe lassen sich auch $\tau$ und die Aufteilung auf mehrere Kapazitäten
 schätzen, etwa mit einem 2R2C- oder dem 5R1C-Modell und der Methode der
 kleinsten Quadrate. Ein kalibriertes Modell ist die beste Grundlage für die
@@ -180,7 +183,9 @@ Sanierungsplanung von \cref{ch:sanierung}.
 \Notebook{121} reduziert Bauteile auf RC-Glieder und vergleicht sie mit der
 exakten Lösung. \Notebook{310} baut daraus das Netzwerk des Beispielhauses,
 rechnet ein Jahr, den Heizungsausfall und die Jahresdauerlinie und zeigt, wie
-man eigene Häuser beschreibt.
+man eigene Häuser beschreibt. \Notebook{330} fittet die Energiesignatur an
+Zählerstände, schätzt ihre Unsicherheit für tägliches, wöchentliches und
+monatliches Ablesen und bereinigt eine Einsparung um das Wetter.
 \end{computebox}
 
 \begin{problems}
