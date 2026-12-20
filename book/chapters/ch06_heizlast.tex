@@ -1,12 +1,184 @@
 \chapter{Die Heizlast nach DIN EN 12831-1}\label{ch:heizlast}
 
-\begin{plannedchapter}
+Die Energiebilanz von \cref{ch:energiebilanz} sagt, wie viel Wärme ein Haus im
+Jahr braucht. Für die Planung einer Heizung ist eine andere Frage wichtiger: Wie
+viel Leistung muss in jedem Raum am kältesten Tag ankommen? Von dieser Zahl, der
+\emph{Heizlast}, hängt alles ab, was im Keller steht und an den Wänden hängt. Ist
+der Kessel zu klein, wird es im Januar kalt; ist er zu groß, taktet er im
+Frühjahr und Herbst und arbeitet schlecht. Ist ein Heizkörper zu klein, muss die
+ganze Anlage mit höherer Vorlauftemperatur laufen (\cref{ch:waermeverteilung});
+für eine Wärmepumpe ist das teuer. Die Heizlast wird deshalb Raum für Raum
+berechnet, in Europa nach DIN~EN~12831-1 \parencite{DIN_EN_12831_1} mit den
+nationalen Ergänzungen der DIN/TS~12831-1 \parencite{DIN_TS_12831_1}.
+
+\section{Der Auslegungsfall}\label{sec:auslegungsfall}
+
+Die Norm rechnet stationär für einen Auslegungstag: außen die
+\emph{Norm-Außentemperatur} $\theta_e$, innen die Norm-Innentemperatur
+$\theta_\mathrm{int}$ des Raums, keine Sonne, keine inneren Gewinne. Die
+Norm-Außentemperatur ist das tiefste Zweitagesmittel, das in zwanzig Jahren
+zehnmal unterschritten wurde. Die DIN/TS~12831-1 gibt sie nach Postleitzahl an,
+von \SI{-10}{\celsius} am Rhein bis \SI{-18}{\celsius} im Bayerischen Wald;
+unser Beispielhaus steht bei \SI{-12}{\celsius}. Die Innentemperaturen sind
+\SI{20}{\celsius} für Wohn- und Schlafräume, \SI{24}{\celsius} für Bäder und
+\SI{15}{\celsius} für beheizte Nebenräume wie Flure.
+
+Dass Sonne und Gewinne fehlen, ist Absicht: Die Heizlast ist eine Leistung, die
+auch an einem trüben, kalten Morgen mit leerem Haus verfügbar sein muss. Dass
+das Haus zwei Tage Kälte in seiner Masse speichert, steckt in der Wahl eines
+Zweitagesmittels; schwere Häuser dürfen mit einer etwas höheren
+Norm-Außentemperatur rechnen. Die Raumheizlast ist die Summe dreier Teile,
+\begin{equation}
+  \Phi_{\mathrm{HL},i} = \Phi_{\mathrm{T},i} + \Phi_{\mathrm{V},i} + \Phi_{\mathrm{RH},i} ,
+  \label{eq:heizlast}
+\end{equation}
+Transmission, Lüftung und Aufheizleistung.
+
+\section{Transmission}\label{sec:phi_t}
+
+Der Transmissionswärmeverlust eines Raums ist
+\begin{equation}
+  \Phi_{\mathrm{T},i} = \bigl(H_{\mathrm{T},ie} + H_{\mathrm{T},iue} + H_{\mathrm{T},ig}
+    + H_{\mathrm{T},ij}\bigr)(\theta_{\mathrm{int},i} - \theta_e) ,
+  \label{eq:phi_t}
+\end{equation}
+mit vier Wärmetransferkoeffizienten:
 \begin{itemize}
-  \item Wozu eine Heizlast? Auslegung von Erzeuger und Heizflächen
-  \item Norm-Außentemperatur und Raumtemperaturen
-  \item Transmissionswärmeverlust $\Phi_\mathrm{T}$
-  \item Lüftungswärmeverlust $\Phi_\mathrm{V}$ und Wärmerückgewinnung
-  \item Aufheizleistung $\Phi_\mathrm{RH}$
-  \item Raumweise Heizlast und Gebäudeheizlast
+  \item nach außen $H_{\mathrm{T},ie} = \sum_k A_k(U_k + \Delta U_\mathrm{WB})$, wie in
+    \eqref{eq:HT};
+  \item durch unbeheizte Räume $H_{\mathrm{T},iue}$, dasselbe mal einem Faktor
+    $b_u$, der angibt, wie weit die Temperatur des unbeheizten Raums Richtung
+    außen liegt (\num{0.5} für einen Keller mit Fenstern, \num{0.8} bis
+    \num{0.9} für einen belüfteten Dachboden);
+  \item ins Erdreich $H_{\mathrm{T},ig} = f_{g1} f_{g2}\,G_w \sum_k A_k U_{\mathrm{equiv},k}$
+    mit dem äquivalenten U-Wert nach DIN~EN~ISO~13370 \parencite{DIN_EN_ISO_13370}, der
+    die Wärmeleitung im Boden enthält, dem Faktor $f_{g2} = (\theta_\mathrm{int} -
+    \theta_\mathrm{me})/(\theta_\mathrm{int} - \theta_e)$ für die Jahresmitteltemperatur
+    $\theta_\mathrm{me}$ des Bodens und Zuschlägen für die Schwankung ($f_{g1} =
+    1{,}45$) und für Grundwasser ($G_w$);
+  \item zu Nachbarräumen anderer Temperatur $H_{\mathrm{T},ij} = \sum_k A_k U_k
+    f_{ij}$ mit $f_{ij} = (\theta_{\mathrm{int},i} - \theta_j)/(\theta_{\mathrm{int},i} -
+    \theta_e)$, negativ, wenn der Nachbar wärmer ist.
 \end{itemize}
-\end{plannedchapter}
+Der letzte Term verteilt Wärme zwischen Räumen um, ändert aber die
+Gebäudeheizlast nicht, denn was das Bad an den Flur verliert, gewinnt der Flur.
+
+Der äquivalente U-Wert des Bodens verdient ein Wort. Die Wärme verlässt das
+Haus nicht senkrecht nach unten, sondern in Bögen zum Rand der Bodenplatte. Die
+Mitte einer großen Platte ist deshalb gut, der Rand schlecht gedämmt, und der
+mittlere U-Wert hängt vom \emph{charakteristischen Maß} $B' = A/(\tfrac12 P)$
+aus Fläche und Umfang ab. Für unser Haus mit \SI{100}{\square\metre} Grundfläche und
+\SI{40}{\metre} Umfang ist $B' = \SI{5}{\metre}$, und DIN~EN~ISO~13370 ergibt
+$U_\mathrm{equiv} \approx \SI{0.48}{\watt\per\square\metre\per\kelvin}$. Dazu kommt
+$f_{g2} = (20 - 9{,}5)/32 = 0{,}33$: Das Erdreich ist im Jahresmittel
+\SI{9.5}{\celsius} warm, nicht \SI{-12}{\celsius}. Das ist der Grund, warum die
+Bodenplatte in der Bilanz von \cref{sec:verluste} so wenig zählt.
+
+\section{Lüftung}\label{sec:phi_v}
+
+Der Lüftungswärmeverlust ist $\Phi_{\mathrm{V},i} = \rho c_p\,\dot V_i\,
+(\theta_{\mathrm{int},i} - \theta_e)$ mit dem größeren von zwei Volumenströmen:
+der Infiltration durch Undichtheiten,
+\begin{equation}
+  \dot V_{\mathrm{inf},i} = 2\,V_i\,n_{50}\,e\,\varepsilon ,
+\end{equation}
+mit der Luftwechselrate $n_{50}$ bei \SI{50}{\pascal} Druckdifferenz aus einem
+Blower-Door-Test, dem Abschirmungskoeffizienten $e$ (\num{0.02} für einen Raum
+mit Fenstern an einer Seite in mittlerer Lage) und einem Höhenfaktor
+$\varepsilon$; und dem hygienischen Mindestvolumenstrom $\dot V_{\mathrm{min},i} =
+n_\mathrm{min} V_i$ mit $n_\mathrm{min} = 0{,}5\,\mathrm{h^{-1}}$ für Wohnräume,
+mehr für Küche und Bad. Für die Gebäudeheizlast zählt nur die halbe
+Infiltration, denn nicht alle Fassaden stehen gleichzeitig im Wind.
+
+Eine Lüftungsanlage ersetzt $\dot V_\mathrm{min}$ durch den Zuluftstrom, dessen
+Temperatur hinter dem Wärmetauscher bei 75 bis \SI{90}{\percent}
+Rückwärmegrad nahe an der Raumtemperatur liegt (\cref{ch:lueftung}). Im
+Beispielhaus ist der Mindestvolumenstrom in allen Räumen größer als die
+Infiltration, schon im Bestand mit $n_{50} = \SI{6}{\per\hour}$; die Sanierung
+der Hülle ändert $\Phi_\mathrm{V}$ deshalb nicht.
+
+\section{Aufheizleistung}\label{sec:phi_rh}
+
+Wer nachts die Temperatur absenkt, muss morgens wieder aufheizen, und das
+braucht Leistung über die stationäre Heizlast hinaus. Die Norm setzt dafür
+$\Phi_{\mathrm{RH},i} = A_i f_\mathrm{RH}$ mit einem Zuschlag $f_\mathrm{RH}$ von
+einigen bis über \SI{20}{\watt\per\square\metre}, je nach Absenkung, Masse und
+gewünschter Aufheizzeit. Für Wärmepumpen und Fußbodenheizungen wird nicht
+abgesenkt, und der Zuschlag entfällt; auch in diesem Buch ist er null. Wie
+schnell ein Raum tatsächlich abkühlt und wieder warm wird, beantwortet die
+Simulation von \cref{ch:rc_modelle}.
+
+\section{Raum für Raum}\label{sec:raumweise}
+
+\Cref{fig:ch06_rooms} zeigt die Raumheizlasten des Beispielhauses. Zusammen sind
+es im Bestand \SI{16.3}{\kilo\watt}, davon \SI{13.9}{\kilo\watt} Transmission
+und \SI{2.4}{\kilo\watt} Lüftung, oder \SI{126}{\watt\per\square\metre}. Die
+spezifischen Werte der Räume streuen stark: \SI{93}{\watt\per\square\metre} im
+großen Wohnzimmer mit nur zwei Außenwänden, \SI{155}{} in den Eckzimmern des
+Obergeschosses unter der kalten Decke, \SI{239}{} im Bad wegen seiner
+\SI{24}{\celsius} und des hohen Mindestluftwechsels. Genau deshalb braucht man
+die raumweise Rechnung: Ein Heizkörper, der für den Hausdurchschnitt bemessen
+ist, ist im Bad zu klein. Der kritische Raum, der die Vorlauftemperatur des
+ganzen Hauses bestimmt, ist fast immer das Bad (\cref{ch:waermeverteilung}).
+
+Nach der Sanierung sinkt die Heizlast auf \SI{5.6}{\kilo\watt}
+(\SI{44}{\watt\per\square\metre}). Die Transmission fällt auf ein Viertel, die
+Lüftung bleibt, und so ist sie nun fast die Hälfte. Die Flure mit
+\SI{15}{\celsius} haben sogar eine negative Transmission: Sie werden von den
+wärmeren Nachbarräumen geheizt. Wer jetzt noch weiter sparen will, muss an die
+Lüftung.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch06_rooms}
+  \caption{Raumheizlasten des Beispielhauses bei \SI{-12}{\celsius}, aufgeteilt in
+    Transmission und Lüftung, vor und nach der Sanierung von Fassade, oberster
+    Decke und Fenstern (\notebook{300}).}
+  \label{fig:ch06_rooms}
+\end{figure}
+
+\begin{example}{Das Kinderzimmer}
+Kind~1 liegt im Obergeschoss an einer Ecke, \SI{13}{\square\metre} groß und
+\SI{2.5}{\metre} hoch, mit zwei Außenwänden, zwei Fenstern und der Decke zum
+unbeheizten Dachboden. Die Außenwände tragen $H = \SI{38}{\watt\per\kelvin}$ bei,
+die Fenster \SI{9}{\watt\per\kelvin}, die Decke mit $b_u = 0{,}9$
+\SI{10}{\watt\per\kelvin}; die Innenwände zum kühleren Flur (+\SI{69}{\watt}) und
+zum wärmeren Bad (\SI{-73}{\watt}) heben sich fast auf. Mal \SI{32}{\kelvin} sind
+das $\Phi_\mathrm{T} = \SI{1.83}{\kilo\watt}$. Die Lüftung mit
+$0{,}5\cdot\SI{32.5}{\cubic\metre}$ je Stunde kostet
+$0{,}34\cdot16{,}3\cdot32 = \SI{177}{\watt}$, mehr als die Infiltration mit
+\SI{11.7}{\cubic\metre\per\hour}. Für die Heizlast von \SI{2.0}{\kilo\watt} reicht
+bei 70/55 ein Flachheizkörper Typ~22 von \SI{60}{\centi\metre} Höhe und gut zwei
+Metern Länge; bei 45/38 bräuchte er fünf Meter (\cref{ch:waermeverteilung}).
+\end{example}
+
+\section{Was die Heizlast nicht ist}\label{sec:heizlast_grenzen}
+
+Die Heizlast ist eine Auslegungsgröße, keine Prognose. Die Simulation des
+Beispielhauses mit stündlichem Wetter (\cref{ch:rc_modelle}) findet als höchste
+Stundenleistung \SI{12.6}{\kilo\watt}, nicht \SI{16.3}{}: Das synthetische
+Klima wird nur \SI{-8}{\celsius} kalt, das Haus speichert, die Sonne scheint
+auch im Januar, und der Luftwechsel ist im Mittel kleiner als der Normwert. Im
+Bestand ist die Heizlast deshalb eine Obergrenze, und ein vorhandener Kessel
+ist oft doppelt so groß wie nötig. Wer einen Erzeuger tauscht, kann die
+tatsächlich benötigte Leistung auch aus dem Verbrauch schätzen: Jahresverbrauch
+mal Nutzungsgrad, geteilt durch rund \SI{2000}{} Vollbenutzungsstunden.
+
+\begin{computebox}
+\Notebook{300} rechnet die Heizlast des Beispielhauses und jedes eigenen Hauses
+aus einer YAML-Beschreibung, Raum für Raum und nach Bauteilen, und zeigt die
+Wirkung einzelner Maßnahmen auf die Heizlast.
+\end{computebox}
+
+\begin{problems}
+\item Zeigen Sie, dass die Terme $H_{\mathrm{T},ij}$ zweier Nachbarräume sich in der
+  Gebäudeheizlast aufheben.
+\item Ein Raum hat \SI{40}{\cubic\metre}. Ab welchem $n_{50}$ übersteigt die
+  Infiltration mit $e = 0{,}02$ den Mindestluftwechsel von $0{,}5$ je Stunde?
+\item Warum ist das Bad der kritische Raum für die Vorlauftemperatur, obwohl seine
+  absolute Heizlast klein ist? Was hilft außer einem größeren Heizkörper?
+\item Schätzen Sie die Heizlast eines Hauses, das im Jahr \SI{2400}{\cubic\metre}
+  Erdgas (\SI{10}{\kilo\watt\hour\per\cubic\metre}) mit einem Kessel von
+  $\eta = 0{,}88$ verbraucht, und vergleichen Sie mit einem vorhandenen Kessel von
+  \SI{24}{\kilo\watt}.
+\end{problems}

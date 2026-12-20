@@ -1,11 +1,221 @@
 \chapter{Die Energiebilanz eines Gebäudes}\label{ch:energiebilanz}
 
-\begin{plannedchapter}
-\begin{itemize}
-  \item Leistung und Energie: kW und kWh
-  \item Transmissions- und Lüftungswärmeverluste
-  \item Solare und interne Gewinne
-  \item Heizgradstunden und Jahresbilanz
-  \item Primärenergie, Endenergie, CO$_2$
-\end{itemize}
-\end{plannedchapter}
+Die ersten vier Kapitel haben einzelne Bauteile betrachtet. Ein Haus besteht aus
+vielen davon, und was den Bauherrn am Ende interessiert, ist eine einzige Zahl:
+wie viel Gas, Öl oder Strom im Jahr gekauft werden muss. Dieses Kapitel baut die
+Bilanz auf, die von den U-Werten der Bauteile zu dieser Zahl führt, und zwar
+zunächst so einfach wie möglich, als Monats- oder Jahresbilanz. Die
+stundengenaue Simulation folgt in \cref{ch:rc_modelle}; sie dient hier schon als
+Vergleich. Als Beispiel begleitet uns durch die Teile~III bis~V ein
+Einfamilienhaus von 1965 mit \SI{129}{\square\metre} Wohnfläche,
+\SI{322}{\cubic\metre} beheiztem Volumen, ungedämmtem Hochlochziegel,
+Zweischeibenfenstern und einer Bodenplatte ohne Dämmung.
+
+\section{Leistung und Energie}\label{sec:kw_kwh}
+
+Zwei Größen werden im Alltag ständig verwechselt. Die \emph{Leistung} $\Phi$ in
+Watt ist ein Energiestrom, die \emph{Energie} $Q$ in Kilowattstunden ist sein
+Zeitintegral, $Q = \int\Phi\,\dd t$. Die Heizlast von \cref{ch:heizlast} ist eine
+Leistung: Sie bestimmt, wie groß Kessel und Heizkörper sein müssen. Der
+Heizwärmebedarf ist eine Energie: Er bestimmt die Rechnung. Ein Haus mit
+\SI{10}{\kilo\watt} Heizlast braucht keineswegs $\SI{10}{\kilo\watt}\times
+\SI{8760}{\hour}$, denn die Heizlast gilt nur am kältesten Tag; im Jahresmittel
+liegt die Leistung bei einem Fünftel bis einem Viertel davon. Das Verhältnis
+$Q/\Phi_\mathrm{HL}$ heißt \emph{Vollbenutzungsstunden}; in Deutschland sind
+es für Heizungen typischerweise \num{1600} bis \SI{2200}{\hour}.
+
+Bezogen wird der Jahresbedarf auf eine Fläche, damit Häuser verschiedener
+Größe vergleichbar werden. Das Gebäudeenergiegesetz \parencite{GEG2024} rechnet
+im Energieausweis mit der Gebäudenutzfläche $A_\mathrm{N} = 0{,}32\,\mathrm{m^{-1}}\,V_\mathrm{e}$
+aus dem äußeren Volumen, im Alltag wird oft die Wohnfläche genommen. Die
+Unterschiede betragen leicht \SI{20}{\percent}; wer Kennwerte vergleicht,
+sollte wissen, welche Fläche gemeint ist. Hier ist es stets die beheizte
+Wohnfläche.
+
+\section{Wärmeverluste}\label{sec:verluste}
+
+Ein Haus verliert Wärme auf zwei Wegen: durch die Hülle (Transmission) und mit
+der Luft, die es verlässt (Lüftung). Beide sind proportional zur
+Temperaturdifferenz zwischen innen und außen, und man fasst sie in je einem
+\emph{Wärmetransferkoeffizienten} in \si{\watt\per\kelvin} zusammen.
+
+Für die Transmission summiert man über alle Bauteile der Hülle,
+\begin{equation}
+  H_\mathrm{T} = \sum_k b_k A_k\,(U_k + \Delta U_\mathrm{WB}) ,
+  \label{eq:HT}
+\end{equation}
+mit den U-Werten aus \cref{ch:waerme_im_bauteil}, dem Wärmebrückenzuschlag aus
+\cref{sec:wb_gebaeude} und dem Temperaturkorrekturfaktor $b_k$: eins für Bauteile
+an Außenluft, kleiner für Bauteile an unbeheizte Räume (Keller, Dachboden) oder
+an das Erdreich, das im Winter wärmer ist als die Luft. Für die Lüftung gilt
+\begin{equation}
+  H_\mathrm{V} = \rho c_p\,n\,V = 0{,}34\,\tfrac{\mathrm{Wh}}{\mathrm{m^3 K}}\;n\,V ,
+  \label{eq:HV}
+\end{equation}
+mit dem Luftwechsel $n$ in \si{\per\hour} und dem Luftvolumen $V$. Ein
+Luftwechsel von $0{,}5$ je Stunde, das hygienische Minimum für Wohnungen, kostet in
+unserem Haus $0{,}34\cdot0{,}5\cdot322 = \SI{55}{\watt\per\kelvin}$. Eine
+Lüftungsanlage mit Wärmerückgewinnung senkt das um ihren Rückwärmegrad
+(\cref{ch:lueftung}).
+
+Für das Beispielhaus ergibt die Rechnung $H = H_\mathrm{T} + H_\mathrm{V} \approx
+\SI{520}{\watt\per\kelvin}$. Davon entfallen drei Viertel auf die Wände und
+Fenster: Bei \SI{32}{\kelvin} Temperaturdifferenz verliert die Außenwand allein
+\SI{9.8}{\kilo\watt}, die Fenster \SI{2.0}{\kilo\watt}, die oberste
+Geschossdecke \SI{1.5}{\kilo\watt} und die Bodenplatte nur
+\SI{0.5}{\kilo\watt}, weil das Erdreich puffert. Diese Aufteilung ist die
+wichtigste Information für eine Sanierung (\cref{ch:sanierung}).
+
+\section{Gewinne}\label{sec:gewinne}
+
+Nicht alle Wärme kommt aus der Heizung. Durch die Fenster fällt Sonne ein, mit
+dem Gesamtenergiedurchlassgrad $g$ der Verglasung (\num{0.75} für zwei
+Scheiben, \num{0.5} für drei), und Menschen, Geräte und Licht geben Wärme ab,
+im Wohnungsbau rechnet man mit 2 bis \SI{5}{\watt\per\square\metre}. Die
+solaren Gewinne eines Fensters sind
+\begin{equation}
+  Q_\mathrm{S} = F_\mathrm{F}\,F_\mathrm{S}\,g\,A_\mathrm{W}\,\int I\,\dd t ,
+  \label{eq:QS}
+\end{equation}
+mit dem Rahmenanteil $(1 - F_\mathrm{F}) \approx 0{,}3$, einer Verschattung
+$F_\mathrm{S}$ und der Einstrahlung $I$ auf die Fensterebene. Ein Südfenster
+erhält in der Heizzeit in Mitteldeutschland etwa \SI{350}{\kilo\watt\hour\per\square\metre}, ein
+Nordfenster ein Drittel davon.
+
+Gewinne zählen nur, solange sie Heizwärme ersetzen. An einem sonnigen
+Märztag heizt die Sonne das Wohnzimmer über die Solltemperatur hinaus, und die
+überschüssige Wärme wird weggelüftet. Die Monatsbilanz der DIN~V~18599
+\parencite{DIN_V_18599} und der DIN~EN~ISO~13790 \parencite{DIN_EN_ISO_13790}
+berücksichtigt das mit einem \emph{Ausnutzungsgrad} $\eta$, der vom Verhältnis
+$\gamma = Q_\mathrm{gain}/Q_\mathrm{loss}$ und von der Zeitkonstante $\tau$ des
+Gebäudes (\cref{sec:zeitkonstante}) abhängt:
+\begin{equation}
+  Q_\mathrm{h} = Q_\mathrm{T} + Q_\mathrm{V} - \eta\,(Q_\mathrm{S} + Q_\mathrm{I}),
+  \qquad
+  \eta = \frac{1 - \gamma^a}{1 - \gamma^{a+1}},\quad a = 1 + \frac{\tau}{\SI{15}{\hour}} .
+  \label{eq:monatsbilanz}
+\end{equation}
+Im Kernwinter ist $\gamma$ klein und $\eta \approx 1$; im Frühjahr wächst
+$\gamma$ gegen eins, und ein schweres Haus mit großem $\tau$ nutzt mehr von der
+Sonne als ein leichtes, weil es die Wärme des Tages in die Nacht trägt.
+
+\section{Gradtagzahlen und Jahresbilanz}\label{sec:gradtage}
+
+Integriert man die Verluste über das Jahr, braucht man nur das Zeitintegral der
+Temperaturdifferenz. Die \emph{Gradtagzahl} $G_{20/15}$ summiert
+$(\SI{20}{\celsius} - \bar\theta_e)$ über alle Tage, deren Mitteltemperatur
+$\bar\theta_e$ unter der Heizgrenze von \SI{15}{\celsius} liegt. Für das
+Klima dieses Buchs (\cref{ch:klimadaten}) sind es \SI{3825}{\kelvin\day} an 275
+Heiztagen. Ohne Gewinne wäre der Jahresbedarf
+\begin{equation}
+  Q \approx H\,G_{20/15}\cdot\SI{24}{\hour\per\day}
+  = \SI{523}{\watt\per\kelvin}\cdot\SI{3825}{\kelvin\day}\cdot\SI{24}{\hour\per\day}
+  \approx \SI{48000}{\kilo\watt\hour} .
+\end{equation}
+Die Simulation (\cref{ch:rc_modelle}) ergibt \SI{34900}{\kilo\watt\hour} oder
+\SI{270}{\kilo\watt\hour\per\square\metre} im Jahr; die Sonne liefert dabei
+\SI{8100}{\kilo\watt\hour}, die internen Quellen \SI{3400}{\kilo\watt\hour}.
+Zieht man beide vom Gradtagzahlwert ab, bleiben \SI{36600}{\kilo\watt\hour},
+fünf Prozent über der Simulation. Die einfache Rechnung ist also gut, wenn man
+die Gewinne nicht vergisst; der Rest steckt in der Heizgrenze, die selbst schon
+ein Teil der Gewinne ist, und im Ausnutzungsgrad.
+
+\Cref{fig:ch05_bilanz} zeigt die Bilanz Monat für Monat. Im Bestand decken
+Sonne und innere Quellen im Januar nur acht Prozent der Verluste, im April
+knapp ein Drittel. Nach der Sanierung mit \SI{14}{\centi\metre} Fassadendämmung,
+gedämmter oberster Geschossdecke und Dreischeibenfenstern sinkt der Bedarf auf
+\SI{9000}{\kilo\watt\hour} (\SI{70}{\kilo\watt\hour\per\square\metre}); die
+Gewinne decken nun im Januar ein Fünftel und im April mehr als die Hälfte, und
+von Mai bis September braucht das Haus fast keine Heizwärme mehr. Die solaren
+Gewinne selbst sinken dabei um ein Drittel, weil Dreifachglas weniger Sonne
+durchlässt; ihr Anteil an der Bilanz aber steigt.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch05_bilanz}
+  \caption{Monatliche Energiebilanz des Beispielhauses vor (links) und nach der
+    Sanierung (rechts), aus der stündlichen Simulation. Die Balken stapeln die
+    Heizwärme, die durch die Fenster eingestrahlte Sonne und die inneren Gewinne;
+    zusammen sind sie gleich dem Wärmeverlust des Monats plus der im Sommer
+    weggelüfteten Überschüsse (\notebook{310}).}
+  \label{fig:ch05_bilanz}
+\end{figure}
+
+\section{Endenergie, Primärenergie und CO\texorpdfstring{$_2$}{2}}\label{sec:primaer}
+
+Die Heizwärme $Q_\mathrm{h}$ ist die Wärme, die im Raum ankommen muss. Bis dahin
+gehen im Erzeuger, im Speicher und in den Rohren Teile verloren, und der
+Wärmeerzeuger braucht Hilfsenergie für Pumpe und Regelung. Die Kette lautet
+\begin{equation}
+  Q_\mathrm{E} = \frac{Q_\mathrm{h} + Q_\mathrm{w} + Q_\mathrm{verl}}{\eta_\mathrm{Erz}} ,
+  \qquad
+  Q_\mathrm{P} = f_\mathrm{P}\,Q_\mathrm{E} ,
+  \qquad
+  m_\mathrm{CO_2} = f_\mathrm{CO_2}\,Q_\mathrm{E} ,
+  \label{eq:energiekette}
+\end{equation}
+mit dem Trinkwarmwasser $Q_\mathrm{w}$ (pauschal
+\SI{12.5}{\kilo\watt\hour\per\square\metre} im Jahr nach DIN~V~4701-10
+\parencite{DIN_V_4701_10}), den Verteilverlusten, dem Nutzungsgrad
+$\eta_\mathrm{Erz}$ des Erzeugers (\num{0.90} für einen Brennwertkessel im
+Bestand, die Jahresarbeitszahl von 3 bis 4 für eine Wärmepumpe) und den Faktoren der
+Anlagen~4 und~9 des GEG: $f_\mathrm{P} = 1{,}1$ und $f_\mathrm{CO_2} =
+\SI{0.240}{\kilo\gram\per\kilo\watt\hour}$ für Erdgas, $1{,}8$ und
+\SI{0.560}{\kilo\gram\per\kilo\watt\hour} für Strom aus dem Netz.
+
+Die \emph{Endenergie} $Q_\mathrm{E}$ ist, was der Zähler misst und die Rechnung
+zeigt. Nach ihr richtet sich die Effizienzklasse des Energieausweises
+(\cref{tab:effizienzklassen}). Das Beispielhaus braucht im Bestand
+\SI{314}{\kilo\watt\hour\per\square\metre} Erdgas und liegt damit in Klasse~H, der
+schlechtesten; nach Sanierung und Wechsel zur Wärmepumpe sind es
+\SI{29}{\kilo\watt\hour\per\square\metre} Strom, Klasse~A+. Die Emissionen sinken
+von \SI{9.7}{} auf \SI{2.1}{\tonne} CO$_2$ im Jahr, die Kosten von rund
+\num{4500} auf \num{1000}~Euro (\cref{ch:sanierung}).
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Effizienzklassen des Energieausweises nach Anlage~10 GEG, nach dem
+    Endenergiebedarf in \si{\kilo\watt\hour\per\square\metre} im Jahr.}
+  \label{tab:effizienzklassen}
+  \begin{tabular}{l*{9}{c}}
+    \toprule
+    Klasse & A+ & A & B & C & D & E & F & G & H \\
+    bis    & 30 & 50 & 75 & 100 & 130 & 160 & 200 & 250 & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{asidebox}{Bedarf und Verbrauch}
+Der berechnete \emph{Bedarf} gilt für ein Normklima, eine Raumtemperatur von
+\SI{20}{\celsius} überall und einen normierten Luftwechsel. Der gemessene
+\emph{Verbrauch} weicht davon ab, in schlecht gedämmten Häusern meist nach unten:
+Bewohner heizen nicht alle Räume, senken nachts ab und lüften sparsamer, wenn
+Wärme teuer ist (\enquote{Prebound-Effekt}). Für gut gedämmte Häuser liegt der
+Verbrauch oft über dem Bedarf, weil wärmer geheizt wird (\enquote{Rebound}). Wer
+seine Sanierung plant, sollte das Modell mit den Verbräuchen der letzten Jahre
+kalibrieren (\cref{sec:kalibrieren}).
+\end{asidebox}
+
+\begin{computebox}
+\Notebook{310} baut das Beispielhaus als Netzwerk auf, rechnet die
+Jahresbilanz und zeigt die Monatswerte. \Notebook{600} setzt die Kette
+\eqref{eq:energiekette} mit Preisen und Emissionsfaktoren für beliebige
+Sanierungszustände fort.
+\end{computebox}
+
+\begin{problems}
+\item Leiten Sie aus \eqref{eq:HT} und \eqref{eq:HV} ab, wie viel ein Grad
+  niedrigere Raumtemperatur im Jahr spart, ausgedrückt in Prozent des
+  Heizwärmebedarfs. (Hinweis: Wie ändert sich die Gradtagzahl, wenn auch die
+  Heizgrenze um ein Grad sinkt? Die Faustregel lautet sechs Prozent.)
+\item Ein Haus hat \SI{180}{\watt\per\kelvin}, eine Heizlast von
+  \SI{5.4}{\kilo\watt} und verbraucht \SI{11000}{\kilo\watt\hour}. Wie viele
+  Vollbenutzungsstunden sind das, und was sagt die Zahl über die Auslegung?
+\item Warum ist der Ausnutzungsgrad in \eqref{eq:monatsbilanz} für ein schweres
+  Haus größer? Betrachten Sie die Grenzfälle $\tau \to 0$ und $\tau \to \infty$.
+\item Vergleichen Sie für das Beispielhaus nach der Sanierung die
+  CO$_2$-Emissionen von Brennwertkessel ($\eta = 0{,}95$) und Wärmepumpe
+  (Jahresarbeitszahl $3{,}5$). Bei welchem Emissionsfaktor des Stroms wären beide
+  gleich?
+\end{problems}
