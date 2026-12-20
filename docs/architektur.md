@@ -175,6 +175,7 @@ homesweethome/
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph              [da]
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]
 ├── uncertainty.py     Monte-Carlo-Unsicherheit der Heizlast, Rangkorrelation (JCGM 101)
+├── identification.py  2R2C-Grey-Box-Modell des Hauses aus Messdaten (Madsen, Bacher)
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer [da]
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen [da]
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser [da]
@@ -204,6 +205,7 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 311 | Sommerlicher Wärmeschutz | Übertemperaturgradstunden (DIN 4108-2), Sonnenschutz, Nachtlüftung, Speichermasse | M5 ✔ |
 | 320 | Luftdichtheit | Blower Door, GModG § 26, Kamineffekt, Infiltration, WRG, Tauwasser durch Fugen | Review ✔ |
 | 330 | Energiesignatur aus dem Verbrauch | Zählerstände, Heizlast aus dem Verbrauch, Witterungsbereinigung, Prebound-Effekt | Review ✔ |
+| 331 | Hausmodell aus Messdaten | 2R2C-Grey-Box aus stündlichen Daten, Vorhersage, Aufheizen, Auskühlen, nötige Messdauer | ✔ |
 | 340 | Thermische Behaglichkeit | operative Temperatur, PMV/PPD, kaltes Fenster (Asymmetrie, Kaltluftabfall), Feuchte, adaptives Modell | Review ✔ |
 | 400 | Heizkreis und Heizkurve | Heizkörperkennlinie, Spreizung, Heizkurve, Heizkörper-Check, Mischer | M6 ✔ |
 | 401 | Hydraulik und Pumpen | Druckverlust, Pumpenregelung, Abgleich, Weiche, Bestandsanlage mit Einrohr-Hahnblock | M6 ✔ |

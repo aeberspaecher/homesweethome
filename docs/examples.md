@@ -113,6 +113,7 @@ Blower-Door-Test nach DIN EN ISO 9972, Grenzwerte des GModG, Kamineffekt und Win
 Energiesignatur aus Zählerständen: Heizlast aus dem Verbrauch, Witterungsbereinigung, Prebound-Effekt.
 
 - {doc}`330 Energiesignatur aus dem Verbrauch <notebooks/330_energiesignatur>`
+- {doc}`331 Hausmodell aus Messdaten <notebooks/331_hausmodell_aus_messdaten>`
 
 ### Behaglichkeit
 
@@ -130,6 +131,7 @@ notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
 notebooks/320_luftdichtheit
 notebooks/330_energiesignatur
+notebooks/331_hausmodell_aus_messdaten
 notebooks/340_thermische_behaglichkeit
 ```
 

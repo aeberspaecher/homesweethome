@@ -97,7 +97,8 @@
      "title": "Messdaten",
      "intro": "Energiesignatur aus Zählerständen: Heizlast aus dem Verbrauch, Witterungsbereinigung, Prebound-Effekt.",
      "notebooks": [
-      "330_energiesignatur"
+      "330_energiesignatur",
+      "331_hausmodell_aus_messdaten"
      ]
     },
     {

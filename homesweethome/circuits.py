@@ -293,3 +293,42 @@ def plot_room_network(ax, labels=None, order=2):
     ax.text(-4.6, bus_bot - 1.0, "Randtemperaturen: θ_sa Sonnenlufttemperatur, θ_e Außenluft, "
             "θ_u Dachraum, θ_me Jahresmittel (Erdreich)", fontsize=7, color="0.35")
     return _finish(ax)
+
+
+def plot_house_rc2(ax, model=None):
+    """The 2R2C model of a whole house (`homesweethome.identification.RC2`).
+
+    The outside air on the left feeds the room air directly through 1/H_ie
+    (windows, ventilation) and through the building mass (1/H_me, C_m,
+    1/H_im). Heating, gains and sun act on the air node, part of the sun on
+    the mass. With a model the values are written on the symbols.
+    """
+    if model is not None:
+        lab = dict(ie=f"1/H_ie\n{model.H_ie:.0f} W/K", me=f"1/H_me\n{model.H_me:.0f} W/K",
+                   im=f"1/H_im\n{model.H_im:.0f} W/K", Cm=f"C_m\n{model.C_m/3.6e6:.0f} kWh/K",
+                   Ci=f"C_i\n{model.C_i/3.6e6:.1f} kWh/K")
+    else:
+        lab = dict(ie="1/H_ie", me="1/H_me", im="1/H_im", Cm="C_m", Ci="C_i")
+    y_top, y_bot = 1.4, 0.0
+    x_e, x_m, x_i = 0.0, 1.5, 4.2
+    _wire(ax, [x_e, x_e], [y_bot, y_top])
+    _node(ax, x_e, y_bot)
+    source(ax, x_e, y_bot, "θ_e", side="left", colour=COLD)
+    resistor(ax, x_e, x_i, y_top, lab["ie"])
+    resistor(ax, x_e, x_m, y_bot, None, lab["me"])
+    _node(ax, x_m, y_bot)
+    capacitor(ax, x_m, y_bot, lab["Cm"])
+    resistor(ax, x_m, x_i, y_bot, None, lab["im"])
+    _wire(ax, [x_i, x_i], [y_bot, y_top])
+    ax.plot([x_i, x_i], [y_bot, y_top], color="#E3A88A", lw=6, alpha=0.5, zorder=1,
+            solid_capstyle="round")
+    _node(ax, x_i, y_bot)
+    _node(ax, x_i, y_top)
+    _wire(ax, [x_i, x_i + 0.6], [y_bot, y_bot])
+    _node(ax, x_i + 0.6, y_bot)
+    capacitor(ax, x_i + 0.6, y_bot, lab["Ci"])
+    ax.text(x_i + 0.1, 0.5*(y_bot + y_top), "Raumluft θ_i", ha="left", va="center", fontsize=9,
+            fontweight="bold")
+    heat_input(ax, x_i, y_top, "Φ_Heizung + Φ_0 + f_i Φ_Sonne")
+    heat_input(ax, x_m, y_bot, "(1 − f_i) Φ_Sonne", length=0.75)
+    return _finish(ax)
