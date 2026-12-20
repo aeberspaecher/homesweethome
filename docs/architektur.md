@@ -164,6 +164,7 @@ homesweethome/
 ├── materials.py        Material, MaterialDB, CSV-Import; data/materials.csv          [da]
 ├── assembly.py         Schichtaufbau, U-Wert (ISO 6946, inhomogene Schichten)        [da]
 ├── glaser.py           Glaser (DIN 4108-3:2018/2001), Feuchteprofil, Trocknungsreserve [da]
+├── hygrothermal.py     Wärme und Feuchte instationär (Künzel, DIN EN 15026), Innenklima Anhang C [da]
 ├── plotting.py         Schnittbild, Temperatur, Glaser, Feuchte, report(), R- und s_d-Anteile,
 │                       Fensteransicht, 2D-Geometrie, Raumschema je Geschoss            [da]
 ├── circuits.py         Ersatzschaltbilder: Widerstandskette, RC-Glied, Raum-Netzwerk  [da]
@@ -195,6 +196,7 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 000 | Ihr Haus in zehn Minuten | Einstieg für Bauherren: Heizlast, Verluste je Bauteil, Ersparnis je Maßnahme, Wegweiser | ✔ |
 | 100 | Schichtaufbau und U-Wert | Privat-Ubakus: U-Wert, Temperatur, Sparren | M1 ✔ |
 | 110 | Tauwasser und Glaser-Verfahren | Diffusion, Glaser, Innendämmung, Grenzen | M1 ✔ |
+| 111 | Feuchte über die Jahre | Sorption, Kapillarität, Saugversuch, Innendämmung im Vergleich | ✔ |
 | 120 | Speichern und Dämpfen | Phasenverschiebung, Amplitudendämpfung, Dachgeschoss | M2 ✔ |
 | 121 | Vom Schichtaufbau zum RC-Glied | Modellreduktion, Vergleich mit FD | M2 ✔ |
 | 130 | Fenster | U_w, g-Wert, Austausch alt gegen neu | M2 ✔ |

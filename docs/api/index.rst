@@ -23,6 +23,7 @@ Bauteile (1D)
 
    homesweethome.assembly
    homesweethome.glaser
+   homesweethome.hygrothermal
    homesweethome.transient
    homesweethome.windows
 
