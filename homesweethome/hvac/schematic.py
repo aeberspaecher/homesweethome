@@ -289,6 +289,8 @@ def draw_network(ax, network, layout, result=None, labels="auto", cmap="coolwarm
             x0 = p[0] + dx - (wtxt if ha == "right" else wtxt/2 if ha == "center" else 0.0)
             ax.update_datalim([(x0, p[1] + dy - 1.2*size), (x0 + wtxt, p[1] + dy)])
             txt = f"{abs(q)*1000:.0f} l/h"
+            if br.emitter is not None and br.emitter.name:
+                txt = f"{br.emitter.name}\n" + txt
             if br.emitter is not None or br.source is not None:
                 txt += f"\n{t_in:.1f} → {t_out:.1f} °C"
                 if br.emitter is not None:

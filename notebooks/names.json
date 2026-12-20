@@ -12,5 +12,6 @@
   "400": "Heizkreis und Heizkurve",
   "401": "Hydraulik und Pumpen",
   "410": "Wärmepumpe im Bestand",
-  "500": "Klimadaten"
+  "500": "Klimadaten",
+  "600": "Sanierungsfahrplan"
 }

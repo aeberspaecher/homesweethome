@@ -106,6 +106,13 @@
      "notebooks": [
       "500_klimadaten"
      ]
+    },
+    {
+     "title": "Sanierungsplanung",
+     "intro": "Maßnahmen, Reihenfolge und ihre Wirkung auf Heizlast, Vorlauftemperatur, Energie, CO₂, Kosten und Effizienzklasse.",
+     "notebooks": [
+      "600_sanierungsfahrplan"
+     ]
     }
    ]
   }

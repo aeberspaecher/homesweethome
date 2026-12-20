@@ -64,6 +64,7 @@ print(glaser(wand).summary())
 | 401 | [Hydraulik und Pumpen](notebooks/401_hydraulik_pumpen.ipynb) |
 | 410 | [Wärmepumpe im Bestand](notebooks/410_waermepumpe_im_bestand.ipynb) |
 | 500 | [Klimadaten](notebooks/500_klimadaten.ipynb) |
+| 600 | [Sanierungsfahrplan](notebooks/600_sanierungsfahrplan.ipynb) |
 <!-- toc:end -->
 
 ## Tests

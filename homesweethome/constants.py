@@ -176,3 +176,20 @@ CONDENSING_RETURN = 55.0
 #: 0.40 to 0.55).
 HP_EXERGETIC_EFFICIENCY = 0.45
 HP_APPROACH = 5.0
+
+# --- Renovation planning: energy, primary energy, emissions -----------------
+#: Non-renewable primary energy factors (GEG, now GModG, Anlage 4).
+PRIMARY_ENERGY_FACTOR = {"gas": 1.1, "oel": 1.1, "strom": 1.8, "holz": 0.2}
+#: Greenhouse gas emission factors in kg CO2-equivalent per kWh final
+#: energy (GEG/GModG Anlage 9: gas 240, oil 310, grid electricity 560,
+#: wood 20 g/kWh).
+CO2_FACTOR = {"gas": 0.240, "oel": 0.310, "strom": 0.560, "holz": 0.020}
+#: Upper limits of the energy efficiency classes of residential buildings,
+#: final energy in kWh/(m^2 a) (GEG/GModG Anlage 10); above the last: H.
+EFFICIENCY_CLASSES = [("A+", 30.0), ("A", 50.0), ("B", 75.0), ("C", 100.0), ("D", 130.0),
+                      ("E", 160.0), ("F", 200.0), ("G", 250.0)]
+#: Useful heat for domestic hot water in kWh/(m^2 a) of living area, the
+#: standard value of DIN V 4701-10 (12.5 kWh/(m^2 a)).
+DHW_DEMAND = 12.5
+#: Supply temperature for domestic hot water with a heat pump, degC.
+DHW_TEMPERATURE = 55.0
