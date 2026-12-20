@@ -1,10 +1,174 @@
 \chapter{Wärmeerzeuger}\label{ch:erzeuger}
 
-\begin{plannedchapter}
-\begin{itemize}
-  \item Die Wärmepumpe: Kreisprozess, Carnot und Gütegrad
-  \item COP, Jahresarbeitszahl und Auslegung; Bivalenzpunkt
-  \item Brennwertkessel: Taupunkt des Abgases und Rücklauftemperatur
-  \item Solarthermie und Photovoltaik im Verbund
-\end{itemize}
-\end{plannedchapter}
+Am Anfang der Kette von \cref{ch:waermeverteilung} steht der Wärmeerzeuger. Im
+deutschen Bestand ist das meist ein Gas- oder Ölkessel. Das
+Gebäudemodernisierungsgesetz \parencite{GModG2026} hat die Regel des
+Gebäudeenergiegesetzes, nach der jede neue Heizung \SI{65}{\percent}
+erneuerbare Energie nutzen musste, durch einen Katalog zulässiger Heizungsarten
+ersetzt; neue Gas- und Ölkessel müssen einen steigenden Anteil Biobrennstoff
+nutzen, \SI{10}{\percent} ab 2029 bis \SI{60}{\percent} ab 2040. Wer langfristig
+rechnet, landet im Einfamilienhaus trotzdem meist bei einer Wärmepumpe. Beide Erzeuger reagieren auf dieselbe Größe, die Temperatur des
+Heizwassers, und zwar in derselben Richtung: Je kälter, desto besser. Dieses
+Kapitel zeigt, warum, und wie man eine Wärmepumpe für ein bestehendes Haus
+auslegt.
+
+\section{Die Wärmepumpe}\label{sec:waermepumpe}
+
+Eine Wärmepumpe ist ein Kältekreis, der rückwärts genutzt wird. Ein Kältemittel
+verdampft im Verdampfer bei niedriger Temperatur und nimmt dabei Wärme aus der
+Quelle auf, aus der Außenluft, dem Erdreich oder dem Grundwasser. Ein Verdichter
+hebt den Druck und damit die Kondensationstemperatur, und im Verflüssiger gibt
+das Kältemittel die aufgenommene Wärme samt der Verdichterarbeit an das
+Heizwasser ab. Nach dem zweiten Hauptsatz ist die bestmögliche
+Leistungszahl, das Verhältnis von Wärme zu Strom, die des Carnot-Prozesses,
+\begin{equation}
+  \varepsilon_\mathrm{C} = \frac{T_\mathrm{c}}{T_\mathrm{c} - T_\mathrm{e}} ,
+  \label{eq:carnot}
+\end{equation}
+mit der Kondensationstemperatur $T_\mathrm{c}$ und der Verdampfungstemperatur
+$T_\mathrm{e}$ in Kelvin. Wirkliche Maschinen erreichen einen festen Bruchteil davon,
+den \emph{Gütegrad} $\eta \approx 0{,}45$ bis $0{,}55$. Weil die Wärmetauscher
+selbst eine Temperaturdifferenz brauchen, liegt $T_\mathrm{c}$ einige Kelvin über dem
+Vorlauf und $T_\mathrm{e}$ einige unter der Quelle:
+\begin{equation}
+  \mathrm{COP} = \eta\,\frac{T_\mathrm{V} + \Delta T}{(T_\mathrm{V} + \Delta T) - (T_\mathrm{Q} - \Delta T)} .
+  \label{eq:cop}
+\end{equation}
+Mit $\eta = 0{,}45$ und $\Delta T = \SI{5}{\kelvin}$ gibt das für eine
+Luft-Wasser-Wärmepumpe bei \SI{2}{\celsius} außen und \SI{35}{\celsius} Vorlauf
+(Prüfpunkt A2/W35) einen COP von $3{,}3$, bei \SI{55}{\celsius} Vorlauf nur
+$2{,}4$. Die Faustregel lautet: Jedes Kelvin weniger Vorlauf bringt
+\SIrange{1.5}{2.5}{\percent} mehr COP. \Cref{fig:ch11_wp} links zeigt den COP
+über der Außentemperatur für vier Vorlauftemperaturen.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch11_wp}
+  \caption{Links: Leistungszahl einer Luft-Wasser-Wärmepumpe nach \eqref{eq:cop}
+    mit $\eta = 0{,}45$ für vier Vorlauftemperaturen. Rechts: Heizleistung einer
+    Wärmepumpe mit \SI{6}{\kilo\watt} bei A2/W35 und Bedarf des sanierten
+    Beispielhauses; die Fläche links des Bivalenzpunkts deckt ein Heizstab
+    (\notebook{410}).}
+  \label{fig:ch11_wp}
+\end{figure}
+
+\section{Leistung, Bivalenzpunkt und Auslegung}\label{sec:bivalenz}
+
+Die Heizleistung einer Luft-Wasser-Wärmepumpe sinkt mit der Außentemperatur, um
+etwa drei Prozent je Kelvin, gerade dann, wenn das Haus mehr braucht. Wo die
+fallende Leistung die steigende Last schneidet, liegt der \emph{Bivalenzpunkt}
+(\cref{fig:ch11_wp} rechts). Darunter deckt ein elektrischer Heizstab den Rest.
+Weil die kältesten Stunden selten sind (\cref{sec:dauerlinie}), ist der Anteil
+des Heizstabs an der Jahreswärme klein, auch wenn der Bivalenzpunkt bei
+\SI{-5}{\celsius} liegt. Eine Wärmepumpe, die die volle Heizlast deckt, ist
+dagegen an den meisten Tagen zu groß und taktet. Üblich ist eine Auslegung auf
+70 bis \SI{80}{\percent} der Heizlast.
+
+Die maßgebliche Kennzahl ist die \emph{Jahresarbeitszahl}, die Wärme eines Jahres
+geteilt durch den Strom einschließlich Heizstab. VDI~4650 Blatt~1
+\parencite{VDI_4650_1} berechnet sie aus Klassen der Außentemperatur, die
+Produktnorm DIN~EN~14825 \parencite{DIN_EN_14825} als saisonale Leistungszahl SCOP.
+Mit der stündlichen Simulation von \cref{ch:rc_modelle} und einer Heizkurve
+(\cref{sec:heizkurve}) lässt sie sich Stunde für Stunde ausrechnen.
+\Cref{tab:jaz} zeigt das für das Beispielhaus, jeweils mit einer Wärmepumpe, deren
+Nennleistung \SI{80}{\percent} der Heizlast ist.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Jahresarbeitszahl (JAZ) einer Luft-Wasser-Wärmepumpe im Beispielhaus aus
+    der stündlichen Simulation, mit Anteil des Heizstabs an der Wärme
+    (\notebook{410}).}
+  \label{tab:jaz}
+  \begin{tabular}{llrrr}
+    \toprule
+    Haus & Heizkurve & Nennleistung & JAZ & Heizstab \\
+    \midrule
+    Bestand  & 70/55 & \SI{13.0}{\kilo\watt} & 2,5 & \SI{4.5}{\percent} \\
+    Bestand  & 55/45 & \SI{13.0}{\kilo\watt} & 3,0 & \SI{0.7}{\percent} \\
+    saniert  & 55/45 & \SI{4.5}{\kilo\watt}  & 3,0 & \SI{0.2}{\percent} \\
+    saniert  & 45/38 & \SI{4.5}{\kilo\watt}  & 3,4 & \SI{0.2}{\percent} \\
+    saniert  & 35/28 & \SI{4.5}{\kilo\watt}  & 3,9 & \SI{0.2}{\percent} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Die Tabelle enthält zwei Botschaften. Erstens entscheidet die Heizkurve, nicht die
+Hülle, über die Arbeitszahl: Das sanierte Haus mit 55/45 ist nicht besser als
+der Bestand mit 55/45. Die Hülle entscheidet über die Wärmemenge und darüber,
+welche Heizkurve die vorhandenen Heizkörper zulassen. Zweitens ist auch der
+unsanierte Bestand mit $2{,}5$ kein Ausschlussgrund: Mit dem Strommix von
+\cref{sec:primaer} emittiert die Wärmepumpe dann
+$0{,}560/2{,}5 = \SI{0.22}{\kilo\gram}$ CO$_2$ je Kilowattstunde Wärme, der
+Brennwertkessel $0{,}240/0{,}9 = \SI{0.27}{\kilo\gram}$. Teuer wird es trotzdem,
+denn der Strom kostet das Zwei- bis Dreifache des Gases.
+
+\section{Die Wärmepumpe im Heizkreis}\label{sec:wp_hydraulik}
+
+Wärmepumpen arbeiten mit kleiner Spreizung, 5 bis \SI{7}{\kelvin}, und brauchen
+deshalb mehr Wasser als ein Kessel. Sie vertragen keine Weiche, die den Vorlauf
+mit Rücklauf verdünnt (\cref{sec:weiche}), und schlecht ein Netz, in dem alle
+Thermostatventile geschlossen sind. \Cref{fig:ch11_schema} zeigt die einfachste gute
+Lösung: Die Wärmepumpe hängt direkt am Heizkreis, ein Überströmventil hält einen
+Mindestvolumenstrom, die Heizkörper und die Fußbodenheizung laufen mit derselben
+Vorlauftemperatur. Damit die Fußbodenheizung nicht zu warm wird, sind ihre
+Schleifen so bemessen, dass sie bei \SI{45}{\celsius} ihre Last decken; ein Mischer
+entfällt. Ein Pufferspeicher ist nur nötig, wenn die Wärmepumpe Sperrzeiten des
+Netzbetreibers überbrücken oder für das Abtauen Wasser braucht, das sie nicht
+aus dem Heizkreis bekommt.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch11_schema}
+  \caption{Luft-Wasser-Wärmepumpe (WP) direkt am Heizkreis mit Überströmventil, zwei
+    Heizkörpern und einer Fußbodenheizung, alle für \SI{45}{\celsius} Vorlauf
+    bemessen. Die Fußbodenheizung kühlt das Wasser am weitesten ab, der
+    Mischrücklauf hat knapp \SI{40}{\celsius} (\notebook{410}).}
+  \label{fig:ch11_schema}
+\end{figure}
+
+\section{Brennwertkessel}\label{sec:brennwert}
+
+Bei der Verbrennung von Erdgas entsteht Wasserdampf. Kühlt man das Abgas unter
+seinen Taupunkt, etwa \SI{57}{\celsius}, kondensiert er und gibt seine
+Verdampfungswärme ab. Das Verhältnis von Brennwert zu Heizwert ist für Erdgas
+$1{,}11$, für Heizöl $1{,}06$: So viel mehr kann ein Brennwertkessel
+bestenfalls aus dem Brennstoff holen. Kondensieren kann das Abgas nur an einem
+Wärmetauscher, der kälter ist als der Taupunkt, und dessen Temperatur bestimmt
+der Rücklauf. Ein Brennwertkessel ist deshalb nur dann einer, wenn der Rücklauf
+unter etwa \SI{55}{\celsius} liegt, besser unter \SI{40}{\celsius}.
+Hydraulischer Abgleich, niedrige Heizkurve und eine Weiche ohne Überschuss an
+Primärwasser (\cref{ch:hydraulik}) sind also auch für den Kessel die
+Voraussetzung, und alles, was man für den Kessel richtet, bereitet das Haus auf
+eine Wärmepumpe vor.
+
+\section{Solarthermie und Photovoltaik}\label{sec:solar}
+
+Eine solarthermische Anlage mit 4 bis \SI{6}{\square\metre} Kollektoren deckt
+im Sommer das Warmwasser und spart über das Jahr \SIrange{50}{60}{\percent} der
+Energie dafür; zur Heizungsunterstützung braucht sie mehr Fläche und einen
+großen Speicher, und ihr Beitrag fällt in die Übergangszeit, in der der Bedarf
+klein ist. Mit einer Wärmepumpe konkurriert sie mit Photovoltaik: Ein Kilowatt
+Strom vom Dach wird mit dem COP zu drei Kilowatt Wärme, und eine PV-Anlage
+liefert im Jahr ein Mehrfaches dessen, was gleich große Kollektoren an
+nutzbarer Wärme bringen. Im Winter, wenn die Wärmepumpe am meisten Strom
+braucht, liefert PV allerdings nur ein Zehntel ihres Junibertrags; den größten
+Nutzen hat sie beim Warmwasser und in der Übergangszeit.
+
+\begin{computebox}
+\Notebook{410} rechnet COP, Leistung und Bivalenzpunkt, die Jahresarbeitszahl aus
+der Simulation für verschiedene Heizkurven und Heizkörper, und zeigt die
+Wärmepumpe im hydraulischen Schema.
+\end{computebox}
+
+\begin{problems}
+\item Berechnen Sie mit \eqref{eq:cop} den COP bei A-7/W35 und A-7/W55. Um wie viel
+  Prozent je Kelvin steigt der COP, wenn der Vorlauf sinkt?
+\item Ein Haus hat \SI{8}{\kilo\watt} Heizlast bei \SI{-12}{\celsius} und eine
+  Heizgrenze von \SI{15}{\celsius}. Eine Wärmepumpe liefert \SI{7}{\kilo\watt} bei
+  A2 und verliert \SI{3}{\percent} je Kelvin. Wo liegt der Bivalenzpunkt?
+\item Bei welchem Verhältnis von Strom- zu Gaspreis sind die Heizkosten von
+  Wärmepumpe (JAZ $3{,}2$) und Brennwertkessel ($\eta = 0{,}95$) gleich?
+\item Warum ist eine Erdwärmepumpe mit \SI{3}{\celsius} Soletemperatur im Januar
+  besser als eine Luftwärmepumpe, im Mai aber schlechter?
+\end{problems}

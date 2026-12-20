@@ -1,10 +1,119 @@
 \chapter{Klimadaten}\label{ch:klimadaten}
 
-\begin{plannedchapter}
-\begin{itemize}
-  \item Testreferenzjahre und Norm-Außentemperaturen
-  \item Offene Daten des Deutschen Wetterdienstes
-  \item Strahlung auf geneigte Flächen
-  \item Klimawandel: wärmere Winter, heißere Sommer
-\end{itemize}
-\end{plannedchapter}
+Jede Rechnung dieses Buchs hat eine Außenseite: eine Temperatur, eine
+Feuchte, eine Einstrahlung. Für die stationären Nachweise genügen wenige
+Normwerte, für die Simulation braucht man ein ganzes Jahr in Stundenwerten.
+Dieses Kapitel beschreibt, woher diese Daten kommen, wie man aus der gemessenen
+Strahlung auf die Horizontale die Strahlung auf eine Fassade oder ein Dach
+berechnet, und was der Klimawandel an den Zahlen ändert.
+
+\section{Normwerte und Testreferenzjahre}\label{sec:try}
+
+Für die Heizlast (\cref{ch:heizlast}) braucht man die Norm-Außentemperatur, nach
+Postleitzahl in DIN/TS~12831-1 \parencite{DIN_TS_12831_1}; für das
+Glaser-Verfahren (\cref{sec:glaser}) das Blockklima der DIN~4108-3; für
+Gradtagzahlen und Monatsbilanzen Monatsmittelwerte nach DIN~4710
+\parencite{DIN_4710} oder der Energiebilanznormen. Wer stündlich rechnet,
+nimmt ein \emph{Testreferenzjahr} (TRY). Der Deutsche Wetterdienst und das
+Bundesamt für Bauwesen und Raumordnung geben es für jede Rasterzelle von einem
+Quadratkilometer in Deutschland heraus \parencite{DWD_TRY2017}, und zwar
+dreifach: ein mittleres Jahr, ein Jahr mit extremem Sommer und eines mit
+extremem Winter, jeweils für den Zeitraum 1995 bis 2012 und als Projektion
+für 2031 bis 2060. Ein TRY ist kein wirkliches Jahr, sondern aus Abschnitten
+wirklicher Jahre so zusammengesetzt, dass Mittelwerte, Streuungen und
+typische Wetterlagen zum Ort passen. Die Daten sind nach Registrierung im
+Klimaportal des DWD frei; \texttt{homesweethome.climate.read\_try} liest sie.
+
+Die Rechnungen dieses Buchs benutzen ein \emph{synthetisches Jahr}, das die
+Bibliothek ohne Download erzeugt: eine Jahres- und eine Tagesschwingung der
+Temperatur mit einem Zufallsanteil für Wetterlagen von einigen Tagen und eine
+Einstrahlung aus dem Himmel bei klarem Wetter, gedämpft durch zufällige
+Bewölkung (\cref{fig:ch13_klima} links). Mit \SI{9.5}{\celsius} Jahresmittel,
+\SI{-8}{\celsius} in der kältesten und \SI{28}{\celsius} in der wärmsten Stunde
+und $G_{20/15} = \SI{3825}{\kelvin\day}$ ähnelt es einem mitteldeutschen
+Standort. Für eigene Planungen gehört an seine Stelle das TRY des Hauses.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch13_klima}
+  \caption{Das synthetische Klimajahr dieses Buchs. Links: Tagesmittel und
+    Tagesspanne der Außentemperatur. Rechts: monatliche Einstrahlung auf Flächen
+    verschiedener Neigung und Orientierung, in der Legende die Jahressummen
+    (\notebook{500}).}
+  \label{fig:ch13_klima}
+\end{figure}
+
+\section{Sonnenstand und Strahlung auf geneigte Flächen}\label{sec:strahlung}
+
+Wetterdienste messen die Globalstrahlung auf eine horizontale Fläche und, an
+weniger Stationen, ihren diffusen Anteil. Für ein Fenster oder ein Dach braucht
+man die Strahlung auf die geneigte Fläche. Dazu bestimmt man zuerst den
+Sonnenstand: Die Deklination $\delta$ der Sonne schwankt über das Jahr zwischen
+\ang{-23.4} und \ang{+23.4}, der Stundenwinkel $\omega$ wächst um \ang{15} je
+Stunde, und mit der geographischen Breite $\varphi$ ist die Sonnenhöhe $\gamma_s$
+\begin{equation}
+  \sin\gamma_s = \sin\varphi\sin\delta + \cos\varphi\cos\delta\cos\omega .
+  \label{eq:sonnenhoehe}
+\end{equation}
+Mittags im Juni steht die Sonne in Mitteldeutschland \ang{62} hoch, im Dezember
+\ang{16}.
+
+Die Direktstrahlung auf eine Fläche ist dann die Direktstrahlung senkrecht zur
+Sonne mal dem Kosinus des Einfallswinkels $\vartheta$ zwischen Sonne und
+Flächennormale. Die diffuse Himmelsstrahlung nimmt man im einfachsten,
+\emph{isotropen} Modell von Liu und Jordan als gleichmäßig über den Himmel
+verteilt an; eine um $\beta$ geneigte Fläche sieht davon den Anteil
+$(1 + \cos\beta)/2$, und vom Boden reflektiert die Albedo $\rho_g$ den Anteil
+$(1 - \cos\beta)/2$:
+\begin{equation}
+  I_\beta = I_\mathrm{dir,n}\max(0,\cos\vartheta)
+    + I_\mathrm{diff}\,\frac{1 + \cos\beta}{2}
+    + \rho_g\,I_\mathrm{glob}\,\frac{1 - \cos\beta}{2} .
+  \label{eq:geneigt}
+\end{equation}
+Anisotrope Modelle, die der Helligkeit um die Sonne und am Horizont Rechnung
+tragen, geben auf Südfassaden bei klarem Wetter 5 bis \SI{15}{\percent} mehr.
+
+\Cref{fig:ch13_klima} rechts zeigt, was daraus folgt. Ein nach Süden um \ang{35}
+geneigtes Dach erhält im Jahr \SI{1220}{\kilo\watt\hour\per\square\metre}, gut
+zehn Prozent mehr als die Horizontale; das ist die günstigste Neigung für
+Photovoltaik. Die Südfassade erhält im Sommer weniger als Ost- und Westfassade,
+weil die Sonne mittags hoch steht, im Winter aber fast so viel wie im Sommer:
+Von Oktober bis April sind es \SI{414}{\kilo\watt\hour\per\square\metre}, fast
+doppelt so viel wie auf Ost oder West. Deshalb sind große Südfenster im Winter
+ein Gewinn (\cref{sec:gewinne}) und im Sommer mit einem Vordach leicht zu
+verschatten, Westfenster dagegen das größte Sommerproblem (\cref{ch:sommer}).
+
+\section{Klimawandel}\label{sec:klimawandel}
+
+Ein Haus, das heute saniert wird, steht noch 2060. Die zukünftigen TRY des DWD
+für 2031 bis 2060 sind im Mittel ein bis zwei Kelvin wärmer als die für
+1995 bis 2012, die Sommer extremer. Setzt man im synthetischen Jahr das
+Jahresmittel um \SI{1.5}{\kelvin} höher, sinkt die Gradtagzahl von 3825 auf
+\SI{3330}{\kelvin\day}, um \SI{13}{\percent}, und die Heizzeit um drei Wochen.
+Die Zahl der Stunden über \SI{25}{\celsius} verdoppelt sich dagegen mehr als, von
+66 auf 150. Für die Planung heißt das: Die Heizlast wird kaum kleiner, denn kalte
+Tage bleiben möglich, der Heizwärmebedarf etwas kleiner, und der sommerliche
+Wärmeschutz wird wichtiger. Wer heute die Fenster tauscht, sollte den
+außenliegenden Sonnenschutz gleich mitplanen und ihn mit dem zukünftigen TRY
+nachweisen.
+
+\begin{computebox}
+\Notebook{500} zeigt das Klimajahr, berechnet Gradtagzahlen, Sonnenstand und
+Strahlung auf beliebige Flächen, findet die günstigste Dachneigung und liest
+Testreferenzjahre des DWD ein.
+\end{computebox}
+
+\begin{problems}
+\item Berechnen Sie mit \eqref{eq:sonnenhoehe} die Sonnenhöhe am 21.~Dezember und
+  am 21.~Juni mittags in Hamburg (\ang{53.6} Nord) und in München (\ang{48.1}).
+\item Wie lang muss ein Vordach über einem \SI{1.5}{\metre} hohen Südfenster sein,
+  damit es mittags im Juni ganz im Schatten liegt, im Dezember aber ganz in der
+  Sonne? Nehmen Sie \ang{51} Nord an.
+\item Zeigen Sie, dass \eqref{eq:geneigt} für eine senkrechte Fläche ohne
+  Direktstrahlung die Hälfte der Diffusstrahlung und die Hälfte der vom Boden
+  reflektierten Strahlung ergibt.
+\item Um wie viel Prozent ändert sich der Heizwärmebedarf eines Hauses, wenn die
+  Gradtagzahl um \SI{13}{\percent} sinkt, die Gewinne aber gleich bleiben? Warum
+  ist die Änderung größer als \SI{13}{\percent}?
+\end{problems}

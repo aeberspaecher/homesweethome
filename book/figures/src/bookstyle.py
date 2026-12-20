@@ -101,3 +101,19 @@ def save(fig, name):
 
 
 setup()
+
+
+def schematic_style():
+    """Plain text rendering for hydraulic schematics.
+
+    The labels of ``draw_network`` contain Unicode (arrows, degree signs) and
+    are set without LaTeX, in P052, the URW clone of Palatino used by the book.
+    """
+    import glob
+    from matplotlib import font_manager
+    for f in glob.glob("/usr/share/fonts/opentype/urw-base35/P052-*.otf"):
+        font_manager.fontManager.addfont(f)
+    plt.rcParams.update({"text.usetex": False, "font.family": "serif",
+                         "font.serif": ["P052", "TeX Gyre Pagella", "DejaVu Serif"],
+                         "mathtext.fontset": "dejavuserif", "pdf.fonttype": 3,
+                         "figure.subplot.left": 0.01, "figure.subplot.right": 0.99})

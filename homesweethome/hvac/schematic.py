@@ -174,7 +174,7 @@ def _arrow(ax, pts, color, s):
 
 # --- main --------------------------------------------------------------------------------
 def draw_network(ax, network, layout, result=None, labels="auto", cmap="coolwarm", tlim=None,
-                 size=0.5, lw=2.2, title=None, node_labels=False):
+                 size=0.5, lw=2.2, title=None, node_labels=False, fontsize=7):
     """Draw a hydraulic network as a schematic.
 
     Parameters
@@ -197,6 +197,8 @@ def draw_network(ax, network, layout, result=None, labels="auto", cmap="coolwarm
         Temperature range of the colour map (default: from the result).
     size : float
         Symbol size in data units.
+    fontsize : float
+        Size of the labels in points (smaller for crowded schematics).
 
     Returns
     -------
@@ -285,7 +287,7 @@ def draw_network(ax, network, layout, result=None, labels="auto", cmap="coolwarm
             if br.name in offsets:
                 ha = "center"
             # make room for the label (approximate text extent in data units)
-            wtxt = 3.4*size
+            wtxt = 3.4*size*fontsize/7
             x0 = p[0] + dx - (wtxt if ha == "right" else wtxt/2 if ha == "center" else 0.0)
             ax.update_datalim([(x0, p[1] + dy - 1.2*size), (x0 + wtxt, p[1] + dy)])
             txt = f"{abs(q)*1000:.0f} l/h"
@@ -299,7 +301,7 @@ def draw_network(ax, network, layout, result=None, labels="auto", cmap="coolwarm
                     txt += f"\n{result.heat[br.name]/1000:.1f} kW"
             elif br.name in result.head:
                 txt += f"\n{result.head[br.name]:.1f} m"
-            ax.text(p[0] + dx, p[1] + dy, txt, ha=ha, va="top", fontsize=7, zorder=8,
+            ax.text(p[0] + dx, p[1] + dy, txt, ha=ha, va="top", fontsize=fontsize, zorder=8,
                     bbox=dict(fc="white", ec="none", alpha=0.75, pad=0.5))
     if node_labels:
         for n, xy in layout["nodes"].items():

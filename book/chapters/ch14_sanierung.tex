@@ -1,10 +1,151 @@
 \chapter{Sanierung planen}\label{ch:sanierung}
 
-\begin{plannedchapter}
+Die vorigen Kapitel haben jedes Bauteil und jede Anlage einzeln betrachtet. Ein
+Hausbesitzer steht vor einer anderen Frage: Was mache ich zuerst, was später,
+und was gar nicht? Meist ist das Geld nicht für alles auf einmal da, und eine
+Sanierung über zehn oder zwanzig Jahre ist die Regel. Der \emph{individuelle
+Sanierungsfahrplan} (iSFP) der Energieberatung \parencite{iSFP} ordnet die
+Maßnahmen in eine Reihenfolge. Dieses Kapitel zeigt, wie man eine solche
+Reihenfolge mit den Werkzeugen des Buchs selbst bewertet, und wo die Rechnung an
+ihre Grenzen kommt.
+
+\section{Vom Haus zum Modell}\label{sec:bestandsaufnahme}
+
+Am Anfang steht die Bestandsaufnahme: Grundriss und Raumhöhen, die Schichten
+von Wänden, Dach und Boden, die Fenster, die Heizkörper, der Erzeuger. Vieles
+muss man schätzen. Für die Schichten helfen Baujahr und Bautypologie,
+eine Bohrung oder ein Blick in die Steckdose; für den Luftwechsel ein
+Blower-Door-Test, der auch die Leckagen zeigt; für die Heizkörper das Typenschild
+oder die Maße. Die Bibliothek beschreibt das Haus in einer YAML-Datei mit
+Räumen, Bauteilen, Nachbarschaften und Konstruktionen, aus der Heizlast
+(\cref{ch:heizlast}) und Simulation (\cref{ch:rc_modelle}) dasselbe Modell
+bauen. Vor jeder Planung sollte man es an den Verbräuchen der letzten Jahre
+prüfen (\cref{sec:kalibrieren}); liegt das Modell um mehr als zwanzig Prozent
+daneben, stimmt meist der Luftwechsel nicht oder die Bewohner heizen nur einen
+Teil des Hauses.
+
+\section{Maßnahmen und Zustände}\label{sec:massnahmen}
+
+Für das Beispielhaus stehen fünf Maßnahmen zur Wahl, mit Vollkosten ohne
+Förderung als Annahme:
 \begin{itemize}
-  \item Bestandsaufnahme: vom Haus zum Modell
-  \item Maßnahmenreihenfolge und Variantenvergleich
-  \item Wirtschaftlichkeit und CO$_2$-Bilanz
-  \item Was die Simulation nicht weiß
+  \item neue Fenster mit Dreifachglas und neue Haustür, \num{30000}~Euro;
+  \item \SI{24}{\centi\metre} Mineralwolle auf der obersten Geschossdecke,
+    \num{5000}~Euro;
+  \item ein Wärmedämmverbundsystem mit \SI{14}{\centi\metre} EPS, bei dem auch die
+    Luftdichtheit von $n_{50} = 6$ auf \SI{3}{\per\hour} steigt,
+    \num{45000}~Euro;
+  \item größere Heizkörper in allen Räumen, \num{6000}~Euro;
+  \item eine Luft-Wasser-Wärmepumpe statt des Gaskessels, direkt am Heizkreis
+    wie in \cref{fig:ch11_schema}, \num{30000}~Euro.
 \end{itemize}
-\end{plannedchapter}
+Fünf Maßnahmen ergeben $2^5 = 32$ Zustände des Hauses. Für jeden rechnet die
+Bibliothek die Heizlast, ein Jahr Simulation, die nötige Vorlauftemperatur im
+kritischen Raum (\cref{sec:vorlauf_kritisch}), mit Wärmepumpe die
+Jahresarbeitszahl aus dieser Vorlauftemperatur (\cref{sec:bivalenz}),
+Warmwasser, Endenergie, Effizienzklasse, CO$_2$ und Energiekosten
+(\cref{sec:primaer}).
+
+\Cref{tab:fahrplan} zeigt die klassische Reihenfolge \enquote{erst die Hülle}.
+Fenster und oberste Decke sparen je zehn Prozent, die Fassade drittelt den
+Bedarf. Erst danach reichen die vorhandenen Heizkörper für \SI{52}{\celsius},
+mit den größeren für \SI{47}{\celsius}, und die Wärmepumpe erreicht eine
+Jahresarbeitszahl von $3{,}2$. Am Ende stehen Klasse~A+ statt H, \SI{2.1}{}
+statt \SI{9.7}{\tonne} CO$_2$ und rund \num{1000} statt \num{4460}~Euro
+Energiekosten im Jahr, bei Preisen von \SI{0.11}{} Euro für die
+Kilowattstunde Gas und \SI{0.27}{} für Wärmepumpenstrom.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Das Beispielhaus nach jedem Schritt der Reihenfolge \enquote{erst die Hülle}:
+    Heizlast, Heizwärmebedarf, nötige Vorlauftemperatur, Endenergie mit
+    Warmwasser, Effizienzklasse, CO$_2$ und Energiekosten (\notebook{600}).}
+  \label{tab:fahrplan}
+  \begin{tabular}{lrrrrcrr}
+    \toprule
+    nach Schritt & $\Phi_\mathrm{HL}$ & $q_\mathrm{h}$ & $\theta_\mathrm{V}$ & $q_\mathrm{E}$ & Kl. & CO$_2$ & Kosten \\
+     & kW & \multicolumn{1}{c}{kWh/m$^2$a} & \si{\celsius} & \multicolumn{1}{c}{kWh/m$^2$a} & & t/a & Euro/a \\
+    \midrule
+    Bestand       & 16,3 & 270 & 66 & 314 & H  & 9,7 & 4458 \\
+    Fenster       & 14,9 & 253 & 64 & 295 & H  & 9,1 & 4190 \\
+    Oberste Decke & 13,8 & 231 & 64 & 271 & H  & 8,4 & 3847 \\
+    Fassade       &  6,1 &  79 & 52 & 102 & D  & 3,2 & 1448 \\
+    Heizkörper    &  6,1 &  79 & 47 & 102 & D  & 3,2 & 1448 \\
+    Wärmepumpe    &  6,1 &  79 & 47 &  29 & A+ & 2,1 &  998 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Reihenfolge und Wirtschaftlichkeit}\label{sec:reihenfolge}
+
+Setzt man alle zwei Jahre eine Maßnahme um und summiert über zwanzig Jahre
+Investition und Energiekosten, ergibt sich für jede der $5! = 120$
+Reihenfolgen eine Summe. \Cref{fig:ch14_fahrplan} zeigt vier davon. Die beste
+beginnt mit der Fassade, gefolgt von der Wärmepumpe, und kostet über zwanzig
+Jahre \num{139900}~Euro mit \SI{50}{\tonne} CO$_2$. \enquote{Erst die Hülle}
+kostet \num{149800}~Euro und \SI{73}{\tonne}, \enquote{Wärmepumpe zuerst} mit der
+Fassade am Ende \num{154300}~Euro und \SI{80}{\tonne}; die schlechteste, die mit
+den billigen Heizkörpern beginnt und die Fassade zuletzt macht, \num{158600}~Euro
+und \SI{91}{\tonne}. Die Spanne beträgt \num{19000}~Euro und \SI{41}{\tonne}
+CO$_2$, allein durch die Reihenfolge derselben Maßnahmen.
+
+Die Regel dahinter ist einfach: Was im Jahr am meisten spart, soll am
+frühesten kommen, denn jedes Jahr, das es früher wirkt, zählt. Im Beispielhaus
+sind das die Fassade und die Wärmepumpe. Die Wärmepumpe muss nicht warten,
+bis die Hülle fertig ist; sie muss aber zur Heizlast \emph{nach} der Sanierung
+passen, sonst ist sie danach zu groß. Das Modell legt sie in jedem Zustand
+neu aus, die Wirklichkeit nicht. Wer die Wärmepumpe vor der Fassade einbaut,
+sollte sie deshalb für die spätere Heizlast wählen und die Jahre dazwischen mit
+einem höheren Heizstabanteil leben, oder eine Hybridlösung mit dem alten Kessel
+für die kältesten Tage wählen.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch14_fahrplan}
+  \caption{Kumulierte Kosten (Investition und Energie) und CO$_2$-Emissionen über
+    zwanzig Jahre für vier Reihenfolgen derselben fünf Maßnahmen, eine Maßnahme
+    alle zwei Jahre (\notebook{600}).}
+  \label{fig:ch14_fahrplan}
+\end{figure}
+
+\section{Was die Simulation nicht weiß}\label{sec:grenzen}
+
+Ein Modell ist nur so gut wie seine Annahmen, und bei einer Sanierung sind
+viele unsicher. Die Preise für Energie und Bauleistungen in zwanzig Jahren
+kennt niemand; eine Rechnung mit zwei oder drei Preisszenarien zeigt, ob eine
+Entscheidung davon abhängt. Förderprogramme ändern sich jedes Jahr und können
+eine Reihenfolge umkehren. Kopplungen zwischen Maßnahmen gehen über die Physik
+hinaus: Das Gerüst für die Fassade ist auch das Gerüst für die Fenster, und
+neue Fenster in einer alten Wand sitzen nach einer späteren Dämmung an der
+falschen Stelle. Feuchte wird bei Innendämmung und bei dichteren Fenstern
+wichtig (\cref{ch:feuchte,ch:lueftung}), der Sommer bei großen neuen Fenstern
+(\cref{ch:sommer}). Und am Ende entscheiden Bewohner, ob die Ersparnis
+eintritt: Wer nach der Sanierung zwei Grad wärmer heizt, braucht gut ein Zehntel
+mehr Wärme.
+
+Die Rechnung ersetzt deshalb keine Energieberatung und keinen
+Fachplaner. Sie macht aber die Fragen klar, die man ihnen stellen sollte: Wie
+hoch ist die Heizlast nach DIN~EN~12831-1, Raum für Raum? Welche
+Vorlauftemperatur braucht der kritische Raum, heute und nach der Sanierung? Ist
+die Anlage abgeglichen? Welche Reihenfolge, und warum?
+
+\begin{computebox}
+\Notebook{600} rechnet den Fahrplan des Beispielhauses mit allen 32 Zuständen und
+120 Reihenfolgen und enthält eine Vorlage für das eigene Haus mit eigenen
+Maßnahmen, Kosten und Preisen.
+\end{computebox}
+
+\begin{problems}
+\item Eine Maßnahme kostet \num{30000}~Euro und spart \num{1200}~Euro im Jahr. Wie
+  ändert sich die Summe über zwanzig Jahre, wenn sie zwei Jahre früher kommt? Wie
+  hoch müsste ein Zinssatz sein, damit sich das Vorziehen nicht lohnt?
+\item Warum ändert der Tausch der Heizkörper in \cref{tab:fahrplan} weder
+  Endenergie noch Kosten, solange der Gaskessel bleibt? Was würde sich bei einem
+  Brennwertkessel mit Rücklauf unter \SI{50}{\celsius} ändern?
+\item Rechnen Sie aus \cref{tab:fahrplan} nach, wie viele Tonnen CO$_2$ im Jahr jede
+  Maßnahme je \num{10000}~Euro Investition spart. Welche ist die wirksamste?
+\item Eine Wärmepumpe wird vor der Fassade für die Heizlast nach der Sanierung
+  (\SI{6.1}{\kilo\watt}) eingebaut und mit $0{,}8$ dimensioniert. Schätzen Sie mit
+  \cref{fig:ch11_wp} den Bivalenzpunkt im unsanierten Haus.
+\end{problems}

@@ -1,11 +1,218 @@
 \chapter{Hydraulik}\label{ch:hydraulik}
 
-\begin{plannedchapter}
+\Cref{ch:waermeverteilung} hat angenommen, dass jeder Heizkörper das Wasser
+bekommt, das er braucht. Ob das stimmt, entscheidet die Hydraulik: Rohre,
+Ventile und Pumpen bilden ein Netz, in dem sich das Wasser nach den
+Druckverlusten aufteilt, nicht nach dem Bedarf. Dieses Kapitel beschreibt das
+Netz mit denselben Mitteln wie ein elektrisches: Knoten, Zweige, Kennlinien. Es
+endet bei einer wirklichen Bestandsanlage, deren Messwerte ohne diese Begriffe
+rätselhaft bleiben.
+
+\section{Druckverlust und Anlagenkennlinie}\label{sec:druckverlust}
+
+In einem Rohr der Länge $L$ und des Durchmessers $d$ verliert das Wasser Druck
+durch Reibung und durch Einbauten wie Bögen und Abzweige,
+\begin{equation}
+  \Delta p = \Bigl(\lambda\frac{L}{d} + \sum\zeta\Bigr)\frac{\rho}{2}\,w^2 ,
+  \qquad w = \frac{4\dot V}{\pi d^2} ,
+  \label{eq:darcy}
+\end{equation}
+mit der Rohrreibungszahl $\lambda$, die von der Reynoldszahl und der Rauheit der
+Wand abhängt (die Bibliothek nimmt die explizite Näherung von Swamee und Jain für
+die Colebrook-Gleichung), und den Widerstandsbeiwerten $\zeta$ der Einbauten. Für
+Ventile gibt der Hersteller den $k_v$-Wert an, den Volumenstrom in
+\si{\cubic\metre\per\hour}, der bei \SI{1}{\bar} Druckverlust fließt:
+\begin{equation}
+  \Delta p = \SI{1}{\bar}\,\Bigl(\frac{\dot V}{k_v}\Bigr)^2 .
+  \label{eq:kv}
+\end{equation}
+Ein voll geöffnetes Thermostatventil hat $k_v \approx 0{,}6$ bis
+\SI{1}{\cubic\metre\per\hour}, mit Voreinstellung $0{,}05$ bis $0{,}5$.
+
+Druckverluste in Reihe addieren sich, parallele Zweige haben denselben
+Druckverlust, und an jedem Knoten ist die Summe der Volumenströme null. Das sind
+die Kirchhoffschen Regeln eines Netzes mit nichtlinearen Widerständen
+$\Delta p \propto \dot V^2$. Für die ganze Anlage ergibt sich so die
+\emph{Anlagenkennlinie}, eine Parabel durch den Ursprung; schließen die
+Thermostatventile, wird sie steiler. Die Bibliothek löst das Netz mit dem
+Newton-Verfahren für die Volumenströme und Drücke und berechnet danach die
+Temperaturen Knoten für Knoten in Fließrichtung.
+
+\section{Pumpen und Betriebspunkt}\label{sec:pumpen}
+
+Eine Kreiselpumpe liefert eine Förderhöhe $H$, die mit dem Volumenstrom fällt,
+näherungsweise $H = H_0\bigl(1 - (\dot V/\dot V_0)^2\bigr)$ bei voller Drehzahl.
+Wo Pumpen- und Anlagenkennlinie sich schneiden, liegt der \emph{Betriebspunkt}
+(\cref{fig:ch10_pumpe}). Moderne Hocheffizienzpumpen regeln ihre Drehzahl nach
+einer von drei Betriebsarten:
 \begin{itemize}
-  \item Druckverlust, Rohrnetz und Anlagenkennlinie
-  \item Hydraulischer Abgleich (Verfahren A und B)
-  \item Pumpen: Kennlinien, Betriebspunkt, Regelungsarten (konstant, $\Delta p$-c, $\Delta p$-v)
-  \item Hydraulische Trennung: Weiche, Pufferspeicher, Wärmetauscher
-  \item Mischer, Thermostatventile und Rücklaufanhebung
+  \item \emph{Konstantdruck} ($\Delta p$-c): gleiche Förderhöhe bei jedem
+    Volumenstrom, gut für Fußbodenheizungen und kurze Netze;
+  \item \emph{Proportionaldruck} ($\Delta p$-v): die Förderhöhe sinkt mit dem
+    Volumenstrom bis auf die Hälfte, passend für Heizkörperanlagen mit langen
+    Leitungen, deren Rohre bei kleinem Volumenstrom weniger Druck brauchen;
+  \item \emph{feste Drehzahl} (alte Pumpen mit Stufen I bis III): die volle
+    Kennlinie. Schließen die Ventile, steigt der Druck, und die Ventile beginnen
+    zu pfeifen.
 \end{itemize}
-\end{plannedchapter}
+Die elektrische Leistung ist $P = \rho g H\dot V/\eta$ mit einem Wirkungsgrad von
+\num{0.2} bis \num{0.3} für Nassläuferpumpen. Bei \SI{0.5}{\cubic\metre\per\hour}
+und \SI{2}{\metre} sind das \SI{10}{} bis \SI{15}{\watt}; eine alte ungeregelte
+Pumpe mit \SI{80}{\watt}, die 5000 Stunden läuft, kostet \SI{400}{\kilo\watt\hour}
+im Jahr.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch10_pumpe}
+  \caption{Kennlinien einer Heizungspumpe in drei Betriebsarten und einer Anlage mit
+    drei Ventilstellungen. Die Punkte sind die Betriebspunkte (\notebook{401}).}
+  \label{fig:ch10_pumpe}
+\end{figure}
+
+\section{Hydraulischer Abgleich}\label{sec:abgleich}
+
+Ein Heizkörper nahe an der Pumpe sieht fast die ganze Förderhöhe, einer am Ende
+einer langen Leitung nur, was die Rohre übrig lassen. Ohne Gegenmaßnahme bekommt
+der nahe zu viel Wasser, der ferne zu wenig. \Cref{fig:ch10_abgleich} oben zeigt
+das für zwei gleiche Heizkörper von \SI{2000}{\watt} Normleistung bei
+\SI{55}{\celsius}: Der nahe bekommt \SI{338}{\litre\per\hour}, der ferne
+\SI{182}{}, beide fast viermal und doppelt so viel wie die
+\SI{88}{\litre\per\hour}, die sie bei 55/45 brauchen. Der Rücklauf kommt mit
+\SI{51}{\celsius} zurück, und die Pumpe fördert \SI{520}{\litre\per\hour}.
+
+Der \emph{hydraulische Abgleich} nach VDI~2073 Blatt~2 \parencite{VDI_2073_2}
+drosselt jeden Heizkörper mit der Voreinstellung seines Ventils so, dass er bei
+Auslegung seinen Volumenstrom bekommt, und stellt die Pumpe so klein wie möglich.
+Unten im Bild ist das nahe Ventil auf $k_v = 0{,}45$ voreingestellt und die Pumpe
+auf \SI{0.5}{\metre}: Beide Heizkörper bekommen nun knapp
+\SI{100}{\litre\per\hour}, der Rücklauf sinkt auf \SI{46}{\celsius}, die Pumpe
+fördert \SI{195}{\litre\per\hour} und braucht \SI{7}{\watt} statt \SI{18}{}. Die
+Wärmeabgabe sinkt dabei nur um ein Zehntel, weil die Kennlinie oberhalb des
+Auslegungsvolumenstroms flach ist. Abgleich ist vor allem eine Frage der
+Rücklauftemperatur, und die entscheidet über den Brennwertnutzen des Kessels und
+die Arbeitszahl der Wärmepumpe (\cref{ch:erzeuger}).
+
+Die Förderrichtlinien kennen zwei Verfahren. \emph{Verfahren~A} schätzt die
+Heizlast aus Baujahr und Fläche und stellt die Ventile nach Tabellen ein.
+\emph{Verfahren~B} rechnet die Heizlast raumweise nach DIN~EN~12831-1
+(\cref{ch:heizlast}), bemisst daraus die Volumenströme und rechnet das Rohrnetz;
+es ist das richtige, wenn eine Wärmepumpe kommen soll.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch10_abgleich}
+  \caption{Zwei gleiche Heizkörper, einer nahe an der Pumpe, einer am Ende von
+    \SI{25}{\metre} Leitung. Oben ohne Abgleich, unten mit voreingestelltem
+    Ventil am nahen Heizkörper und kleiner gestellter Pumpe (\notebook{401}).}
+  \label{fig:ch10_abgleich}
+\end{figure}
+
+\section{Hydraulische Trennung}\label{sec:weiche}
+
+Hat ein Wärmeerzeuger seine eigene Pumpe und jeder Heizkreis auch, würden die
+Pumpen gegeneinander arbeiten. Eine \emph{hydraulische Weiche} entkoppelt sie:
+ein kurzes, dickes Rohr zwischen Vor- und Rücklauf, in dem kaum Druck verloren
+geht. Erzeugerkreis (primär) und Heizkreise (sekundär) fördern jeweils ihren
+eigenen Volumenstrom, die Differenz fließt durch die Weiche. Das hat eine
+Folge, die in der Praxis oft übersehen wird (\cref{fig:ch10_weiche}):
+\begin{itemize}
+  \item Ist der Primärstrom größer, fließt heißes Wasser durch die Weiche nach unten
+    in den Rücklauf zum Erzeuger. Die Heizkreise bekommen die volle
+    Vorlauftemperatur, aber der Rücklauf zum Kessel wird warm, und der
+    Brennwerteffekt geht verloren.
+  \item Ist der Sekundärstrom größer, steigt Rücklaufwasser in der Weiche auf und
+    wird dem Vorlauf beigemischt. Die Kreise bekommen weniger als der Erzeuger
+    liefert:
+    \begin{equation}
+      \theta_\mathrm{V,sek} = \frac{\dot V_\mathrm{p}}{\dot V_\mathrm{s}}\,\theta_\mathrm{V,prim}
+        + \Bigl(1 - \frac{\dot V_\mathrm{p}}{\dot V_\mathrm{s}}\Bigr)\theta_\mathrm{R} .
+      \label{eq:weiche}
+    \end{equation}
+\end{itemize}
+Die Regel lautet deshalb: Der Primärstrom soll etwas größer sein als der
+sekundäre, um zehn bis zwanzig Prozent. Ein Pufferspeicher wirkt hydraulisch
+wie eine große Weiche, ein Plattenwärmetauscher trennt die Kreise auch stofflich,
+kostet aber einige Kelvin Temperatur. Für Wärmepumpen gilt: Jede Trennung, die
+den Vorlauf absenkt, muss der Verdichter mit höherer Temperatur ausgleichen. Wo
+es geht, hängt man sie direkt an den Heizkreis (\cref{fig:ch11_schema}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch10_weiche}
+  \caption{Hydraulische Weiche zwischen Kessel und Heizkreis. Oben fördert der
+    Kessel mehr, unten weniger als der Heizkreis (\notebook{401}).}
+  \label{fig:ch10_weiche}
+\end{figure}
+
+\section{Mischer}\label{sec:mischer}
+
+Eine Fußbodenheizung braucht einen kühleren Vorlauf als die Heizkörper am selben
+Kessel. Ein \emph{Dreiwegemischer} mischt dem Vorlauf Rücklaufwasser bei, bis der
+Sollwert erreicht ist; die eigene Pumpe des Kreises fördert das Gemisch. Ein Mischer
+kann nur kühlen: Ist der Vorlauf, den er bekommt, schon kälter als sein Sollwert,
+steht er voll offen, und der Kreis bekommt zu wenig. Mit derselben Schaltung
+arbeitet eine Rücklaufanhebung für Holzkessel, nur umgekehrt: Sie mischt dem
+Rücklauf Vorlauf bei, damit der Kessel nicht unter den Taupunkt seines Abgases
+kühlt.
+
+\section{Eine untypische Bestandsanlage}\label{sec:etagenanlage}
+
+\Cref{fig:ch10_etagenanlage} zeigt eine Anlage, wie sie in vielen nach und nach
+umgebauten Häusern zu finden ist. Ein Brennwert-Wandgerät mit interner Pumpe
+speist eine hydraulische Weiche. Dahinter versorgt Heizkreis~1 mit eigener
+Hocheffizienzpumpe die Heizkörper im ersten Obergeschoss; einer davon hängt an
+einem \emph{Einrohr-Hahnblock}, dessen Bypass zugleich die Steigleitung ins zweite
+Obergeschoss speist, wo drei weitere Heizkörper parallel hängen. Heizkreis~2
+versorgt mit Dreiwegemischer, Sollwert \SI{41}{\celsius}, die Fußbodenheizung im
+Erdgeschoss und zwei Heizkörper am selben Verteiler.
+
+Gemessen wurden \SI{47.1}{\celsius} am Kesselvorlauf, \SI{33.8}{\celsius} hinter
+der Weiche, \SI{28.4}{\celsius} im Rücklauf und \SI{7.4}{\kilo\watt} am Brenner.
+Mit \eqref{eq:weiche} folgt aus den drei Temperaturen, dass nur
+$(33{,}8 - 28{,}4)/(47{,}1 - 28{,}4) = \SI{29}{\percent}$ des Wassers in den Kreisen
+vom Kessel kommen: Die Kreise ziehen das Dreieinhalbfache des Primärstroms. Das Modell, mit geschätzten Leitungslängen und Heizkörpergrößen,
+zeigt dasselbe Bild. Bei voller Stufe der Pumpe von Heizkreis~1 ziehen die
+Kreise \SI{1.45}{\cubic\metre\per\hour} gegen \SI{0.42}{} vom Kessel, in der Weiche
+steigen \SI{1.0}{\cubic\metre\per\hour} Rücklauf auf, die Kreise bekommen
+\SI{37}{\celsius} statt \SI{47}{}, und der Mischer von Heizkreis~2 steht voll offen,
+ohne seine \SI{41}{\celsius} zu erreichen. Im Hahnblock fließt der größte Teil
+durch den Bypass nach oben.
+
+Mehr Pumpe macht es hier schlimmer. Stellt man die Pumpe von Heizkreis~1 von der
+höchsten auf die kleinste Konstantdruckstufe, sinkt der Sekundärstrom auf
+\SI{1.1}{\cubic\metre\per\hour}, der Vorlauf der Kreise steigt um ein Kelvin, der
+Rücklauf zum Kessel wird kälter, die Wärme an die Räume steigt um
+\SI{0.25}{\kilo\watt}, und die Pumpe braucht \SI{22}{\watt} statt \SI{47}{}. Jedes
+Liter, das die Kreise über den Primärstrom hinaus ziehen, ist Rücklaufwasser,
+das im Kreis bleibt. Die eigentliche Abhilfe ist ein größerer Primärstrom am
+Kessel oder der Verzicht auf die Weiche.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch10_etagenanlage}
+  \caption{Bestandsanlage mit Brennwertkessel, Weiche, Heizkreis~1 mit
+    Einrohr-Hahnblock und Steigleitung ins 2.~OG und gemischtem Heizkreis~2 mit
+    Fußbodenheizung im EG; Pumpe von Heizkreis~1 auf höchster Stufe. Rücklaufwasser
+    steigt in der Weiche auf und kühlt den Vorlauf der Kreise (\notebook{401}).}
+  \label{fig:ch10_etagenanlage}
+\end{figure}
+
+\begin{computebox}
+\Notebook{401} rechnet Druckverluste, Pumpen und Betriebspunkte, den
+hydraulischen Abgleich, die Weiche und die Bestandsanlage dieses Abschnitts mit
+allen Pumpenstufen, jeweils mit ihrem Schema.
+\end{computebox}
+
+\begin{problems}
+\item Ein Thermostatventil mit $k_v = 0{,}15$ soll \SI{90}{\litre\per\hour} durchlassen.
+  Wie groß ist sein Druckverlust in \si{\milli\bar} und in Metern Förderhöhe?
+\item Zeigen Sie mit \eqref{eq:weiche}, dass man aus den Temperaturen vor und hinter
+  einer Weiche und im Rücklauf das Verhältnis der Volumenströme bestimmen kann.
+  Wenden Sie das auf die Messwerte von \cref{sec:etagenanlage} an.
+\item Warum ist Proportionaldruck für ein Netz mit langen Leitungen und kleinen
+  Ventilwiderständen sinnvoll, für eine Fußbodenheizung mit langen Heizschleifen
+  aber nicht?
+\item Eine Pumpe fördert \SI{0.6}{\cubic\metre\per\hour} bei \SI{3}{\metre} mit
+  $\eta = 0{,}25$. Wie viel Strom spart sie in 5000 Stunden, wenn der Abgleich den
+  Volumenstrom halbiert und die Förderhöhe auf \SI{1.5}{\metre} senkt?
+\end{problems}
