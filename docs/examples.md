@@ -93,6 +93,32 @@ notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
 ```
 
+## 4xx Anlagentechnik
+
+Wie die Wärme in die Räume kommt: Heizkörper, Heizkurve, Hydraulik, Pumpen und Wärmepumpe.
+
+### Heizkreis und Hydraulik
+
+Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydraulischer Abgleich, hydraulische Weiche am Beispiel einer Bestandsanlage.
+
+- {doc}`400 Heizkreis und Heizkurve <notebooks/400_heizkreis_heizkurve>`
+- {doc}`401 Hydraulik und Pumpen <notebooks/401_hydraulik_pumpen>`
+
+### Wärmepumpe
+
+Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudesimulation.
+
+- {doc}`410 Wärmepumpe im Bestand <notebooks/410_waermepumpe_im_bestand>`
+
+```{toctree}
+:hidden:
+:caption: 4xx Anlagentechnik
+
+notebooks/400_heizkreis_heizkurve
+notebooks/401_hydraulik_pumpen
+notebooks/410_waermepumpe_im_bestand
+```
+
 ## 5xx Klima, Daten und Sanierungsplanung
 
 Wetterdaten für die Simulation und die Planung einer Sanierung am ganzen Haus.

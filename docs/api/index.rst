@@ -45,6 +45,20 @@ Gebäude
    homesweethome.heatload
    homesweethome.simulation
 
+Anlagentechnik
+--------------
+
+.. autosummary::
+   :toctree: generated
+
+   homesweethome.hvac
+   homesweethome.hvac.emitters
+   homesweethome.hvac.heating_curve
+   homesweethome.hvac.hydraulics
+   homesweethome.hvac.heat_pump
+   homesweethome.hvac.schematic
+   homesweethome.hvac.examples
+
 Klima
 -----
 

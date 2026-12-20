@@ -74,6 +74,28 @@
    ]
   },
   {
+   "number": "4",
+   "title": "Anlagentechnik",
+   "intro": "Wie die Wärme in die Räume kommt: Heizkörper, Heizkurve, Hydraulik, Pumpen und Wärmepumpe.",
+   "chapters": [
+    {
+     "title": "Heizkreis und Hydraulik",
+     "intro": "Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydraulischer Abgleich, hydraulische Weiche am Beispiel einer Bestandsanlage.",
+     "notebooks": [
+      "400_heizkreis_heizkurve",
+      "401_hydraulik_pumpen"
+     ]
+    },
+    {
+     "title": "Wärmepumpe",
+     "intro": "Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudesimulation.",
+     "notebooks": [
+      "410_waermepumpe_im_bestand"
+     ]
+    }
+   ]
+  },
+  {
    "number": "5",
    "title": "Klima, Daten und Sanierungsplanung",
    "intro": "Wetterdaten für die Simulation und die Planung einer Sanierung am ganzen Haus.",
