@@ -1,8 +1,7 @@
 name: docs
 
 on:
-  push:
-    branches: [main]
+  push:            # every branch builds; only main deploys (see the jobs)
   pull_request:
   workflow_dispatch:
 
