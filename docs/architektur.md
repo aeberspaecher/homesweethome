@@ -164,7 +164,9 @@ homesweethome/
 ├── materials.py        Material, MaterialDB, CSV-Import; data/materials.csv          [da]
 ├── assembly.py         Schichtaufbau, U-Wert (ISO 6946, inhomogene Schichten)        [da]
 ├── glaser.py           Glaser (DIN 4108-3:2018/2001), Feuchteprofil, Trocknungsreserve [da]
-├── plotting.py         Schnittbild, Temperatur, Glaser-Diagramm, Feuchte, report()   [da]
+├── plotting.py         Schnittbild, Temperatur, Glaser, Feuchte, report(), R- und s_d-Anteile,
+│                       Fensteransicht, 2D-Geometrie, Raumschema je Geschoss            [da]
+├── circuits.py         Ersatzschaltbilder: Widerstandskette, RC-Glied, Raum-Netzwerk  [da]
 ├── windows.py          Fenster: U_w aus U_g, U_f, ψ_g (EN ISO 10077-1), g-Wert       [da]
 ├── transient.py        1D-Finite-Differenzen, Admittanz (ISO 13786), RC-Reduktion    [da]
 ├── climate.py          DWD-TRY-Leser, Sonnenstand, Strahlung auf geneigte Flächen    [da]
