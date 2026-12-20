@@ -1,0 +1,132 @@
+% Short solutions to the problems at the end of the chapters. The numbering
+% follows the order of the \item entries in each problems environment; keep
+% it in step when problems are added or reordered.
+\chapter{Lösungshinweise}\label{app:loesungen}
+
+Kurze Lösungen und Lösungswege zu den Aufgaben am Ende der Kapitel. Wo eine
+Aufgabe eine Schätzung verlangt, ist eine Rechnung gezeigt; andere Annahmen führen
+zu anderen, ebenso richtigen Zahlen.
+
+\newcommand{\loesung}[1]{\par\medskip\noindent{\bfseries\color{hausaccent}#1}\quad}
+
+\section*{Kapitel 1: \nameref{ch:waerme_im_bauteil}}
+
+\loesung{1.1} Mit dem Strahlungskoeffizienten $h_\mathrm{r} = \varepsilon\,4\sigma T_\mathrm{m}^3
+= 0{,}9\cdot 4\cdot\num{5.67e-8}\cdot 293^3 \approx \SI{5.1}{\watt\per\square\metre\per\kelvin}$
+ist $\Rsi = 1/(h_\mathrm{c} + h_\mathrm{r})$: nach oben $1/(5{,}0 + 5{,}1) = 0{,}10$, nach
+unten $1/(0{,}7 + 5{,}1) = \SI{0.17}{\square\metre\kelvin\per\watt}$. Unter einer
+kühleren Decke sinkt die abgekühlte Luft ab und wird ersetzt (gute Konvektion); über
+einem kühleren Fußboden bleibt die kalte Luft liegen (stabile Schichtung).
+
+\loesung{1.2} Sei $P(\vec x) = \bigl(\sum_k f_k/x_k\bigr)^{-1}$ die Parallelschaltung
+von Widerständen $x_k$ mit Flächenanteilen $f_k$. Dann ist $R'_\mathrm{T} = P(\sum_j \vec
+R_j)$ (erst jeden Abschnitt durch alle Schichten, dann parallel) und $R''_\mathrm{T} =
+\sum_j P(\vec R_j)$ (erst jede Schicht parallel, dann in Reihe). $P$ ist ein gewichtetes
+harmonisches Mittel, also positiv homogen und konkav; daraus folgt
+$P(\vec a + \vec b) \ge P(\vec a) + P(\vec b)$ und $R''_\mathrm{T} \le R'_\mathrm{T}$.
+Gleichheit gilt, wenn die Vektoren $\vec R_j$ aller Schichten zueinander proportional
+sind, praktisch also, wenn jede Schicht in allen Abschnitten gleich ist.
+
+\loesung{1.3} Beide Seiten sind Innenoberflächen: $\Rsi = \Rse = 0{,}13$ für den U-Wert.
+Für die Schimmelprüfung gilt auf der warmen Seite $\Rsi = 0{,}25$. Der Temperaturfaktor
+bezieht sich auf die Temperatur der kalten Seite, hier das Treppenhaus mit
+\SI{5}{\celsius}, nicht auf die Außenluft: $\fRsi = (\theta_\mathrm{si} - 5)/(20 - 5)$.
+Mit $\fRsi = 1 - \Rsi/R_\mathrm{T} \ge 0{,}7$ folgt $R_\mathrm{T} \ge 0{,}83$, also
+$U \le \SI{1.2}{\watt\per\square\metre\per\kelvin}$, wobei $R_\mathrm{T}$ hier mit
+$\Rsi = 0{,}25$ gerechnet ist.
+
+\section*{Kapitel 2: \nameref{ch:feuchte}}
+
+\loesung{2.1} $\psat(\SI{22}{\celsius}) = \SI{2642}{\pascal}$, $p = 0{,}6\cdot 2642 =
+\SI{1585}{\pascal}$. Die Umkehrung von \eqref{eq:magnus},
+$\theta = 237{,}3\,\ln(p/610{,}5)/(17{,}269 - \ln(p/610{,}5))$, gibt den Taupunkt
+\SI{13.9}{\celsius}. Schimmelgefahr besteht ab $\varphi = 0{,}8$ an der Oberfläche,
+also bei $\psat = 1585/0{,}8 = \SI{1982}{\pascal}$, das ist \SI{17.4}{\celsius}:
+Bei feuchter, warmer Raumluft wird schon eine nur wenig kühle Ecke kritisch.
+
+\loesung{2.2} Mit $\fRsi = 1 - U\Rsi$ und $\Rsi = 0{,}25$ ist $1 - 1{,}2\cdot 0{,}25 = 0{,}70$.
+Genau genommen gehört in diese Formel der U-Wert, der selbst mit $\Rsi = 0{,}25$ gerechnet
+ist. Bezieht sich $U = 1{,}2$ auf das übliche $\Rsi = 0{,}13$, so ist
+$R_\mathrm{T} = 0{,}833 + 0{,}12 = 0{,}953$ und $\fRsi = 1 - 0{,}25/0{,}953 = 0{,}74$; die
+einfache Rechnung liegt also auf der sicheren Seite.
+
+\loesung{2.3} Mit einer Dampfbremse $\sd$ innen wird aus der Rechnung von Beispiel~2.1
+$g_\mathrm{c} = \num{2e-10}\bigl(731/(0{,}21 + \sd) - 193\bigr)$ in
+\si{\kilo\gram\per\square\metre\per\second}. Höchstens \SI{0.5}{\kilo\gram\per\square\metre}
+in \SI{90}{\day} verlangt $g_\mathrm{c} \le \SI{6.4e-8}{\kilo\gram\per\square\metre\per\second}$,
+also $731/(0{,}21 + \sd) \le 515$ und $\sd \ge \SI{1.2}{\metre}$. Die Dampfbremse mit
+\SI{2}{\metre} aus dem Beispiel hat damit gut Reserve.
+
+\section*{Kapitel 3: \nameref{ch:instationaer}}
+
+\loesung{3.1} $\det\mat M = \cosh^2 kd - \bigl(\sinh kd/(\lambda k)\bigr)\bigl(\lambda k\sinh kd\bigr)
+= \cosh^2 kd - \sinh^2 kd = 1$. Die Matrix eines Übergangswiderstands hat ebenfalls die
+Determinante eins, also auch das Produkt für das ganze Bauteil. Kehrt man die Richtung um,
+so tritt an die Stelle von $\mat M$ die Matrix mit vertauschten Diagonalelementen; ihr
+Element $M_{12}$ ist dasselbe, weil $\det\mat M = 1$. Damit ist $Y_{ie} = -1/M_{12}$ für
+beide Richtungen gleich: Eine Temperaturschwankung außen treibt innen denselben
+Wärmestrom wie dieselbe Schwankung innen außen.
+
+\loesung{3.2} Ein Rechteckpuls von \SI{1.5}{\kilo\watt} über \SI{6}{\hour} je Tag hat eine
+Grundschwingung mit der Amplitude $(2\cdot 1500/\pi)\sin(\pi/4) \approx \SI{675}{\watt}$. Die
+Flächen nehmen $\hat\Phi = A\abs{Y_{ii}}\hat\theta$ auf, also
+$\hat\theta \approx 675/(60\cdot 4) \approx \SI{2.8}{\kelvin}$, eine Schwankung um gut
+\SI{5}{\kelvin} von Spitze zu Spitze. Im Leichtbau mit $\abs{Y_{ii}} = 1$ wären es
+\SI{11}{\kelvin} Amplitude; in Wirklichkeit begrenzen Lüftung und Transmission das etwas,
+aber der Raum überhitzt deutlich.
+
+\loesung{3.3} Mit $\twoMatrix{1}{-R}{0}{1}$ für die Widerstände und
+$\twoMatrix{1}{0}{-\mathrm{i}\omega C_0}{1}$ für die Kapazität ist
+$M_{12} = -(R_0 + R_1 + \mathrm{i}\omega C_0 R_0 R_1)$, also
+$Y_{ie} = 1/(R_0 + R_1 + \mathrm{i}\omega C_0 R_0 R_1)$. Die Phasenverschiebung
+$\Delta t = \frac{P}{2\pi}\arctan\bigl(\omega C_0 R_0 R_1/(R_0 + R_1)\bigr)$ wächst mit
+$C_0$, bleibt aber unter $P/4$, also unter sechs Stunden. Größere Verschiebungen, wie sie
+massive Wände erreichen, brauchen Glieder höherer Ordnung.
+
+\section*{Kapitel 4: \nameref{ch:waermebruecken}}
+
+\loesung{4.1} Der Leitwert $L_\mathrm{2D}$ hängt nicht vom Maßbezug ab. Mit Innenmaßen
+ist $\psi_i = L_\mathrm{2D} - U(l_1 + l_2)$, mit Außenmaßen ist jede Wand um $D$ länger:
+$\psi_e = L_\mathrm{2D} - U(l_1 + D + l_2 + D) = \psi_i - 2UD$. Weil die Außenmaße die
+Ecke doppelt zählen, ist $\psi_e$ meist negativ.
+
+\loesung{4.2} Der obere Grenzwert nimmt an, dass Wärme nur längs durch jeden Abschnitt
+fließt, der untere, dass sie sich in jeder Schicht beliebig quer verteilt. Beim
+Sparrenfeld leiten Holz und Mineralwolle nur um den Faktor vier verschieden, der
+Querstrom ist klein, und beide Annahmen liegen nahe beieinander. Stahl leitet über
+tausendmal besser als Dämmung: Die Wärme strömt aus der ganzen Umgebung quer in die Rippe,
+und die Grenzwerte liegen weit auseinander. DIN~EN~ISO~6946 schließt Dämmschichten, die von
+Metall durchdrungen werden, deshalb vom Verfahren aus; sie brauchen eine Rechnung nach
+DIN~EN~ISO~10211.
+
+\loesung{4.3} $\Delta H = 400\cdot(0{,}10 - 0{,}03) = \SI{28}{\watt\per\kelvin}$, bei
+\SI{25}{\kelvin} also \SI{700}{\watt}. Gegen $400\cdot 0{,}25\cdot 25 = \SI{2500}{\watt}$ für
+die Flächen allein ist das ein Viertel davon: Im gut gedämmten Haus sind die Wärmebrücken
+ein Hauptposten.
+
+\section*{Kapitel 5: \nameref{ch:energiebilanz}}
+
+\loesung{5.1} Der Heizwärmebedarf ist ungefähr $(H_\mathrm{T} + H_\mathrm{V})\,G$ minus
+Gewinne, mit der Gradtagzahl $G = \sum(\theta_i - \theta_{e,\text{Tag}})$ über die
+Heiztage. Ein Grad weniger senkt jeden Summanden um \SI{1}{\kelvin} (Ersparnis $z$ in
+\si{\kelvin\day} bei $z$ Heiztagen) und lässt, weil die Heizgrenze mitsinkt, einige
+milde Tage ganz herausfallen. Für das synthetische Klimajahr (\notebook{500}) sinkt
+$G_{20/15} = \SI{3825}{\kelvin\day}$ (275 Tage) auf $G_{19/14} = \SI{3493}{\kelvin\day}$,
+um \SI{8.7}{\percent} der Verluste. Bezogen auf den Heizwärmebedarf, von dem die Gewinne
+schon abgezogen sind, ist der Anteil eher größer; die Faustregel von sechs Prozent liegt
+für kältere Standorte mit größerer Gradtagzahl am unteren Rand.
+
+\loesung{5.2} $\SI{11000}{\kilo\watt\hour}/\SI{5.4}{\kilo\watt} \approx \SI{2040}{\hour}$.
+Das ist der übliche Bereich für Wohnhäuser; die Heizlast passt zum Verbrauch. Deutlich
+weniger Stunden bei einem Kessel bedeuten, dass er überdimensioniert ist.
+
+\loesung{5.3} Für $\tau \to 0$ ist $a = 1$ und $\eta = (1-\gamma)/(1-\gamma^2) = 1/(1+\gamma)$:
+Ein Haus ohne Speicher kann Gewinne nur nutzen, solange sie den gleichzeitigen Verlust
+nicht übersteigen. Für $\tau \to \infty$ geht $\gamma^a \to 0$ (bei $\gamma < 1$), also
+$\eta \to 1$: Ein schweres Haus speichert die Sonne des Mittags für den Abend.
+
+\loesung{5.4} Je Kilowattstunde Wärme emittiert der Kessel $0{,}240/0{,}95 =
+\SI{253}{\gram}$, die Wärmepumpe mit dem Strommix $0{,}560/3{,}5 = \SI{160}{\gram}$,
+gut ein Drittel weniger (Faktoren nach GModG Anlage~9). Gleich wären beide bei
+$0{,}240\cdot 3{,}5/0{,}95 = \SI{0.88}{\kilo\gram\per\kilo\watt\hour}$ Strom, einem Wert,
+der weit über dem deutschen Strommix liegt.
