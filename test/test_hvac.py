@@ -175,3 +175,24 @@ def test_sound_point_source():
     from homesweethome.hvac import sound_pressure_level, distance_for_level
     assert abs(sound_pressure_level(60.0, 2.0, "Wand") - (60 - 10.99)) < 0.01
     assert abs(distance_for_level(60.0, float(sound_pressure_level(60.0, 7.0, "Ecke")), "Ecke") - 7.0) < 1e-9
+
+
+def test_heat_pump_from_datasheet_recovers_model():
+    from homesweethome.hvac import HeatPump
+    true = HeatPump(eta=0.5, approach=4.0, phi_nominal=9000.0, capacity_slope=0.025)
+    pts = [(te, tv, float(true.cop(tv, te)), float(true.capacity(te)))
+           for te in (-7, 2, 7) for tv in (35, 55)]
+    fit = HeatPump.from_datasheet(pts)
+    assert fit.eta == pytest.approx(0.5, rel=1e-6)
+    assert fit.approach == pytest.approx(4.0, abs=1e-5)
+    # Capacity line through (-7, 6975), (2, 9000), (7, 10125): slope 225 W/K = 0.025*9000.
+    assert fit.phi_nominal == pytest.approx(9000.0)
+    assert fit.capacity_slope == pytest.approx(0.025)
+
+
+def test_heat_pump_from_datasheet_ground_source():
+    from homesweethome.hvac import HeatPump
+    pts = [(0, 35, 4.6, 8000.0), (0, 55, 3.1, None)]
+    fit = HeatPump.from_datasheet(pts, source="ground", theta_ground=2.0)
+    assert fit.capacity_slope == 0.0 and fit.phi_nominal == 8000.0
+    assert float(fit.cop(35, -10)) == pytest.approx(float(fit.cop(35, 5)))

@@ -90,6 +90,62 @@ class HeatPump:
     min_modulation: float = 0.0
     cdh: float = HP_CDH
 
+    @classmethod
+    def from_datasheet(cls, points, source="air", theta_ground=3.0, **kwargs):
+        """Fit the model to the test points of a datasheet (DIN EN 14511).
+
+        Parameters
+        ----------
+        points : sequence of tuple
+            (theta_source, theta_supply, COP, capacity) per test point, for
+            example (2, 35, 3.8, 7000) for A2/W35. theta_source is the outside
+            air (air/water) or the brine temperature (B0/W35: 0); the
+            capacity in W may be None.
+        source : str
+            "air" or "ground".
+        theta_ground : float
+            Brine temperature used in operation for a ground source, degC.
+        **kwargs
+            Further attributes (theta_supply_max, min_modulation, ...).
+
+        Returns
+        -------
+        HeatPump
+            With eta and approach from a least-squares fit of log COP over
+            all points and, if at least two capacities are given at
+            different source temperatures, phi_nominal and capacity_slope
+            from a straight line through them (at the lowest supply
+            temperature in the data). The datasheet values contain the
+            defrosting losses; the smooth model cannot follow the dip they
+            cause around A2, which can show up as a negative residual there.
+        """
+        from scipy.optimize import least_squares
+
+        pts = [tuple(p) + (None,)*(4 - len(p)) for p in points]
+        tq = np.array([p[0] for p in pts], float)
+        tv = np.array([p[1] for p in pts], float)
+        cop = np.array([p[2] for p in pts], float)
+
+        def res(x):
+            return np.log(x[0]*cop_carnot(tv + x[1], tq - x[1])) - np.log(cop)
+
+        fit = least_squares(res, [HP_EXERGETIC_EFFICIENCY, HP_APPROACH],
+                            bounds=([0.05, 0.0], [1.0, 20.0]), xtol=1e-12, ftol=1e-12)
+        eta, approach = fit.x
+        ref = 2.0 if source == "air" else 0.0
+        cap = [(p[0], p[3]) for p in pts if p[3] is not None and p[1] == tv.min()]
+        if len({c[0] for c in cap}) >= 2:
+            x, y = np.array(cap, float).T
+            b, a = np.polyfit(x - ref, y, 1)
+            kwargs.setdefault("phi_nominal", float(a))
+            kwargs.setdefault("capacity_slope", float(b/a))
+        elif cap:
+            kwargs.setdefault("phi_nominal", float(cap[0][1]))
+        if source != "air":
+            kwargs.setdefault("capacity_slope", 0.0)
+        return cls(eta=float(eta), approach=float(approach), source=source,
+                   theta_ground=theta_ground, **kwargs)
+
     def source_temperature(self, theta_e):
         theta_e = np.asarray(theta_e, float)
         return theta_e if self.source == "air" else np.full_like(theta_e, self.theta_ground)

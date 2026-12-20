@@ -41,6 +41,12 @@ $2{,}4$. Die Faustregel lautet: Jedes Kelvin weniger Vorlauf bringt
 \SIrange{1.5}{2.5}{\percent} mehr COP. \Cref{fig:ch11_wp} links zeigt den COP
 über der Außentemperatur für vier Vorlauftemperaturen.
 
+Für ein bestimmtes Gerät passt man $\eta$ und $\Delta T$ an die Prüfpunkte seines
+Datenblatts nach DIN~EN~14511 an. Heutige Geräte erreichen dabei Gütegrade über
+$0{,}45$, und die Jahresarbeitszahl fällt höher aus als mit dem vorsichtigen
+Standardwert (\notebook{410}). Prüfstandswerte sind allerdings eine Obergrenze;
+Feldmessungen in Bestandsgebäuden liegen meist darunter \parencite{Guenther2020}.
+
 \begin{figure}[t]
   \centering
   \includegraphics{ch11_wp}
@@ -167,7 +173,8 @@ braucht, liefert PV allerdings nur ein Zehntel ihres Junibertrags; den größten
 Nutzen hat sie beim Warmwasser und in der Übergangszeit.
 
 \begin{computebox}
-\Notebook{410} rechnet COP, Leistung und Bivalenzpunkt, die Jahresarbeitszahl aus
+\Notebook{410} rechnet COP, Leistung und Bivalenzpunkt, passt das Modell an ein
+Datenblatt an, rechnet die Jahresarbeitszahl aus
 der Simulation für verschiedene Heizkurven und Heizkörper, und zeigt die
 Wärmepumpe im hydraulischen Schema.
 \end{computebox}
