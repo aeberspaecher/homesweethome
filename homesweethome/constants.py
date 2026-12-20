@@ -321,3 +321,18 @@ CO2_OUTDOOR = 420.0
 #: s_d,i). Beyond them DIN 4108-3 asks for a hygrothermal simulation to
 #: DIN EN 15026 or a proof by WTA-Merkblatt 6-4/6-5.
 INTERIOR_INSULATION_NO_PROOF = [(0.5, 0.0), (1.0, 0.5)]
+
+# --- Heat pumps: part load and sound ------------------------------------------
+#: Degradation coefficient for on/off cycling below the lowest modulation
+#: step, default of DIN EN 14825:2022 for water based heat pumps when no test
+#: value is given: COP_cycling = COP CR/(C_dh CR + 1 - C_dh) with the capacity
+#: ratio CR = demand/lowest power.
+HP_CDH = 0.9
+#: Immission guide values of the TA Lärm (6.1), dB(A), day (6 to 22 h) and
+#: night (22 to 6 h), at the most affected window of a neighbour.
+TA_LAERM = {"reines Wohngebiet": (50.0, 35.0), "allgemeines Wohngebiet": (55.0, 40.0),
+            "Mischgebiet": (60.0, 45.0)}
+#: Directivity factor Q of a point source at its place of installation
+#: (free on the ground 2, in front of a wall 4, in a corner 8); the LAI
+#: guide adds 0/3/6 dB for one or two reflecting surfaces, the same steps.
+SOUND_DIRECTIVITY = {"frei": 2.0, "Wand": 4.0, "Ecke": 8.0}

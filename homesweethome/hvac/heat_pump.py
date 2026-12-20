@@ -26,14 +26,16 @@ DIN EN 14511 and DIN EN 14825.
 References
 ----------
 VDI 4650-1:2019, Berechnung der Jahresarbeitszahl von Wärmepumpenanlagen.
-DIN EN 14825:2022, seasonal performance (SCOP).
+DIN EN 14825:2022, seasonal performance (SCOP), part load and cycling.
+TA Lärm 1998 (6.1), immission guide values; LAI, Leitfaden für die
+Verbesserung des Schutzes gegen Lärm bei stationären Geräten, 2013/2020.
 """
 
 from dataclasses import dataclass
 
 import numpy as np
 
-from ..constants import HP_APPROACH, HP_EXERGETIC_EFFICIENCY
+from ..constants import HP_APPROACH, HP_CDH, HP_EXERGETIC_EFFICIENCY, SOUND_DIRECTIVITY
 
 T0 = 273.15
 
@@ -68,6 +70,13 @@ class HeatPump:
         "air" (source = outside air) or "ground" (fixed `theta_ground`).
     theta_ground : float
         Brine temperature for a ground source, degC.
+    min_modulation : float
+        Lowest power as a fraction of the capacity (inverter units about 0.25
+        to 0.4). Below it the unit cycles on and off and loses efficiency
+        by the degradation coefficient `cdh` (DIN EN 14825). 0 means no
+        cycling losses.
+    cdh : float
+        Degradation coefficient for cycling.
     """
 
     phi_nominal: float = 8000.0
@@ -78,6 +87,8 @@ class HeatPump:
     theta_source_min: float = -20.0
     source: str = "air"
     theta_ground: float = 3.0
+    min_modulation: float = 0.0
+    cdh: float = HP_CDH
 
     def source_temperature(self, theta_e):
         theta_e = np.asarray(theta_e, float)
@@ -120,8 +131,10 @@ class HeatPump:
         -------
         dict
             hp_heat, backup_heat, hp_electricity, electricity (W per hour),
-            cop (per hour), and the totals Q (kWh), W (kWh), spf (seasonal
-            performance factor including the back-up heater), backup_share.
+            cop (per hour, with cycling losses), cycling (True in hours with
+            on/off operation), and the totals Q (kWh), W (kWh), spf (seasonal
+            performance factor including the back-up heater), backup_share,
+            cycling_hours.
         """
         demand = np.asarray(demand, float)
         theta_e = np.asarray(theta_e, float)
@@ -131,13 +144,69 @@ class HeatPump:
         hp = np.minimum(demand, cap)
         backup = demand - hp
         cop = self.cop(np.minimum(ts, self.theta_supply_max), theta_e)
+        p_min = self.min_modulation*cap
+        cycling = (hp > 0) & (hp < p_min)
+        cr = np.where(cycling, hp/np.maximum(p_min, 1e-9), 1.0)
+        cop = cop*cr/(self.cdh*cr + 1 - self.cdh)
         w_hp = np.where(hp > 0, hp/cop, 0.0)
         w = w_hp + backup
         Q = demand.sum()/1000.0
         W = w.sum()/1000.0
         return dict(hp_heat=hp, backup_heat=backup, hp_electricity=w_hp, electricity=w, cop=cop,
                     Q=Q, W=W, spf=Q/W if W > 0 else np.nan,
-                    backup_share=backup.sum()/max(demand.sum(), 1e-9))
+                    backup_share=backup.sum()/max(demand.sum(), 1e-9),
+                    cycling=cycling, cycling_hours=int(cycling.sum()))
+
+
+def sound_pressure_level(L_W, distance, place="frei"):
+    """A-weighted sound pressure level of a heat pump at a distance.
+
+    Point source with directivity factor Q,
+
+        L_p = L_W + 10 lg(Q/(4 pi r^2)),
+
+    Q = 2 for a unit free on the ground, 4 in front of a wall and 8 in a
+    corner (`SOUND_DIRECTIVITY`). Air absorption, screening and the tonality
+    surcharge of the TA Lärm are not included.
+
+    Parameters
+    ----------
+    L_W : float
+        Sound power level of the outdoor unit, dB(A) (data sheet, often
+        given for the night mode as well).
+    distance : float or array_like
+        Distance to the window of the neighbour, m.
+    place : str or float
+        "frei", "Wand", "Ecke" or a directivity factor.
+
+    Returns
+    -------
+    float or ndarray
+        Sound pressure level in dB(A).
+
+    Examples
+    --------
+    At 1 m from a source on the ground the level is 8 dB below the sound power:
+
+    >>> round(float(sound_pressure_level(50.0, 1.0)), 1)
+    42.0
+    >>> round(float(sound_pressure_level(50.0, 1.0, "Ecke") - sound_pressure_level(50.0, 1.0)), 1)
+    6.0
+    """
+    Q = SOUND_DIRECTIVITY[place] if isinstance(place, str) else float(place)
+    r = np.asarray(distance, float)
+    return L_W + 10*np.log10(Q/(4*np.pi*r**2))
+
+
+def distance_for_level(L_W, L_p, place="frei"):
+    """Distance in m at which the sound pressure level falls to L_p (inverse of
+    `sound_pressure_level`).
+
+    >>> round(distance_for_level(55.0, 35.0, "Wand"), 1)
+    5.6
+    """
+    Q = SOUND_DIRECTIVITY[place] if isinstance(place, str) else float(place)
+    return float(np.sqrt(Q/(4*np.pi)*10**((L_W - L_p)/10)))
 
 
 def seasonal_performance(result, heat_pump, curve, theta_e=None):
