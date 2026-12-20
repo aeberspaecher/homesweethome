@@ -189,6 +189,7 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 
 | Nr. | Name | Inhalt | Meilenstein |
 |---|---|---|---|
+| 000 | Ihr Haus in zehn Minuten | Einstieg für Bauherren: Heizlast, Verluste je Bauteil, Ersparnis je Maßnahme, Wegweiser | ✔ |
 | 100 | Schichtaufbau und U-Wert | Privat-Ubakus: U-Wert, Temperatur, Sparren | M1 ✔ |
 | 110 | Tauwasser und Glaser-Verfahren | Diffusion, Glaser, Innendämmung, Grenzen | M1 ✔ |
 | 120 | Speichern und Dämpfen | Phasenverschiebung, Amplitudendämpfung, Dachgeschoss | M2 ✔ |
