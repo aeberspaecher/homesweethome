@@ -173,6 +173,7 @@ homesweethome/
 ├── climate.py          DWD-TRY-Leser, Sonnenstand, Strahlung auf geneigte Flächen    [da]
 ├── sky.py              Anisotroper Himmel nach Perez (1990) für geneigte Flächen     [da]
 ├── fem2d.py           2D-FEM: Rechteck-Netz, Wärme und Diffusion, ψ und f_Rsi       [da]
+├── lattice.py          2D-RC-Netz eines Sparrenfelds, Grenzfälle = ISO-6946-Grenzwerte [da]
 ├── details.py         Detailkatalog: Ecke, Deckenauflager, Balkon, Fensterlaibung   [da]
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph              [da]
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]

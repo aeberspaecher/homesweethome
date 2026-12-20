@@ -34,6 +34,7 @@ Wärmebrücken (2D)
    :toctree: generated
 
    homesweethome.fem2d
+   homesweethome.lattice
    homesweethome.details
 
 Gebäude
