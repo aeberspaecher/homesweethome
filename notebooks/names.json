@@ -9,5 +9,8 @@
   "300": "Heizlast nach DIN EN 12831-1",
   "310": "Gebäude als RC-Netzwerk",
   "311": "Sommerlicher Wärmeschutz",
+  "400": "Heizkreis und Heizkurve",
+  "401": "Hydraulik und Pumpen",
+  "410": "Wärmepumpe im Bestand",
   "500": "Klimadaten"
 }

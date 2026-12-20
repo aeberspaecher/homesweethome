@@ -153,3 +153,26 @@ DIN4108_2_SIMULATION = {"internal_gains": 100.0/24.0, "air_change": 0.5,
 #: Solar absorptance of opaque outer surfaces used for the sol-air temperature
 #: (medium colour, DIN EN ISO 52016-1 default 0.6).
 ALPHA_SOLAR = 0.6
+
+# --- Heating systems (hydronics, emitters, heat pumps) ----------------------
+#: Density (kg/m^3), specific heat (J/(kg K)) and kinematic viscosity (m^2/s)
+#: of water at 40 degC (VDI-Wärmeatlas), used for all heating water.
+RHO_WATER = 992.2
+CP_WATER = 4179.0
+NU_WATER = 0.658e-6
+#: Standard rating conditions of radiators (DIN EN 442-2): supply 75 degC,
+#: return 65 degC, room 20 degC, and typical radiator exponents n.
+EN442_RATING = (75.0, 65.0, 20.0)
+RADIATOR_EXPONENT = {"plattenheizkoerper": 1.30, "gliederheizkoerper": 1.30,
+                     "konvektor": 1.40, "fussbodenheizung": 1.10}
+#: Absolute roughness of pipes in m (copper/plastic drawn tube, steel tube).
+PIPE_ROUGHNESS = {"kupfer": 1.5e-6, "kunststoff": 7e-6, "stahl": 4.5e-5}
+#: Water dew point of natural gas flue gas, degC: below a return temperature
+#: of about 55 degC a condensing boiler condenses (DVGW/literature value).
+CONDENSING_RETURN = 55.0
+#: Second-law efficiency (Gütegrad) of electrically driven heat pumps,
+#: COP / COP_Carnot, typical for air/water units at part load and with a
+#: temperature approach of 5 K in each heat exchanger (literature range
+#: 0.40 to 0.55).
+HP_EXERGETIC_EFFICIENCY = 0.45
+HP_APPROACH = 5.0

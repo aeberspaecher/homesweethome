@@ -173,7 +173,7 @@ homesweethome/
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph              [da]
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer [da]
-└── hvac/               emitters, heating_curve, hydraulics, pumps, heat_pump, storage [M6]
+└── hvac/              emitters, heating_curve, hydraulics (Pumpen, Mischer, Weiche), heat_pump, examples [da]
 data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 ```
 
@@ -191,9 +191,9 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 300 | Heizlast nach DIN EN 12831-1 | raumweise Heizlast, Sanierungsschritte, Wärmepumpe | M4 ✔ |
 | 310 | Gebäude als RC-Netzwerk | Aufbau, Probe gegen Heizlast, Heizungsausfall, Jahressimulation, Dauerlinie | M5 ✔ |
 | 311 | Sommerlicher Wärmeschutz | Übertemperaturgradstunden (DIN 4108-2), Sonnenschutz, Nachtlüftung, Speichermasse | M5 ✔ |
-| 400 | Heizkreis und Heizkurve | Vorlauf, Rücklauf, Heizkörperkennlinie | M6 |
-| 401 | Hydraulik und Pumpen | Abgleich, Weiche, Puffer, Pumpenregelung | M6 |
-| 410 | Wärmepumpe im Bestand | COP, JAZ, Vorlauftemperatur, Heizkörpertausch | M6 |
+| 400 | Heizkreis und Heizkurve | Heizkörperkennlinie, Spreizung, Heizkurve, Heizkörper-Check, Mischer | M6 ✔ |
+| 401 | Hydraulik und Pumpen | Druckverlust, Pumpenregelung, Abgleich, Weiche, Bestandsanlage mit Einrohr-Hahnblock | M6 ✔ |
+| 410 | Wärmepumpe im Bestand | COP, Bivalenzpunkt, JAZ aus der Simulation, Kosten | M6 ✔ |
 | 500 | Klimadaten | DWD-TRY, Sonnenstand, Strahlung, Gradtagzahl | M2 ✔ |
 | 600 | Sanierungsfahrplan | Varianten und Reihenfolge am ganzen Haus | M7 |
 
@@ -220,8 +220,14 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
    Heizlastrechnung raumweise (Test). Notebooks 310 (Gebäude als RC-Netzwerk) und
    311 (Sommerlicher Wärmeschutz); Kapitel 7 und 8 im Buch folgen. Ein 5R1C-Grobmodell
    nach ISO 13790 bleibt als Option für später.
-6. **M6 Anlagentechnik:** Heizkreis, Hydraulik, Pumpen, Wärmepumpe, gekoppelt an
-   M5, Kapitel 9 bis 12.
+6. **M6 Anlagentechnik:** Heizkörper nach DIN EN 442, Heizkurve, Hydraulik-Netz
+   (Newton für Volumenströme und Drücke, Pumpen mit Δp-c, Δp-v, fester Drehzahl
+   oder festem Volumenstrom, Dreiwegemischer mit idealer Regelung, hydraulische Weiche),
+   Beispielanlage eines Lesers (Weiche, drei Etagenkreise, Einrohr-Hahnblock),
+   Wärmepumpe mit Gütegrad-Modell und JAZ aus der Simulation von M5. Notebooks 400
+   (Heizkreis und Heizkurve), 401 (Hydraulik und Pumpen), 410 (Wärmepumpe im Bestand).
+   Offen: Pufferspeicher, Warmwasser, dynamische Kopplung von Anlage und Gebäude;
+   Buchkapitel 9 bis 12.
 7. **M7 Sanierungsplanung:** Variantenmatrix, Energie- und CO₂-Kennzahlen, Kapitel 13 und 14.
 
 ## 7. Grenzen (bewusst)
