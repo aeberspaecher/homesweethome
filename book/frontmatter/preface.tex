@@ -1,0 +1,48 @@
+\chapter{Vorwort}
+
+Wer ein älteres Haus saniert, steht schnell vor Fragen, die nach Physik
+klingen und es auch sind. Wie viel bringen zehn Zentimeter Dämmung mehr? Warum
+schimmelt es in der Ecke des Schlafzimmers, aber nicht in der Mitte der Wand?
+Braucht die Dachdämmung eine Dampfbremse, und wenn ja, welche? Reicht die
+Wärmepumpe für die alten Heizkörper, und was hat die Vorlauftemperatur damit zu
+tun? Die Antworten stehen in Normen, Herstellerunterlagen und Online-Rechnern,
+aber selten so, dass man versteht, \emph{warum} sie so ausfallen.
+
+Dieses Büchlein ist ein Rundgang durch die Physik, die hinter diesen Antworten
+steckt. Es richtet sich an Leserinnen und Leser mit technischer oder
+naturwissenschaftlicher Vorbildung, die Differentialgleichungen und lineare
+Algebra gesehen haben und die Bauphysik als zusammenhängendes Gebiet verstehen
+wollen statt als Sammlung von Tabellenwerten. Wo es mehr braucht, wird es
+bereitgestellt.
+
+\section*{Vom Bauteil zum Gebäude}
+
+Der Rundgang beginnt beim einzelnen Bauteil (\cref{part:I}): Wärme und
+Wasserdampf, die durch eine ebene Wand wandern, stationär und instationär. Teil
+\ref{part:II} geht in die zweite Dimension, zu den Wärmebrücken an Ecken und
+Anschlüssen, wo die eindimensionale Rechnung versagt und ein Feldlöser nötig
+wird. Teil \ref{part:III} setzt die Bauteile zu Räumen und Gebäuden zusammen:
+Energiebilanz, Heizlast nach DIN~EN~12831-1 und ein Gebäudemodell als
+thermisches Netzwerk aus Widerständen und Kapazitäten, mit dem sich der Verlauf
+der Raumtemperatur über Tage und Jahre simulieren lässt. Teil \ref{part:IV}
+behandelt die Anlagentechnik, von Vorlauf und Rücklauf über Hydraulik und
+Pumpen bis zur Wärmepumpe, und Teil \ref{part:V} die Klimadaten und die Planung
+einer Sanierung.
+
+\section*{Rechnen statt glauben}
+
+Zu jedem Kapitel gehören Jupyter-Notebooks und eine kleine Python-Bibliothek,
+\emph{homesweethome}, mit der sich alle Rechnungen des Textes nachvollziehen und
+auf das eigene Haus übertragen lassen. Die Kästen \enquote{Selbst nachrechnen}
+verweisen auf sie; \cref{app:notebooks} sagt, wie man sie startet. Die
+Notebooks sind auch ohne das Buch nutzbar: Sie erklären die Physik in Kürze und
+bieten Werkzeuge, mit denen man eigene Aufbauten prüfen kann, einen
+U-Wert-Rechner etwa, ein Glaser-Diagramm oder eine raumweise Heizlast.
+
+\section*{Was dieses Buch nicht ist}
+
+Es ersetzt weder die Normen noch eine Fachplanung. Die Rechenverfahren folgen
+den Normen so weit, dass ihre Ergebnisse vergleichbar sind, und sagen, wo sie
+vereinfachen. Ein Nachweis gegenüber Behörden oder Fördergebern bleibt Sache
+von Energieberatern und Fachplanern, die mit geprüften Werkzeugen und den
+Werten der tatsächlich verbauten Produkte rechnen.

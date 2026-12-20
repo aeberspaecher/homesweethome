@@ -1,0 +1,341 @@
+"""Interstitial condensation by the Glaser method (DIN 4108-3, DIN EN ISO 13788).
+
+The Glaser method is a steady balance of water vapour diffusion. Plotted over
+the equivalent air layer thickness s_d (the diffusion resistance, in metres of
+still air), the vapour pressure in a layer without condensation is a straight
+line from the inside pressure p_i to the outside pressure p_e. It may nowhere
+exceed the saturation pressure p_sat(theta(x)). Where the straight line would
+cross the saturation curve, the real pressure is the *taut string* from p_i to
+p_e that stays below the curve: the lower convex hull of the saturation curve
+and the two end points. Where the string touches the curve, water condenses
+at the rate
+
+    g_c = delta_0 * (dp/ds_d before the zone - dp/ds_d after the zone)
+
+with the permeability of still air delta_0. The climate of DIN 4108-3:2018 is
+used by default: a condensation period of 90 days (inside 20 degC/50 %,
+outside -5 degC/80 %) and an evaporation period of 90 days (1200 Pa on both
+sides, 1700 Pa in the condensation zone of walls, 2000 Pa of roofs).
+
+Limits of the method: it ignores capillary transport, sorption, the heat and
+moisture stored in the layers, rain, solar radiation and convection through
+leaks. It is a screening test for components it is meant for (DIN 4108-3
+lists the components that need no proof at all), and it is too pessimistic
+for capillary active interior insulation and too optimistic for others.
+Transient hygrothermal simulation (DIN EN 15026, WUFI and the like) is the
+tool beyond it.
+
+Examples
+--------
+>>> from homesweethome.materials import default_db
+>>> from homesweethome.assembly import Assembly, Layer
+>>> from homesweethome.glaser import glaser
+>>> db = default_db()
+>>> wall = Assembly([Layer(db["gipskarton"], 0.0125), Layer(db["mineralwolle_035"], 0.12),
+...                  Layer(db["osb"], 0.015)], name="ohne Dampfbremse")
+>>> result = glaser(wall)
+>>> result.condensation
+True
+"""
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from .constants import (DAY, DELTA_AIR, GLASER_CONDENSATION, GLASER_EVAPORATION,
+                        GLASER_MAX_CONDENSATE, GLASER_MAX_CONDENSATE_NONCAPILLARY,
+                        R_SE_MOISTURE, R_SI_MOISTURE)
+from .moisture import saturation_pressure, vapour_pressure
+
+
+@dataclass
+class CondensationZone:
+    """A plane or region in which water condenses.
+
+    Attributes
+    ----------
+    sd_in, sd_out : float
+        Positions of the inner and outer edge of the zone, in s_d (m) from the
+        inner surface. Equal for a condensation plane.
+    x_in, x_out : float
+        The same edges in geometric position (m from the inner surface).
+    rate : float
+        Condensation rate in kg/(m^2 s) during the condensation period.
+    mass : float
+        Condensate in kg/m^2 at the end of the condensation period.
+    evaporation : float
+        Water that can evaporate in the evaporation period, kg/m^2.
+    layers : list of int
+        Indices of the layers the zone touches.
+    """
+
+    sd_in: float
+    sd_out: float
+    x_in: float
+    x_out: float
+    rate: float
+    mass: float
+    evaporation: float = 0.0
+    layers: list = field(default_factory=list)
+
+    @property
+    def dries_out(self):
+        """True if the evaporation period removes all condensate."""
+        return self.evaporation >= self.mass
+
+
+@dataclass
+class GlaserResult:
+    """Result of the Glaser method for one homogeneous assembly.
+
+    Attributes
+    ----------
+    x, sd : ndarray
+        Geometric position (m) and cumulative s_d (m) of the sample points,
+        from the inner surface to the outer surface.
+    theta : ndarray
+        Temperatures in degC at these points (with the moisture surface
+        resistances).
+    p_sat : ndarray
+        Saturation vapour pressure in Pa.
+    p : ndarray
+        Vapour pressure in Pa (the taut string).
+    zones : list of CondensationZone
+    p_i, p_e : float
+        Vapour pressures inside and outside, Pa.
+    sd_layers : ndarray
+        s_d of each layer, m.
+    x_bounds : ndarray
+        Positions of the layer boundaries, m.
+    kind : str
+        "wall" or "roof".
+    """
+
+    x: np.ndarray
+    sd: np.ndarray
+    theta: np.ndarray
+    p_sat: np.ndarray
+    p: np.ndarray
+    zones: list
+    p_i: float
+    p_e: float
+    sd_layers: np.ndarray
+    x_bounds: np.ndarray = None
+    kind: str = "wall"
+
+    @property
+    def condensation(self):
+        """True if water condenses anywhere."""
+        return bool(self.zones)
+
+    @property
+    def mass(self):
+        """Total condensate in kg/m^2 after the condensation period."""
+        return sum(z.mass for z in self.zones)
+
+    @property
+    def evaporation(self):
+        """Total water that can evaporate in the evaporation period, kg/m^2."""
+        return sum(z.evaporation for z in self.zones)
+
+    @property
+    def sd_total(self):
+        """Total s_d of the assembly in m."""
+        return float(self.sd_layers.sum())
+
+    def check(self, max_condensate=None, noncapillary=False):
+        """Verdict of DIN 4108-3 (condensate mass and drying), as a dict.
+
+        Parameters
+        ----------
+        max_condensate : float, optional
+            Admissible condensate in kg/m^2; 1.0 by default, 0.5 if the zone
+            borders a layer that does not take up water capillarily
+            (``noncapillary=True``).
+
+        Notes
+        -----
+        The additional limit for wood (mass fraction may rise by at most 5 %,
+        3 % for wood-based panels) is not checked here.
+        """
+        if max_condensate is None:
+            max_condensate = (GLASER_MAX_CONDENSATE_NONCAPILLARY if noncapillary
+                              else GLASER_MAX_CONDENSATE)
+        mass_ok = self.mass <= max_condensate
+        dries = all(z.dries_out for z in self.zones)
+        return {
+            "condensation": self.condensation,
+            "mass": self.mass,
+            "max_condensate": max_condensate,
+            "mass_ok": mass_ok,
+            "evaporation": self.evaporation,
+            "dries_out": dries,
+            "passed": mass_ok and dries,
+        }
+
+    def summary(self):
+        """Short German text verdict."""
+        if not self.condensation:
+            return f"Kein Tauwasser in der Tauperiode (s_d gesamt {self.sd_total:.2f} m)."
+        c = self.check()
+        verdict = "erfüllt" if c["passed"] else "NICHT erfüllt"
+        lines = [f"Tauwasser: {1000*c['mass']:.0f} g/m² (zulässig {1000*c['max_condensate']:.0f} g/m²),"
+                 f" Verdunstung: {1000*c['evaporation']:.0f} g/m²  ->  DIN 4108-3 {verdict}."]
+        for z in self.zones:
+            where = (f"bei x = {1000*z.x_in:.0f} mm" if z.x_out - z.x_in < 1e-6
+                     else f"zwischen x = {1000*z.x_in:.0f} und {1000*z.x_out:.0f} mm")
+            lines.append(f"  Tauwasserzone {where}: {1000*z.mass:.0f} g/m²")
+        return "\n".join(lines)
+
+
+def _lower_hull(xs, ys):
+    """Indices of the lower convex hull of points sorted by x (monotone chain)."""
+    hull = []
+    for k in range(len(xs)):
+        while len(hull) >= 2:
+            i, j = hull[-2], hull[-1]
+            cross = (xs[j] - xs[i])*(ys[k] - ys[i]) - (ys[j] - ys[i])*(xs[k] - xs[i])
+            if cross <= 0:
+                hull.pop()
+            else:
+                break
+        hull.append(k)
+    return hull
+
+
+def _sample(assembly, theta_i, theta_e, rsi, rse, n_sub, mu):
+    """Sample points through the assembly: x, s_d, theta, layer index."""
+    layers = assembly.layers
+    R = assembly.layer_resistances()
+    sd_layers = np.array([layer.sd(mu=mu) for layer in layers])
+    R_T = rsi + R.sum() + rse
+    q = (theta_i - theta_e)/R_T
+    xs, sds, thetas, idx = [0.0], [0.0], [theta_i - q*rsi], [0]
+    x0, sd0, r0 = 0.0, 0.0, rsi
+    for k, layer in enumerate(layers):
+        t = np.linspace(0, 1, n_sub + 1)[1:]
+        xs.extend(x0 + t*layer.d)
+        sds.extend(sd0 + t*sd_layers[k])
+        thetas.extend(theta_i - q*(r0 + t*R[k]))
+        idx.extend([k]*n_sub)
+        x0 += layer.d
+        sd0 += sd_layers[k]
+        r0 += R[k]
+    return np.array(xs), np.array(sds), np.array(thetas), np.array(idx), sd_layers
+
+
+def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
+           rsi=R_SI_MOISTURE, rse=R_SE_MOISTURE, n_sub=40, delta_air=DELTA_AIR):
+    """Glaser method for a homogeneous assembly.
+
+    Parameters
+    ----------
+    assembly : Assembly
+        A homogeneous assembly; for rafters and bays pass each section
+        (``assembly.section(i)``) separately.
+    climate : dict, optional
+        Condensation period with keys theta_i, phi_i, theta_e, phi_e, days.
+        Defaults to DIN 4108-3:2018.
+    evaporation : dict, optional
+        Evaporation period with keys p_i, p_e, p_sat_zone (number or dict
+        by kind), days. Defaults to DIN 4108-3:2018.
+    kind : {"wall", "roof"}
+        Selects the saturation pressure in the zone during evaporation.
+    mu : {"mean", "min", "max"}
+        Which end of the mu range to use. DIN 4108-3 asks for the less
+        favourable value; compare "min" and "max" when it matters.
+    rsi, rse : float
+        Surface resistances for the temperature profile, m^2 K/W.
+    n_sub : int
+        Sample points per layer (the saturation curve is not straight in s_d).
+    delta_air : float
+        Vapour permeability of still air, kg/(m s Pa).
+
+    Returns
+    -------
+    GlaserResult
+    """
+    if not assembly.homogeneous:
+        raise ValueError("inhomogeneous assembly: call glaser() for each assembly.section(i)")
+    climate = {**GLASER_CONDENSATION, **(climate or {})}
+    evaporation = {**GLASER_EVAPORATION, **(evaporation or {})}
+    p_i = vapour_pressure(climate["theta_i"], climate["phi_i"])
+    p_e = vapour_pressure(climate["theta_e"], climate["phi_e"])
+
+    x, sd, theta, idx, sd_layers = _sample(assembly, climate["theta_i"], climate["theta_e"],
+                                           rsi, rse, n_sub, mu)
+    p_sat = saturation_pressure(theta)
+    # Points on the s_d axis with the end pressures; layers with s_d = 0
+    # collapse onto one abscissa, where the lowest saturation pressure counts.
+    ys = p_sat.copy()
+    ys[0], ys[-1] = min(p_i, p_sat[0]), min(p_e, p_sat[-1])
+    order = np.lexsort((ys, sd))
+    hull = [int(order[k]) for k in _lower_hull(sd[order], ys[order])]
+    p = np.interp(sd, sd[hull], ys[hull])
+
+    # Condensation zones: interior hull vertices, grouped into runs of
+    # neighbouring sample points (or points at the same s_d).
+    contact = list(hull[1:-1])
+    zones = []
+    seconds = climate["days"]*DAY
+    p_zone = evaporation["p_sat_zone"]
+    if isinstance(p_zone, dict):
+        p_zone = p_zone[kind]
+    hull_pos = {k: n for n, k in enumerate(hull)}
+    runs = []
+    for k in contact:
+        if runs and (k - runs[-1][-1] == 1 or np.isclose(sd[k], sd[runs[-1][-1]])):
+            runs[-1].append(k)
+        else:
+            runs.append([k])
+    for run in runs:
+        a, b = run[0], run[-1]
+        prev_k = hull[hull_pos[a] - 1]
+        next_k = hull[hull_pos[b] + 1]
+        slope_in = (ys[a] - ys[prev_k])/(sd[a] - sd[prev_k]) if sd[a] > sd[prev_k] else np.inf
+        slope_out = (ys[next_k] - ys[b])/(sd[next_k] - sd[b]) if sd[next_k] > sd[b] else -np.inf
+        # flux density g = -delta_air*dp/dsd (positive outwards);
+        # condensation rate = flux into the zone - flux out of it
+        g_in = -delta_air*slope_in
+        g_out = -delta_air*slope_out
+        rate = g_in - g_out
+        if rate <= 0:
+            continue
+        sd_i, sd_o = sd[a], sd[b]
+        total = sd[-1]
+        evap = 0.0
+        if sd_i > 0:
+            evap += delta_air*(p_zone - evaporation["p_i"])/sd_i
+        if total - sd_o > 0:
+            evap += delta_air*(p_zone - evaporation["p_e"])/(total - sd_o)
+        evap *= evaporation["days"]*DAY
+        zones.append(CondensationZone(
+            sd_in=float(sd_i), sd_out=float(sd_o), x_in=float(x[a]), x_out=float(x[b]),
+            rate=float(rate), mass=float(rate*seconds), evaporation=float(max(evap, 0.0)),
+            layers=sorted(set(int(i) for i in idx[a:b + 1])),
+        ))
+    return GlaserResult(x=x, sd=sd, theta=theta, p_sat=p_sat, p=p, zones=zones,
+                        p_i=float(p_i), p_e=float(p_e), sd_layers=sd_layers,
+                        x_bounds=assembly.boundaries(), kind=kind)
+
+
+def mould_check(assembly, theta_i=20.0, phi_i=0.5, theta_e=-5.0, rsi=R_SI_MOISTURE,
+                section=None):
+    """Surface temperature and temperature factor against mould (DIN 4108-2).
+
+    Returns a dict with the inner surface temperature theta_si, the
+    temperature factor f_Rsi, the minimum surface temperature for 80 %
+    surface humidity and whether f_Rsi >= 0.70 and theta_si is above it.
+    For an inhomogeneous assembly give the section (1D, no lateral flow).
+    """
+    from .moisture import mould_surface_temperature
+    from .constants import F_RSI_MIN
+    profile = assembly.temperature_profile(theta_i, theta_e, rsi=rsi, section=section)
+    theta_min = float(mould_surface_temperature(theta_i, phi_i))
+    return {
+        "theta_si": profile.theta_si,
+        "f_rsi": profile.f_rsi,
+        "theta_si_min": theta_min,
+        "f_rsi_min": F_RSI_MIN,
+        "passed": profile.f_rsi >= F_RSI_MIN and profile.theta_si >= theta_min,
+    }

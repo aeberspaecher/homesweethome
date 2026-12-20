@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "homesweethome"
+dynamic = ["version"]
+description = "Building physics and building simulation: U-values, moisture (Glaser), thermal bridges, RC building models, heating load."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "BSD-3-Clause" }
+authors = [{ name = "Alexander Eberspächer" }]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: BSD License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+    "numpy",
+    "scipy",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+yaml = ["pyyaml"]
+notebooks = ["matplotlib", "jupyterlab", "ipywidgets", "pyyaml"]
+test = ["pytest", "matplotlib", "pyyaml", "nbformat", "nbclient", "ipykernel"]
+
+[project.urls]
+Homepage = "https://github.com/aeberspaecher/homesweethome"
+
+[tool.setuptools.packages.find]
+include = ["homesweethome*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "homesweethome.__version__" }
+
+[tool.setuptools.package-data]
+"homesweethome" = ["data/*.csv"]
+
+[tool.pytest.ini_options]
+testpaths = ["test", "homesweethome"]
+addopts = "--doctest-modules"
+markers = ["slow: tests that take more than a few seconds (deselect with -m 'not slow')"]

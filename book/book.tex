@@ -1,0 +1,29 @@
+% Ein Rundgang durch die Bauphysik
+% Build with `make` (latexmk + pdflatex + biber); see README.md.
+\documentclass[
+  a4paper, 11pt, twoside, openright,
+  BCOR=8mm, DIV=11, headinclude=true,
+  parskip=false, numbers=noenddot,
+  bibliography=totoc, index=totoc,
+  chapterprefix=false
+]{scrbook}
+
+\input{tex/preamble}
+
+\title{Ein Rundgang durch die Bauphysik}
+\author{Alexander Eberspächer}
+\date{Entwurf vom \today}
+
+\begin{document}
+\frontmatter
+\input{frontmatter/titlepage}
+\tableofcontents
+\include{frontmatter/preface}
+\include{frontmatter/notation}
+
+\mainmatter
+\input{tex/chapters}
+
+\backmatter
+\printbibliography[heading=bibintoc,title={Literatur}]
+\end{document}
