@@ -1,0 +1,21 @@
+{
+ "parts": [
+  {
+   "number": "1",
+   "title": "Bauteile: Wärme und Feuchte in einer Dimension",
+   "intro": "Schichtaufbauten von Wand, Dach und Decke: U-Wert, Temperaturverlauf, Schimmelkriterium, Tauwasser.",
+   "chapters": [
+    {
+     "title": "Wärmedurchgang",
+     "intro": "U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor.",
+     "notebooks": ["100_schichtaufbau_u_wert"]
+    },
+    {
+     "title": "Feuchte",
+     "intro": "Feuchte Luft, Dampfdiffusion und das Glaser-Verfahren nach DIN 4108-3.",
+     "notebooks": ["110_tauwasser_glaser"]
+    }
+   ]
+  }
+ ]
+}

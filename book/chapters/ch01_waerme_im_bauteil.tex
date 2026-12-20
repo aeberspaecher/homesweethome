@@ -1,0 +1,268 @@
+\chapter{Wärme im Bauteil}\label{ch:waerme_im_bauteil}
+
+Ein Haus im Winter ist eine Wärmequelle in kalter Umgebung. Was die Heizung an
+Wärme liefert, verlässt das Gebäude durch Wände, Dach, Fenster und Boden und mit
+der Luft, die ausgetauscht wird. Dieses Kapitel behandelt den ersten Weg, den
+Wärmedurchgang durch ein ebenes Bauteil, im einfachsten Fall: stationär, also
+bei zeitlich konstanten Temperaturen, und eindimensional, also senkrecht zur
+Oberfläche. Das ist genau die Situation, für die der U-Wert definiert ist, die
+wichtigste Kennzahl der Bauphysik.
+
+Trotz der Einfachheit steckt in diesem Fall schon fast alles, was man für die
+Bewertung einer Sanierung braucht: die Reihenschaltung von Widerständen, die
+Rolle der Oberflächen, der Temperaturverlauf, der über Schimmel und Tauwasser
+entscheidet, und die abnehmende Wirkung jedes weiteren Zentimeters Dämmung.
+Das Kapitel endet mit Bauteilen, die nicht aus homogenen Schichten bestehen,
+etwa einem Dach mit Sparren, und mit dem Näherungsverfahren der Norm, das schon
+auf die zweidimensionalen Felder von \cref{ch:waermebruecken} vorausweist.
+
+\section{Drei Wege der Wärme}\label{sec:drei_wege}
+
+Wärme wird auf drei Arten transportiert. \emph{Wärmeleitung} ist der Transport
+durch die ungeordnete Bewegung von Molekülen, Elektronen und Gitterschwingungen
+in ruhender Materie; sie dominiert im Inneren fester Baustoffe. \emph{Konvektion}
+ist Wärmetransport mit einem strömenden Medium, an Bauteiloberflächen die Luft,
+die sich an der warmen Wand erwärmt und aufsteigt. \emph{Wärmestrahlung} ist
+der Austausch langwelliger elektromagnetischer Strahlung zwischen Oberflächen,
+der auch durch Vakuum funktioniert; zwischen einer Wand und den übrigen
+Oberflächen eines Raumes trägt er etwa so viel bei wie die Konvektion.
+
+In porösen Dämmstoffen wirken alle drei Mechanismen zusammen: Leitung durch das
+Gerüst aus Fasern oder Zellwänden und durch das eingeschlossene Gas, Strahlung
+zwischen den Poren und, bei groben Poren, Konvektion. Die Norm fasst das zu einer
+einzigen \emph{äquivalenten Wärmeleitfähigkeit} $\lambda$ zusammen, die an Proben
+gemessen und als Bemessungswert tabelliert wird \parencite{DIN_4108_4,DIN_EN_ISO_10456}.
+Für Dämmstoffe liegt sie bei \SIrange{0.02}{0.05}{\watt\per\metre\per\kelvin},
+nicht weit über der von ruhender Luft (\SI{0.025}{\watt\per\metre\per\kelvin}):
+Ein Dämmstoff ist im Wesentlichen eingesperrte Luft.
+
+\section{Leitung durch eine Schicht}\label{sec:leitung}
+
+Nach dem Gesetz von Fourier ist die Wärmestromdichte proportional zum
+Temperaturgradienten,
+\begin{equation}
+  \vec q = -\lambda\,\nabla\theta .
+  \label{eq:fourier}
+\end{equation}
+In einer ebenen Schicht der Dicke $d$, deren Oberflächen die Temperaturen
+$\theta_1$ und $\theta_2$ haben, hängt die Temperatur im stationären Zustand nur
+von der Koordinate $x$ senkrecht zur Schicht ab. Die Energieerhaltung verlangt
+$\dd q/\dd x = 0$, die Wärmestromdichte ist also überall gleich, und mit
+\eqref{eq:fourier} fällt die Temperatur linear ab:
+\begin{equation}
+  q = \lambda\,\frac{\theta_1 - \theta_2}{d} = \frac{\theta_1 - \theta_2}{R},
+  \qquad R = \frac{d}{\lambda} .
+  \label{eq:R_schicht}
+\end{equation}
+Der \emph{Wärmedurchlasswiderstand} $R$ in \si{\square\metre\kelvin\per\watt}
+spielt die Rolle eines elektrischen Widerstandes: Die Temperaturdifferenz
+entspricht der Spannung, die Wärmestromdichte dem Strom. Diese Analogie trägt
+weit, bis zu den RC-Netzwerken für ganze Gebäude in \cref{ch:rc_modelle}.
+
+\section{Wärmeübergang an den Oberflächen}\label{sec:uebergang}
+
+An der Oberfläche geht die Wärme durch Konvektion und Strahlung an die Luft und
+die umgebenden Flächen über. Beide Ströme sind für kleine Temperaturdifferenzen
+näherungsweise proportional zur Differenz zwischen Oberflächen- und
+Lufttemperatur, mit einem konvektiven und einem Strahlungs-Wärmeübergangskoeffizienten,
+$q = (h_\mathrm{c} + h_\mathrm{r})(\theta_\mathrm{s} - \theta_\mathrm{Luft})$. Der
+Strahlungsanteil folgt aus dem Stefan-Boltzmann-Gesetz durch Linearisieren,
+\begin{equation}
+  h_\mathrm{r} = 4\,\varepsilon\,\sigma\,T_\mathrm{m}^3 ,
+\end{equation}
+mit dem Emissionsgrad $\varepsilon \approx 0{,}9$ üblicher Baustoffe und der
+mittleren absoluten Temperatur $T_\mathrm{m}$; bei Raumtemperatur ist
+$4\sigma T_\mathrm{m}^3 \approx \SI{5.7}{\watt\per\square\metre\per\kelvin}$. Für
+die freie Konvektion an einer senkrechten Innenwand setzt die Norm
+$h_\mathrm{c} = \SI{2.5}{\watt\per\square\metre\per\kelvin}$ an, außen bei
+\SI{4}{\metre\per\second} Wind $h_\mathrm{c} = \SI{20}{\watt\per\square\metre\per\kelvin}$.
+Die Kehrwerte sind die \emph{Wärmeübergangswiderstände} von DIN~EN~ISO~6946
+\parencite{DIN_EN_ISO_6946}:
+\begin{equation}
+  \Rsi = \frac{1}{2{,}5 + 0{,}9\cdot5{,}7}\,\si{\square\metre\kelvin\per\watt}
+  \approx \SI{0.13}{\square\metre\kelvin\per\watt}, \qquad
+  \Rse \approx \SI{0.04}{\square\metre\kelvin\per\watt} .
+\end{equation}
+Bei Wärmestrom nach oben (Decke unter kaltem Dach) ist die Konvektion stärker
+und $\Rsi = \SI{0.10}{\square\metre\kelvin\per\watt}$, nach unten (Boden über
+kaltem Keller) schwächer und $\Rsi = \SI{0.17}{\square\metre\kelvin\per\watt}$.
+Hinter einer hinterlüfteten Fassade oder Dachdeckung ist die Luft fast
+unbewegt; dort gilt $\Rse = \Rsi$, und die Schichten außerhalb der
+Lüftungsebene zählen nicht mit.
+
+\section{Schichtaufbau und U-Wert}\label{sec:uwert}
+
+Ein Bauteil aus $n$ Schichten mit den Dicken $d_j$ und Leitfähigkeiten
+$\lambda_j$ ist eine Reihenschaltung von Widerständen, denn derselbe
+Wärmestrom fließt nacheinander durch alle. Der \emph{Wärmedurchgangswiderstand}
+und sein Kehrwert, der \emph{Wärmedurchgangskoeffizient} oder U-Wert, sind
+\begin{equation}
+  R_\mathrm{T} = \Rsi + \sum_{j=1}^{n}\frac{d_j}{\lambda_j} + \Rse ,
+  \qquad U = \frac{1}{R_\mathrm{T}} .
+  \label{eq:uwert}
+\end{equation}
+Bei der Lufttemperatur $\theta_\mathrm{i}$ innen und $\theta_\mathrm{e}$ außen ist
+$q = U(\theta_\mathrm{i} - \theta_\mathrm{e})$. Die Temperatur fällt über jeden
+Widerstand um $q R_j$, an der inneren Oberfläche also um $q\Rsi$:
+\begin{equation}
+  \theta_\mathrm{si} = \theta_\mathrm{i} - U\Rsi\,(\theta_\mathrm{i} - \theta_\mathrm{e}) .
+  \label{eq:theta_si}
+\end{equation}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch01_profile}
+  \caption{Temperaturverlauf durch eine verputzte Vollziegelwand von
+    \SI{36.5}{\centi\metre} bei \SI{20}{\celsius} innen und \SI{-5}{\celsius}
+    außen, (a) im Bestand und (b) mit einem Wärmedämmverbundsystem aus
+    \SI{14}{\centi\metre} EPS. Die gestrichelte Linie markiert die
+    Oberflächentemperatur, unter der die Raumluft (\SI{20}{\celsius},
+    \SI{50}{\percent}) an der Wand \SI{80}{\percent} relative Feuchte erreicht.
+    Mit der Dämmung liegt fast der ganze Temperaturabfall in der Dämmschicht
+    (\notebook{100}).}
+  \label{fig:ch01_profile}
+\end{figure}
+
+\begin{example}{Eine Bestandswand}
+Eine Außenwand aus den 1960er-Jahren besteht aus \SI{1.5}{\centi\metre}
+Kalkputz ($\lambda = 0{,}87$), \SI{36.5}{\centi\metre} Vollziegel
+($\lambda = 0{,}81$) und \SI{2}{\centi\metre} Kalkzementputz ($\lambda = 1{,}0$).
+Mit \eqref{eq:uwert} ist
+$R_\mathrm{T} = 0{,}13 + 0{,}017 + 0{,}451 + 0{,}020 + 0{,}04 =
+\SI{0.66}{\square\metre\kelvin\per\watt}$ und
+$U = \SI{1.52}{\watt\per\square\metre\per\kelvin}$. Bei \SI{25}{\kelvin}
+Temperaturdifferenz verliert jeder Quadratmeter \SI{38}{\watt}, und die innere
+Oberfläche ist nach \eqref{eq:theta_si} nur \SI{15.1}{\celsius} warm
+(\cref{fig:ch01_profile}a). Ein Wärmedämmverbundsystem aus
+\SI{14}{\centi\metre} EPS ($\lambda = 0{,}035$) fügt
+\SI{4.0}{\square\metre\kelvin\per\watt} hinzu; der U-Wert sinkt auf
+\SI{0.21}{\watt\per\square\metre\per\kelvin}, die Oberfläche erreicht
+\SI{19.3}{\celsius} (\cref{fig:ch01_profile}b).
+\end{example}
+
+Die geringe Oberflächentemperatur der Bestandswand ist nicht nur eine Frage
+der Behaglichkeit. Kühlt Raumluft von \SI{20}{\celsius} und \SI{50}{\percent}
+relativer Feuchte an einer Oberfläche ab, steigt dort ihre relative Feuchte; bei
+\SI{12.6}{\celsius} erreicht sie \SI{80}{\percent}, und das genügt Schimmelpilzen
+über einige Tage zum Wachsen. In Raumecken und hinter Möbeln ist der
+Wärmeübergang behindert, die Norm rechnet für diese Bewertung daher mit
+$\Rsi = \SI{0.25}{\square\metre\kelvin\per\watt}$ und fordert einen
+\emph{Temperaturfaktor}
+\begin{equation}
+  \fRsi = \frac{\theta_\mathrm{si} - \theta_\mathrm{e}}{\theta_\mathrm{i} - \theta_\mathrm{e}}
+  = 1 - U\Rsi \ge 0{,}70
+  \label{eq:frsi}
+\end{equation}
+\parencite{DIN_4108_2}, wobei $U$ hier selbst mit $\Rsi = 0{,}25$ gerechnet
+ist. Die Bestandswand erreicht in der Fläche $\fRsi = 0{,}68$
+und verfehlt das Kriterium knapp; in den Ecken, wo die Wärme über eine größere
+Außen- als Innenfläche abfließt, liegt der Wert deutlich niedriger. Wie viel,
+berechnet \cref{ch:waermebruecken}. Das Kriterium \eqref{eq:frsi} gilt für
+jeden Ort der Oberfläche; aufgelöst nach dem U-Wert verlangt es in der Fläche
+$U \le 0{,}3/\Rsi = \SI{1.2}{\watt\per\square\metre\per\kelvin}$.
+
+\section{Wie viel Dämmung?}\label{sec:wieviel}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch01_insulation}
+  \caption{(a) U-Wert der Bestandswand aus Beispiel~1.1 mit einer zusätzlichen
+    Dämmschicht der Dicke $d$ für drei Wärmeleitfähigkeiten. (b) Der Gewinn je
+    weiteren Zentimeter, $-\dd U/\dd d = U^2/\lambda$, fällt über die ersten
+    zehn Zentimeter um zwei Größenordnungen.}
+  \label{fig:ch01_insulation}
+\end{figure}
+
+Mit einer Dämmschicht der Dicke $d$ auf einem Bestandsbauteil mit dem
+Widerstand $R_0$ ist $U(d) = 1/(R_0 + d/\lambda)$. Die Ableitung
+\begin{equation}
+  -\frac{\dd U}{\dd d} = \frac{U^2}{\lambda}
+\end{equation}
+zeigt, dass jeder weitere Zentimeter weniger bringt als der vorige, und zwar
+quadratisch im schon erreichten U-Wert (\cref{fig:ch01_insulation}). Schon vier
+Zentimeter Dämmung ($\lambda = 0{,}035$) senken die Verluste der Bestandswand um
+fast zwei Drittel; von \SI{20}{\centi\metre} auf \SI{24}{\centi\metre} sinkt der
+U-Wert dagegen nur noch um gut \SI{0.02}{\watt\per\square\metre\per\kelvin}. Welche Dicke sich lohnt,
+entscheidet also nicht die Physik allein, sondern das Verhältnis der
+Mehrkosten zur eingesparten Energie über die Lebensdauer, die
+Anschlussdetails (Fensterlaibungen, Dachüberstände) und die Vorgaben des
+Gebäudeenergiegesetzes, das für sanierte Außenwände
+$U \le \SI{0.24}{\watt\per\square\metre\per\kelvin}$ verlangt.
+
+Aus der Leistung wird über das Jahr eine Energie: Summiert man die
+Temperaturdifferenz zwischen innen und außen über die Heizperiode, erhält man
+die \emph{Heizgradstunden} $G_t$, in Deutschland in der Größenordnung von
+\SI{80}{\kilo\kelvin\hour} im Jahr. Ein Quadratmeter Bauteil verliert dann
+$U G_t$, die Bestandswand also rund \SI{120}{\kWh} im Jahr und die gedämmte
+\SI{17}{\kWh}. \Cref{ch:energiebilanz} macht diese Rechnung genauer.
+
+\begin{computebox}
+\Notebook{100} rechnet den U-Wert und den Temperaturverlauf beliebiger
+Schichtaufbauten aus einer Materialdatenbank, vergleicht Dämmstoffe und
+Dicken und enthält eine Vorlage, in die man den eigenen Wand- oder Dachaufbau
+eintragen kann.
+\end{computebox}
+
+\section{Inhomogene Schichten}\label{sec:inhomogen}
+
+Viele Bauteile sind nicht aus homogenen Schichten aufgebaut. Im Steildach liegt
+die Dämmung zwischen Sparren, in der Holzständerwand zwischen Ständern, und
+Holz leitet Wärme etwa viermal besser als Mineralwolle. Die Wärme fließt dann
+nicht mehr streng senkrecht zur Oberfläche: Aus dem Gefach strömt sie seitlich
+in den Sparren und durch ihn hindurch nach außen. Das exakte Feld ist
+zweidimensional. DIN~EN~ISO~6946 umgeht es mit zwei Grenzfällen, die das Feld
+von oben und unten einschließen.
+
+Für den \emph{oberen Grenzwert} $R'_\mathrm{T}$ zerlegt man das Bauteil senkrecht
+zur Oberfläche in \emph{Abschnitte} mit den Flächenanteilen $f_m$, etwa Sparren
+und Gefach, rechnet jeden Abschnitt mit \eqref{eq:uwert} und schaltet die
+Abschnitte parallel:
+\begin{equation}
+  \frac{1}{R'_\mathrm{T}} = \sum_m \frac{f_m}{R_{\mathrm{T},m}} .
+\end{equation}
+Das verbietet den Querfluss zwischen den Abschnitten und überschätzt den
+Widerstand, denn jede zusätzliche Einschränkung eines Wärmeflusses erhöht den
+Widerstand. Für den \emph{unteren Grenzwert} $R''_\mathrm{T}$ nimmt man umgekehrt an,
+dass jede Ebene parallel zur Oberfläche isotherm ist; dann lässt sich jede
+inhomogene Schicht durch ihre flächengewichtete Leitfähigkeit
+$\lambda''_j = \sum_m f_m\lambda_{mj}$ ersetzen, und die Schichten liegen wieder in
+Reihe. Isotherme Ebenen erzwingen einen Querfluss, wo er sich physikalisch
+nicht einstellen würde, und unterschätzen den Widerstand. Die Norm nimmt den
+Mittelwert,
+\begin{equation}
+  R_\mathrm{T} = \tfrac12\left(R'_\mathrm{T} + R''_\mathrm{T}\right), \qquad
+  e = \frac{R'_\mathrm{T} - R''_\mathrm{T}}{2R_\mathrm{T}} ,
+\end{equation}
+mit dem relativen Fehler $e$ als Maß der Unsicherheit. (Die beiden Grenzen
+sind die thermischen Gegenstücke der Schranken von Voigt und Reuss für
+Verbundwerkstoffe, und sie folgen aus den Variationsprinzipien der stationären
+Wärmeleitung.)
+
+\begin{example}{Ein Steildach mit Zwischensparrendämmung}
+\SI{20}{\centi\metre} Mineralwolle ($\lambda = 0{,}035$) liegen zwischen
+\SI{8}{\centi\metre} breiten Sparren ($\lambda = 0{,}13$) im Abstand von
+\SI{70}{\centi\metre}, innen eine Gipskartonplatte von \SI{12.5}{\milli\metre},
+außen hinterlüftet ($\Rsi = \Rse = 0{,}10$). Der Sparrenanteil ist
+$f = 8/70 = 0{,}114$. Das Gefach allein hätte
+$U = \SI{0.168}{\watt\per\square\metre\per\kelvin}$, der Sparrenabschnitt
+$U = \SI{0.559}{\watt\per\square\metre\per\kelvin}$. Die Grenzwerte sind
+$R'_\mathrm{T} = 4{,}71$ und $R''_\mathrm{T} = \SI{4.61}{\square\metre\kelvin\per\watt}$,
+also $U = \SI{0.215}{\watt\per\square\metre\per\kelvin}$ mit einem Fehler von
+\SI{1}{\percent}. Die Sparren auf gut einem Zehntel der Fläche verschlechtern den
+U-Wert gegenüber dem Gefach um \SI{28}{\percent}; eine Untersparrendämmung, die
+sie überdeckt, ist deshalb wirksamer, als ihre Dicke vermuten lässt.
+\end{example}
+
+\begin{problems}
+\item Leiten Sie aus den Wärmeübergangskoeffizienten der Norm die Werte
+  $\Rsi = 0{,}10$ und $0{,}17\,\si{\square\metre\kelvin\per\watt}$ für Wärmestrom
+  nach oben und unten her, wenn $h_\mathrm{c} = 5{,}0$ und
+  $0{,}7\,\si{\watt\per\square\metre\per\kelvin}$ ist.
+\item Zeigen Sie, dass für ein Bauteil aus zwei Abschnitten stets
+  $R''_\mathrm{T} \le R'_\mathrm{T}$ gilt, mit Gleichheit nur für homogene Schichten.
+  (Hinweis: Ungleichung zwischen arithmetischem und harmonischem Mittel.)
+\item Eine Innenwand trennt einen beheizten Raum (\SI{20}{\celsius}) von einem
+  unbeheizten Treppenhaus (\SI{5}{\celsius}). Welche Oberflächenwiderstände
+  gelten, und wie groß muss der U-Wert höchstens sein, damit auf der warmen
+  Seite $\fRsi \ge 0{,}7$ erfüllt ist, bezogen auf welche Außentemperatur?
+\end{problems}

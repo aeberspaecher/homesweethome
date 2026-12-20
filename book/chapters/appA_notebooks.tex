@@ -1,0 +1,48 @@
+\chapter{Selbst nachrechnen: die Notebooks}\label{app:notebooks}
+
+Das Buch ist so geschrieben, dass es für sich allein gelesen werden kann. Bauphysik
+lernt man aber am besten, indem man eine Schichtdicke ändert und zusieht, was
+passiert, und viele ihrer Fragen werden heute gerechnet statt in geschlossener
+Form gelöst. Die Kästen \enquote{Selbst nachrechnen} verweisen deshalb auf
+Jupyter-Notebooks, die die Rechnungen des Textes weiterführen und als Werkzeuge
+für das eigene Haus taugen.
+
+\section{Wo die Notebooks liegen}
+
+Notebooks, Python-Bibliothek und dieses Buch liegen gemeinsam im Repository
+\begin{center}
+\url{https://github.com/aeberspaecher/homesweethome}
+\end{center}
+im Ordner \texttt{notebooks}. Sie sind mit ihren Ausgaben gespeichert, man kann
+also jede Grafik direkt auf GitHub ansehen. Um Parameter zu ändern, braucht man
+Python~3.9 oder neuer:
+\begin{verbatim}
+git clone https://github.com/aeberspaecher/homesweethome.git
+cd homesweethome
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+python -m pip install -e ".[notebooks]"
+jupyter lab notebooks
+\end{verbatim}
+
+\section{Nummerierung}
+
+Die Notebooks tragen dreistellige Nummern in Lesereihenfolge: Die Hunderterstelle
+ist der Teil des Buches, die Zehnerstelle das Thema darin, die letzte Ziffer die
+Position im Thema. Im Text erscheinen sie immer mit Nummer und Namen, etwa als
+\notebook{100}. Die folgende Liste nennt zu jedem Notebook die Kapitel, die darauf
+verweisen.
+
+\newcommand{\nbpart}[2]{%
+  \par\addvspace{10pt}\noindent{\bfseries\color{hausaccent}#1xx\quad #2}%
+  \par\nobreak\addvspace{2pt}}
+\newcommand{\nbchapter}[1]{%
+  \par\addvspace{3pt}\noindent{\itshape #1}\par\nobreak\addvspace{1pt}}
+\newcommand{\nbrow}[2]{%
+  \par\noindent\hspace*{1em}\makebox[2.4em][l]{#1}\nbname{#1}%
+  \ifstrempty{#2}{}{\nobreak\leaders\hbox to 0.6em{\hss.\hss}\hfill\nobreak
+    \,Kap.~#2}\par}
+
+{\small\setlength{\parskip}{0pt}
+\input{tex/notebook_table}
+}

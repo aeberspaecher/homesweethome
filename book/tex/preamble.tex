@@ -1,0 +1,155 @@
+% Preamble of "Ein Rundgang durch die Bauphysik" (house style of the optics book).
+
+% --- Page and type ----------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{csquotes}
+\usepackage{newpxtext}          % Palatino-like text
+\usepackage[varbb]{newpxmath}   % matching maths
+\usepackage[scaled=0.86]{beramono}
+\usepackage[final]{microtype}
+\recalctypearea
+
+% --- Maths: the house style of simple_math -----------------------------
+% Euler e and i (\ee, \ii), roman differentials (\dd), bold italic vectors
+% (\vec), bold roman matrices (\mat) and square brackets for vectors and
+% matrices.
+\usepackage{amsmath,mathtools}
+% newpxmath provides the AMS symbols; keep simple_math from loading
+% amssymb and amsfonts again.
+\expandafter\def\csname ver@amssymb.sty\endcsname{}
+\expandafter\def\csname ver@amsfonts.sty\endcsname{}
+\let\transp\undefined
+\usepackage[Euler]{simple_math}
+\usepackage{bm}
+\newcommand{\uvec}[1]{\hat{\vec{#1}}}          % unit vector
+\newcommand{\cc}{^{*}}                         % complex conjugate
+\newcommand{\Fourier}{\mathcal{F}}
+% Building physics: indices set upright
+\newcommand{\Rsi}{R_\mathrm{si}}
+\newcommand{\Rse}{R_\mathrm{se}}
+\newcommand{\fRsi}{f_{R\mathrm{si}}}
+\newcommand{\sd}{s_\mathrm{d}}
+\newcommand{\psat}{p_\mathrm{sat}}
+
+\RenewDocumentCommand{\norm}{m}{\lVert #1\rVert}
+\newcommand{\ex}[1]{\ee^{#1}}                  % e^{...}
+\newcommand{\ddt}{\partial_t}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\T}{^{\mathsf{T}}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\numberwithin{equation}{chapter}
+% Square brackets for column vectors and matrices
+\newcommand{\cvec}[1]{\begin{bmatrix}#1\end{bmatrix}}
+
+\usepackage[per-mode=symbol,separate-uncertainty,locale=DE]{siunitx}
+\sisetup{range-phrase=--, range-units=single, exponent-product=\cdot,
+  inter-unit-product=\ensuremath{{}\cdot{}}}
+\DeclareSIUnit\year{a}
+\DeclareSIUnit\kWh{kWh}
+\DeclareSIUnit\hour{h}
+\usepackage{icomma}             % decimal comma in maths: $0,035$
+
+% --- Floats, figures, tables ------------------------------------------
+\usepackage{graphicx}
+\graphicspath{{figures/pdf/}}
+\usepackage{booktabs,tabularx,multirow}
+\usepackage[font=small,labelfont=bf,format=plain,margin=0pt]{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\definecolor{hausaccent}{HTML}{8C3B22}  % brick red; the optics book uses 1F4E79
+\definecolor{hausgrey}{HTML}{F2F2F2}
+\definecolor{hausrule}{HTML}{7F7F7F}
+\setkomafont{disposition}{\normalfont\bfseries\color{hausaccent}}
+\setkomafont{chapterentry}{\normalfont\bfseries}
+\setkomafont{captionlabel}{\bfseries}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,decorations.pathreplacing}
+
+% --- Lists, boxes and problems -----------------------------------------
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage[most]{tcolorbox}
+
+% "Selbst nachrechnen": the pointer from a chapter to the notebooks.
+\newtcolorbox{computebox}[1][]{%
+  enhanced, unbreakable, colback=hausgrey, colframe=hausaccent,
+  boxrule=0pt, leftrule=2.5pt, arc=0pt, outer arc=0pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\bfseries\color{hausaccent}, coltitle=hausaccent,
+  attach title to upper={\par\smallskip}, title={Selbst nachrechnen}, #1}
+
+% Side remarks: history, conventions and the like.
+\newtcolorbox{asidebox}[1]{%
+  enhanced, breakable, colback=white, colframe=hausrule,
+  boxrule=0.4pt, arc=0pt, outer arc=0pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\bfseries, coltitle=black, colbacktitle=hausgrey,
+  title={#1}}
+
+% Worked examples
+\newcounter{example}[chapter]
+\renewcommand{\theexample}{\thechapter.\arabic{example}}
+\newenvironment{example}[1]{%
+  \refstepcounter{example}%
+  \par\medskip\noindent{\bfseries\color{hausaccent}Beispiel~\theexample\quad #1.}\enspace\ignorespaces}%
+  {\par\medskip}
+
+% Problems at the end of a chapter
+\newcounter{problem}[chapter]
+\renewcommand{\theproblem}{\thechapter.\arabic{problem}}
+\newenvironment{problems}{%
+  \section*{Aufgaben}\addcontentsline{toc}{section}{Aufgaben}%
+  \begin{list}{\bfseries\color{hausaccent}\theproblem}{%
+    \usecounter{problem}\setlength{\leftmargin}{2.6em}%
+    \setlength{\labelwidth}{2.2em}\setlength{\itemsep}{6pt}}%
+  \small}{\end{list}}
+
+% A chapter that is planned but not yet written
+\newenvironment{plannedchapter}{%
+  \begin{tcolorbox}[colback=hausgrey,colframe=hausgrey,arc=0pt,
+    fontupper=\small\itshape]
+  Dieses Kapitel ist geplant, aber noch nicht geschrieben. Vorgesehene Abschnitte:}%
+  {\end{tcolorbox}}
+
+% --- Notebooks: always number and name ----------------------------------
+\usepackage{etoolbox}
+\input{tex/notebooks.tex}
+\newcommand{\nbname}[1]{%
+  \ifcsdef{nbname@#1}{\csuse{nbname@#1}}%
+    {\PackageError{haus}{Unknown notebook #1}{Add it to notebook_names.json}}}
+% \notebook{100} -> Notebook 100 (Schichtaufbau und U-Wert); German nouns are
+% capitalized anyway, \Notebook is kept for symmetry with the optics book.
+\newcommand{\notebook}[1]{Notebook~#1 (\nbname{#1})}
+\newcommand{\Notebook}[1]{Notebook~#1 (\nbname{#1})}
+% \nb{100} -> 100 (Schichtaufbau und U-Wert), for lists after "Notebooks"
+\newcommand{\nb}[1]{#1 (\nbname{#1})}
+
+% --- References ---------------------------------------------------------
+\usepackage[style=authoryear-comp,backend=biber,maxcitenames=2,
+  maxbibnames=4,uniquename=false,uniquelist=false,dashed=false,
+  giveninits=true,useprefix=true]{biblatex}
+\addbibresource{bib/bauphysik.bib}
+
+% --- Links --------------------------------------------------------------
+\usepackage[hidelinks,pdfusetitle,bookmarksnumbered]{hyperref}
+\usepackage[ngerman,nameinlink,capitalise,noabbrev]{cleveref}
+\crefname{problem}{Aufgabe}{Aufgaben}
+\crefname{example}{Beispiel}{Beispiele}
+
+% --- Headings and running heads ----------------------------------------
+\usepackage[automark,headsepline]{scrlayer-scrpage}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\ohead{\pagemark}
+\ihead{\headmark}
+\setkomafont{pageheadfoot}{\normalfont\small\scshape}
+\renewcommand*{\chapterformat}{%
+  \mbox{\scalebox{2.2}{\thechapter}\enskip}}
+\RedeclareSectionCommand[beforeskip=0pt,afterskip=2.2\baselineskip]{chapter}
+
+\widowpenalty=10000
+\clubpenalty=10000
+\raggedbottom
