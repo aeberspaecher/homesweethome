@@ -174,6 +174,7 @@ homesweethome/
 ├── details.py         Detailkatalog: Ecke, Deckenauflager, Balkon, Fensterlaibung   [da]
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph              [da]
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]
+├── uncertainty.py     Monte-Carlo-Unsicherheit der Heizlast, Rangkorrelation (JCGM 101)
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer [da]
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen [da]
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser [da]
@@ -198,6 +199,7 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 200 | Wärmeleitung in 2D | FEM erklärt, Sparrenfeld (Wärme und Feuchte), Außenecke | M3 ✔ |
 | 201 | Wärmebrücken-Details | Ecke, Deckenauflager, Balkon, Fensterlaibung: ψ, f_Rsi, ΔU_WB | M3 ✔ |
 | 300 | Heizlast nach DIN EN 12831-1 | raumweise Heizlast, Sanierungsschritte, Wärmepumpe | M4 ✔ |
+| 301 | Unsicherheit der Heizlast | Monte-Carlo über unsichere Eingaben, Rangkorrelation, Wert von Messungen | ✔ |
 | 310 | Gebäude als RC-Netzwerk | Aufbau, Probe gegen Heizlast, Heizungsausfall, Jahressimulation, Dauerlinie | M5 ✔ |
 | 311 | Sommerlicher Wärmeschutz | Übertemperaturgradstunden (DIN 4108-2), Sonnenschutz, Nachtlüftung, Speichermasse | M5 ✔ |
 | 320 | Luftdichtheit | Blower Door, GModG § 26, Kamineffekt, Infiltration, WRG, Tauwasser durch Fugen | Review ✔ |

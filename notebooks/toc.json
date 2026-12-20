@@ -74,7 +74,8 @@
      "title": "Heizlast",
      "intro": "Raumweise Heizlast nach dem Verfahren der DIN EN 12831-1, Sanierungsschritte, Wärmepumpe.",
      "notebooks": [
-      "300_heizlast"
+      "300_heizlast",
+      "301_unsicherheit_der_heizlast"
      ]
     },
     {

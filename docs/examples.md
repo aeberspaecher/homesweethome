@@ -93,6 +93,7 @@ Vom Bauteil zum Haus: Gebäudebeschreibung, Heizlast, Energiebilanz und dynamisc
 Raumweise Heizlast nach dem Verfahren der DIN EN 12831-1, Sanierungsschritte, Wärmepumpe.
 
 - {doc}`300 Heizlast nach DIN EN 12831-1 <notebooks/300_heizlast>`
+- {doc}`301 Unsicherheit der Heizlast <notebooks/301_unsicherheit_der_heizlast>`
 
 ### Dynamische Simulation
 
@@ -124,6 +125,7 @@ PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fen
 :caption: 3xx Räume und Gebäude
 
 notebooks/300_heizlast
+notebooks/301_unsicherheit_der_heizlast
 notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
 notebooks/320_luftdichtheit
