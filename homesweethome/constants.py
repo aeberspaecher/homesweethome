@@ -353,3 +353,12 @@ PEREZ_1990 = (
     (1.060, -1.600, -0.359, 0.264, -1.127, 0.131),
     (0.678, -0.327, -0.250, 0.156, -1.377, 0.251),
 )
+
+# --- Indoor climate for hygrothermal simulation (DIN EN 15026:2007, Anhang C) ---
+#: Inside temperature from the daily mean outside temperature: 20 degC up to
+#: 10 degC outside, 25 degC from 20 degC outside, linear between.
+EN15026_THETA_I = ((10.0, 20.0), (20.0, 25.0))
+#: Inside relative humidity, normal moisture load: 30 % up to -10 degC outside,
+#: 60 % from 20 degC, linear between; high moisture load adds 0.05.
+EN15026_PHI_I = ((-10.0, 0.30), (20.0, 0.60))
+EN15026_PHI_HIGH_LOAD = 0.05

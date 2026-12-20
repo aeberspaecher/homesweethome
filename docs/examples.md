@@ -37,9 +37,10 @@ U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor.
 
 ### Feuchte
 
-Feuchte Luft, Dampfdiffusion und das Glaser-Verfahren nach DIN 4108-3.
+Feuchte Luft, Dampfdiffusion, das Glaser-Verfahren nach DIN 4108-3 und die hygrothermische Simulation nach DIN EN 15026.
 
 - {doc}`110 Tauwasser und Glaser-Verfahren <notebooks/110_tauwasser_glaser>`
+- {doc}`111 Feuchte über die Jahre <notebooks/111_feuchte_ueber_die_jahre>`
 
 ### Instationäre Wärmeleitung
 
@@ -60,6 +61,7 @@ U_w nach DIN EN ISO 10077-1, Oberflächentemperatur, solare Gewinne und Verschat
 
 notebooks/100_schichtaufbau_u_wert
 notebooks/110_tauwasser_glaser
+notebooks/111_feuchte_ueber_die_jahre
 notebooks/120_speichern_und_daempfen
 notebooks/121_schichtaufbau_zum_rc_glied
 notebooks/130_fenster

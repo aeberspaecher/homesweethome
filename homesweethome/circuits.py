@@ -332,3 +332,109 @@ def plot_house_rc2(ax, model=None):
     heat_input(ax, x_i, y_top, "Φ_Heizung + Φ_0 + f_i Φ_Sonne")
     heat_input(ax, x_m, y_bot, "(1 − f_i) Φ_Sonne", length=0.75)
     return _finish(ax)
+
+
+def plot_lattice(ax, lat, result=None, theta_i=20.0, theta_e=-5.0, lateral="full", cmap="coolwarm",
+                 flow_cmap="Oranges", capacities=True, colorbar=True, boundary_labels=None,
+                 node_size=120.0, box=0.012):
+    """Draw a two-dimensional RC lattice over the cross-section it stands for.
+
+    The background shows the cells in the colours of their materials
+    (as `homesweethome.plotting.plot_assembly`), inside on the left. Every
+    node is a dot coloured by its temperature, with an area proportional to
+    its heat capacity; every conductance is a resistor symbol on the link,
+    filled by the heat flow density through it (heat flow per area of the
+    cell face it crosses, so that narrow and wide cells compare). Sideways links that `lateral`
+    switches off are drawn dashed and empty.
+
+    Parameters
+    ----------
+    ax : matplotlib Axes
+    lat : homesweethome.lattice.Lattice
+    result : dict, optional
+        From `lat.solve`; computed with theta_i, theta_e and lateral if None.
+    lateral : str
+        Passed to `lat.solve` ("full" or "none").
+    capacities : bool
+        Scale node dots with the heat capacity.
+    node_size : float
+        Marker area of the node with the largest capacity, points^2.
+    box : float
+        Width of the resistor symbols as a fraction of the drawing.
+    boundary_labels : tuple of str, optional
+        Labels of the inside and outside air (default "θ_i = 20 °C", ...).
+
+    Returns
+    -------
+    dict
+        The result of `lat.solve`.
+    """
+    import matplotlib as mpl
+    from matplotlib.patches import Rectangle
+    from .plotting import _colour
+
+    res = lat.solve(theta_i, theta_e, lateral) if result is None else result
+    X, Y = 100*lat.x_edges, 100*lat.y_edges          # cm
+    xc, yc = 100*lat.xc, 100*lat.yc
+    ny, nx = lat.lam.shape
+    for j in range(ny):
+        for i in range(nx):
+            ax.add_patch(Rectangle((X[i], Y[j]), X[i + 1] - X[i], Y[j + 1] - Y[j],
+                                   facecolor=_colour(lat.material[j, i]), edgecolor="none",
+                                   alpha=0.45, zorder=0))
+    for x in X:
+        ax.plot([x, x], [Y[0], Y[-1]], color="0.75", lw=0.4, zorder=0)
+    for y in Y:
+        ax.plot([X[0], X[-1]], [y, y], color="0.75", lw=0.4, zorder=0)
+
+    # heat flow density through each resistor: per metre of the cell face it crosses
+    dens_x = np.abs(res["qx"])/lat.dy[:, None]
+    dens_y = np.abs(res["qy"])/lat.dx[None, :]
+    qmax = max(dens_x.max(), dens_y.max() if dens_y.size else 0.0)
+    fnorm = mpl.colors.Normalize(0, qmax)
+    fmap = mpl.colormaps[flow_cmap]
+    span = max(X[-1] - X[0], Y[-1] - Y[0])
+    box = box*span
+
+    def res_symbol(x0, y0, x1, y1, q, off=False):
+        ax.plot([x0, x1], [y0, y1], color="0.3", lw=0.7, ls="--" if off else "-", zorder=1)
+        xm, ym = 0.5*(x0 + x1), 0.5*(y0 + y1)
+        horizontal = abs(x1 - x0) >= abs(y1 - y0)
+        L = min(0.5*max(abs(x1 - x0), abs(y1 - y0)), 3.5*box)
+        w, h = (L, box) if horizontal else (box, L)
+        ax.add_patch(Rectangle((xm - w/2, ym - h/2), w, h, facecolor="white" if off else fmap(fnorm(abs(q))),
+                               edgecolor="0.2", lw=0.7, zorder=2))
+
+    x_in, x_out = X[0] - 0.06*(X[-1] - X[0]), X[-1] + 0.06*(X[-1] - X[0])
+    for j in range(ny):
+        res_symbol(x_in, yc[j], xc[0], yc[j], dens_x[j, 0])
+        for i in range(nx - 1):
+            res_symbol(xc[i], yc[j], xc[i + 1], yc[j], dens_x[j, i + 1])
+        res_symbol(xc[-1], yc[j], x_out, yc[j], dens_x[j, -1])
+    for j in range(ny - 1):
+        for i in range(nx):
+            res_symbol(xc[i], yc[j], xc[i], yc[j + 1], dens_y[j, i], off=(lateral == "none"))
+    if boundary_labels is None:
+        boundary_labels = (f"θ_i = {theta_i:g} °C", f"θ_e = {theta_e:g} °C")
+    for x, label in zip((x_in, x_out), boundary_labels):
+        ax.plot([x, x], [Y[0], Y[-1]], color="0.15", lw=2.5, zorder=3)
+        ax.text(x, Y[-1] + 0.02*(Y[-1] - Y[0]), label, ha="center", va="bottom", fontsize=8)
+
+    tnorm = mpl.colors.Normalize(theta_e, theta_i)
+    C = lat.capacities()
+    size = 0.1*node_size + 0.9*node_size*np.sqrt(C/C.max()) if capacities else np.full(C.shape, 0.25*node_size)
+    XX, YY = np.meshgrid(xc, yc)
+    sc = ax.scatter(XX, YY, s=size, c=res["theta"], cmap=cmap, norm=tnorm, edgecolors="0.1",
+                    linewidths=0.6, zorder=4)
+    if colorbar:
+        fig = ax.figure
+        fig.colorbar(sc, ax=ax, fraction=0.04, pad=0.08, location="bottom", aspect=40,
+                     label="Knotentemperatur [°C]")
+        fig.colorbar(mpl.cm.ScalarMappable(norm=fnorm, cmap=fmap), ax=ax, fraction=0.04, pad=0.02,
+                     location="right", label="Wärmestromdichte im Widerstand [W/m²]")
+    ax.set_aspect("equal")
+    ax.set_xlim(x_in - 0.04*(X[-1] - X[0]), x_out + 0.04*(X[-1] - X[0]))
+    ax.set_ylim(Y[0] - 0.02*(Y[-1] - Y[0]), Y[-1] + 0.08*(Y[-1] - Y[0]))
+    ax.set_xlabel("von innen nach außen [cm]")
+    ax.set_ylabel("Mitte Sparren → Mitte Gefach [cm]")
+    return res

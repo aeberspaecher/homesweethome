@@ -23,6 +23,7 @@ Bauteile (1D)
 
    homesweethome.assembly
    homesweethome.glaser
+   homesweethome.hygrothermal
    homesweethome.transient
    homesweethome.windows
 
@@ -33,6 +34,7 @@ Wärmebrücken (2D)
    :toctree: generated
 
    homesweethome.fem2d
+   homesweethome.lattice
    homesweethome.details
 
 Gebäude

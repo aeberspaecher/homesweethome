@@ -241,11 +241,32 @@ feuchteabhängigen Stoffwerten in Stundenschritten über mehrere Jahre löst
 mit Holz und Gründächer; das Glaser-Verfahren bleibt der schnelle
 Vergleich für alle anderen.
 
+Das Gleichungssystem nach \textcite{Kuenzel1994} ist überschaubar. Der Wassergehalt
+$w$ wandert als Dampf, getrieben vom Dampfdruck $p = \varphi\,p_\mathrm{sat}(\theta)$,
+und als Flüssigwasser, getrieben von der relativen Feuchte:
+\begin{equation}
+  \frac{\partial w}{\partial t} = \frac{\partial}{\partial x}\Bigl(D_\varphi
+    \frac{\partial\varphi}{\partial x} + \delta_p\frac{\partial p}{\partial x}\Bigr) ,
+  \label{eq:kuenzel}
+\end{equation}
+gekoppelt an die Wärmeleitung über die Verdunstungswärme. Für eine erste Rechnung reichen
+drei Kennwerte je Baustoff: der Wassergehalt $w_{80}$ bei \SI{80}{\percent} Feuchte und
+die freie Sättigung $w_f$, die die Sorptionsisotherme festlegen, und der
+Wasseraufnahmekoeffizient $A$ aus dem Saugversuch, aus dem sich der Flüssigtransport
+$D_\varphi$ abschätzen lässt \parencite{KrusHolm1999}. Für eine Ziegelwand mit
+\SI{6}{\centi\metre} Innendämmung liefert das ein deutliches Bild (\notebook{111}): Hinter
+Mineralwolle ohne Dampfbremse steigt die Feuchte jeden Winter über \SI{95}{\percent}, und
+die Wand wird von Jahr zu Jahr etwas nasser. Hinter Calciumsilikat
+\parencite{Tuominen2019} bleibt sie ohne jede Bremse bei \SI{84}{\percent}, so hoch wie
+hinter Mineralwolle mit Dampfbremse, und trocknet jeden Sommer wieder ab.
+
 \begin{computebox}
 \Notebook{110} rechnet das Glaser-Verfahren für eigene Aufbauten, zeigt die
 Wirkung verschiedener Dampfbremsen, die relative Feuchte im Bauteil, die
-Trocknungsreserve und die Grenzen bei der Innendämmung. \notebook{200} zeigt
-das Feuchtefeld im Sparrenfeld zweidimensional.
+Trocknungsreserve und die Grenzen bei der Innendämmung. \Notebook{111} rechnet
+Wärme und Feuchte instationär über mehrere Jahre, prüft das Modell am Saugversuch
+und vergleicht Innendämmungen. \notebook{200} zeigt das Feuchtefeld im Sparrenfeld
+zweidimensional.
 \end{computebox}
 
 \begin{asidebox}{Für die Sanierung}

@@ -28,9 +28,10 @@
     },
     {
      "title": "Feuchte",
-     "intro": "Feuchte Luft, Dampfdiffusion und das Glaser-Verfahren nach DIN 4108-3.",
+     "intro": "Feuchte Luft, Dampfdiffusion, das Glaser-Verfahren nach DIN 4108-3 und die hygrothermische Simulation nach DIN EN 15026.",
      "notebooks": [
-      "110_tauwasser_glaser"
+      "110_tauwasser_glaser",
+      "111_feuchte_ueber_die_jahre"
      ]
     },
     {

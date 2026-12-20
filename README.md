@@ -53,6 +53,7 @@ print(glaser(wand).summary())
 | 000 | [Ihr Haus in zehn Minuten](notebooks/000_ihr_haus_in_zehn_minuten.ipynb) |
 | 100 | [Schichtaufbau und U-Wert](notebooks/100_schichtaufbau_u_wert.ipynb) |
 | 110 | [Tauwasser und Glaser-Verfahren](notebooks/110_tauwasser_glaser.ipynb) |
+| 111 | [Feuchte über die Jahre](notebooks/111_feuchte_ueber_die_jahre.ipynb) |
 | 120 | [Speichern und Dämpfen](notebooks/120_speichern_und_daempfen.ipynb) |
 | 121 | [Vom Schichtaufbau zum RC-Glied](notebooks/121_schichtaufbau_zum_rc_glied.ipynb) |
 | 130 | [Fenster](notebooks/130_fenster.ipynb) |

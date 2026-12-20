@@ -109,6 +109,29 @@ Das Normverfahren trifft den richtigen Wert hier auf zwei Promille. Mit
 $\fRsi = 0{,}93$ ist die Stelle unkritisch, anders als bei Stahlträgern oder
 Betonrippen, die zehn- bis hundertmal besser leiten.
 
+Was die 2D-Rechnung tut, zeigt ein Schaltbild (\cref{fig:ch04_lattice}). Zerlegt man das
+halbe Sparrenfeld in wenige Zellen, wird jede Zelle ein Knoten mit ihrer Wärmekapazität,
+und benachbarte Knoten verbindet ein Widerstand, durch die Dicke wie seitlich: die
+Reihenschaltung von \cref{ch:waerme_im_bauteil}, in zwei Richtungen vermascht. Die
+beiden Grenzwerte der Norm sind Grenzfälle dieses Netzes. Schaltet man die seitlichen
+Widerstände ab, bleiben getrennte Ketten für Sparren und Gefach, parallel geschaltet: Das
+ist genau der obere Grenzwert $R'_T$. Setzt man sie null, hat jede Spalte eine Temperatur,
+die isothermen Ebenen des unteren Grenzwerts $R''_T$. Mit den seitlichen Widerständen holt
+sich der Sparren nahe den Oberflächen Wärme von der Seite, und das Netz liegt dazwischen.
+Schon mit gut zwanzig Knoten gibt es $U = 0{,}157$, mit knapp tausend trifft es die FEM auf
+gut ein Promille (\notebook{200}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch04_lattice}
+  \caption{Das halbe Sparrenfeld als RC-Netz, innen links, Sparren unten. Knoten nach ihrer
+    Temperatur gefärbt, ihre Fläche wächst mit der Wärmekapazität; jeder Widerstand ist umso
+    dunkler gefüllt, je größer die Wärmestromdichte durch ihn ist. (a)~Ohne seitliche
+    Widerstände (gestrichelt): getrennte Ketten, der obere Grenzwert von DIN~EN~ISO~6946.
+    (b)~Mit ihnen: das zweidimensionale Netz (\notebook{200}).}
+  \label{fig:ch04_lattice}
+\end{figure}
+
 Mit demselben Netz lässt sich die Dampfdiffusion \eqref{eq:fick} lösen,
 $\nabla\cdot(\delta_0/\mu\,\nabla p) = 0$, und aus beiden Feldern die relative
 Feuchte $\varphi = p/\psat(\theta)$ bestimmen (\cref{fig:ch04_rafter} unten). Wie
