@@ -1,12 +1,190 @@
 \chapter{Gebäude als thermisches Netzwerk}\label{ch:rc_modelle}
 
-\begin{plannedchapter}
+Die Heizlast von \cref{ch:heizlast} ist eine stationäre Rechnung für einen
+einzigen Zustand, die Bilanz von \cref{ch:energiebilanz} eine über einen Monat
+gemittelte. Viele Fragen liegen dazwischen: Wie schnell kühlt ein Haus aus, wenn
+die Heizung ausfällt? Wie viele Stunden im Jahr läuft die Wärmepumpe mit voller
+Leistung? Wie warm wird das Dachzimmer an einem Hitzetag (\cref{ch:sommer})? Dafür
+braucht man ein dynamisches Modell, das Stunde für Stunde rechnet und dabei die
+Speicherfähigkeit der Bauteile kennt. \Cref{ch:instationaer} hat gezeigt, wie
+man ein Bauteil auf wenige Widerstände und Kapazitäten reduziert. Dieses Kapitel
+setzt die Bauteile zu einem Haus zusammen.
+
+\section{Ein Haus als Graph}\label{sec:graph}
+
+Man denkt sich das Gebäude als Graphen. Die \emph{Knoten} tragen eine
+Temperatur und eine Wärmekapazität: die Luft eines Raums, die Möbel und
+Innenwände darin, die inneren Punkte der reduzierten Bauteile. Die \emph{Kanten}
+sind Wärmeleitwerte in \si{\watt\per\kelvin}: Wärmeübergang, Leitung durch eine
+Schicht, Luftaustausch. Einige Knoten haben eine vorgegebene Temperatur, die
+Randbedingungen: Außenluft, Erdreich, unbeheizte Räume. In jeden Knoten können
+Wärmeströme eingespeist werden: Heizung, Sonne, Personen.
+
+Für die Temperaturen $\vec\theta$ aller freien Knoten gilt dann die
+Wärmebilanz
+\begin{equation}
+  \mat C\,\dot{\vec\theta} = -\mat K\,\vec\theta + \mat B\,\vec u(t) + \vec\Phi(t) ,
+  \label{eq:zustandsraum}
+\end{equation}
+mit der Diagonalmatrix $\mat C$ der Kapazitäten, der symmetrischen, positiv
+definiten Leitwertmatrix $\mat K$ (eine gewichtete Laplace-Matrix des Graphen),
+den Randtemperaturen $\vec u$ mit ihrer Kopplungsmatrix $\mat B$ und den
+eingespeisten Wärmeströmen $\vec\Phi$. Das ist die Zustandsraumform der
+Regelungstechnik, und \eqref{eq:netz} aus \cref{sec:numerik} ist ihr Spezialfall für eine
+einzige Wand. Im stationären Fall ist $\mat K\vec\theta = \mat B\vec u +
+\vec\Phi$, ein lineares Gleichungssystem wie in der Heizlastrechnung.
+
+\section{Bausteine}\label{sec:bausteine}
+
+Das Modell dieses Buchs folgt dem stündlichen Verfahren der DIN~EN~ISO~52016-1
+\parencite{DIN_EN_ISO_52016_1} in vereinfachter Form. Jeder Raum hat zwei
+eigene Knoten:
 \begin{itemize}
-  \item Zonen, Knoten und Kanten: ein Gebäude als Graph
-  \item RC-Netzwerke und ihre Zustandsraumform
-  \item Das 5R1C-Modell der DIN EN ISO 13790 und seine Verwandten
-  \item Modellreduktion: wie viele Kapazitäten braucht ein Raum?
-  \item Zeitintegration, Regelung und Anlagentechnik im Netzwerk
-  \item Kalibrieren mit Messdaten
+  \item einen \emph{Luftknoten} mit der Kapazität der Raumluft, verdreifacht für
+    leichte Möbel, an dem Lüftung und Heizung angreifen;
+  \item einen Knoten für die \emph{innere Masse} (Innenwände, Decken, Möbel) mit
+    \SI{60}{\kilo\joule\per\square\metre\per\kelvin} Wohnfläche, an die Luft gekoppelt
+    über den Wärmeübergang $2A/\Rsi$.
 \end{itemize}
-\end{plannedchapter}
+Jedes Außenbauteil wird mit dem Verfahren von \cref{sec:rc_glied} auf ein
+3R2C-Glied reduziert: drei Widerstände, zwei Kapazitäten, so gewählt, dass
+Wärmedurchgang und Antwort auf die Tagesschwingung stimmen. Außen hängt es an
+der \emph{Sonnenlufttemperatur}
+\begin{equation}
+  \theta_\mathrm{sa} = \theta_e + \alpha\,\Rse\,I_\mathrm{s} ,
+  \label{eq:sonnenluft}
+\end{equation}
+die mit dem Absorptionsgrad $\alpha \approx 0{,}6$ der Oberfläche die Sonne auf
+der Wand als scheinbar wärmere Luft verbucht. Bauteile an unbeheizte Räume
+sehen $\theta_u = \theta_\mathrm{ref} - b_u(\theta_\mathrm{ref} - \theta_\mathrm{sa})$,
+die Bodenplatte das Erdreich mit dem äquivalenten U-Wert der DIN~EN~ISO~13370 und
+der Jahresmitteltemperatur. Fenster sind reine Leitwerte $(U + \Delta U)A$, ihre
+Sonne fällt mit $g A I$ direkt auf den Raum. Innenwände zwischen Räumen sind
+Leitwerte zwischen den Luftknoten.
+
+Für das Beispielhaus mit zehn Räumen ergibt das 91 Knoten und neun
+Randtemperaturen. Ein Jahr in Stundenschritten ist damit eine Sache von
+Sekundenbruchteilen.
+
+\begin{asidebox}{Das 5R1C-Modell}
+Die frühere DIN~EN~ISO~13790 \parencite{DIN_EN_ISO_13790} beschreibt eine ganze Zone
+mit nur einer Kapazität $C_\mathrm{m}$ und fünf Leitwerten: Lüftung, Fenster,
+Luft--Oberfläche, Oberfläche--Masse und Masse--außen. Die Sonne und die inneren
+Gewinne werden nach festen Regeln auf Luft-, Oberflächen- und Massenknoten
+verteilt. Das Modell ist erstaunlich gut für den Jahresbedarf und für die
+Spitzenlast eines ganzen Gebäudes und eignet sich gut zum Kalibrieren
+(\cref{sec:kalibrieren}), weil es nur fünf Parameter hat. Es kennt aber keine
+Räume und keinen Unterschied zwischen einer Dachschräge und einer Kellerwand.
+DIN~EN~ISO~52016-1 hat es durch ein Modell mit mehreren Knoten je Bauteil ersetzt,
+dem das hier verwendete nachgebildet ist.
+\end{asidebox}
+
+\section{Zeitintegration}\label{sec:zeitintegration}
+
+Die Gleichung \eqref{eq:zustandsraum} ist steif: Die Luft eines Raums reagiert
+in Minuten, die innere Masse in Stunden, eine dicke Wand in Tagen. Ein
+explizites Verfahren müsste die kleinste Zeitkonstante auflösen. Das implizite
+Euler-Verfahren ist für jede Schrittweite stabil,
+\begin{equation}
+  \Bigl(\frac{\mat C}{\Delta t} + \mat K\Bigr)\vec\theta^{\,n+1}
+  = \frac{\mat C}{\Delta t}\,\vec\theta^{\,n} + \mat B\,\vec u^{\,n+1} + \vec\Phi^{\,n+1} ,
+  \label{eq:euler}
+\end{equation}
+und weil die Matrix links sich nicht ändert, wird sie einmal zerlegt und dann
+für jede Stunde nur noch eingesetzt. Mit $\Delta t = \SI{1}{\hour}$ ist der Fehler
+klein gegen die Unsicherheit der Eingaben.
+
+Die Heizung ist im einfachsten Fall \emph{ideal geregelt}: Sie liefert in jedem
+Raum genau so viel, dass die Luft ihre Solltemperatur hält, aber nicht mehr als
+eine Höchstleistung. Weil \eqref{eq:euler} linear ist, hängen die
+Lufttemperaturen am Ende des Schritts linear von den Heizleistungen ab,
+$\vec\theta_\mathrm{a} = \vec\theta_\mathrm{a}^{(0)} + \mat G\,\vec\Phi_\mathrm{h}$,
+mit der \emph{Einflussmatrix} $\mat G$, die man einmal vorab berechnet. Die
+nötigen Leistungen folgen dann aus einem kleinen Gleichungssystem für die
+Räume, die heizen müssen. Ebenso lässt sich ein Fenster öffnen
+(Nachtlüftung in \cref{ch:sommer}) mit einer Rang-1-Korrektur der Matrix, ohne
+sie neu zu zerlegen. Für eine echte Anlage mit Heizkörpern und Heizkurve ersetzt
+man die ideale Regelung durch die Kennlinien von \cref{ch:waermeverteilung}.
+
+\section{Zeitkonstante und Auskühlen}\label{sec:zeitkonstante}
+
+Eine einfache Kennzahl für das Speichervermögen ist die \emph{Zeitkonstante}
+\begin{equation}
+  \tau = \frac{C_\mathrm{wirk}}{H} ,
+  \label{eq:tau}
+\end{equation}
+die wirksame Wärmekapazität geteilt durch den Wärmeverlust. Wäre das Haus ein
+einziges RC-Glied, würde es nach einem Heizungsausfall wie $\theta_e + (\theta_0
+- \theta_e)\,\ee^{-t/\tau}$ abkühlen. Für das Beispielhaus ergibt das Netzwerk
+$\tau = \SI{85}{\hour}$ im Bestand und \SI{235}{\hour} nach der Sanierung: Die
+Masse ist dieselbe, der Verlust nur noch ein Drittel.
+
+\Cref{fig:ch07_network} links zeigt den Heizungsausfall bei \SI{-5}{\celsius}
+ohne Sonne und ohne Bewohner. Im Bestand ist die Luft nach einem Tag bei
+\SI{10.7}{\celsius} und nach zwei Tagen bei \SI{5}{\celsius}; das sanierte Haus
+hat nach zwei Tagen noch \SI{14.7}{\celsius}. In der ersten Stunde fällt die
+Temperatur schneller, als die einfache Exponentialfunktion mit $\tau$ sagt, weil
+zuerst die Luft und die raumnahen Schichten auskühlen; erst danach bestimmt die
+große Zeitkonstante den Verlauf. Ein Netzwerk hat so viele Zeitkonstanten wie
+Knoten, und $\tau$ ist die größte und wichtigste davon.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch07_network}
+  \caption{Links: mittlere Raumlufttemperatur nach einem Heizungsausfall bei
+    \SI{-5}{\celsius} außen, ohne Sonne und innere Gewinne. Rechts: geordnete
+    Jahresdauerlinie der Heizleistung aus der Simulation mit idealer Regelung; die
+    gestrichelten Linien sind die Heizlasten nach DIN~EN~12831-1
+    (\notebook{310}).}
+  \label{fig:ch07_network}
+\end{figure}
+
+\section{Die Jahresdauerlinie}\label{sec:dauerlinie}
+
+Sortiert man die stündlichen Heizleistungen eines Jahres der Größe nach,
+erhält man die \emph{Jahresdauerlinie} (\cref{fig:ch07_network} rechts). Ihre
+Fläche ist der Jahresbedarf, ihr linkes Ende die höchste auftretende Leistung.
+Im Bestand liegt dieses bei \SI{12.6}{\kilo\watt}, drei Viertel der Heizlast;
+nach der Sanierung bei \SI{3.7}{} von \SI{5.6}{\kilo\watt}. Mehr als die Hälfte
+der Heizlast wird im Bestand nur in 940 Stunden gebraucht, nach der Sanierung in
+320. Für die Auslegung einer Wärmepumpe ist das die entscheidende Information
+(\cref{sec:bivalenz}): Eine Maschine, die nur \SI{70}{\percent} der Heizlast
+schafft, deckt trotzdem fast den ganzen Jahresbedarf, und der Heizstab
+übernimmt die wenigen kältesten Stunden.
+
+\section{Kalibrieren mit Messdaten}\label{sec:kalibrieren}
+
+Jedes Modell eines Bestandsgebäudes hat unsichere Parameter: den tatsächlichen
+Luftwechsel, die Feuchte im Mauerwerk, wie warm die Bewohner es mögen und
+welche Räume sie heizen. Hat man Messdaten, kann man diese Parameter anpassen.
+Die einfachste Form braucht nur Zählerstände: Man trägt den wöchentlichen oder
+monatlichen Verbrauch gegen die mittlere Außentemperatur auf. Die Punkte liegen
+auf einer Geraden, deren Steigung $H/\eta$ ist und deren Nullstelle die
+Heizgrenze. Mit stündlichen Daten aus einem smarten Thermostat oder einer
+Wärmepumpe lassen sich auch $\tau$ und die Aufteilung auf mehrere Kapazitäten
+schätzen, etwa mit einem 2R2C- oder dem 5R1C-Modell und der Methode der
+kleinsten Quadrate. Ein kalibriertes Modell ist die beste Grundlage für die
+Sanierungsplanung von \cref{ch:sanierung}.
+
+\begin{computebox}
+\Notebook{121} reduziert Bauteile auf RC-Glieder und vergleicht sie mit der
+exakten Lösung. \Notebook{310} baut daraus das Netzwerk des Beispielhauses,
+rechnet ein Jahr, den Heizungsausfall und die Jahresdauerlinie und zeigt, wie
+man eigene Häuser beschreibt.
+\end{computebox}
+
+\begin{problems}
+\item Zeigen Sie, dass die Matrix $\mat K$ in \eqref{eq:zustandsraum} symmetrisch
+  ist und dass $\vec\theta\T\mat K\vec\theta > 0$ für $\vec\theta \neq 0$ gilt, wenn
+  jeder Knoten über einen Pfad mit einer Randtemperatur verbunden ist.
+\item Schätzen Sie $\tau$ für ein Haus mit \SI{130}{\square\metre} Wohnfläche,
+  einer wirksamen Kapazität von \SI{100}{\watt\hour\per\square\metre\per\kelvin}
+  und $H = \SI{200}{\watt\per\kelvin}$. Wie kalt ist es nach drei Tagen
+  Stromausfall bei \SI{-10}{\celsius}?
+\item Warum ist das implizite Euler-Verfahren für jede Schrittweite stabil, das
+  explizite aber nur für $\Delta t < 2\min_k C_k/K_{kk}$? Was bedeutet das für einen Luftknoten mit
+  \SI{30}{\cubic\metre}?
+\item Aus Zählerständen ergibt sich ein Verbrauch von \SI{90}{\kilo\watt\hour} am
+  Tag bei \SI{0}{\celsius} und \SI{20}{\kilo\watt\hour} bei \SI{12}{\celsius}.
+  Bestimmen Sie $H/\eta$ und die Heizgrenze.
+\end{problems}

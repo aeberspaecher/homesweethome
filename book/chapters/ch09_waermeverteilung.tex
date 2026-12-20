@@ -1,10 +1,165 @@
 \chapter{Wärmeverteilung: Vorlauf, Rücklauf, Heizflächen}\label{ch:waermeverteilung}
 
-\begin{plannedchapter}
-\begin{itemize}
-  \item Der Heizkreis: Vorlauf, Rücklauf, Spreizung
-  \item Heizkörper und Flächenheizung: die Heizkörperkennlinie
-  \item Heizkurve und witterungsgeführte Regelung
-  \item Niedrige Vorlauftemperaturen: warum die Wärmepumpe sie braucht
-\end{itemize}
-\end{plannedchapter}
+Die Heizlast von \cref{ch:heizlast} sagt, wie viel Wärme jeder Raum braucht. Dieses
+Kapitel verfolgt den Weg dieser Wärme vom Erzeuger in den Raum: als heißes Wasser
+durch den Vorlauf zum Heizkörper, als abgekühltes Wasser durch den Rücklauf
+zurück. Zwei Kennlinien bestimmen alles Weitere: die des Heizkörpers, die sagt,
+wie viel er bei einer Wassertemperatur abgibt, und die Heizkurve, die sagt,
+welche Wassertemperatur die Regelung bei welchem Wetter einstellt. Wer beide
+versteht, versteht auch, warum ein Haus mit kleinen Heizkörpern für eine
+Wärmepumpe schwierig ist und was man dagegen tun kann.
+
+\section{Der Heizkreis}\label{sec:heizkreis}
+
+\Cref{fig:ch09_kreis} zeigt den einfachsten Heizkreis: Ein Kessel erwärmt das
+Wasser, eine Pumpe treibt es durch den Vorlauf, drei Heizkörper hängen parallel
+zwischen Vor- und Rücklauf (\emph{Zweirohrsystem}), jeder mit einem
+Thermostatventil. Die Wärme, die ein Heizkörper abgibt, muss das Wasser
+mitbringen,
+\begin{equation}
+  \Phi = \rho c_p\,\dot V\,(\theta_\mathrm{V} - \theta_\mathrm{R}) ,
+  \label{eq:wasserwaerme}
+\end{equation}
+mit dem Volumenstrom $\dot V$, der Vorlauftemperatur $\theta_\mathrm{V}$ und der
+Rücklauftemperatur $\theta_\mathrm{R}$. Ihre Differenz heißt \emph{Spreizung}.
+Mit $\rho c_p = \SI{1.16}{\watt\hour\per\litre\per\kelvin}$ trägt ein Liter
+Wasser je Kelvin Spreizung gut eine Wattstunde: \SI{1}{\kilo\watt} bei
+\SI{10}{\kelvin} Spreizung braucht \SI{86}{\litre\per\hour}.
+
+Im Bild bekommen die drei Heizkörper bei \SI{55}{\celsius} Vorlauf je rund
+\SI{70}{\litre\per\hour}. Weil sie verschieden groß sind, kühlen sie das Wasser
+verschieden weit ab: der große im Kinderzimmer auf \SI{42.8}{\celsius}, der kleine
+im Bad nur auf \SI{48.1}{\celsius}. Das gemischte Rücklaufwasser kommt mit
+\SI{45.5}{\celsius} am Kessel an. Jede Linie im Bild trägt die Farbe ihrer
+Wassertemperatur; so wird man in diesem und den folgenden Kapiteln jede Anlage
+sehen.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch09_kreis}
+  \caption{Zweirohr-Heizkreis mit Kessel, Pumpe (Konstantdruck \SI{1}{\metre}) und
+    drei Heizkörpern mit Thermostatventilen, berechnet mit dem Netzmodell von
+    \cref{ch:hydraulik}. An jedem Heizkörper stehen Volumenstrom, Ein- und
+    Austrittstemperatur und Leistung (\notebook{400}).}
+  \label{fig:ch09_kreis}
+\end{figure}
+
+\section{Die Heizkörperkennlinie}\label{sec:kennlinie}
+
+Ein Heizkörper gibt Wärme durch Konvektion und Strahlung ab, beide wachsen etwas
+stärker als linear mit seiner Übertemperatur gegenüber dem Raum. DIN~EN~442
+\parencite{DIN_EN_442} fasst das in die Kennlinie
+\begin{equation}
+  \Phi = \Phi_\mathrm{n}\left(\frac{\Delta\theta}{\Delta\theta_\mathrm{n}}\right)^{n},
+  \qquad
+  \Delta\theta = \frac{\theta_\mathrm{V} - \theta_\mathrm{R}}
+    {\ln\dfrac{\theta_\mathrm{V} - \theta_i}{\theta_\mathrm{R} - \theta_i}} ,
+  \label{eq:heizkoerper}
+\end{equation}
+mit der Normwärmeleistung $\Phi_\mathrm{n}$ aus dem Katalog, gemessen bei 75/65/20
+($\Delta\theta_\mathrm{n} = \SI{49.8}{\kelvin}$), und dem Exponenten $n \approx
+1{,}3$ für Plattenheizkörper, $1{,}1$ für Fußbodenheizungen. $\Delta\theta$ ist die
+\emph{logarithmische Übertemperatur}: Das Wasser kühlt im Heizkörper
+exponentiell ab, und das logarithmische Mittel ist der richtige Mittelwert, wie
+bei jedem Wärmetauscher.
+
+\Cref{fig:ch09_kurven} links zeigt, was das bedeutet. Bei 70/55 gibt ein
+Heizkörper noch \SI{80}{\percent} seiner Normleistung ab, bei 55/45 die Hälfte,
+bei 45/38 ein Drittel und bei 35/28 ein Siebtel. Ein Haus, das bei 70/55
+ausgelegt war, braucht für 45/38 also zweieinhalbmal so große Heizflächen, oder
+eine Heizlast, die nach einer Sanierung auf zwei Fünftel gesunken ist. Darum
+belegt eine Fußbodenheizung bei \SI{35}{\celsius} den ganzen Boden.
+
+Aus \eqref{eq:wasserwaerme} und \eqref{eq:heizkoerper} folgt auch, was ein
+größerer Volumenstrom bewirkt: wenig. Doppelt so viel Wasser hebt die mittlere
+Temperatur im Heizkörper nur um wenige Kelvin, die Leistung um einige Prozent,
+aber der Rücklauf wird deutlich wärmer. Ein zu hoher Volumenstrom bringt keine
+Wärme, sondern einen warmen Rücklauf. Das ist der Kern des hydraulischen
+Abgleichs (\cref{sec:abgleich}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch09_kurven}
+  \caption{Links: Heizkörperkennlinie \eqref{eq:heizkoerper}, relative Leistung über der
+    logarithmischen Übertemperatur, mit den Punkten üblicher Systemtemperaturen.
+    Rechts: Heizkurven für vier Auslegungen, Vorlauf durchgezogen, Rücklauf
+    gestrichelt, bei \SI{-12}{\celsius} Norm-Außentemperatur (\notebook{400}).}
+  \label{fig:ch09_kurven}
+\end{figure}
+
+\section{Die Heizkurve}\label{sec:heizkurve}
+
+Bei milderem Wetter braucht der Raum weniger, und das Wasser darf kühler sein. Eine
+witterungsgeführte Regelung stellt die Vorlauftemperatur nach der
+Außentemperatur ein. Mit der relativen Last $\varphi = (\theta_i -
+\theta_e)/(\theta_i - \theta_{e,\mathrm{Norm}})$ und gleichem Volumenstrom folgt aus
+\eqref{eq:heizkoerper}
+\begin{equation}
+  \Delta\theta = \Delta\theta_\mathrm{A}\,\varphi^{1/n} ,
+  \qquad
+  \theta_\mathrm{V} - \theta_\mathrm{R} = \varphi\,(\theta_\mathrm{V} - \theta_\mathrm{R})_\mathrm{A} ,
+  \label{eq:heizkurve}
+\end{equation}
+mit den Auslegungswerten $\Delta\theta_\mathrm{A}$ und der Auslegungsspreizung.
+Daraus ergeben sich Vor- und Rücklauf für jede Außentemperatur
+(\cref{fig:ch09_kurven} rechts). Die Kurve ist wegen $1/n < 1$ leicht nach oben
+gewölbt. Regler beschreiben sie meist durch ihre \emph{Steilheit}, die Änderung
+der Vorlauftemperatur je Kelvin Außentemperatur, und eine Parallelverschiebung.
+Eine Anlage für 75/65 hat die Steilheit $1{,}7$ und fährt bei \SI{0}{\celsius}
+mit \SI{58}{\celsius} Vorlauf; eine für 35/28 hat $0{,}5$ und braucht bei
+\SI{0}{\celsius} nur \SI{30}{\celsius}.
+
+Die richtige Heizkurve findet man am besten durch Versuch: Man senkt sie in
+kleinen Schritten, bis an kalten Tagen der erste Raum nicht mehr warm wird, und
+hebt sie dann ein Stück an. Die Thermostatventile müssen dabei ganz geöffnet
+sein, sonst regeln sie die Absenkung weg.
+
+\section{Der kritische Raum}\label{sec:vorlauf_kritisch}
+
+In einem Haus mit vielen Heizkörpern muss die Vorlauftemperatur für den Raum
+reichen, dessen Heizkörper im Verhältnis zur Heizlast am kleinsten ist. Dieser
+\emph{kritische Raum} ist meistens das Bad: hohe Solltemperatur, großer
+Luftwechsel, wenig Wand für einen Heizkörper. Löst man \eqref{eq:heizkoerper} für
+jeden Raum nach der Vorlauftemperatur auf, die seine Heizlast deckt, ist das
+Maximum über alle Räume die nötige Vorlauftemperatur des Hauses.
+
+Für das Beispielhaus mit Heizkörpern, die bei 70/55 für die Heizlast des Bestands
+bemessen sind, braucht das Bad bei \SI{-12}{\celsius} rund \SI{66}{\celsius}.
+Nach der Sanierung der Hülle sinkt die Heizlast auf ein Drittel; dieselben
+Heizkörper kommen dann mit \SI{47}{\celsius} aus (\cref{ch:sanierung}). Das ist
+der wichtigste Satz für jeden, der eine Wärmepumpe im Bestand plant: Man braucht
+nicht unbedingt neue Heizkörper, wenn man die Heizlast senkt, und oft genügt es,
+die zwei oder drei kritischen Heizkörper zu tauschen.
+
+\begin{example}{Reicht der Heizkörper?}
+Ein Bad mit \SI{24}{\celsius} und einer Heizlast von \SI{900}{\watt} hat einen
+Heizkörper mit $\Phi_\mathrm{n} = \SI{1100}{\watt}$. Bei 55/45 und
+$\theta_i = \SI{24}{\celsius}$ ist $\Delta\theta = 10/\ln(31/21) = \SI{25.7}{\kelvin}$,
+und der Heizkörper gibt $1100\cdot(25{,}7/49{,}8)^{1{,}3} = \SI{465}{\watt}$ ab, nur
+die Hälfte des Bedarfs. Nötig ist $\Delta\theta = 49{,}8\cdot(900/1100)^{1/1{,}3} =
+\SI{42.8}{\kelvin}$; mit \SI{7}{\kelvin} Spreizung entspricht das einem Vorlauf
+von etwa \SI{70}{\celsius}. Ein Heizkörper Typ~33 gleicher Größe statt Typ~22 hat
+eine um die Hälfte größere Normleistung und senkt das auf rund
+\SI{60}{\celsius}.
+\end{example}
+
+\begin{computebox}
+\Notebook{400} rechnet Heizkörperkennlinien und Heizkurven, zeigt Volumenstrom und
+Rücklauftemperatur, findet den kritischen Raum eines Hauses und zeichnet den
+Heizkreis als hydraulisches Schema.
+\end{computebox}
+
+\begin{problems}
+\item Leiten Sie die Heizkurve \eqref{eq:heizkurve} aus \eqref{eq:wasserwaerme} und
+  \eqref{eq:heizkoerper} her. Warum wächst die Spreizung linear mit der Last?
+\item Ein Heizkörper mit $\Phi_\mathrm{n} = \SI{1500}{\watt}$ wird mit
+  \SI{50}{\celsius} und \SI{60}{\litre\per\hour} versorgt. Bestimmen Sie Rücklauf und
+  Leistung bei \SI{20}{\celsius} Raumtemperatur. (Hinweis: Lösen Sie
+  \eqref{eq:wasserwaerme} und \eqref{eq:heizkoerper} gemeinsam, etwa durch
+  Intervallhalbierung in $\theta_\mathrm{R}$.)
+\item Warum ist die arithmetische Übertemperatur $(\theta_\mathrm{V} +
+  \theta_\mathrm{R})/2 - \theta_i$ eine gute Näherung für kleine Spreizungen, aber
+  nicht für große?
+\item Um wie viel muss die Heizlast eines Raums sinken, damit ein Heizkörper, der
+  bei 70/55 passte, bei 50/42 reicht?
+\end{problems}

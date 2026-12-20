@@ -1,10 +1,153 @@
 \chapter{Sommerlicher Wärmeschutz}\label{ch:sommer}
 
-\begin{plannedchapter}
-\begin{itemize}
-  \item Solare Einträge durch Fenster, Verschattung, $g$-Wert
-  \item Speichermasse und Nachtlüftung
-  \item Übertemperaturgradstunden nach DIN 4108-2
-  \item Das Dachgeschoss: Phasenverschiebung oder Speicher?
-\end{itemize}
-\end{plannedchapter}
+Ein gut gedämmtes Haus hält die Wärme im Winter drinnen, und im Sommer hält es
+sie ebenso gut drinnen, wenn sie erst einmal hereingekommen ist. Die meiste
+Wärme kommt im Sommer durch die Fenster. Sanierte Häuser mit großen
+Glasflächen nach Süden und Westen, leichtem Dachausbau und ohne Verschattung
+werden in Hitzeperioden unbewohnbar warm, und die Klimaanlage, die dann
+nachgerüstet wird, verbraucht einen guten Teil dessen, was die Dämmung im
+Winter gespart hat. Dieses Kapitel zeigt, welche Größen die Sommertemperatur
+bestimmen, wie DIN~4108-2 \parencite{DIN_4108_2} sie begrenzt und welche
+Maßnahmen wirken.
+
+\section{Die Sonne durch das Fenster}\label{sec:fenster_sommer}
+
+Durch ein Fenster der Fläche $A_\mathrm{W}$ gelangt der Wärmestrom
+\begin{equation}
+  \Phi_\mathrm{S} = g_\mathrm{tot}\,A_\mathrm{W}\,I ,
+  \qquad
+  g_\mathrm{tot} = F_\mathrm{c}\,g ,
+  \label{eq:phi_s_sommer}
+\end{equation}
+mit der Einstrahlung $I$ auf die Fensterebene, dem Gesamtenergiedurchlassgrad
+$g$ der Verglasung und dem \emph{Abminderungsfaktor} $F_\mathrm{c}$ einer
+Verschattung. An einem klaren Julitag erhält ein Westfenster am Nachmittag
+\SI{600}{\watt\per\square\metre}; ein \SI{2}{\square\metre} großes Fenster mit
+Dreifachglas, $g = 0{,}5$, bringt dann \SI{600}{\watt} in den Raum, so viel wie
+sechs Personen.
+
+Der Ort der Verschattung entscheidet. Ein Rollladen oder Raffstore außen fängt
+die Sonne ab, bevor sie das Glas erreicht, und seine eigene Wärme geht an die
+Außenluft: $F_\mathrm{c} = 0{,}25$ und weniger. Ein Vorhang oder eine Jalousie
+innen lässt die Strahlung erst durch das Glas und gibt sie dann im Raum als
+Wärme ab; was er zurückwirft, wird zum Teil von der Verglasung wieder
+zurückgeworfen. Innen liegende Verschattung erreicht deshalb nur $F_\mathrm{c}
+\approx 0{,}6$ bis \num{0.9}, je nach Farbe und Glas. Die Regel ist einfach: Was
+die Sonne aufhalten soll, gehört nach draußen.
+
+\section{Speichern und Lüften}\label{sec:speichern_lueften}
+
+Die Wärme, die tagsüber hereinkommt, muss nachts wieder hinaus. Zwei
+Eigenschaften helfen dabei. Die \emph{Speichermasse} der raumseitigen Bauteile,
+Estrich, Massivwände, Decken, nimmt tagsüber Wärme auf, ohne dass die Luft viel
+wärmer wird. Wie viel davon wirksam ist, hat \cref{ch:instationaer} gezeigt: Nur
+die ersten Zentimeter einer Wand nehmen am Tagesgang teil, die Eindringtiefe
+für die Periode von \SI{24}{\hour} liegt für Beton bei \SI{15}{\centi\metre},
+für Gipskarton auf Dämmung ist die wirksame Masse fast null. Eine Dachwohnung in
+Leichtbau hat deshalb viel weniger Puffer als ein Raum mit Massivdecke.
+
+Die \emph{Nachtlüftung} entleert den Speicher. Ein Luftwechsel von
+\SI{2}{\per\hour} bei geöffneten, gekippten Fenstern, oder von
+\SI{5}{\per\hour} bei Querlüftung, führt in einer Sommernacht mit
+\SI{17}{\celsius} außen und \SI{26}{\celsius} innen je Kubikmeter Raum
+$0{,}34\cdot5\cdot9 \approx \SI{15}{\watt}$ ab, in einem Raum von
+\SI{40}{\cubic\metre} also \SI{600}{\watt} über acht Stunden. Ohne Speichermasse
+nützt das wenig, denn ohne Masse ist die Wärme des Tages längst in der Luft und
+tagsüber weggelüftet oder unerträglich geworden. Speicher und Nachtlüftung
+gehören zusammen.
+
+\section{Übertemperaturgradstunden nach DIN 4108-2}\label{sec:uetgh}
+
+DIN~4108-2 kennt zwei Nachweise. Das vereinfachte Verfahren vergleicht einen
+\emph{Sonneneintragskennwert} $S_\mathrm{vorh} = \sum_j A_{\mathrm{W},j}\,
+g_{\mathrm{tot},j}/A_\mathrm{G}$ des kritischen Raums mit einem zulässigen Wert,
+der aus Klimaregion, Bauart, Nachtlüftung und Fensterneigung zusammengesetzt
+wird. Das genauere Verfahren ist eine thermische Simulation mit festgelegten
+Randbedingungen: dem Testreferenzjahr der Region, inneren Gewinnen von
+\SI{100}{\watt\hour} je Quadratmeter und Tag, einem Grundluftwechsel von
+\SI{0.5}{\per\hour}, wahlweise Nachtlüftung mit 2 oder \SI{5}{\per\hour} von 23
+bis 6~Uhr, solange es drinnen über \SI{23}{\celsius} ist, und einer
+Verschattung, die ab \SI{200}{\watt\per\square\metre} Einstrahlung schließt.
+Gezählt werden die \emph{Übertemperaturgradstunden}
+\begin{equation}
+  G_\mathrm{h} = \sum_\mathrm{Stunden} \max\bigl(0,\;\theta_\mathrm{op} - \theta_\mathrm{b,op}\bigr)
+  \cdot\SI{1}{\hour} ,
+  \label{eq:uetgh}
+\end{equation}
+mit der operativen Raumtemperatur und dem Bezugswert $\theta_\mathrm{b,op}$ von
+25, 26 und \SI{27}{\celsius} für die sommerkühle Klimaregion~A, die gemäßigte
+Region~B und die sommerheiße Region~C. Für Wohngebäude sind höchstens
+\SI{1200}{\kelvin\hour} im Jahr zulässig. Das sind etwa fünfzig Tage mit
+jeweils einer Stunde bei \SI{2}{\kelvin} zu warm und weiteren Stunden knapp
+darüber, oder eine längere Hitzewelle.
+
+\section{Das sanierte Beispielhaus im Sommer}\label{sec:beispiel_sommer}
+
+\Cref{fig:ch08_measures} zeigt die Übertemperaturgradstunden der Räume im
+Obergeschoss des sanierten Beispielhauses unter den Randbedingungen der DIN~4108-2
+für Region~B. Ohne Verschattung und Nachtlüftung liegen vier der fünf Räume über
+dem Grenzwert, das Elternschlafzimmer mit einem großen Süd- und einem
+Westfenster mit \SI{4600}{\kelvin\hour} beim Vierfachen. Das
+Erdgeschoss bleibt mit höchstens \SI{31}{\kelvin\hour} unkritisch: Es hat die
+Bodenplatte als Speicher und Kühlung, und das Obergeschoss ist der Wärmepuffer.
+
+Die Maßnahmen wirken sehr verschieden. Ein Innenvorhang mit
+$F_\mathrm{c} = 0{,}8$ senkt die Werte um vierzig Prozent, bringt aber keinen
+der kritischen Räume unter die Grenze. Nachtlüftung mit \SI{2}{\per\hour} senkt das
+Elternzimmer auf \SI{1350}{\kelvin\hour}, knapp über der Grenze; mit
+\SI{5}{\per\hour} auf \SI{490}{}. Ein außen liegender Sonnenschutz mit
+$F_\mathrm{c} = 0{,}25$ bringt alle Räume unter \SI{160}{\kelvin\hour}, und
+zusammen mit leichter Nachtlüftung verschwindet die Überhitzung fast ganz. Für
+den Bauherrn heißt das: Rollläden oder Raffstores gehören bei einer
+Fenstersanierung dazu, und wer sie nicht will, muss nachts lüften können, was
+im Schlafzimmer an einer lauten Straße nicht immer geht.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch08_measures}
+  \caption{Übertemperaturgradstunden der Räume im Obergeschoss des sanierten
+    Beispielhauses nach DIN~4108-2, Klimaregion~B, für verschiedene Maßnahmen.
+    Die gestrichelte Linie ist der Grenzwert für Wohngebäude
+    (\notebook{311}).}
+  \label{fig:ch08_measures}
+\end{figure}
+
+\section{Das Dachgeschoss: Phasenverschiebung oder Speicher?}\label{sec:dachgeschoss}
+
+Für ausgebaute Dachgeschosse wird oft eine große \emph{Phasenverschiebung}
+der Dämmung empfohlen, etwa Holzfaser statt Mineralwolle, damit die Hitze des
+Mittags erst in der Nacht innen ankommt. \Cref{sec:welle} erlaubt eine nüchterne
+Bewertung. Bei \SI{20}{\centi\metre} Dämmung und einem U-Wert um
+\SI{0.2}{\watt\per\square\metre\per\kelvin} ist der Wärmestrom durch das Dach
+schon im Mittel klein; die Amplitude der Tagesschwingung wird mit
+Mineralwolle auf etwa ein Fünftel, mit Holzfaser auf ein Zwanzigstel gedämpft.
+Das sind bei einer Sonnenlufttemperatur von \SI{60}{\celsius} auf der
+Dachfläche wenige Watt je Quadratmeter Unterschied, gegen mehrere hundert Watt
+durch ein unverschattetes Dachflächenfenster. Die schwere Dämmung hilft, aber
+sie ersetzt weder den Sonnenschutz noch die Speichermasse auf der Raumseite,
+und ein Lehmputz oder eine zweite Lage Gipsfaserplatten tut für die
+Raumtemperatur oft mehr als der Dämmstoff.
+
+\begin{computebox}
+\Notebook{311} rechnet die Übertemperaturgradstunden nach DIN~4108-2 für das
+Beispielhaus vor und nach der Sanierung, vergleicht Verschattung,
+Nachtlüftung und Speichermasse und zeigt den Temperaturverlauf einer
+Hitzewoche.
+\end{computebox}
+
+\begin{problems}
+\item Ein Raum von \SI{15}{\square\metre} hat ein Südfenster von
+  \SI{3}{\square\metre} mit $g = 0{,}6$. Berechnen Sie $S_\mathrm{vorh}$ ohne
+  Verschattung, mit Innenjalousie ($F_\mathrm{c} = 0{,}75$) und mit Raffstore
+  ($F_\mathrm{c} = 0{,}15$).
+\item Schätzen Sie, wie viel Wärme eine Betondecke von \SI{18}{\centi\metre} je
+  Quadratmeter speichert, wenn ihre oberen \SI{8}{\centi\metre} sich im Tagesgang
+  um \SI{2}{\kelvin} erwärmen. Wie viele Stunden Sonne durch ein
+  \SI{2}{\square\metre}-Fenster sind das?
+\item Warum zählt DIN~4108-2 die operative Temperatur und nicht die Lufttemperatur?
+\item Ein Schlafzimmer liegt unter einem Dach mit $U = 0{,}2$ und hat ein
+  Dachflächenfenster von \SI{1}{\square\metre} mit $g = 0{,}5$. Vergleichen Sie bei
+  \SI{700}{\watt\per\square\metre} auf der Dachfläche, \SI{30}{\celsius} außen und
+  $\alpha = 0{,}6$ den stationären Wärmestrom durch \SI{15}{\square\metre} Dach mit
+  dem durch das Fenster.
+\end{problems}
