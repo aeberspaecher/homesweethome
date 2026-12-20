@@ -57,6 +57,7 @@ print(glaser(wand).summary())
 | 130 | [Fenster](notebooks/130_fenster.ipynb) |
 | 200 | [Wärmeleitung in 2D](notebooks/200_waermeleitung_2d.ipynb) |
 | 201 | [Wärmebrücken-Details](notebooks/201_waermebruecken_details.ipynb) |
+| 300 | [Heizlast nach DIN EN 12831-1](notebooks/300_heizlast.ipynb) |
 | 500 | [Klimadaten](notebooks/500_klimadaten.ipynb) |
 <!-- toc:end -->
 

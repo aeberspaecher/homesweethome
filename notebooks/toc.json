@@ -52,6 +52,20 @@
    ]
   },
   {
+   "number": "3",
+   "title": "Räume und Gebäude",
+   "intro": "Vom Bauteil zum Haus: Gebäudebeschreibung, Heizlast, Energiebilanz und dynamische Simulation.",
+   "chapters": [
+    {
+     "title": "Heizlast",
+     "intro": "Raumweise Heizlast nach dem Verfahren der DIN EN 12831-1, Sanierungsschritte, Wärmepumpe.",
+     "notebooks": [
+      "300_heizlast"
+     ]
+    }
+   ]
+  },
+  {
    "number": "5",
    "title": "Klima, Daten und Sanierungsplanung",
    "intro": "Wetterdaten für die Simulation und die Planung einer Sanierung am ganzen Haus.",

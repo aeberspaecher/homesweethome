@@ -170,10 +170,11 @@ homesweethome/
 ├── climate.py          DWD-TRY-Leser, Sonnenstand, Strahlung auf geneigte Flächen    [da]
 ├── fem2d.py           2D-FEM: Rechteck-Netz, Wärme und Diffusion, ψ und f_Rsi       [da]
 ├── details.py         Detailkatalog: Ecke, Deckenauflager, Balkon, Fensterlaibung   [da]
-├── building/           model.py, io.py (YAML), heating_load.py (12831-1),           [M4/M5]
-│                       network.py (RC-Graph → Zustandsraum), simulate.py, summer.py
+├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph              [da]
+├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]
+├── simulation.py      RC-Graph → Zustandsraum, Jahressimulation, Sommerfall          [M5]
 └── hvac/               emitters, heating_curve, hydraulics, pumps, heat_pump, storage [M6]
-data/ im Paket: materials.csv; im Repo: geometries_2d/*.json, buildings/*.yaml
+data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 ```
 
 ## 5. Notebooks (Plan)
@@ -187,7 +188,7 @@ data/ im Paket: materials.csv; im Repo: geometries_2d/*.json, buildings/*.yaml
 | 130 | Fenster | U_w, g-Wert, Austausch alt gegen neu | M2 ✔ |
 | 200 | Wärmeleitung in 2D | FEM erklärt, Sparrenfeld (Wärme und Feuchte), Außenecke | M3 ✔ |
 | 201 | Wärmebrücken-Details | Ecke, Deckenauflager, Balkon, Fensterlaibung: ψ, f_Rsi, ΔU_WB | M3 ✔ |
-| 300 | Heizlast nach DIN EN 12831-1 | raumweise Heizlast des Beispielhauses | M4 |
+| 300 | Heizlast nach DIN EN 12831-1 | raumweise Heizlast, Sanierungsschritte, Wärmepumpe | M4 ✔ |
 | 310 | Gebäude als RC-Netzwerk | Aufbau, Sprungantwort, Jahressimulation | M5 |
 | 311 | Sommerlicher Wärmeschutz | Übertemperaturgradstunden, Nachtlüftung | M5 |
 | 400 | Heizkreis und Heizkurve | Vorlauf, Rücklauf, Heizkörperkennlinie | M6 |

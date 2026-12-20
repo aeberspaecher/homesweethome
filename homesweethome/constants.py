@@ -104,3 +104,30 @@ DRYING_RESERVE_MIN = {"roof": 0.250, "wall": 0.100}
 #: capillarily.
 GLASER_MAX_CONDENSATE = 1.0
 GLASER_MAX_CONDENSATE_NONCAPILLARY = 0.5
+
+# --- Heating load (DIN EN 12831-1, simplified method) ----------------------
+#: Volumetric heat capacity of air used by the standard, rho*c_p = 0.34
+#: Wh/(m^3 K), in J/(m^3 K).
+RHO_CP_AIR = 0.34*3600.0
+#: Minimum air change rates in 1/h by room use (DIN EN 12831:2003, table
+#: D.5a / national annex): living and bedrooms 0.5, kitchens and bathrooms
+#: with window 1.5 (as defaults; DIN/TS 12831-1 gives volume flows by use).
+N_MIN = {"wohnen": 0.5, "schlafen": 0.5, "kind": 0.5, "arbeiten": 0.5, "kueche": 1.5,
+         "bad": 1.5, "wc": 1.5, "flur": 0.5, "abstell": 0.5, "keller": 0.5}
+#: Design room temperatures in degC by use (Beiblatt 1 zu DIN EN 12831;
+#: living rooms 20, bathrooms 24, halls 15). Defaults; override per room.
+THETA_INT = {"wohnen": 20.0, "schlafen": 20.0, "kind": 20.0, "arbeiten": 20.0,
+             "kueche": 20.0, "bad": 24.0, "wc": 20.0, "flur": 15.0, "abstell": 15.0,
+             "keller": 10.0}
+#: Shielding coefficient e of the infiltration formula V_inf = 2 V n50 e eps
+#: (DIN EN 12831:2003, table D.8), by shielding class, for rooms with one
+#: exposed opening and with more than one; rooms without openings: 0.
+SHIELDING = {"none": (0.03, 0.05), "moderate": (0.02, 0.03), "good": (0.01, 0.02)}
+#: Ground: correction factor f_g1 for the annual variation of the outside
+#: temperature and G_w for groundwater less than 1 m below the slab
+#: (DIN EN 12831:2003, 7.1.3).
+F_G1 = 1.45
+G_W = {False: 1.0, True: 1.15}
+#: Thermal conductivity of the ground for DIN EN ISO 13370 (clay/silt),
+#: W/(m K).
+LAMBDA_GROUND = 2.0

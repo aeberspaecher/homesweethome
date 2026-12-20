@@ -35,6 +35,15 @@ Wärmebrücken (2D)
    homesweethome.fem2d
    homesweethome.details
 
+Gebäude
+-------
+
+.. autosummary::
+   :toctree: generated
+
+   homesweethome.building
+   homesweethome.heatload
+
 Klima
 -----
 
