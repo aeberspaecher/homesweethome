@@ -74,6 +74,7 @@ Klima
    :toctree: generated
 
    homesweethome.climate
+   homesweethome.sky
 
 Netzwerke
 ---------

@@ -170,6 +170,7 @@ homesweethome/
 ├── windows.py          Fenster: U_w aus U_g, U_f, ψ_g (EN ISO 10077-1), g-Wert       [da]
 ├── transient.py        1D-Finite-Differenzen, Admittanz (ISO 13786), RC-Reduktion    [da]
 ├── climate.py          DWD-TRY-Leser, Sonnenstand, Strahlung auf geneigte Flächen    [da]
+├── sky.py              Anisotroper Himmel nach Perez (1990) für geneigte Flächen     [da]
 ├── fem2d.py           2D-FEM: Rechteck-Netz, Wärme und Diffusion, ψ und f_Rsi       [da]
 ├── details.py         Detailkatalog: Ecke, Deckenauflager, Balkon, Fensterlaibung   [da]
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph              [da]
