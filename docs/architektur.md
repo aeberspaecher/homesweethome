@@ -168,7 +168,7 @@ homesweethome/
 ├── windows.py          Fenster: U_w aus U_g, U_f, ψ_g (EN ISO 10077-1), g-Wert       [da]
 ├── transient.py        1D-Finite-Differenzen, Admittanz (ISO 13786), RC-Reduktion    [da]
 ├── climate.py          DWD-TRY-Leser, Sonnenstand, Strahlung auf geneigte Flächen    [da]
-├── fem2d/              Netz, Löser, ψ und f_Rsi, Geometrien (JSON)                   [M3]
+├── fem2d.py           2D-FEM: Rechteck-Netz, Wärme und Diffusion, ψ und f_Rsi       [da]
 ├── building/           model.py, io.py (YAML), heating_load.py (12831-1),           [M4/M5]
 │                       network.py (RC-Graph → Zustandsraum), simulate.py, summer.py
 └── hvac/               emitters, heating_curve, hydraulics, pumps, heat_pump, storage [M6]
@@ -184,7 +184,7 @@ data/ im Paket: materials.csv; im Repo: geometries_2d/*.json, buildings/*.yaml
 | 120 | Speichern und Dämpfen | Phasenverschiebung, Amplitudendämpfung, Dachgeschoss | M2 ✔ |
 | 121 | Vom Schichtaufbau zum RC-Glied | Modellreduktion, Vergleich mit FD | M2 ✔ |
 | 130 | Fenster | U_w, g-Wert, Austausch alt gegen neu | M2 ✔ |
-| 200 | Wärmeleitung in 2D | FEM erklärt, Prüfbeispiel ISO 10211 | M3 |
+| 200 | Wärmeleitung in 2D | FEM erklärt, Sparrenfeld (Wärme und Feuchte), Außenecke | M3 ✔ |
 | 201 | Wärmebrücken-Details | Ecke, Fensterlaibung, Deckenauflager, Sockel: ψ und f_Rsi | M3 |
 | 300 | Heizlast nach DIN EN 12831-1 | raumweise Heizlast des Beispielhauses | M4 |
 | 310 | Gebäude als RC-Netzwerk | Aufbau, Sprungantwort, Jahressimulation | M5 |

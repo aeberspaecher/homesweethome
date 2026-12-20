@@ -26,6 +26,14 @@ Bauteile (1D)
    homesweethome.transient
    homesweethome.windows
 
+Wärmebrücken (2D)
+-----------------
+
+.. autosummary::
+   :toctree: generated
+
+   homesweethome.fem2d
+
 Klima
 -----
 
