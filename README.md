@@ -65,6 +65,7 @@ print(glaser(wand).summary())
 | 400 | [Heizkreis und Heizkurve](notebooks/400_heizkreis_heizkurve.ipynb) |
 | 401 | [Hydraulik und Pumpen](notebooks/401_hydraulik_pumpen.ipynb) |
 | 410 | [Wärmepumpe im Bestand](notebooks/410_waermepumpe_im_bestand.ipynb) |
+| 430 | [Trinkwarmwasser](notebooks/430_trinkwarmwasser.ipynb) |
 | 500 | [Klimadaten](notebooks/500_klimadaten.ipynb) |
 | 600 | [Sanierungsfahrplan](notebooks/600_sanierungsfahrplan.ipynb) |
 <!-- toc:end -->

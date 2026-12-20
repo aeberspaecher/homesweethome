@@ -124,6 +124,12 @@ Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudes
 
 - {doc}`410 Wärmepumpe im Bestand <notebooks/410_waermepumpe_im_bestand>`
 
+### Trinkwarmwasser
+
+Bedarf aus Zapfungen, Verluste von Speicher und Zirkulation, Legionellen nach DVGW W 551, Warmwasser mit der Wärmepumpe.
+
+- {doc}`430 Trinkwarmwasser <notebooks/430_trinkwarmwasser>`
+
 ```{toctree}
 :hidden:
 :caption: 4xx Anlagentechnik
@@ -131,6 +137,7 @@ Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudes
 notebooks/400_heizkreis_heizkurve
 notebooks/401_hydraulik_pumpen
 notebooks/410_waermepumpe_im_bestand
+notebooks/430_trinkwarmwasser
 ```
 
 ## 5xx Klima, Daten und Sanierungsplanung

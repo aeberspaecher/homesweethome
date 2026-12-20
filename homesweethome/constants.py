@@ -232,3 +232,24 @@ GRAVITY = 9.81
 R_AIR = 287.05
 #: Dynamic viscosity of air at 10 degC, Pa s.
 MU_AIR = 1.76e-5
+
+# --- Domestic hot water (GModG Anlage 8, DVGW W 551, EU 812/2013) ------------
+#: Heat capacity of water per litre, Wh/(l K).
+WATER_HEAT_CAPACITY = 1.163
+#: Minimum insulation thickness of hot water and heating pipes in m, by inner
+#: diameter (upper bound in m), for lambda = 0.035 W/(m K) (GModG Anlage 8,
+#: Nr. 1 a); above 35 mm the thickness equals the inner diameter, above 100 mm
+#: it is 100 mm.
+PIPE_INSULATION_GMODG = [(0.022, 0.020), (0.035, 0.030)]
+PIPE_INSULATION_LAMBDA = 0.035
+#: Temperature difference of the standing loss S of a hot water storage tank
+#: (EU regulation 812/2013, EN 12897: 65 degC water, 20 degC room), K.
+STANDING_LOSS_DELTA_T = 45.0
+#: Hygiene temperatures for hot water (DVGW W 551): outlet of the storage
+#: tank at least 60 degC, circulation return at least 55 degC; installations
+#: are "large" with a storage tank over 400 l or more than 3 l of water in a
+#: pipe between the heater and the furthest tap.
+DHW_STORAGE_MIN = 60.0
+DHW_RETURN_MIN = 55.0
+DHW_LARGE_STORAGE = 400.0
+DHW_PIPE_VOLUME_LIMIT = 3.0
