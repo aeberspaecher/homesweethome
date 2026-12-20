@@ -163,8 +163,8 @@ homesweethome/
 ├── moisture.py         feuchte Luft: p_sat, Taupunkt, absolute Feuchte               [da]
 ├── materials.py        Material, MaterialDB, CSV-Import; data/materials.csv          [da]
 ├── assembly.py         Schichtaufbau, U-Wert (ISO 6946, inhomogene Schichten)        [da]
-├── glaser.py           Glaser-Verfahren (DIN 4108-3), Schimmelkriterium             [da]
-├── plotting.py         Schichtskizze, Temperaturverlauf, Glaser-Diagramm, report()   [da]
+├── glaser.py           Glaser (DIN 4108-3:2018/2001), Feuchteprofil, Trocknungsreserve [da]
+├── plotting.py         Schnittbild, Temperatur, Glaser-Diagramm, Feuchte, report()   [da]
 ├── windows.py          Fenster: U_w aus U_g, U_f, ψ_g (EN ISO 10077-1), g-Wert       [M2]
 ├── transient.py        1D-Finite-Differenzen, Admittanz (ISO 13786), RC-Reduktion    [M2]
 ├── climate.py          DWD-TRY und Open-Data-Leser, Strahlung auf geneigte Flächen   [M2]
@@ -203,6 +203,11 @@ data/ im Paket: materials.csv; im Repo: geometries_2d/*.json, buildings/*.yaml
 2. **M2 Zeit und Klima:** instationäre 1D-Wärmeleitung, Admittanz und
    RC-Reduktion, Fenster, Klimadaten (DWD Open Data, TRY), Buchkapitel 2 und 3.
 3. **M3 Wärmebrücken:** 2D-FEM mit ψ und f_Rsi, Detailbibliothek, Kapitel 4.
+   Erster Fall ist das Sparrenfeld (Sparren mit Gefach, wie im Schnittbild von
+   `plotting.plot_assembly`): 2D-Temperaturfeld, dann das 2D-Dampfdruck- und
+   Feuchtefeld mit demselben Netz (Diffusion als zweite Laplace-Gleichung mit
+   δ = δ₀/μ). Das ersetzt die getrennten 1D-Abschnitte und zeigt den
+   Wärmebrückeneffekt des Sparrens auf U-Wert und Feuchte, wie es Ubakus in 2D tut.
 4. **M4 Gebäudebeschreibung und Heizlast:** YAML-Schema, Beispiel-Einfamilienhaus,
    DIN EN 12831-1 raumweise, Kapitel 5 und 6.
 5. **M5 Dynamische Gebäudesimulation:** RC-Netzwerk aus dem Graphen, 5R1C als

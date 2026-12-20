@@ -14,7 +14,7 @@ def test_report_and_plots_run():
                      Layer.framed(0.2, db["nadelholz"], db["mineralwolle_035"], 0.08, 0.7),
                      Layer(db["holzfaser_040"], 0.06)], heat_flow="up", outside="ventilated")
     fig = plotting.report(roof)
-    assert len(fig.axes) == 5
+    assert len(fig.axes) == 7   # drawing + 2 sections x (temperature, Glaser, humidity)
     plt.close(fig)
     fig, ax = plt.subplots()
     plotting.plot_glaser(ax, roof.section(1), coordinate="x")
@@ -28,9 +28,15 @@ def test_plot_assembly_draws_every_piece():
                      Layer(db["holzfaser_040"], 0.06)], heat_flow="up", outside="ventilated")
     fig, ax = plt.subplots()
     plotting.plot_assembly(ax, roof)
-    # 3 homogeneous layers + rafter + infill on both sides
-    assert len(ax.patches) == 6
-    right = max(p.get_x() + p.get_width() for p in ax.patches)
-    assert abs(right - 1000*roof.thickness) < 1e-6
+    from matplotlib.patches import Rectangle
+    rects = [p for p in ax.patches if isinstance(p, Rectangle)]
+    # 3 homogeneous layers + infill + 2 rafters (periods=2)
+    assert len(rects) == 6
+    # drawn to scale: inside at the bottom, the stack ends at the total thickness
+    top = max(p.get_y() + p.get_height() for p in rects)
+    assert abs(top - 1000*roof.thickness) < 1e-6
+    # rafters 80 mm wide on 700 mm centres
+    rafters = sorted(p.get_x() for p in rects if abs(p.get_width() - 80) < 1e-9)
+    assert len(rafters) == 2 and abs(rafters[1] - rafters[0] - 700) < 1e-9
     plt.close(fig)
     plt.close(plotting.show_assembly(roof))

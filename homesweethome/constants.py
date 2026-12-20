@@ -80,6 +80,25 @@ GLASER_EVAPORATION = {
     "p_sat_zone": {"wall": 1700.0, "roof": 2000.0},
     "days": 90.0,
 }
+#: Climates of the Glaser method by edition of DIN 4108-3, as pairs
+#: (condensation period, evaporation period). "2018" is the default. The
+#: 2001 edition used outside -10 degC/80 % for 60 days and, in the
+#: evaporation period, 12 degC/70 % on both sides (982 Pa) with 12 degC/100 %
+#: in the condensation zone (1403 Pa); its special rule for roofs (warmer
+#: roof surface) is not implemented, hence no "roof" entry. Sources:
+#: DIN 4108-3:2001-07 and DIN 4108-3:2018-10. The 2024 edition keeps the
+#: 2018 climate for ordinary components (its changes concern components
+#: with waterproofing); check before relying on it.
+GLASER_NORMS = {
+    "2018": (GLASER_CONDENSATION, GLASER_EVAPORATION),
+    "2001": (
+        {"theta_i": 20.0, "phi_i": 0.50, "theta_e": -10.0, "phi_e": 0.80, "days": 60.0},
+        {"p_i": 982.0, "p_e": 982.0, "p_sat_zone": {"wall": 1403.0}, "days": 90.0},
+    ),
+}
+#: Minimum drying reserve of DIN 68800-2:2012 (and DIN 4108-3:2018) for
+#: timber components, kg/(m^2 a): roofs 0.250, walls and ceilings 0.100.
+DRYING_RESERVE_MIN = {"roof": 0.250, "wall": 0.100}
 #: Largest admissible mass of condensate in kg/m^2, and the smaller limit for
 #: condensation at the interface to a layer that does not take up water
 #: capillarily.
