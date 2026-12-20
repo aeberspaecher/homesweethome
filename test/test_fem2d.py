@@ -1,0 +1,121 @@
+import numpy as np
+import pytest
+
+from homesweethome.assembly import Assembly, Layer
+from homesweethome.fem2d import Boundary, Geometry, Rect, framed_geometry, psi, rect_mesh
+from homesweethome.materials import default_db
+
+
+def test_mesh_covers_union_only():
+    # L-shape: 1 x 1 minus the upper right quarter
+    rects = [Rect(0, 0, 1, 0.5, "a", 1.0), Rect(0, 0.5, 0.5, 1, "b", 1.0)]
+    m = rect_mesh(rects, 0.1)
+    assert np.isclose(m.areas().sum(), 0.75)
+    # outline length of the L-shape is 4
+    L = np.linalg.norm(m.nodes[m.boundary_edges[:, 0]] - m.nodes[m.boundary_edges[:, 1]], axis=1)
+    assert np.isclose(L.sum(), 4.0)
+
+
+def test_layered_wall_matches_iso_6946():
+    db = default_db()
+    a = Assembly([Layer(db["kalkputz"], 0.015), Layer(db["vollziegel"], 0.365), Layer(db["eps_035"], 0.14)])
+    rects, y = [], 0.0
+    for layer in a.layers:
+        rects.append(Rect.of(layer.parts[0][0], y, 0, y + layer.d, 0.4))
+        y += layer.d
+    g = Geometry(rects, [Boundary("inside", (0, 0), (0, 0.4), 20, a.R_si),
+                         Boundary("outside", (y, 0), (y, 0.4), -5, a.R_se)])
+    f = g.solve(h=0.02)
+    assert np.isclose(f.coupling()/0.4, a.U, rtol=1e-10)
+    # energy balance: what enters inside leaves outside
+    assert np.isclose(f.flow("inside"), -f.flow("outside"))
+
+
+def test_laplace_on_square_converges_like_h2():
+    # theta = sin(pi x) sinh(pi y)/sinh(pi) on the unit square
+    def error(h):
+        g = Geometry([Rect(0, 0, 1, 1, "q", 1.0)], [])
+        m = g.mesh(h)
+        x, y = m.nodes[:, 0], m.nodes[:, 1]
+        exact = np.sin(np.pi*x)*np.sinh(np.pi*y)/np.sinh(np.pi)
+        from homesweethome.fem2d import _solve_robin
+        e = m.boundary_edges
+        conds = []
+        # Dirichlet with node values: impose each boundary node on its own
+        for i in np.unique(e):
+            conds.append((np.array([[i, i]]), exact[i], 0.0))
+        u = _solve_robin(m, np.ones(len(m.triangles)), conds)
+        return np.abs(u - exact).max()
+    e1, e2 = error(0.1), error(0.05)
+    assert e2 < 0.02
+    assert 3.0 < e1/e2 < 5.0
+
+
+def test_rafter_bay_between_iso_6946_bounds():
+    db = default_db()
+    roof = Assembly([Layer(db["gipskarton"], 0.0125),
+                     Layer.framed(0.20, db["nadelholz"], db["mineralwolle_035"], 0.08, 0.70),
+                     Layer(db["holzfaser_040"], 0.06)], heat_flow="up")
+    g = framed_geometry(roof)
+    U2d = g.solve(h=0.005).coupling()/0.70
+    # the exact value lies between the upper and lower limit of ISO 6946
+    assert 1/roof.R_upper <= U2d <= 1/roof.R_lower
+    # and close to their mean (error estimate of ISO 6946 is a few %)
+    assert abs(U2d - roof.U)/roof.U < 0.03
+
+
+def test_outside_corner_psi_negative_and_f_rsi():
+    # two walls 0.3 m thick meeting at an outside corner, legs 1.0 m outside
+    lam, d, L = 0.5, 0.3, 1.0
+    rects = [Rect(0, 0, L, d, "wall", lam), Rect(0, 0, d, L, "wall", lam)]
+    Rsi, Rse = 0.13, 0.04
+    b = [Boundary("inside_a", (d, d), (L, d), 20, Rsi),
+         Boundary("inside_b", (d, d), (d, L), 20, Rsi),
+         Boundary("out_a", (0, 0), (L, 0), 0, Rse),
+         Boundary("out_b", (0, 0), (0, L), 0, Rse)]
+    f = Geometry(rects, b).solve(h=0.01, refine=[(d, d, 0.002)])
+    Phi = f.flow("inside_a") + f.flow("inside_b")
+    U = 1/(Rsi + d/lam + Rse)
+    # external dimensions: both legs L long
+    p = psi(Phi/20, [(U, L), (U, L)])
+    assert p < 0
+    # the corner is the coldest point of the inside surface
+    s, t = f.surface_temperatures("inside_a")
+    assert np.argmin(t) == 0 and t[0] < t[-1]
+    fr = (f.theta_si_min(("inside_a", "inside_b")) - 0)/20
+    assert 0 < fr < 1 - U*Rsi
+
+
+def test_vapour_field_reduces_to_linear_sd():
+    # two layers, mu 10 and 1; p falls linearly in s_d
+    rects = [Rect(0, 0, 0.1, 0.2, "a", 1.0, mu=10), Rect(0.1, 0, 0.3, 0.2, "b", 1.0, mu=1)]
+    g = Geometry(rects, [Boundary("inside", (0, 0), (0, 0.2), 20, 0.13, p=1200),
+                         Boundary("outside", (0.3, 0), (0.3, 0.2), 0, 0.04, p=400)])
+    f = g.solve(h=0.02)
+    p = f.vapour()
+    x = f.mesh.nodes[:, 0]
+    sd = np.where(x <= 0.1, 10*x, 1.0 + (x - 0.1))
+    assert np.allclose(p, 1200 - 800*sd/1.2)
+
+
+def test_boundary_off_outline_raises():
+    g = Geometry([Rect(0, 0, 1, 1, "q", 1.0)], [Boundary("x", (0.5, 0), (0.5, 1), 0, 0.1)])
+    with pytest.raises(ValueError):
+        g.solve(h=0.25)
+
+
+def test_plot_field_draws_material_edges():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from homesweethome.fem2d import material_edges, plot_field
+    rects = [Rect(0, 0, 0.2, 0.1, "a", 1.0), Rect(0.2, 0, 0.3, 0.1, "b", 0.1)]
+    g = Geometry(rects, [Boundary("inside", (0, 0), (0, 0.1), 20, 0.13),
+                         Boundary("outside", (0.3, 0), (0.3, 0.1), 0, 0.04)])
+    f = g.solve(h=0.05)
+    segs = material_edges(f.mesh, rects)
+    L = np.linalg.norm(segs[:, 0] - segs[:, 1], axis=1).sum()
+    assert np.isclose(L, 2*(0.3 + 0.1) + 0.1)     # outline + interface
+    fig, ax = plt.subplots()
+    plot_field(ax, f)
+    plt.close(fig)

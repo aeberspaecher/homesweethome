@@ -35,6 +35,34 @@
      ]
     }
    ]
+  },
+  {
+   "number": "2",
+   "title": "Wärmebrücken: Felder in zwei Dimensionen",
+   "intro": "Wärmeleitung und Diffusion im Querschnitt mit finiten Elementen: Sparrenfeld, Ecken, Anschlüsse.",
+   "chapters": [
+    {
+     "title": "Wärmebrücken",
+     "intro": "2D-FEM, U-Wert inhomogener Bauteile, ψ-Wert und Temperaturfaktor f_Rsi (DIN EN ISO 10211, DIN 4108-2).",
+     "notebooks": [
+      "200_waermeleitung_2d"
+     ]
+    }
+   ]
+  },
+  {
+   "number": "5",
+   "title": "Klima, Daten und Sanierungsplanung",
+   "intro": "Wetterdaten für die Simulation und die Planung einer Sanierung am ganzen Haus.",
+   "chapters": [
+    {
+     "title": "Klimadaten",
+     "intro": "Testreferenzjahre des DWD, Sonnenstand, Strahlung auf geneigte Flächen, Gradtagzahl.",
+     "notebooks": [
+      "500_klimadaten"
+     ]
+    }
+   ]
   }
  ]
 }

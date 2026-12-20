@@ -47,3 +47,37 @@ notebooks/120_speichern_und_daempfen
 notebooks/121_schichtaufbau_zum_rc_glied
 notebooks/130_fenster
 ```
+
+## 2xx Wärmebrücken: Felder in zwei Dimensionen
+
+Wärmeleitung und Diffusion im Querschnitt mit finiten Elementen: Sparrenfeld, Ecken, Anschlüsse.
+
+### Wärmebrücken
+
+2D-FEM, U-Wert inhomogener Bauteile, ψ-Wert und Temperaturfaktor f_Rsi (DIN EN ISO 10211, DIN 4108-2).
+
+- {doc}`200 Wärmeleitung in 2D <notebooks/200_waermeleitung_2d>`
+
+```{toctree}
+:hidden:
+:caption: 2xx Wärmebrücken: Felder in zwei Dimensionen
+
+notebooks/200_waermeleitung_2d
+```
+
+## 5xx Klima, Daten und Sanierungsplanung
+
+Wetterdaten für die Simulation und die Planung einer Sanierung am ganzen Haus.
+
+### Klimadaten
+
+Testreferenzjahre des DWD, Sonnenstand, Strahlung auf geneigte Flächen, Gradtagzahl.
+
+- {doc}`500 Klimadaten <notebooks/500_klimadaten>`
+
+```{toctree}
+:hidden:
+:caption: 5xx Klima, Daten und Sanierungsplanung
+
+notebooks/500_klimadaten
+```
