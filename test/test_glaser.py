@@ -129,3 +129,14 @@ def test_drying_reserve_by_hand():
     # a vapour-tight outer layer leaves only the way back inside
     tight = Assembly(roof.layers[:3] + [Layer(db["pe_folie"], 0.0002)], heat_flow="up")
     assert drying_reserve(tight, kind="roof", plane=3)["reserve"] < 0.1*dr["reserve"]
+
+
+def test_interior_insulation_no_proof_stages():
+    from homesweethome.glaser import interior_insulation_no_proof
+    # 6 cm mineral wool 035: Delta R = 0.06 / 0.035 = 1.71 m^2K/W, beyond both stages
+    assert not interior_insulation_no_proof(0.06 / 0.035, 100.0)
+    # 3 cm calcium silicate 0.06: Delta R = 0.5 exactly, first stage
+    assert interior_insulation_no_proof(0.03 / 0.06, 0.0)
+    # stage boundaries are inclusive
+    assert interior_insulation_no_proof(1.0, 0.5)
+    assert not interior_insulation_no_proof(1.0, 0.49)

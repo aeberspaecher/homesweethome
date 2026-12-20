@@ -43,7 +43,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .constants import (DAY, DELTA_AIR, DRYING_RESERVE_MIN, GLASER_MAX_CONDENSATE, GLASER_NORMS, GLASER_MAX_CONDENSATE_NONCAPILLARY,
-                        R_SE_MOISTURE, R_SI_MOISTURE)
+                        INTERIOR_INSULATION_NO_PROOF, R_SE_MOISTURE, R_SI_MOISTURE)
 from .moisture import saturation_pressure, vapour_pressure
 
 
@@ -446,3 +446,39 @@ def drying_reserve(assembly, kind="roof", plane=None, minimum=None, **kwargs):
             "sd_out": float(res.sd_total - sd_plane), "potential": float(potential),
             "condensate": float(res.mass), "reserve": float(reserve),
             "minimum": float(minimum), "passed": bool(reserve >= minimum)}
+
+
+def interior_insulation_no_proof(delta_R, sd_inner):
+    """Check interior insulation against the no-proof stages of DIN 4108-3.
+
+    DIN 4108-3:2018-10 (5.3.3) waives the moisture proof for interior
+    insulation on masonry or concrete walls with added thermal resistance
+    ``Delta R <= 0.5 m^2K/W``, and for ``Delta R <= 1.0 m^2K/W`` if the layers
+    on the room side of the insulation have ``s_d,i >= 0.5 m``. Both stages
+    assume protection against driving rain and that no room air reaches the
+    back of the insulation; this function checks only the two numbers.
+
+    Parameters
+    ----------
+    delta_R : float
+        Thermal resistance added by the interior insulation, m^2K/W.
+    sd_inner : float
+        s_d value of all layers on the room side of the insulation layer
+        (lining, vapour retarder, plaster), m.
+
+    Returns
+    -------
+    bool
+        True if a stage of DIN 4108-3 covers the combination.
+
+    Examples
+    --------
+    >>> interior_insulation_no_proof(0.4, 0.05)
+    True
+    >>> interior_insulation_no_proof(0.9, 0.05), interior_insulation_no_proof(0.9, 0.6)
+    (False, True)
+    >>> interior_insulation_no_proof(1.7, 5.0)
+    False
+    """
+    return any(delta_R <= r_max and sd_inner >= sd_min
+               for r_max, sd_min in INTERIOR_INSULATION_NO_PROOF)

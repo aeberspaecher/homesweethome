@@ -311,3 +311,13 @@ CO2_GUIDE = {"unbedenklich": 1000.0, "inakzeptabel": 2000.0}
 #: CO2 emission of a sitting adult, l/h (typical value), and outdoor CO2, ppm.
 CO2_PER_PERSON = 18.0
 CO2_OUTDOOR = 420.0
+
+# --- Interior insulation without proof (DIN 4108-3:2018-10, 5.3.3) -----------
+#: Interior insulation on masonry or concrete walls needs no moisture
+#: calculation if the wall is protected against driving rain and no room air
+#: can flow behind the insulation, and if the added thermal resistance
+#: Delta R (m^2K/W) and the s_d value of the layers on the room side of the
+#: insulation (m) stay within one of these stages: (largest Delta R, smallest
+#: s_d,i). Beyond them DIN 4108-3 asks for a hygrothermal simulation to
+#: DIN EN 15026 or a proof by WTA-Merkblatt 6-4/6-5.
+INTERIOR_INSULATION_NO_PROOF = [(0.5, 0.0), (1.0, 0.5)]
