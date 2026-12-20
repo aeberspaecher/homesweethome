@@ -70,6 +70,13 @@
       "310_gebaeude_rc_netzwerk",
       "311_sommerlicher_waermeschutz"
      ]
+    },
+    {
+     "title": "Behaglichkeit",
+     "intro": "PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fenster, adaptives Modell der DIN EN 16798-1 für den Sommer.",
+     "notebooks": [
+      "340_thermische_behaglichkeit"
+     ]
     }
    ]
   },

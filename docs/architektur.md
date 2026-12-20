@@ -176,6 +176,7 @@ homesweethome/
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer [da]
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen [da]
+├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv [da]
 └── hvac/              emitters, heating_curve, hydraulics (Pumpen, Mischer, Weiche), heat_pump, examples [da]
 data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 ```
@@ -194,6 +195,7 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 300 | Heizlast nach DIN EN 12831-1 | raumweise Heizlast, Sanierungsschritte, Wärmepumpe | M4 ✔ |
 | 310 | Gebäude als RC-Netzwerk | Aufbau, Probe gegen Heizlast, Heizungsausfall, Jahressimulation, Dauerlinie | M5 ✔ |
 | 311 | Sommerlicher Wärmeschutz | Übertemperaturgradstunden (DIN 4108-2), Sonnenschutz, Nachtlüftung, Speichermasse | M5 ✔ |
+| 340 | Thermische Behaglichkeit | operative Temperatur, PMV/PPD, kaltes Fenster (Asymmetrie, Kaltluftabfall), Feuchte, adaptives Modell | Review ✔ |
 | 400 | Heizkreis und Heizkurve | Heizkörperkennlinie, Spreizung, Heizkurve, Heizkörper-Check, Mischer | M6 ✔ |
 | 401 | Hydraulik und Pumpen | Druckverlust, Pumpenregelung, Abgleich, Weiche, Bestandsanlage mit Einrohr-Hahnblock | M6 ✔ |
 | 410 | Wärmepumpe im Bestand | COP, Bivalenzpunkt, JAZ aus der Simulation, Kosten | M6 ✔ |

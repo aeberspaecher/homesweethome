@@ -193,3 +193,26 @@ EFFICIENCY_CLASSES = [("A+", 30.0), ("A", 50.0), ("B", 75.0), ("C", 100.0), ("D"
 DHW_DEMAND = 12.5
 #: Supply temperature for domestic hot water with a heat pump, degC.
 DHW_TEMPERATURE = 55.0
+
+# --- Thermal comfort (DIN EN ISO 7730:2006, DIN EN 16798-1:2022) -------------
+#: Metabolic rate of one met, W/m^2 body surface (DIN EN ISO 7730, 3.1).
+MET = 58.15
+#: Thermal resistance of clothing of one clo, m^2 K/W (DIN EN ISO 7730, 3.2).
+CLO = 0.155
+#: Categories A, B, C of DIN EN ISO 7730, table A.1: largest PPD in %, PMV
+#: band, largest draught rating DR in %, largest percentage dissatisfied by
+#: radiant asymmetry PD in %.
+COMFORT_CATEGORIES = {"A": {"ppd": 6.0, "pmv": 0.2, "dr": 10.0, "pd_asym": 5.0},
+                      "B": {"ppd": 10.0, "pmv": 0.5, "dr": 20.0, "pd_asym": 5.0},
+                      "C": {"ppd": 15.0, "pmv": 0.7, "dr": 30.0, "pd_asym": 10.0}}
+#: Largest radiant temperature asymmetry towards a cold wall (window), K,
+#: categories A/B/C (DIN EN ISO 7730, table A.4).
+ASYMMETRY_COLD_WALL = {"A": 10.0, "B": 10.0, "C": 13.0}
+#: Adaptive model of DIN EN 16798-1, annex B: theta_c = slope theta_rm + offset,
+#: valid for 10 <= theta_rm <= 30 degC; limits (upper, lower) in K by category.
+ADAPTIVE_SLOPE = 0.33
+ADAPTIVE_OFFSET = 18.8
+ADAPTIVE_CATEGORIES = {"I": (2.0, -3.0), "II": (3.0, -4.0), "III": (4.0, -5.0)}
+#: Weights of the plane radiant temperatures (up/down, left/right, front/back)
+#: in the mean radiant temperature of a person (DIN EN ISO 7726:2002, annex B).
+PLANE_RADIANT_WEIGHTS = {"sitzend": (0.18, 0.22, 0.30), "stehend": (0.08, 0.23, 0.35)}

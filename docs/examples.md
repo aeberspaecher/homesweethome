@@ -84,6 +84,12 @@ Das Haus als RC-Netzwerk: Jahressimulation, Heizwärmebedarf, Heizungsausfall un
 - {doc}`310 Gebäude als RC-Netzwerk <notebooks/310_gebaeude_rc_netzwerk>`
 - {doc}`311 Sommerlicher Wärmeschutz <notebooks/311_sommerlicher_waermeschutz>`
 
+### Behaglichkeit
+
+PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fenster, adaptives Modell der DIN EN 16798-1 für den Sommer.
+
+- {doc}`340 Thermische Behaglichkeit <notebooks/340_thermische_behaglichkeit>`
+
 ```{toctree}
 :hidden:
 :caption: 3xx Räume und Gebäude
@@ -91,6 +97,7 @@ Das Haus als RC-Netzwerk: Jahressimulation, Heizwärmebedarf, Heizungsausfall un
 notebooks/300_heizlast
 notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
+notebooks/340_thermische_behaglichkeit
 ```
 
 ## 4xx Anlagentechnik
