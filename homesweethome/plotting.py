@@ -23,8 +23,108 @@ CATEGORY_COLOURS = {
 }
 
 
+def _wrap(text, width):
+    import textwrap
+    return "\n   ".join(textwrap.wrap(text, width))
+
+
+# Hatches by category, in the manner of construction drawings.
+CATEGORY_HATCHES = {
+    "Putz und Mörtel": "...",
+    "Estrich und Beton": "..//",
+    "Mauerwerk": "////",
+    "Holz und Holzwerkstoffe": "||",
+    "Platten": "",
+    "Dämmstoffe": "xx",
+    "Bahnen und Folien": "",
+    "Metalle und Glas": "",
+    "Luft": "",
+}
+
+
 def _colour(material):
     return CATEGORY_COLOURS.get(material.category, "#DDDDDD")
+
+
+def plot_assembly(ax, assembly, legend=True, min_width=0.012, title=True):
+    """Cross-section of an assembly: layers to scale, with hatches and a legend.
+
+    Inside is on the left, outside on the right. Inhomogeneous layers show
+    one period: the frame (rafter, stud) in the middle, the infill on both
+    sides, with the area fractions of the layer. Membranes and other very
+    thin layers are drawn with a minimum width (min_width times the total
+    thickness) so that they stay visible; the axis keeps the true
+    thicknesses in its labels.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+    assembly : Assembly
+    legend : bool
+        Number the layers and list name, thickness and conductivity beside the drawing.
+    min_width : float
+        Smallest drawn width as a fraction of the total thickness.
+    title : bool
+        Show name and U-value above the drawing.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+    """
+    from matplotlib.patches import Rectangle
+
+    total = assembly.thickness
+    widths = [max(layer.d, min_width*total) for layer in assembly.layers]
+    scale = 1000*total/sum(widths)        # drawn in mm, stretched to the true total
+    x = 0.0
+    lines = []
+    for k, (layer, w) in enumerate(zip(assembly.layers, widths)):
+        w = w*scale
+        if layer.homogeneous:
+            pieces = [(layer.parts[0][0], 0.0, 1.0)]
+        else:
+            (frame, f), rest = layer.parts[0], layer.parts[1:]
+            pieces = [(frame, 0.5 - f/2, f)]
+            lo, hi = 0.0, 0.5 + f/2
+            for m, g in rest:          # infill: shared between both sides
+                pieces += [(m, lo, (0.5 - f/2)*g/(1 - f)), (m, hi, (0.5 - f/2)*g/(1 - f))]
+                lo += (0.5 - f/2)*g/(1 - f)
+                hi += (0.5 - f/2)*g/(1 - f)
+        for m, y0, h in pieces:
+            thin = m.category == "Bahnen und Folien"
+            ax.add_patch(Rectangle((x, y0), w, h, facecolor=_colour(m),
+                                   hatch=CATEGORY_HATCHES.get(m.category, ""),
+                                   edgecolor="0.35" if not thin else _colour(m), lw=0.6))
+        ax.text(x + w/2, 1.03, str(k + 1), ha="center", va="bottom", fontsize=8)
+        if layer.homogeneous:
+            m = layer.parts[0][0]
+            lam = "" if (layer.is_air or m.sd is not None) else f", λ = {m.lambda_:g}"
+            sd = f", s_d = {m.sd:g} m" if m.sd is not None else ""
+            lines.append(f"{k + 1}  {layer.name}: {1000*layer.d:g} mm{lam}{sd}")
+        else:
+            parts = " / ".join(f"{p.name} {100*g:.0f} %" for p, g in layer.parts)
+            lines.append(f"{k + 1}  {1000*layer.d:g} mm: {parts}")
+        x += w
+    right = 2.05*x if legend else 1.12*x     # room for the legend on the right
+    ax.set_xlim(-0.12*x, right)
+    ax.set_ylim(-0.08, 1.12)
+    ax.spines["bottom"].set_bounds(0, x)
+    ax.set_xticks([t for t in ax.get_xticks() if 0 <= t <= x + 1e-9])
+    ax.text(-0.06*x, 0.5, "innen", rotation=90, ha="center", va="center", fontsize=9)
+    ax.text(1.06*x, 0.5, "außen", rotation=90, ha="center", va="center", fontsize=9)
+    ax.set_yticks([])
+    for side in ("left", "right", "top"):
+        ax.spines[side].set_visible(False)
+    ax.set_xlabel("Dicke [mm]")
+    lo, hi = ax.get_xlim()
+    ax.xaxis.set_label_coords((0.5*x - lo)/(hi - lo), -0.18)
+    if title:
+        name = assembly.name or "Bauteil"
+        ax.set_title(f"{name}:  d = {1000*total:.0f} mm,  U = {assembly.U:.3f} W/(m²K)", fontsize=10)
+    if legend:
+        ax.text(1.16*x, 1.0, "\n".join(_wrap(line, 52) for line in lines), ha="left", va="top",
+                fontsize=8, family="monospace")
+    return ax
 
 
 def plot_layers(ax, assembly, section=None, labels=True):
@@ -134,7 +234,10 @@ def report(assembly, theta_i=20.0, theta_e=-5.0, phi_i=0.5, kind=None):
     kind = kind or ("roof" if assembly.heat_flow == "up" else "wall")
     sections = assembly.sections()
     print(assembly.summary())
-    fig, axes = plt.subplots(len(sections), 2, figsize=(12, 4.2*len(sections)), squeeze=False)
+    fig = plt.figure(figsize=(12, 2.6 + 4.2*len(sections)))
+    grid = fig.add_gridspec(len(sections) + 1, 2, height_ratios=[2.6] + [4.2]*len(sections))
+    plot_assembly(fig.add_subplot(grid[0, :]), assembly)
+    axes = np.array([[fig.add_subplot(grid[r + 1, c]) for c in range(2)] for r in range(len(sections))])
     for row, (fraction, label, sec) in enumerate(sections):
         head = f"Schnitt '{label}' ({100*fraction:.0f} % der Fläche)" if len(sections) > 1 else ""
         print()
@@ -154,5 +257,14 @@ def report(assembly, theta_i=20.0, theta_e=-5.0, phi_i=0.5, kind=None):
             axes[row, 0].set_title(head, fontsize=10)
         plot_glaser(axes[row, 1], res)
         axes[row, 1].set_title("Glaser-Diagramm (DIN 4108-3, Tauperiode)", fontsize=10)
+    fig.tight_layout()
+    return fig
+
+
+def show_assembly(assembly, figsize=(12, 2.8)):
+    """New figure with the cross-section of an assembly; returns the figure."""
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=figsize)
+    plot_assembly(ax, assembly)
     fig.tight_layout()
     return fig
