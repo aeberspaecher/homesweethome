@@ -139,7 +139,7 @@ class DynamicCharacteristics:
 
     @property
     def decrement(self):
-        """Decrement factor f = |Y_ie|/U (Amplitudendämpfung des Wärmestroms)."""
+        """Decrement factor f = abs(Y_ie)/U (Amplitudendämpfung des Wärmestroms)."""
         return abs(self.Y_ie)/self.U
 
     def _lag(self, z):

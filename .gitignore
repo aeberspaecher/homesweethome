@@ -5,3 +5,6 @@ __pycache__/
 .venv/
 build/
 book/build/
+docs/notebooks/
+docs/_build/
+docs/api/generated/

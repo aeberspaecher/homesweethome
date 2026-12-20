@@ -1,18 +1,25 @@
 # homesweethome
 
+[![tests](https://github.com/aeberspaecher/homesweethome/actions/workflows/tests.yml/badge.svg)](https://github.com/aeberspaecher/homesweethome/actions/workflows/tests.yml)
+[![docs](https://github.com/aeberspaecher/homesweethome/actions/workflows/docs.yml/badge.svg)](https://aeberspaecher.github.io/homesweethome/)
+
+<!-- docs:about-start -->
 **Bauphysik und Gebäudesimulation in Python: U-Werte, Tauwasser, Wärmebrücken,
 Heizlast und thermische Gebäudemodelle, mit erklärenden Notebooks und einem
 Begleitbüchlein.**
+<!-- docs:about-end -->
 
 Das Repository hat drei Teile:
 
 | Teil | Ordner | Inhalt |
 |---|---|---|
-| Bibliothek | `homesweethome/` | Materialdatenbank, Schichtaufbau und U-Wert (DIN EN ISO 6946), Glaser-Verfahren (DIN 4108-3), Schimmelkriterium (DIN 4108-2); geplant: instationäre Wärmeleitung, 2D-FEM für Wärmebrücken, Heizlast (DIN EN 12831-1), RC-Gebäudemodelle, Anlagentechnik |
+| Bibliothek | `homesweethome/` | Materialdatenbank, Schichtaufbau und U-Wert (DIN EN ISO 6946), Glaser-Verfahren (DIN 4108-3), Schimmelkriterium (DIN 4108-2), dynamische Kennwerte (DIN EN ISO 13786), RC-Netzwerke, Fenster (DIN EN ISO 10077-1); geplant: 2D-FEM für Wärmebrücken, Heizlast (DIN EN 12831-1), RC-Gebäudemodelle, Anlagentechnik |
 | Notebooks | `notebooks/` | erklären die Physik und sind zugleich Werkzeuge für Bauherren („Privat-Ubakus“) |
 | Büchlein | `book/` | *Ein Rundgang durch die Bauphysik*, LaTeX, im Stil des Optik-Buchs ([PDF](book/bauphysik.pdf)) |
 
-Architektur, Gebäudemodell und Roadmap: [docs/architektur.md](docs/architektur.md).
+**[Dokumentation](https://aeberspaecher.github.io/homesweethome/)** ·
+**[Notebooks](https://aeberspaecher.github.io/homesweethome/examples.html)** ·
+**[Architektur und Roadmap](docs/architektur.md)**
 
 ## Installation
 
@@ -40,16 +47,28 @@ print(glaser(wand).summary())
 
 ## Notebooks
 
+<!-- toc:start -->
 | Nr. | Name |
 |---|---|
 | 100 | [Schichtaufbau und U-Wert](notebooks/100_schichtaufbau_u_wert.ipynb) |
 | 110 | [Tauwasser und Glaser-Verfahren](notebooks/110_tauwasser_glaser.ipynb) |
+| 120 | [Speichern und Dämpfen](notebooks/120_speichern_und_daempfen.ipynb) |
+| 121 | [Vom Schichtaufbau zum RC-Glied](notebooks/121_schichtaufbau_zum_rc_glied.ipynb) |
+| 130 | [Fenster](notebooks/130_fenster.ipynb) |
+<!-- toc:end -->
 
 ## Tests
 
 ```bash
 python -m pip install -e ".[test]"
 python -m pytest
+```
+
+## Dokumentation bauen
+
+```bash
+python -m pip install -e ".[docs]"
+python -m sphinx -b html docs docs/_build/html
 ```
 
 ## Hinweis

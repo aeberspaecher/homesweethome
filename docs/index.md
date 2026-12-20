@@ -1,0 +1,28 @@
+# homesweethome
+
+```{include} ../README.md
+:start-after: <!-- docs:about-start -->
+:end-before: <!-- docs:about-end -->
+```
+
+## Wo anfangen
+
+- {doc}`install`: Installation in eine virtuelle Umgebung.
+- {doc}`examples`: die Notebooks mit Erklärungen und Werkzeugen, zum Beispiel
+  Notebook 100 (Schichtaufbau und U-Wert) als U-Wert-Rechner für den eigenen Aufbau.
+- {doc}`conventions`: Einheiten, Vorzeichen und Normbezüge.
+- {doc}`architektur`: Gebäudemodell, Modellebenen und Roadmap.
+- {doc}`api/index`: alle Module, Klassen und Funktionen.
+
+Das Begleitbüchlein *Ein Rundgang durch die Bauphysik* liegt als
+[PDF im Repository](https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf).
+
+```{toctree}
+:hidden:
+
+install
+examples
+conventions
+architektur
+api/index
+```

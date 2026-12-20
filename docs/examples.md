@@ -1,0 +1,49 @@
+# Notebooks
+
+Die Notebooks erklären die Physik und die Modellierung und sind zugleich
+Werkzeuge: Jedes endet mit einer Vorlage für den eigenen Aufbau. Sie sind
+hier mit ihren gespeicherten Ausgaben zu sehen; zum Selbstrechnen siehe
+{doc}`install`.
+
+Die Nummern folgen der Lesereihenfolge: Die Hunderterstelle ist der Teil
+des Büchleins, die Zehnerstelle das Thema, die letzte Ziffer die Position.
+
+## 1xx Bauteile: Wärme und Feuchte in einer Dimension
+
+Schichtaufbauten von Wand, Dach und Decke: U-Wert, Temperaturverlauf, Schimmelkriterium, Tauwasser.
+
+### Wärmedurchgang
+
+U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor.
+
+- {doc}`100 Schichtaufbau und U-Wert <notebooks/100_schichtaufbau_u_wert>`
+
+### Feuchte
+
+Feuchte Luft, Dampfdiffusion und das Glaser-Verfahren nach DIN 4108-3.
+
+- {doc}`110 Tauwasser und Glaser-Verfahren <notebooks/110_tauwasser_glaser>`
+
+### Instationäre Wärmeleitung
+
+Eindringtiefe, Dämpfung, Phasenverschiebung, wirksame Wärmekapazität (DIN EN ISO 13786) und die Reduktion auf RC-Glieder.
+
+- {doc}`120 Speichern und Dämpfen <notebooks/120_speichern_und_daempfen>`
+- {doc}`121 Vom Schichtaufbau zum RC-Glied <notebooks/121_schichtaufbau_zum_rc_glied>`
+
+### Fenster
+
+U_w nach DIN EN ISO 10077-1, Oberflächentemperatur, solare Gewinne und Verschattung.
+
+- {doc}`130 Fenster <notebooks/130_fenster>`
+
+```{toctree}
+:hidden:
+:caption: 1xx Bauteile: Wärme und Feuchte in einer Dimension
+
+notebooks/100_schichtaufbau_u_wert
+notebooks/110_tauwasser_glaser
+notebooks/120_speichern_und_daempfen
+notebooks/121_schichtaufbau_zum_rc_glied
+notebooks/130_fenster
+```

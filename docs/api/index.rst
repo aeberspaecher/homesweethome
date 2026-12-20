@@ -1,0 +1,43 @@
+API-Referenz
+============
+
+Alle Module von homesweethome, nach Modellebene geordnet. Jede Seite beginnt
+mit dem Docstring des Moduls (Physik, Normbezug, Grenzen), gefolgt von den
+Klassen und Funktionen. Die Docstrings sind englisch.
+
+Grundlagen
+----------
+
+.. autosummary::
+   :toctree: generated
+
+   homesweethome.constants
+   homesweethome.moisture
+   homesweethome.materials
+
+Bauteile (1D)
+-------------
+
+.. autosummary::
+   :toctree: generated
+
+   homesweethome.assembly
+   homesweethome.glaser
+   homesweethome.transient
+   homesweethome.windows
+
+Netzwerke
+---------
+
+.. autosummary::
+   :toctree: generated
+
+   homesweethome.network
+
+Darstellung
+-----------
+
+.. autosummary::
+   :toctree: generated
+
+   homesweethome.plotting

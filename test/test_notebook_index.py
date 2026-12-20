@@ -13,3 +13,11 @@ def test_names_and_toc_match_files():
     assert sorted(listed) == files
     assert sorted(names) == sorted(f[:3] for f in files)
     assert listed == sorted(listed), "toc.json must follow the numbering"
+
+
+def test_generated_indexes_are_up_to_date():
+    import subprocess
+    import sys
+    script = NB.parent/"scripts"/"make_notebook_index.py"
+    result = subprocess.run([sys.executable, str(script), "--check"], capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + "\nRun python scripts/make_notebook_index.py"
