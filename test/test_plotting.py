@@ -40,3 +40,63 @@ def test_plot_assembly_draws_every_piece():
     assert len(rafters) == 2 and abs(rafters[1] - rafters[0] - 700) < 1e-9
     plt.close(fig)
     plt.close(plotting.show_assembly(roof))
+
+
+def test_plot_shares_bars_are_the_resistances():
+    db = default_db()
+    wall = Assembly([Layer(db["kalkputz"], 0.015), Layer(db["vollziegel"], 0.365),
+                     Layer(db["eps_035"], 0.14)])
+    fig, ax = plt.subplots()
+    plotting.plot_shares(ax, wall)
+    widths = [p.get_width() for p in ax.patches]
+    # R_si + three layers + R_se, and together R_T = 1/U
+    assert len(widths) == 5
+    assert abs(sum(widths) - 1/wall.U) < 1e-12
+    assert abs(widths[3] - 0.14/0.035) < 1e-12
+    ax.clear()
+    plotting.plot_shares(ax, wall, quantity="sd")
+    assert abs(sum(p.get_width() for p in ax.patches) - wall.sd_values().sum()) < 1e-12
+    plt.close(fig)
+
+
+def test_plot_window_panes_have_the_glass_area():
+    from homesweethome.windows import Window, GLAZINGS, FRAMES
+    w = Window(1.0, 1.3, GLAZINGS["dreifach"], FRAMES["holz"], frame_width=0.12, mullions=1)
+    fig, ax = plt.subplots()
+    plotting.plot_window(ax, w)
+    panes = [p for p in ax.patches if p.get_facecolor()[:3] != (0, 0, 0) and p.get_width() < 0.9
+             and p.get_fill()]
+    assert len(panes) == 2
+    assert abs(sum(p.get_width()*p.get_height() for p in panes) - w.A_g) < 1e-12
+    plt.close(fig)
+
+
+def test_plot_geometry_draws_rects_and_boundaries():
+    from homesweethome import details
+    db = default_db()
+    wall = Assembly([Layer(db["kalkputz"], 0.015), Layer(db["vollziegel"], 0.365)])
+    r = details.outside_corner(wall, h=0.05)
+    fig, ax = plt.subplots()
+    plotting.plot_geometry(ax, r.field.geometry)
+    assert len(ax.patches) == len(r.field.geometry.rects)
+    assert len(ax.lines) == len(r.field.geometry.boundaries)
+    plt.close(fig)
+
+
+def test_floor_layout_keeps_areas_and_compass_sides():
+    from homesweethome.building import example
+    house = example()
+    for floor in ("EG", "OG"):
+        rooms = [r for r in house.rooms if r.floor == floor]
+        lay, side = plotting.floor_layout(rooms)
+        # every room gets its floor area, together they fill the square
+        for r in rooms:
+            x0, y0, x1, y1 = lay[r.name]
+            assert abs((x1 - x0)*(y1 - y0) - r.area) < 1e-9
+        assert abs(side**2 - sum(r.area for r in rooms)) < 1e-9
+    lay, side = plotting.floor_layout([r for r in house.rooms if r.floor == "EG"])
+    # Wohnen has outside walls to the south and west: bottom left corner
+    assert lay["Wohnen"][0] == 0.0 and lay["Wohnen"][1] == 0.0
+    fig = plotting.plot_floor_plans(house, [r.area for r in house.rooms], label="m²")
+    assert len(fig.axes) == 3        # two floors and the colour bar
+    plt.close(fig)

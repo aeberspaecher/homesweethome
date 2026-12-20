@@ -82,3 +82,4 @@ Darstellung
    :toctree: generated
 
    homesweethome.plotting
+   homesweethome.circuits

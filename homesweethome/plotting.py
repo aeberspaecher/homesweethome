@@ -1,7 +1,19 @@
-"""Plots of assemblies: layer sketch with temperatures, and the Glaser diagram.
+"""Plots of assemblies, windows, 2D details and buildings.
+
+* assemblies: layer sketch with temperatures, Glaser diagram, relative
+  humidity, the shares of R and s_d per layer (`plot_shares`);
+* windows: front view with frame, panes and glass edge (`plot_window`,
+  DIN EN ISO 10077-1);
+* 2D details: materials and boundary conditions of a
+  `homesweethome.fem2d.Geometry` (`plot_geometry`, DIN EN ISO 10211);
+* buildings: a schematic plan per floor with the rooms coloured by a
+  value, e.g. the heat load (`plot_floor_plans`).
+
+Circuit diagrams of the thermal models are in `homesweethome.circuits`.
 
 Needs matplotlib (``pip install homesweethome[plot]``). Every function draws
-into a given axes and returns it, so the plots can be combined freely.
+into a given axes and returns it, so the plots can be combined freely;
+`report`, `show_assembly` and `plot_floor_plans` make their own figure.
 """
 
 import numpy as np
@@ -432,3 +444,325 @@ def show_assembly(assembly, figsize=None, **kwargs):
     plot_assembly(ax, assembly, **kwargs)
     fig.tight_layout()
     return fig
+
+
+# --- where the resistance sits --------------------------------------------------------------
+
+def plot_shares(ax, assembly, quantity="R", section=None, mu="mean"):
+    """Horizontal bars: thermal resistance or s_d value of every layer.
+
+    One bar per layer from inside (top) to outside (bottom), in the colour
+    of its material, labelled with value and share of the total. For
+    ``quantity="R"`` the surface resistances R_si and R_se are included, so
+    the shares are those of R_T and also those of the temperature drop: a
+    layer with 60 % of R_T takes 60 % of theta_i - theta_e. For
+    ``quantity="sd"`` the bars show where the diffusion resistance sits; the
+    rule "inside tighter than outside" can be read off directly.
+
+    Parameters
+    ----------
+    quantity : {"R", "sd"}
+    section : int, optional
+        Section of an inhomogeneous assembly (default: the last one, the infill).
+    mu : {"mean", "min", "max"}
+        Which mu of the materials for s_d.
+    """
+    a = assembly if section is None else assembly.section(section)
+    if not a.homogeneous:
+        a = a.section(len(a.sections()) - 1)
+    names = [layer.name for layer in a.layers]
+    colours = [_colour(layer.parts[0][0]) for layer in a.layers]
+    if quantity == "R":
+        values = np.r_[a.R_si, a.layer_resistances(), a.R_se]
+        names = ["R_si (innen)"] + names + ["R_se (außen)"]
+        colours = ["#FFFFFF"] + colours + ["#FFFFFF"]
+        unit, total = "m²K/W", f"R_T = {values.sum():.2f} m²K/W, U = {a.U:.3f} W/(m²K)"
+        fmt = "{:.3f}"
+    elif quantity == "sd":
+        values = a.sd_values(mu=mu)
+        unit, total = "m", f"Σ s_d = {values.sum():.2f} m"
+        fmt = "{:.2f}"
+    else:
+        raise ValueError("quantity must be 'R' or 'sd'")
+    y = np.arange(len(values))
+    ax.barh(y, values, color=colours, edgecolor="0.3", lw=0.6, height=0.7)
+    share = values/values.sum()
+    vmax = values.max()
+    for k, (v, s) in enumerate(zip(values, share)):
+        ax.text(v + 0.01*vmax, k, f"{fmt.format(v)}  ({100*s:.0f} %)", va="center", fontsize=8)
+    ax.set_yticks(y)
+    ax.set_yticklabels([n if len(n) <= 34 else n[:33] + "…" for n in names], fontsize=8)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1.3*vmax)
+    ax.set_xlabel(("Wärmedurchlasswiderstand R" if quantity == "R" else
+                   "diffusionsäquivalente Luftschichtdicke s_d") + f" [{unit}]")
+    ax.grid(axis="x", alpha=0.3)
+    ax.set_title(total, fontsize=10)
+    return ax
+
+
+# --- windows ----------------------------------------------------------------------------------
+
+def _frame_colour(frame):
+    name = frame.name.lower()
+    if "holz" in name:
+        return "#C8A06A"
+    if "alu" in name:
+        return "#9DB4C0"
+    return "#F2F2F2"
+
+
+def plot_window(ax, window, title=None, annotate=True):
+    """Front view of a `homesweethome.windows.Window`, drawn to scale (m).
+
+    Frame and mullions in the colour of the frame material, the panes in
+    light blue, and the glass edge, where the spacer forms the linear
+    thermal bridge psi_g, as a red line around each pane.
+    """
+    from matplotlib.patches import Rectangle
+    w, h, f = window.width, window.height, window.frame_width
+    ax.add_patch(Rectangle((0, 0), w, h, facecolor=_frame_colour(window.frame), edgecolor="0.2",
+                           lw=1.2))
+    pw, ph = window._pane_width, window._pane_height
+    for k in range(window.mullions + 1):
+        x0 = f + k*(pw + f)
+        ax.add_patch(Rectangle((x0, f), pw, ph, facecolor="#D6EAF5", edgecolor="none"))
+        # a reflection, so that the pane reads as glass
+        ax.plot([x0 + 0.15*pw, x0 + 0.45*pw], [f + 0.55*ph, f + 0.85*ph], color="white", lw=2)
+        ax.add_patch(Rectangle((x0, f), pw, ph, facecolor="none",
+                               edgecolor="#B22222" if window.psi_g > 0 else "0.4",
+                               lw=2.0 if window.psi_g > 0 else 0.8,
+                               ls="-" if window.psi_g > 0 else ":"))
+    ax.set_xlim(-0.05*w, 1.05*w)
+    ax.set_ylim(-0.05*h, 1.05*h)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    if annotate:
+        ax.text(0.5*w, -0.04*h,
+                f"U_g = {window.glazing.U_g:.1f}, U_f = {window.frame.U_f:.1f}, ψ_g = {window.psi_g:.2f}\n"
+                f"Rahmenanteil {100*window.frame_fraction:.0f} %,  U_w = {window.U_w:.2f} W/(m²K)",
+                ha="center", va="top", fontsize=8)
+    if title:
+        ax.set_title(title, fontsize=10)
+    return ax
+
+
+# --- 2D details -------------------------------------------------------------------------------
+
+def plot_geometry(ax, geometry, scale=1000.0, boundaries=True, legend=True):
+    """Materials and boundary conditions of a `homesweethome.fem2d.Geometry`.
+
+    The drawing that comes before the temperature field: every rectangle in
+    the colour of its material (later rectangles cover earlier ones, as in
+    the mesh), boundaries with a surface resistance as thick lines, red on
+    the warm side and blue on the cold side, labelled with air temperature
+    and R_s in the legend. Edges without a condition are adiabatic (symmetry or cut-off
+    planes) and stay thin.
+    """
+    from matplotlib.patches import Patch, Rectangle
+    seen = {}
+    for r in geometry.rects:
+        c = r.colour or "#DDDDDD"
+        ax.add_patch(Rectangle((scale*r.x0, scale*r.y0), scale*(r.x1 - r.x0), scale*(r.y1 - r.y0),
+                               facecolor=c, edgecolor="0.35", lw=0.6))
+        seen.setdefault(r.name, c)
+    handles = []
+    if boundaries and geometry.boundaries:
+        from matplotlib.lines import Line2D
+        thetas = [b.theta for b in geometry.boundaries]
+        mid = 0.5*(min(thetas) + max(thetas))
+        kinds = {}
+        for b in geometry.boundaries:
+            (x0, y0), (x1, y1) = b.start, b.end
+            col = "#B22222" if b.theta > mid else "#1F4E79"
+            ax.plot([scale*x0, scale*x1], [scale*y0, scale*y1], color=col, lw=3.5,
+                    solid_capstyle="butt", zorder=5)
+            kinds.setdefault((b.theta, b.R), col)
+        for (theta, R), col in sorted(kinds.items(), key=lambda kv: -kv[0][0]):
+            handles.append(Line2D([], [], color=col, lw=3.5,
+                                  label=f"{theta:g} °C, R_s = {R:g} m²K/W"))
+        handles.append(Line2D([], [], color="0.35", lw=0.6, label="ohne Linie: adiabat"))
+    xs = [scale*v for r in geometry.rects for v in (r.x0, r.x1)]
+    ys = [scale*v for r in geometry.rects for v in (r.y0, r.y1)]
+    px, py = 0.03*(max(xs) - min(xs)), 0.03*(max(ys) - min(ys))
+    ax.set_xlim(min(xs) - px, max(xs) + px)
+    ax.set_ylim(min(ys) - py, max(ys) + py)
+    ax.set_aspect("equal")
+    unit = "mm" if scale == 1000 else "m"
+    ax.set_xlabel(f"x [{unit}]")
+    ax.set_ylabel(f"y [{unit}]")
+    if legend:
+        ax.legend(handles=[Patch(facecolor=c, edgecolor="0.35", label=n) for n, c in seen.items()]
+                  + handles,
+                  fontsize=7, loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False)
+    if geometry.name:
+        ax.set_title(geometry.name, fontsize=10)
+    return ax
+
+
+# --- buildings --------------------------------------------------------------------------------
+
+_ORIENT_PARTS = {"N": "N", "E": "E", "S": "S", "W": "W", "NE": "NE", "SE": "SE", "SW": "SW",
+                 "NW": "NW", "NNE": "N", "ENE": "E", "ESE": "E", "SSE": "S", "SSW": "S",
+                 "WSW": "W", "WNW": "W", "NNW": "N"}
+
+
+def _sides(room):
+    """Compass sides (subset of N, E, S, W) on which a room has outside walls."""
+    out = set()
+    for e in room.elements:
+        if e.to == "outside" and e.orientation and e.tilt > 45:
+            out.update(_ORIENT_PARTS.get(e.orientation, ""))
+    return out
+
+
+def floor_layout(rooms):
+    """Schematic plan of one floor: a rectangle (x0, y0, x1, y1) per room.
+
+    Rooms are sorted into three bands (north, middle, south) and, within a
+    band, from west to east, by the sides on which they have outside walls.
+    Band heights and room widths are proportional to the floor areas, so the
+    plan fills a square of the total floor area. This is a picture of the
+    topology, not a floor plan: the building description has no geometry.
+    """
+    rows = {0: [], 1: [], 2: []}
+    for r in rooms:
+        s = _sides(r)
+        row = 0 if ("N" in s and "S" not in s) else 2 if ("S" in s and "N" not in s) else 1
+        col = 0 if ("W" in s and "E" not in s) else 2 if ("E" in s and "W" not in s) else 1
+        rows[row].append((col, r))
+    total = sum(r.area for r in rooms)
+    side = np.sqrt(total)
+    out, y = {}, side
+    for row in (0, 1, 2):
+        if not rows[row]:
+            continue
+        band = sorted(rows[row], key=lambda cr: cr[0])
+        A = sum(r.area for _, r in band)
+        hgt = A/side
+        x = 0.0
+        for _, r in band:
+            wid = r.area/hgt
+            out[r.name] = (x, y - hgt, x + wid, y)
+            x += wid
+        y -= hgt
+    return out, side
+
+
+def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds", vmin=None,
+                     vmax=None, figsize=None, floors=None, windows=True):
+    """Schematic plans of all floors, rooms coloured by a value per room.
+
+    Parameters
+    ----------
+    building : Building
+    values : dict or sequence, optional
+        Value per room (by name, or in the order of `building.rooms`), e.g.
+        the specific heat load. Without values the rooms are drawn by use.
+    label : str
+        Colour bar label (unit included).
+    fmt : str
+        Format of the value written into the room.
+    cmap : str
+        A sequential colour map (one hue, light to dark).
+    floors : list of str, optional
+        Floors to draw, in this order (default: in order of appearance).
+    windows : bool
+        Mark windows on the outside walls.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+
+    Notes
+    -----
+    The layout comes from `floor_layout`: thick lines are outside walls,
+    blue marks are windows (one per window element, its width from area
+    over a height of 1.3 m), the arrow points north.
+    """
+    import matplotlib.pyplot as plt
+    from matplotlib import colors as mcolors
+    from matplotlib.patches import FancyArrow, Rectangle
+
+    rooms = list(building.rooms)
+    if values is not None and not isinstance(values, dict):
+        values = {r.name: v for r, v in zip(rooms, values)}
+    floors = floors or list(dict.fromkeys(r.floor for r in rooms))
+    fig, axes = plt.subplots(1, len(floors), figsize=figsize or (5.2*len(floors) + 1.2, 5.0),
+                             squeeze=False)
+    axes = axes[0]
+    norm = cm = None
+    if values:
+        v = np.array(list(values.values()), dtype=float)
+        norm = mcolors.Normalize(vmin if vmin is not None else min(0.0, v.min()),
+                                 vmax if vmax is not None else v.max())
+        cm = plt.get_cmap(cmap)
+    for ax, fl in zip(axes, floors):
+        rs = [r for r in rooms if r.floor == fl]
+        lay, side = floor_layout(rs)
+        for r in rs:
+            x0, y0, x1, y1 = lay[r.name]
+            if values and r.name in values:
+                fc = cm(0.12 + 0.88*norm(values[r.name]))
+                txt = fmt.format(values[r.name])
+            else:
+                fc, txt = ("#F4F1EA" if r.heated else "#DDDDDD"), ""
+            ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor=fc, edgecolor="0.25",
+                                   lw=1.0))
+            dark = values and r.name in values and norm(values[r.name]) > 0.6
+            col = "white" if dark else "0.1"
+            narrow = (x1 - x0) < 1.6
+            info = f"{r.name}\n{r.area:.0f} m², {r.theta:.0f} °C"
+            if narrow:      # small rooms (WC): name and value only, turned upright
+                info = r.name + (f": {txt}" if txt else "")
+                ax.text(0.5*(x0 + x1), 0.5*(y0 + y1), info, ha="center", va="center",
+                        fontsize=7, color=col, rotation=90)
+            else:
+                ax.text(0.5*(x0 + x1), 0.5*(y0 + y1) + 0.12*min(y1 - y0, 3), info,
+                        ha="center", va="center", fontsize=8, color=col)
+            if txt and not narrow:
+                ax.text(0.5*(x0 + x1), 0.5*(y0 + y1) - 0.28*min(y1 - y0, 3), txt, ha="center",
+                        va="center", fontsize=10, fontweight="bold", color=col)
+            if windows:
+                _plot_windows(ax, r, (x0, y0, x1, y1), side)
+        ax.add_patch(Rectangle((0, 0), side, side, facecolor="none", edgecolor="0.1", lw=3.5))
+        ax.add_patch(FancyArrow(side + 0.06*side, 0.78*side, 0, 0.14*side, width=0.012*side,
+                                head_width=0.05*side, head_length=0.05*side, color="0.2"))
+        ax.text(side + 0.06*side, 0.75*side, "N", ha="center", va="top", fontsize=9)
+        ax.set_xlim(-0.04*side, 1.12*side)
+        ax.set_ylim(-0.04*side, 1.04*side)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        ax.set_title(fl or "Geschoss", fontsize=11)
+    if values:
+        sm = plt.cm.ScalarMappable(norm=mcolors.Normalize(norm.vmin, norm.vmax), cmap=cm)
+        # the room colours start at 12 % of the map; the bar shows the same range
+        sm.set_cmap(mcolors.LinearSegmentedColormap.from_list(
+            "rooms", cm(np.linspace(0.12, 1.0, 256))))
+        fig.colorbar(sm, ax=list(axes), label=label, shrink=0.8, pad=0.02)
+    fig.text(0.01, 0.01, "Schema, nicht maßstäblich: Raumgrößen nach Fläche, Lage nach den "
+             "Himmelsrichtungen der Außenwände", fontsize=7, color="0.4")
+    return fig
+
+
+def _plot_windows(ax, room, rect, side):
+    x0, y0, x1, y1 = rect
+    tol = 1e-6*side
+    edges = {"S": (abs(y0) < tol, (x0, x1), y0, "h"), "N": (abs(y1 - side) < tol, (x0, x1), y1, "h"),
+             "W": (abs(x0) < tol, (y0, y1), x0, "v"), "E": (abs(x1 - side) < tol, (y0, y1), x1, "v")}
+    by_side = {}
+    for e in room.elements:
+        if e.to == "outside" and e.construction.kind == "window" and e.orientation:
+            s = _ORIENT_PARTS.get(e.orientation, "")[:1]
+            by_side.setdefault(s, []).append(e)
+    for s, els in by_side.items():
+        if s not in edges or not edges[s][0]:
+            continue
+        _, (a, b), c, d = edges[s]
+        n = len(els)
+        for k, e in enumerate(els):
+            wid = min(e.area/1.3, 0.8*(b - a)/n)
+            m = a + (k + 0.5)*(b - a)/n
+            xs, ys = ([m - wid/2, m + wid/2], [c, c]) if d == "h" else ([c, c], [m - wid/2, m + wid/2])
+            ax.plot(xs, ys, color="#5BA3D0", lw=5, solid_capstyle="butt", zorder=5)
+            ax.plot(xs, ys, color="white", lw=1, solid_capstyle="butt", zorder=6)
