@@ -84,6 +84,18 @@ Das Haus als RC-Netzwerk: Jahressimulation, Heizwärmebedarf, Heizungsausfall un
 - {doc}`310 Gebäude als RC-Netzwerk <notebooks/310_gebaeude_rc_netzwerk>`
 - {doc}`311 Sommerlicher Wärmeschutz <notebooks/311_sommerlicher_waermeschutz>`
 
+### Luftdichtheit
+
+Blower-Door-Test nach DIN EN ISO 9972, Grenzwerte des GModG, Kamineffekt und Wind, Infiltration, Wärmerückgewinnung und Tauwasser durch Fugen.
+
+- {doc}`320 Luftdichtheit <notebooks/320_luftdichtheit>`
+
+### Behaglichkeit
+
+PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fenster, adaptives Modell der DIN EN 16798-1 für den Sommer.
+
+- {doc}`340 Thermische Behaglichkeit <notebooks/340_thermische_behaglichkeit>`
+
 ```{toctree}
 :hidden:
 :caption: 3xx Räume und Gebäude
@@ -91,6 +103,8 @@ Das Haus als RC-Netzwerk: Jahressimulation, Heizwärmebedarf, Heizungsausfall un
 notebooks/300_heizlast
 notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
+notebooks/320_luftdichtheit
+notebooks/340_thermische_behaglichkeit
 ```
 
 ## 4xx Anlagentechnik
@@ -110,6 +124,12 @@ Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudes
 
 - {doc}`410 Wärmepumpe im Bestand <notebooks/410_waermepumpe_im_bestand>`
 
+### Trinkwarmwasser
+
+Bedarf aus Zapfungen, Verluste von Speicher und Zirkulation, Legionellen nach DVGW W 551, Warmwasser mit der Wärmepumpe.
+
+- {doc}`430 Trinkwarmwasser <notebooks/430_trinkwarmwasser>`
+
 ```{toctree}
 :hidden:
 :caption: 4xx Anlagentechnik
@@ -117,6 +137,7 @@ Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudes
 notebooks/400_heizkreis_heizkurve
 notebooks/401_hydraulik_pumpen
 notebooks/410_waermepumpe_im_bestand
+notebooks/430_trinkwarmwasser
 ```
 
 ## 5xx Klima, Daten und Sanierungsplanung

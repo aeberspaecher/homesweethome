@@ -207,3 +207,63 @@ SHUTTER_DELTA_R = {1: (0.0, 0.08), 2: (0.25, 0.09), 3: (0.55, 0.11), 4: (0.80, 0
 #: extruded aluminium.
 SHUTTER_R_SH = {"kunststoff": 0.10, "kunststoff_mini": 0.05, "alu_geschaeumt": 0.03,
                 "alu_stranggepresst": 0.01}
+
+# --- Thermal comfort (DIN EN ISO 7730:2006, DIN EN 16798-1:2022) -------------
+#: Metabolic rate of one met, W/m^2 body surface (DIN EN ISO 7730, 3.1).
+MET = 58.15
+#: Thermal resistance of clothing of one clo, m^2 K/W (DIN EN ISO 7730, 3.2).
+CLO = 0.155
+#: Categories A, B, C of DIN EN ISO 7730, table A.1: largest PPD in %, PMV
+#: band, largest draught rating DR in %, largest percentage dissatisfied by
+#: radiant asymmetry PD in %.
+COMFORT_CATEGORIES = {"A": {"ppd": 6.0, "pmv": 0.2, "dr": 10.0, "pd_asym": 5.0},
+                      "B": {"ppd": 10.0, "pmv": 0.5, "dr": 20.0, "pd_asym": 5.0},
+                      "C": {"ppd": 15.0, "pmv": 0.7, "dr": 30.0, "pd_asym": 10.0}}
+#: Largest radiant temperature asymmetry towards a cold wall (window), K,
+#: categories A/B/C (DIN EN ISO 7730, table A.4).
+ASYMMETRY_COLD_WALL = {"A": 10.0, "B": 10.0, "C": 13.0}
+#: Adaptive model of DIN EN 16798-1, annex B: theta_c = slope theta_rm + offset,
+#: valid for 10 <= theta_rm <= 30 degC; limits (upper, lower) in K by category.
+ADAPTIVE_SLOPE = 0.33
+ADAPTIVE_OFFSET = 18.8
+ADAPTIVE_CATEGORIES = {"I": (2.0, -3.0), "II": (3.0, -4.0), "III": (4.0, -5.0)}
+#: Weights of the plane radiant temperatures (up/down, left/right, front/back)
+#: in the mean radiant temperature of a person (DIN EN ISO 7726:2002, annex B).
+PLANE_RADIANT_WEIGHTS = {"sitzend": (0.18, 0.22, 0.30), "stehend": (0.08, 0.23, 0.35)}
+
+# --- Airtightness (GModG § 26, DIN EN ISO 9972, DIN V 18599-2) ---------------
+#: Largest air flow at 50 Pa, measured with over- and underpressure
+#: (GModG § 26 (2) and (3)): buildings up to 1500 m^3 as air change n50 in
+#: 1/h, larger buildings per m^2 envelope area q50 in m^3/(h m^2); without
+#: and with a mechanical ventilation system.
+AIRTIGHTNESS_LIMIT_N50 = {"ohne": 3.0, "mit": 1.5}
+AIRTIGHTNESS_LIMIT_Q50 = {"ohne": 4.5, "mit": 2.5}
+#: Wind exposure coefficient e_wind of the infiltration air change
+#: n_inf = n50 e_wind (DIN V 18599-2, standard value).
+E_WIND = 0.07
+#: Gravitational acceleration, m/s^2, and gas constant of dry air, J/(kg K).
+GRAVITY = 9.81
+R_AIR = 287.05
+#: Dynamic viscosity of air at 10 degC, Pa s.
+MU_AIR = 1.76e-5
+
+# --- Domestic hot water (GModG Anlage 8, DVGW W 551, EU 812/2013) ------------
+#: Heat capacity of water per litre, Wh/(l K).
+WATER_HEAT_CAPACITY = 1.163
+#: Minimum insulation thickness of hot water and heating pipes in m, by inner
+#: diameter (upper bound in m), for lambda = 0.035 W/(m K) (GModG Anlage 8,
+#: Nr. 1 a); above 35 mm the thickness equals the inner diameter, above 100 mm
+#: it is 100 mm.
+PIPE_INSULATION_GMODG = [(0.022, 0.020), (0.035, 0.030)]
+PIPE_INSULATION_LAMBDA = 0.035
+#: Temperature difference of the standing loss S of a hot water storage tank
+#: (EU regulation 812/2013, EN 12897: 65 degC water, 20 degC room), K.
+STANDING_LOSS_DELTA_T = 45.0
+#: Hygiene temperatures for hot water (DVGW W 551): outlet of the storage
+#: tank at least 60 degC, circulation return at least 55 degC; installations
+#: are "large" with a storage tank over 400 l or more than 3 l of water in a
+#: pipe between the heater and the furthest tap.
+DHW_STORAGE_MIN = 60.0
+DHW_RETURN_MIN = 55.0
+DHW_LARGE_STORAGE = 400.0
+DHW_PIPE_VOLUME_LIMIT = 3.0

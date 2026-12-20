@@ -44,6 +44,8 @@ Gebäude
    homesweethome.building
    homesweethome.heatload
    homesweethome.simulation
+   homesweethome.airtightness
+   homesweethome.comfort
    homesweethome.renovation
 
 Anlagentechnik
@@ -58,6 +60,7 @@ Anlagentechnik
    homesweethome.hvac.hydraulics
    homesweethome.hvac.heat_pump
    homesweethome.hvac.schematic
+   homesweethome.dhw
    homesweethome.hvac.examples
 
 Klima
