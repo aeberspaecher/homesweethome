@@ -1,12 +1,175 @@
 \chapter{Wärmebrücken und zweidimensionale Temperaturfelder}\label{ch:waermebruecken}
 
-\begin{plannedchapter}
-\begin{itemize}
-  \item Geometrische, materialbedingte und konstruktive Wärmebrücken
-  \item Die stationäre Wärmeleitung in 2D als Randwertproblem
-  \item Finite Elemente in Kürze: Dreiecke, Steifigkeitsmatrix, Randbedingungen
-  \item Längenbezogener Wärmedurchgangskoeffizient $\psi$ nach DIN EN ISO 10211
-  \item Temperaturfaktor $\fRsi$ in Ecken und an Anschlüssen
-  \item Vom Detail zum Gebäude: $\Delta U_\mathrm{WB}$ und Wärmebrückenkatalog
-\end{itemize}
-\end{plannedchapter}
+\Cref{ch:waerme_im_bauteil} hat die Wärme geradeaus durch einen Stapel von
+Schichten geschickt. An vielen Stellen der Gebäudehülle stimmt das nicht. Ein
+Sparren in der Dämmung, eine Betondecke, die bis zur Fassade durchläuft, die
+Laibung eines Fensters und schon die bloße Außenecke einer Wand lenken den
+Wärmestrom seitwärts. Solche Stellen heißen \emph{Wärmebrücken}. Man
+unterscheidet materialbedingte (ein gut leitender Stoff durchdringt die
+Dämmung), geometrische (der Außenfläche steht eine kleinere Innenfläche
+gegenüber) und konstruktive Wärmebrücken, die meist beides sind. Sie haben
+zwei Folgen: einen zusätzlichen Wärmeverlust und eine örtlich kalte
+Innenoberfläche, an der sich Schimmel bilden kann. Dieses Kapitel beschreibt
+beide mit dem zweidimensionalen Temperaturfeld, das hier mit finiten
+Elementen berechnet wird.
+
+\section{Das Randwertproblem}\label{sec:randwert}
+
+Im stationären Zustand ohne Quellen ist der Wärmestrom divergenzfrei. Mit dem
+Fourier-Gesetz $\vec q = -\lambda\nabla\theta$ gilt in jedem Querschnitt
+\begin{equation}
+  \nabla\cdot\bigl(\lambda(\vec x)\,\nabla\theta\bigr) = 0 ,
+  \label{eq:laplace}
+\end{equation}
+in einem homogenen Stoff also die Laplace-Gleichung. Am Rand gilt an Innen- und
+Außenoberflächen der Wärmeübergang
+$-\lambda\,\partial_n\theta = (\theta - \theta_\mathrm{Luft})/R_s$ (eine
+Robin-Bedingung), an Schnitt- und Symmetrieebenen $\partial_n\theta = 0$. DIN~EN~ISO~10211
+\parencite{DIN_EN_ISO_10211} legt fest, wie weit die Schnittebenen vom Detail
+entfernt liegen müssen (mindestens \SI{1}{\metre} oder die dreifache Dicke des
+flankierenden Bauteils) und wie fein gerechnet werden muss: so fein, dass eine
+Verfeinerung den Wärmestrom um weniger als \SI{1}{\percent} ändert.
+
+Die Lösung von \eqref{eq:laplace} minimiert das Funktional
+$\tfrac12\int\lambda|\nabla\theta|^2\,\dd A + \tfrac12\oint(\theta -
+\theta_\mathrm{Luft})^2/R_s\,\dd s$, die im Bauteil und an den Oberflächen
+erzeugte Entropie (bis auf einen Faktor, bei kleinen Temperaturunterschieden). Diese Variationsform ist der Ausgangspunkt
+der finiten Elemente und zugleich der Grund, warum die Grenzwerte $R'_\mathrm{T}$
+und $R''_\mathrm{T}$ von \cref{sec:inhomogen} den wahren Widerstand einschließen:
+Sie sind die Lösungen für zwei eingeschränkte Klassen von Feldern.
+
+\section{Finite Elemente in Kürze}\label{sec:fem}
+
+Man zerlegt den Querschnitt in Dreiecke und nähert die Temperatur durch eine
+stetige, in jedem Dreieck lineare Funktion
+$\theta_h(\vec x) = \sum_j \theta_j N_j(\vec x)$ mit den Hutfunktionen $N_j$, die
+am Knoten $j$ eins und an allen anderen null sind. Die Bedingung, dass das
+Funktional über diesen Funktionen minimal ist, ergibt das lineare System
+\begin{equation}
+  \sum_j \Bigl(\int\lambda\,\nabla N_i\cdot\nabla N_j\,\dd A
+    + \oint\frac{N_i N_j}{R_s}\,\dd s\Bigr)\theta_j
+  = \oint\frac{\theta_\mathrm{Luft}\,N_i}{R_s}\,\dd s .
+  \label{eq:fem}
+\end{equation}
+In einem Dreieck sind die Gradienten der $N_i$ konstant, die Elementmatrix ist
+$\lambda_e A_e\,\nabla N_i\cdot\nabla N_j$, eine $3\times 3$-Matrix aus den
+Koordinatendifferenzen der Ecken; an einer Randkante der Länge $l$ kommen
+$l/(6R_s)$ mal $\bigl(\begin{smallmatrix}2&1\\1&2\end{smallmatrix}\bigr)$ hinzu.
+Die Gesamtmatrix ist dünn besetzt, symmetrisch und positiv definit, und ein
+direkter Löser bewältigt Zehntausende Knoten in Sekundenbruchteilen.
+
+Lineare Elemente geben lineare Felder exakt wieder. Eine homogene Wand,
+zweidimensional gerechnet, trifft deshalb den U-Wert von \eqref{eq:uwert} auf
+die letzte Stelle, ein nützlicher erster Test. Für glatte Felder fällt der
+Fehler der Temperatur mit $h^2$, wenn $h$ die Elementgröße ist; an
+einspringenden Ecken ist das Feld singulär (der Gradient wächst wie $r^{-1/3}$
+an einer Innenecke von \ang{270}), und das Netz muss dort feiner sein. Die
+Wärmeströme durch die Ränder werden als Integral von
+$(\theta_\mathrm{Luft} - \theta)/R_s$ exakt aus der Lösung berechnet.
+
+\section{Das Sparrenfeld}\label{sec:sparrenfeld}
+
+Das Steildach aus Beispiel~1.2 mit einer zusätzlichen Holzfaserplatte von
+\SI{6}{\centi\metre} außen ist das einfachste Beispiel einer materialbedingten
+Wärmebrücke. Die Symmetrie erlaubt, eine Sparrenteilung von
+\SI{70}{\centi\metre} mit adiabaten Seitenrändern zu rechnen
+(\cref{fig:ch04_rafter}). Die Isothermen biegen sich am Sparren nach innen, weil
+Holz fast viermal so gut leitet wie Mineralwolle; unter dem Sparren ist die
+Decke ein halbes Kelvin kälter. Die 2D-Rechnung ergibt
+$U = \SI{0.1597}{\watt\per\square\metre\per\kelvin}$, die Grenzwerte von
+DIN~EN~ISO~6946 liegen bei $0{,}155$ und $0{,}165$, ihr Mittel bei $0{,}160$:
+Das Normverfahren trifft den richtigen Wert hier auf zwei Promille. Mit
+$\fRsi = 0{,}93$ ist die Stelle unkritisch, anders als bei Stahlträgern oder
+Betonrippen, die zehn- bis hundertmal besser leiten.
+
+Mit demselben Netz lässt sich die Dampfdiffusion \eqref{eq:fick} lösen,
+$\nabla\cdot(\delta_0/\mu\,\nabla p) = 0$, und aus beiden Feldern die relative
+Feuchte $\varphi = p/\psat(\theta)$ bestimmen (\cref{fig:ch04_rafter} unten). Wie
+beim Glaser-Verfahren wird kein Wasser verlagert; Werte über
+\SI{100}{\percent} markieren, wo Tauwasser ausfiele. Ohne Dampfbremse ist das
+an der Innenseite der Holzfaserplatte im ganzen Gefach der Fall, nicht aber im
+Sparren, der selbst die Diffusion bremst.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch04_rafter}
+  \caption{Sparrenfeld eines Steildachs (Gipskarton, \SI{20}{\centi\metre}
+    Mineralwolle zwischen Sparren 8/20, \SI{6}{\centi\metre} Holzfaserplatte, ohne
+    Dampfbremse) im Klima der Tauperiode. Oben die Temperatur, unten die relative
+    Feuchte; die dicke Linie zeigt \SI{100}{\percent} (\notebook{200}).}
+  \label{fig:ch04_rafter}
+\end{figure}
+
+\section{Der längenbezogene Wärmedurchgangskoeffizient}\label{sec:psi}
+
+Die 2D-Rechnung liefert den Wärmestrom $\Phi$ je Meter Länge des Details und
+damit den \emph{thermischen Leitwert} $L_\mathrm{2D} = \Phi/(\theta_i -
+\theta_e)$ in \si{\watt\per\metre\per\kelvin}. Was davon auf die Wärmebrücke
+entfällt, ist der Überschuss über die ungestörten Bauteile,
+\begin{equation}
+  \psi = L_\mathrm{2D} - \sum_j U_j\,l_j ,
+  \label{eq:psi}
+\end{equation}
+mit den U-Werten der flankierenden Bauteile und ihren Längen $l_j$ im Modell.
+Die Längen, und damit $\psi$, hängen vom \emph{Bemaßungssystem} ab. Rechnet die
+Energiebilanz des Gebäudes mit Außenmaßen, wie in Deutschland üblich, zählt die
+Außenecke einer Wand in beiden Wänden mit, und $\psi_e$ wird negativ; mit
+Innenmaßen fehlt die Ecke, $\psi_i$ ist positiv. Für zwei gleiche Wände der
+Dicke $D$ gilt $\psi_e = \psi_i - 2UD$. Beide Werte sind richtig, solange
+Flächen und $\psi$ im selben System bestimmt werden.
+
+\begin{example}{Außenecke einer Ziegelwand}
+Zwei Wände aus \SI{36.5}{\centi\metre} Vollziegel mit Putz
+($U = \SI{1.52}{\watt\per\square\metre\per\kelvin}$) bilden eine Außenecke,
+gerechnet mit Schenkeln von \SI{1.5}{\metre} Außenmaß. Die 2D-Rechnung ergibt
+$\psi_e = \SI{-0.95}{\watt\per\metre\per\kelvin}$ und
+$\psi_i = \SI{+0.26}{\watt\per\metre\per\kelvin}$. Mit \SI{14}{\centi\metre} WDVS
+($U = 0{,}22$) sind es $\psi_e = -0{,}08$ und $\psi_i = +0{,}14$. Entscheidend
+ist die Oberflächentemperatur (\cref{fig:ch04_corner}): Mit $\Rsi = 0{,}25$ ist die
+ungedämmte Innenecke bei \SI{-5}{\celsius} außen nur \SI{8}{\celsius} warm,
+$\fRsi = 0{,}53$, weit unter dem Grenzwert. Mit WDVS steigt sie auf
+\SI{17}{\celsius}, $\fRsi = 0{,}89$.
+\end{example}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch04_corner}
+  \caption{Innenoberflächentemperatur entlang einer Wand, vom Eckpunkt einer
+    Außenecke aus, bei \SI{20}{\celsius} innen, \SI{-5}{\celsius} außen und
+    $\Rsi = 0{,}25$. Die ungedämmte Wand liegt schon in der Fläche knapp unter der
+    Schimmelgrenze, in der Ecke gut vier Kelvin darunter (\notebook{200}).}
+  \label{fig:ch04_corner}
+\end{figure}
+
+\section{Vom Detail zum Gebäude}\label{sec:wb_gebaeude}
+
+Für das ganze Gebäude summiert man die Wärmebrücken über ihre Längen,
+$H_\mathrm{WB} = \sum_k \psi_k l_k$, und addiert das zu den Transmissionsverlusten
+$\sum_j U_j A_j$ der Flächen. Wo die Details nicht einzeln gerechnet werden,
+erlaubt das Gebäudeenergiegesetz einen pauschalen Zuschlag $\Delta U_\mathrm{WB}$
+auf alle U-Werte: \SI{0.10}{\watt\per\square\metre\per\kelvin} ohne Nachweis,
+\SI{0.05}{} bei Details nach Kategorie~A und \SI{0.03}{} nach Kategorie~B des
+Beiblatts~2 zu DIN~4108 \parencite{DIN_4108_Bbl2}. Bei einem gut gedämmten Haus
+mit mittleren U-Werten um \SI{0.2}{\watt\per\square\metre\per\kelvin} ist der
+pauschale Zuschlag ein Aufschlag von fünfzig Prozent, und es lohnt sich, die
+wichtigen Anschlüsse zu rechnen oder nach dem Beiblatt auszuführen. Für die
+Raumheizlast nach DIN~EN~12831-1 (\cref{ch:heizlast}) gilt dasselbe Prinzip
+raumweise.
+
+\begin{computebox}
+\Notebook{200} erklärt die Methode, prüft den Löser, rechnet das Sparrenfeld
+mit Temperatur- und Feuchtefeld und die Außenecke mit $\psi$ und $\fRsi$, und
+enthält eine Vorlage für eigene Details aus Rechtecken.
+\end{computebox}
+
+\begin{problems}
+\item Zeigen Sie für die Außenecke zweier gleicher Wände der Dicke $D$, dass
+  $\psi_e = \psi_i - 2UD$ ist.
+\item Warum ist das Mittel aus oberem und unterem Grenzwert von DIN~EN~ISO~6946 beim
+  Sparrenfeld so genau, bei einer Stahlrippe in der Dämmung aber nicht?
+  (Hinweis: Wie groß ist der Querwärmestrom im Vergleich zum Längsstrom?)
+\item Ein Einfamilienhaus hat \SI{400}{\square\metre} Hüllfläche mit einem mittleren
+  U-Wert von \SI{0.25}{\watt\per\square\metre\per\kelvin}. Um wie viel ändert sich
+  der Transmissionswärmeverlust bei \SI{25}{\kelvin} Temperaturdifferenz zwischen
+  $\Delta U_\mathrm{WB} = 0{,}10$ und $0{,}03$?
+\end{problems}
