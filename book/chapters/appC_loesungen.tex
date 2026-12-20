@@ -1,0 +1,429 @@
+% Short solutions to the problems at the end of the chapters. The numbering
+% follows the order of the \item entries in each problems environment; keep
+% it in step when problems are added or reordered.
+\chapter{Lösungshinweise}\label{app:loesungen}
+
+Kurze Lösungen und Lösungswege zu den Aufgaben am Ende der Kapitel. Wo eine
+Aufgabe eine Schätzung verlangt, ist eine Rechnung gezeigt; andere Annahmen führen
+zu anderen, ebenso richtigen Zahlen.
+
+\newcommand{\loesung}[1]{\par\medskip\noindent{\bfseries\color{hausaccent}#1}\quad}
+
+\section*{Kapitel 1: \nameref{ch:waerme_im_bauteil}}
+
+\loesung{1.1} Mit dem Strahlungskoeffizienten $h_\mathrm{r} = \varepsilon\,4\sigma T_\mathrm{m}^3
+= 0{,}9\cdot 4\cdot\num{5.67e-8}\cdot 293^3 \approx \SI{5.1}{\watt\per\square\metre\per\kelvin}$
+ist $\Rsi = 1/(h_\mathrm{c} + h_\mathrm{r})$: nach oben $1/(5{,}0 + 5{,}1) = 0{,}10$, nach
+unten $1/(0{,}7 + 5{,}1) = \SI{0.17}{\square\metre\kelvin\per\watt}$. Unter einer
+kühleren Decke sinkt die abgekühlte Luft ab und wird ersetzt (gute Konvektion); über
+einem kühleren Fußboden bleibt die kalte Luft liegen (stabile Schichtung).
+
+\loesung{1.2} Sei $P(\vec x) = \bigl(\sum_k f_k/x_k\bigr)^{-1}$ die Parallelschaltung
+von Widerständen $x_k$ mit Flächenanteilen $f_k$. Dann ist $R'_\mathrm{T} = P(\sum_j \vec
+R_j)$ (erst jeden Abschnitt durch alle Schichten, dann parallel) und $R''_\mathrm{T} =
+\sum_j P(\vec R_j)$ (erst jede Schicht parallel, dann in Reihe). $P$ ist ein gewichtetes
+harmonisches Mittel, also positiv homogen und konkav; daraus folgt
+$P(\vec a + \vec b) \ge P(\vec a) + P(\vec b)$ und $R''_\mathrm{T} \le R'_\mathrm{T}$.
+Gleichheit gilt, wenn die Vektoren $\vec R_j$ aller Schichten zueinander proportional
+sind, praktisch also, wenn jede Schicht in allen Abschnitten gleich ist.
+
+\loesung{1.3} Beide Seiten sind Innenoberflächen: $\Rsi = \Rse = 0{,}13$ für den U-Wert.
+Für die Schimmelprüfung gilt auf der warmen Seite $\Rsi = 0{,}25$. Der Temperaturfaktor
+bezieht sich auf die Temperatur der kalten Seite, hier das Treppenhaus mit
+\SI{5}{\celsius}, nicht auf die Außenluft: $\fRsi = (\theta_\mathrm{si} - 5)/(20 - 5)$.
+Mit $\fRsi = 1 - \Rsi/R_\mathrm{T} \ge 0{,}7$ folgt $R_\mathrm{T} \ge 0{,}83$, also
+$U \le \SI{1.2}{\watt\per\square\metre\per\kelvin}$, wobei $R_\mathrm{T}$ hier mit
+$\Rsi = 0{,}25$ gerechnet ist.
+
+\section*{Kapitel 2: \nameref{ch:feuchte}}
+
+\loesung{2.1} $\psat(\SI{22}{\celsius}) = \SI{2642}{\pascal}$, $p = 0{,}6\cdot 2642 =
+\SI{1585}{\pascal}$. Die Umkehrung von \eqref{eq:magnus},
+$\theta = 237{,}3\,\ln(p/610{,}5)/(17{,}269 - \ln(p/610{,}5))$, gibt den Taupunkt
+\SI{13.9}{\celsius}. Schimmelgefahr besteht ab $\varphi = 0{,}8$ an der Oberfläche,
+also bei $\psat = 1585/0{,}8 = \SI{1982}{\pascal}$, das ist \SI{17.4}{\celsius}:
+Bei feuchter, warmer Raumluft wird schon eine nur wenig kühle Ecke kritisch.
+
+\loesung{2.2} Mit $\fRsi = 1 - U\Rsi$ und $\Rsi = 0{,}25$ ist $1 - 1{,}2\cdot 0{,}25 = 0{,}70$.
+Genau genommen gehört in diese Formel der U-Wert, der selbst mit $\Rsi = 0{,}25$ gerechnet
+ist. Bezieht sich $U = 1{,}2$ auf das übliche $\Rsi = 0{,}13$, so ist
+$R_\mathrm{T} = 0{,}833 + 0{,}12 = 0{,}953$ und $\fRsi = 1 - 0{,}25/0{,}953 = 0{,}74$; die
+einfache Rechnung liegt also auf der sicheren Seite.
+
+\loesung{2.3} Mit einer Dampfbremse $\sd$ innen wird aus der Rechnung von Beispiel~2.1
+$g_\mathrm{c} = \num{2e-10}\bigl(731/(0{,}21 + \sd) - 193\bigr)$ in
+\si{\kilo\gram\per\square\metre\per\second}. Höchstens \SI{0.5}{\kilo\gram\per\square\metre}
+in \SI{90}{\day} verlangt $g_\mathrm{c} \le \SI{6.4e-8}{\kilo\gram\per\square\metre\per\second}$,
+also $731/(0{,}21 + \sd) \le 515$ und $\sd \ge \SI{1.2}{\metre}$. Die Dampfbremse mit
+\SI{2}{\metre} aus dem Beispiel hat damit gut Reserve.
+
+\section*{Kapitel 3: \nameref{ch:instationaer}}
+
+\loesung{3.1} $\det\mat M = \cosh^2 kd - \bigl(\sinh kd/(\lambda k)\bigr)\bigl(\lambda k\sinh kd\bigr)
+= \cosh^2 kd - \sinh^2 kd = 1$. Die Matrix eines Übergangswiderstands hat ebenfalls die
+Determinante eins, also auch das Produkt für das ganze Bauteil. Kehrt man die Richtung um,
+so tritt an die Stelle von $\mat M$ die Matrix mit vertauschten Diagonalelementen; ihr
+Element $M_{12}$ ist dasselbe, weil $\det\mat M = 1$. Damit ist $Y_{ie} = -1/M_{12}$ für
+beide Richtungen gleich: Eine Temperaturschwankung außen treibt innen denselben
+Wärmestrom wie dieselbe Schwankung innen außen.
+
+\loesung{3.2} Ein Rechteckpuls von \SI{1.5}{\kilo\watt} über \SI{6}{\hour} je Tag hat eine
+Grundschwingung mit der Amplitude $(2\cdot 1500/\pi)\sin(\pi/4) \approx \SI{675}{\watt}$. Die
+Flächen nehmen $\hat\Phi = A\abs{Y_{ii}}\hat\theta$ auf, also
+$\hat\theta \approx 675/(60\cdot 4) \approx \SI{2.8}{\kelvin}$, eine Schwankung um gut
+\SI{5}{\kelvin} von Spitze zu Spitze. Im Leichtbau mit $\abs{Y_{ii}} = 1$ wären es
+\SI{11}{\kelvin} Amplitude; in Wirklichkeit begrenzen Lüftung und Transmission das etwas,
+aber der Raum überhitzt deutlich.
+
+\loesung{3.3} Mit $\twoMatrix{1}{-R}{0}{1}$ für die Widerstände und
+$\twoMatrix{1}{0}{-\mathrm{i}\omega C_0}{1}$ für die Kapazität ist
+$M_{12} = -(R_0 + R_1 + \mathrm{i}\omega C_0 R_0 R_1)$, also
+$Y_{ie} = 1/(R_0 + R_1 + \mathrm{i}\omega C_0 R_0 R_1)$. Die Phasenverschiebung
+$\Delta t = \frac{P}{2\pi}\arctan\bigl(\omega C_0 R_0 R_1/(R_0 + R_1)\bigr)$ wächst mit
+$C_0$, bleibt aber unter $P/4$, also unter sechs Stunden. Größere Verschiebungen, wie sie
+massive Wände erreichen, brauchen Glieder höherer Ordnung.
+
+\section*{Kapitel 4: \nameref{ch:waermebruecken}}
+
+\loesung{4.1} Der Leitwert $L_\mathrm{2D}$ hängt nicht vom Maßbezug ab. Mit Innenmaßen
+ist $\psi_i = L_\mathrm{2D} - U(l_1 + l_2)$, mit Außenmaßen ist jede Wand um $D$ länger:
+$\psi_e = L_\mathrm{2D} - U(l_1 + D + l_2 + D) = \psi_i - 2UD$. Weil die Außenmaße die
+Ecke doppelt zählen, ist $\psi_e$ meist negativ.
+
+\loesung{4.2} Der obere Grenzwert nimmt an, dass Wärme nur längs durch jeden Abschnitt
+fließt, der untere, dass sie sich in jeder Schicht beliebig quer verteilt. Beim
+Sparrenfeld leiten Holz und Mineralwolle nur um den Faktor vier verschieden, der
+Querstrom ist klein, und beide Annahmen liegen nahe beieinander. Stahl leitet über
+tausendmal besser als Dämmung: Die Wärme strömt aus der ganzen Umgebung quer in die Rippe,
+und die Grenzwerte liegen weit auseinander. DIN~EN~ISO~6946 schließt Dämmschichten, die von
+Metall durchdrungen werden, deshalb vom Verfahren aus; sie brauchen eine Rechnung nach
+DIN~EN~ISO~10211.
+
+\loesung{4.3} $\Delta H = 400\cdot(0{,}10 - 0{,}03) = \SI{28}{\watt\per\kelvin}$, bei
+\SI{25}{\kelvin} also \SI{700}{\watt}. Gegen $400\cdot 0{,}25\cdot 25 = \SI{2500}{\watt}$ für
+die Flächen allein ist das ein Viertel davon: Im gut gedämmten Haus sind die Wärmebrücken
+ein Hauptposten.
+
+\section*{Kapitel 5: \nameref{ch:energiebilanz}}
+
+\loesung{5.1} Der Heizwärmebedarf ist ungefähr $(H_\mathrm{T} + H_\mathrm{V})\,G$ minus
+Gewinne, mit der Gradtagzahl $G = \sum(\theta_i - \theta_{e,\text{Tag}})$ über die
+Heiztage. Ein Grad weniger senkt jeden Summanden um \SI{1}{\kelvin} (Ersparnis $z$ in
+\si{\kelvin\day} bei $z$ Heiztagen) und lässt, weil die Heizgrenze mitsinkt, einige
+milde Tage ganz herausfallen. Für das synthetische Klimajahr (\notebook{500}) sinkt
+$G_{20/15} = \SI{3825}{\kelvin\day}$ (275 Tage) auf $G_{19/14} = \SI{3493}{\kelvin\day}$,
+um \SI{8.7}{\percent} der Verluste. Bezogen auf den Heizwärmebedarf, von dem die Gewinne
+schon abgezogen sind, ist der Anteil eher größer; die Faustregel von sechs Prozent liegt
+für kältere Standorte mit größerer Gradtagzahl am unteren Rand.
+
+\loesung{5.2} $\SI{11000}{\kilo\watt\hour}/\SI{5.4}{\kilo\watt} \approx \SI{2040}{\hour}$.
+Das ist der übliche Bereich für Wohnhäuser; die Heizlast passt zum Verbrauch. Deutlich
+weniger Stunden bei einem Kessel bedeuten, dass er überdimensioniert ist.
+
+\loesung{5.3} Für $\tau \to 0$ ist $a = 1$ und $\eta = (1-\gamma)/(1-\gamma^2) = 1/(1+\gamma)$:
+Ein Haus ohne Speicher kann Gewinne nur nutzen, solange sie den gleichzeitigen Verlust
+nicht übersteigen. Für $\tau \to \infty$ geht $\gamma^a \to 0$ (bei $\gamma < 1$), also
+$\eta \to 1$: Ein schweres Haus speichert die Sonne des Mittags für den Abend.
+
+\loesung{5.4} Je Kilowattstunde Wärme emittiert der Kessel $0{,}240/0{,}95 =
+\SI{253}{\gram}$, die Wärmepumpe mit dem Strommix $0{,}560/3{,}5 = \SI{160}{\gram}$,
+gut ein Drittel weniger (Faktoren nach GModG Anlage~9). Gleich wären beide bei
+$0{,}240\cdot 3{,}5/0{,}95 = \SI{0.88}{\kilo\gram\per\kilo\watt\hour}$ Strom, einem Wert,
+der weit über dem deutschen Strommix liegt.
+
+\section*{Kapitel 6: \nameref{ch:heizlast}}
+
+\loesung{6.1} Raum $i$ verliert an $j$ den Strom $H_{\mathrm{T},ij}(\theta_i -
+\theta_j)$, Raum $j$ an $i$ den Strom $H_{\mathrm{T},ji}(\theta_j - \theta_i)$, mit
+demselben Leitwert $H_{\mathrm{T},ij} = H_{\mathrm{T},ji}$ der gemeinsamen Wand. Die
+Summe ist null: Was der eine Raum verliert, gewinnt der andere, und das Gebäude als
+Ganzes merkt davon nichts.
+
+\loesung{6.2} Die Infiltration übersteigt den Mindestluftwechsel, sobald
+$2\,V n_{50}\,e\,\varepsilon > 0{,}5\,V$, also $n_{50} > 0{,}5/(2\cdot0{,}02\,\varepsilon)
+= \SI{12.5}{\per\hour}$ für $\varepsilon = 1$, unabhängig vom Volumen. Für die
+Gebäudeheizlast, in der nur die halbe Infiltration zählt, wären es
+\SI{25}{\per\hour}. Selbst undichte Altbauten liegen meist darunter; deshalb bestimmt
+im Beispielhaus der Mindestluftwechsel die Lüftungsheizlast.
+
+\loesung{6.3} Das Bad soll \SI{24}{\celsius} haben, hat oft eine Außenwand mit
+Fenster, aber wenig freie Wandfläche: Fliesen, Wanne und Möbel lassen nur einen
+kleinen Heizkörper zu. Seine spezifische Last ist hoch, und gerade der kleine
+Heizkörper braucht dafür viel Übertemperatur. Es hilft, die Last zu senken (Außenwand
+dämmen, Fenster tauschen), die Fläche zu vergrößern (Fußbodenheizung, die im Bad
+ohnehin angenehm ist), einen Handtuchheizkörper mit elektrischem Heizstab für die
+kurzen Spitzen zu ergänzen, oder \SI{24}{\celsius} nur zu den Badezeiten zu
+verlangen.
+
+\loesung{6.4} Der Verbrauch ist $2400\cdot 10 = \SI{24000}{\kilo\watt\hour}$
+Brennstoff, also $0{,}88\cdot 24000 = \SI{21120}{\kilo\watt\hour}$ Wärme. Mit rund
+2000 Vollbenutzungsstunden (Aufgabe~5.2) folgt eine Heizlast von etwa
+\SI{10.6}{\kilo\watt}, ohne Warmwasser (etwa \SI{2500}{\kilo\watt\hour}) eher
+\SI{9.5}{\kilo\watt}. Der vorhandene Kessel von \SI{24}{\kilo\watt} ist um mehr als
+das Doppelte überdimensioniert, was bei Kesseln üblich ist; eine Wärmepumpe darf
+man nach dem Verbrauch und nicht nach dem alten Kessel auslegen.
+
+\section*{Kapitel 7: \nameref{ch:rc_modelle}}
+
+\loesung{7.1} Jeder Leitwert $G_{ij}$ zwischen den Knoten $i$ und $j$ trägt
+$+G_{ij}$ zu $K_{ii}$ und $K_{jj}$ und $-G_{ij}$ zu $K_{ij}$ und $K_{ji}$ bei; ein
+Leitwert $G_{ib}$ an eine Randtemperatur trägt nur $+G_{ib}$ zu $K_{ii}$ bei. Daraus
+folgen die Symmetrie und
+\[
+  \vec\theta\T\mat K\vec\theta = \sum_{\text{Paare}} G_{ij}(\theta_i - \theta_j)^2
+  + \sum_i G_{ib}\,\theta_i^2 \geq 0 .
+\]
+Gleichheit verlangt $\theta_i = \theta_j$ für alle verbundenen Knoten und
+$\theta_i = 0$ für jeden Knoten am Rand; ist jeder Knoten über einen Pfad mit dem
+Rand verbunden, folgt $\vec\theta = 0$.
+
+\loesung{7.2} $C = 130\cdot\SI{100}{\watt\hour\per\kelvin} = \SI{13}{\kilo\watt\hour\per\kelvin}$,
+$\tau = C/H = \SI{65}{\hour}$. Ohne Heizung und Gewinne fällt die Temperatur
+exponentiell von \SI{20}{\celsius} auf die Außentemperatur:
+$\theta(\SI{72}{\hour}) = -10 + 30\,e^{-72/65} \approx \SI{0}{\celsius}$. Innere
+Gewinne und die Sonne halten es in Wirklichkeit einige Grad wärmer; Wasserleitungen
+an Außenwänden sind trotzdem gefährdet.
+
+\loesung{7.3} Für den Testfall $\dot\theta = -\lambda\theta$ mit $\lambda = K_{kk}/C_k$
+multipliziert das explizite Verfahren den Zustand je Schritt mit $1 - \lambda\Delta t$,
+das implizite mit $1/(1 + \lambda\Delta t)$. Der zweite Faktor liegt für jedes
+$\Delta t > 0$ zwischen 0 und 1, der erste nur für $\Delta t < 2/\lambda$; sonst
+wächst die Lösung mit wechselndem Vorzeichen. Ein Luftknoten von
+\SI{30}{\cubic\metre} hat $C = 30\cdot1{,}2\cdot1005 \approx \SI{36}{\kilo\joule\per\kelvin}$.
+Mit etwa \SI{180}{\watt\per\kelvin} Kopplung an die Oberflächen ($2A/\Rsi$ für einige
+zehn Quadratmeter) ist $2C/K \approx \SI{400}{\second}$: Ein expliziter Stundenschritt
+wäre instabil, ein impliziter ist unproblematisch.
+
+\loesung{7.4} Die Gerade durch die beiden Punkte hat die Steigung
+$70/12 = \SI{5.83}{\kilo\watt\hour\per\day\per\kelvin}$, also
+$H/\eta = 5830/24 \approx \SI{243}{\watt\per\kelvin}$. Sie schneidet die Achse bei
+$12 + 20/5{,}83 \approx \SI{15.4}{\celsius}$; das ist die Heizgrenze, oberhalb
+derer Gewinne den Verlust decken (im Achsenabschnitt steckt auch das Warmwasser,
+das man vorher abziehen sollte).
+
+\section*{Kapitel 8: \nameref{ch:sommer}}
+
+\loesung{8.1} Die mittlere Strahlungstemperatur ist flächengewichtet
+$\bar\theta_\mathrm{r} = 0{,}2\cdot15 + 0{,}8\cdot19{,}5 = \SI{18.6}{\celsius}$. Nach
+\eqref{eq:theta_op} muss die Luft $2\cdot20 - 18{,}6 = \SI{21.4}{\celsius}$ warm sein.
+Nach der Dämmung ist $\bar\theta_\mathrm{r} = \SI{19.4}{\celsius}$ und die Luft
+braucht nur \SI{20.6}{\celsius}: knapp ein Grad weniger bei gleicher Behaglichkeit,
+was nach Aufgabe~5.1 noch einmal einige Prozent spart.
+
+\loesung{8.2} Unter einer einfach verglasten Scheibe fällt kalte Luft herab und
+sammelt sich am Boden; der Heizkörper darunter fängt sie ab. Bei Dreifachglas ist
+die Scheibe innen nur wenig kälter als die Luft. Der Kaltluftabfall sinkt um
+$\sqrt{2/9} \approx 0{,}47$, die Geschwindigkeit halbiert sich etwa, und der
+Heizkörper darf an der Innenwand stehen, wo er kürzere Leitungen hat.
+
+\loesung{8.3} $S_\mathrm{vorh} = A_\mathrm{W}\,g\,F_\mathrm{c}/A_\mathrm{G}$:
+ohne Verschattung $3\cdot0{,}6/15 = 0{,}12$, mit Innenjalousie $0{,}09$, mit Raffstore
+$0{,}018$. Außenliegender Sonnenschutz wirkt fünfmal besser als innenliegender, weil
+die Wärme dort schon vor der Scheibe abgegeben wird; die zulässigen Werte liegen je
+nach Bauart und Lüftung um 0{,}03 bis 0{,}1.
+
+\loesung{8.4} Mit $\rho c \approx \SI{2.4}{\mega\joule\per\cubic\metre\per\kelvin}$
+speichern \SI{8}{\centi\metre} bei \SI{2}{\kelvin}
+$0{,}08\cdot2{,}4\cdot2 = \SI{0.38}{\mega\joule\per\square\metre}$, rund
+\SI{0.11}{\kilo\watt\hour} je Quadratmeter Decke. Ein Fenster von
+\SI{2}{\square\metre} mit $g = 0{,}6$ lässt bei \SI{500}{\watt\per\square\metre}
+etwa \SI{600}{\watt} herein. Eine Decke von \SI{15}{\square\metre} nimmt also
+\SI{1.6}{\kilo\watt\hour} auf, gut zweieinhalb Stunden Sonne; den Rest des Tages
+muss der Sonnenschutz leisten.
+
+\loesung{8.5} Der Mensch tauscht etwa die Hälfte seiner Wärme durch Strahlung mit
+den Oberflächen aus. Unter einem heißen Dach oder neben einer besonnten Scheibe ist
+es bei gleicher Lufttemperatur spürbar wärmer. Die operative Temperatur erfasst
+beides; die Lufttemperatur allein würde gerade die Räume schönrechnen, die sich
+überhitzen, weil ihre Flächen warm sind.
+
+\loesung{8.6} Mit $\Rse = \SI{0.04}{\square\metre\kelvin\per\watt}$ ist die
+Sonnenlufttemperatur $30 + 0{,}6\cdot700\cdot0{,}04 = \SI{46.8}{\celsius}$
+\eqref{eq:sonnenluft}. Bei \SI{25}{\celsius} innen fließen stationär
+$0{,}2\cdot15\cdot21{,}8 \approx \SI{65}{\watt}$ durch das Dach, durch das Fenster
+dagegen $0{,}5\cdot700\cdot1 = \SI{350}{\watt}$, mehr als das Fünffache von einem
+Fünfzehntel der Fläche. Der Sonnenschutz am Dachfenster ist die wichtigste
+Maßnahme gegen das heiße Schlafzimmer (\cref{sec:dachgeschoss}).
+
+\section*{Kapitel 9: \nameref{ch:waermeverteilung}}
+
+\loesung{9.1} Die Last ist proportional zu $\theta_i - \theta_e$, also $\Phi =
+\varphi\,\Phi_\mathrm{A}$. Mit \eqref{eq:heizkoerper} gilt $\Phi/\Phi_\mathrm{A} =
+(\Delta\theta/\Delta\theta_\mathrm{A})^n$, aufgelöst $\Delta\theta =
+\Delta\theta_\mathrm{A}\varphi^{1/n}$. Bei festem Volumenstrom ist nach
+\eqref{eq:wasserwaerme} die Spreizung $\theta_\mathrm{V} - \theta_\mathrm{R} =
+\Phi/(\rho c_p\dot V)$ proportional zur Leistung und damit zu $\varphi$.
+
+\loesung{9.2} Mit $\rho c_p\dot V = 988\cdot4180\cdot0{,}060/3600 \approx
+\SI{68.8}{\watt\per\kelvin}$ und $\Delta\theta_\mathrm{n} = 10/\ln(55/45) =
+\SI{49.8}{\kelvin}$ ist $\theta_\mathrm{R}$ die Nullstelle von
+$1500\,(\Delta\theta(\theta_\mathrm{R})/49{,}8)^{1{,}3} - 68{,}8\,(50 -
+\theta_\mathrm{R})$. Die Intervallhalbierung in $[20, 50]$ liefert
+$\theta_\mathrm{R} \approx \SI{41.0}{\celsius}$ und $\Phi \approx \SI{620}{\watt}$,
+gut zwei Fünftel der Normleistung.
+
+\loesung{9.3} Mit $x = (\theta_\mathrm{V} - \theta_i)/(\theta_\mathrm{R} - \theta_i)$
+ist das Verhältnis von logarithmischer zu arithmetischer Übertemperatur
+$2(x-1)/((x+1)\ln x) = 1 - (x-1)^2/12 + \dots$; der Fehler ist quadratisch klein in
+der relativen Spreizung. Bei 50/42/20 sind es \SI{26.0}{\kelvin} gegen
+\SI{25.8}{\kelvin}. Bei großer Spreizung, wenn der Rücklauf nahe an die
+Raumtemperatur kommt, geht das logarithmische Mittel gegen null, das arithmetische
+nicht: Bei 70/30/20 sind es \SI{30}{\kelvin} gegen \SI{24.9}{\kelvin}.
+
+\loesung{9.4} Die logarithmischen Übertemperaturen sind $15/\ln(50/35) =
+\SI{42.1}{\kelvin}$ und $8/\ln(30/22) = \SI{25.8}{\kelvin}$. Der Heizkörper leistet
+bei 50/42 noch $(25{,}8/42{,}1)^{1{,}3} \approx 0{,}53$ seiner Leistung bei 70/55; die
+Heizlast muss also um knapp die Hälfte sinken. Das schaffen in vielen Altbauten
+schon neue Fenster und eine gedämmte oberste Geschossdecke.
+
+\section*{Kapitel 10: \nameref{ch:hydraulik}}
+
+\loesung{10.1} Der $k_v$-Wert ist der Volumenstrom in \si{\cubic\metre\per\hour} bei
+\SI{1}{\bar}, und der Druckverlust wächst quadratisch: $\Delta p = (0{,}09/0{,}15)^2
+\,\si{\bar} = \SI{360}{\milli\bar}$, das sind $\Delta p/(\rho g) \approx
+\SI{3.7}{\metre}$ Förderhöhe. Das ist viel mehr, als eine Heizungspumpe liefern
+sollte; das Ventil ist für diesen Volumenstrom zu weit zugedreht, oder der
+Heizkörper bekommt mehr Wasser, als er braucht.
+
+\loesung{10.2} \eqref{eq:weiche} nach dem Verhältnis aufgelöst gibt
+$\dot V_\mathrm{p}/\dot V_\mathrm{s} = (\theta_\mathrm{V,sek} - \theta_\mathrm{R})/
+(\theta_\mathrm{V,prim} - \theta_\mathrm{R})$. Mit den Messwerten aus
+\cref{sec:etagenanlage} sind das $(33{,}8 - 28{,}4)/(47{,}1 - 28{,}4) = 0{,}29$: Die
+Kreise ziehen das Dreieinhalbfache des Kesselstroms. Man braucht dafür nur drei
+Anlegefühler, keinen Durchflussmesser.
+
+\loesung{10.3} In einem Heizkörpernetz mit langen Leitungen steckt ein großer Teil
+des Druckverlusts in den Rohren. Schließen die Thermostatventile, sinkt der
+Volumenstrom und mit ihm der Rohrverlust quadratisch; die Pumpe darf die Förderhöhe
+senken, ohne dass ein Heizkörper zu wenig bekommt, und die Ventile pfeifen nicht. In
+einer Fußbodenheizung liegt der Widerstand in den Heizschleifen selbst, die parallel
+am Verteiler hängen. Jede offene Schleife braucht dieselbe Druckdifferenz, egal
+wie viele andere gerade geschlossen sind; sänke die Förderhöhe, bekämen die langen
+Schleifen zu wenig. Dafür ist Konstantdruck richtig.
+
+\loesung{10.4} $P = \rho g H\dot V/\eta$: vorher $1000\cdot9{,}81\cdot3\cdot
+0{,}6/3600/0{,}25 = \SI{19.6}{\watt}$, nachher mit halbem Volumenstrom und halber
+Förderhöhe ein Viertel davon, \SI{4.9}{\watt}, wenn der Wirkungsgrad gleich bleibt.
+In 5000 Stunden spart das \SI{74}{\kilo\watt\hour}, bei \SI{0.30}{Euro} je
+Kilowattstunde gut 20~Euro im Jahr. Der größere Gewinn des Abgleichs liegt in der
+niedrigeren Vorlauftemperatur.
+
+\section*{Kapitel 11: \nameref{ch:erzeuger}}
+
+\loesung{11.1} Mit $\eta = 0{,}45$ und $\Delta T = \SI{5}{\kelvin}$ ist $T_\mathrm{e}
+= \SI{261.15}{\kelvin}$. Bei W35 ist $T_\mathrm{c} = \SI{313.15}{\kelvin}$ und
+$\mathrm{COP} = 0{,}45\cdot313{,}15/52 = 2{,}71$, bei W55 $0{,}45\cdot333{,}15/72 =
+2{,}08$. Über die \SI{20}{\kelvin} steigt der COP um \SI{30}{\percent}, das sind
+\SI{1.3}{\percent} je Kelvin, am unteren Rand der Faustregel. Bei milderem Wetter
+ist der Hub kleiner und der relative Gewinn je Kelvin größer.
+
+\loesung{11.2} Die Last ist $L(\theta) = 8\,(15 - \theta)/27$ in \si{\kilo\watt},
+die Leistung $P(\theta) = 7\,(1 + 0{,}03\,(\theta - 2))$. Gleichsetzen gibt
+$\theta \approx \SI{-4.2}{\celsius}$. Darunter muss der Heizstab helfen, was nach
+der Jahresdauerlinie (\cref{sec:dauerlinie}) nur wenige hundert Stunden im Jahr
+betrifft.
+
+\loesung{11.3} Die Kosten je Kilowattstunde Wärme sind $p_\mathrm{el}/3{,}2$ und
+$p_\mathrm{Gas}/0{,}95$. Gleich sind sie bei $p_\mathrm{el}/p_\mathrm{Gas} =
+3{,}2/0{,}95 = 3{,}4$. Mit \SI{0.27}{} und \SI{0.11}{Euro} ist das Verhältnis $2{,}5$,
+die Wärmepumpe also um ein Viertel billiger; ein Grundpreis für einen zweiten
+Zähler oder der Wegfall des Gasanschlusses verschieben das etwas.
+
+\loesung{11.4} Der COP hängt am Temperaturhub zwischen Quelle und Vorlauf. Im Januar
+ist die Luft oft unter \SI{0}{\celsius}, die Sole mit \SI{3}{\celsius} also wärmer,
+und die Erdwärmepumpe muss weniger heben. Im Mai ist die Luft tagsüber
+\SI{15}{\celsius} warm und mehr; dann hebt die Luftwärmepumpe von einer wärmeren
+Quelle. Weil die meiste Heizwärme im Winter anfällt, gewinnt im Jahresmittel die
+Erdwärmepumpe.
+
+\section*{Kapitel 12: \nameref{ch:lueftung}}
+
+\loesung{12.1} Die Massenbilanz $V\dot c = \dot G - \dot V(c - c_e)$ hat die Lösung
+$c(t) = c_\infty - (c_\infty - c_0)\,e^{-t\dot V/V}$ mit $c_\infty = c_e + \dot
+G/\dot V$. Zwei schlafende Menschen geben \SI{24}{\litre\per\hour} ab, also
+$c_\infty = 420 + 0{,}024/10\cdot10^6 = \SI{2820}{ppm}$. Mit $V/\dot V =
+\SI{3.5}{\hour}$ ist $t = 3{,}5\,\ln\bigl((2820 - 500)/(2820 - 2000)\bigr) \approx
+\SI{3.6}{\hour}$: Nach der halben Nacht ist die Luft verbraucht, wenn das Fenster zu
+ist.
+
+\loesung{12.2} Bei \SI{20}{\celsius} sind \SI{17.3}{\gram\per\cubic\metre}
+Sättigung, \SI{50}{\percent} also \SI{8.65}{\gram\per\cubic\metre}. Jeder Kubikmeter
+Außenluft nimmt $8{,}65 - 3{,}9 = \SI{4.75}{\gram}$ auf. Für
+$10000/24 = \SI{417}{\gram\per\hour}$ braucht es \SI{88}{\cubic\metre\per\hour},
+in einer Wohnung von \SI{250}{\cubic\metre} etwa den Mindestluftwechsel von
+$0{,}35$ je Stunde. Bei milderem Wetter ist die Außenluft feuchter, und es braucht
+mehr.
+
+\loesung{12.3} Nach \eqref{eq:wrg} ist $\theta_\mathrm{zu} - \theta_e =
+\eta_\mathrm{WRG}(\theta_\mathrm{ab} - \theta_e)$, und die Zuluft muss nur noch von
+$\theta_\mathrm{zu}$ auf $\theta_\mathrm{ab} = \theta_i$ erwärmt werden:
+$\Phi_\mathrm{V} = \rho c_p\dot V(\theta_i - \theta_\mathrm{zu}) = (1 -
+\eta_\mathrm{WRG})\,\rho c_p\dot V(\theta_i - \theta_e)$, bei $0{,}8$ ein Fünftel.
+
+\loesung{12.4} Die Anlage spart \SI{3200}{\kilo\watt\hour} Wärme, also
+$3200/\mathrm{JAZ}$ Strom, und braucht \SI{400}{\kilo\watt\hour}. Beides ist bei
+einer Jahresarbeitszahl von 8 gleich. Keine Luft-Wasser-Wärmepumpe erreicht das,
+die Anlage spart also immer Strom; je besser die Wärmepumpe, desto mehr wird sie zu
+einer Anlage für die Luftqualität.
+
+\section*{Kapitel 13: \nameref{ch:klimadaten}}
+
+\loesung{13.1} Mittags ist $\omega = 0$ und \eqref{eq:sonnenhoehe} wird
+$\sin\gamma_s = \cos(\varphi - \delta)$, also $\gamma_s = \ang{90} - \varphi +
+\delta$. Mit $\delta = \mp\ang{23.4}$: Hamburg \ang{13.0} im Dezember und \ang{59.8}
+im Juni, München \ang{18.5} und \ang{65.3}.
+
+\loesung{13.2} Bei \ang{51} steht die Sonne mittags im Juni \ang{62.4}, im Dezember
+\ang{15.6} hoch. Ein Vordach der Tiefe $d$ im Abstand $h$ über dem Fenstersturz
+wirft einen Schatten der Länge $d\tan\gamma_s$ nach unten. Ganz im Schatten im Juni
+heißt $d\tan\ang{62.4} \geq h + 1{,}5$, ganz in der Sonne im Dezember $d\tan\ang{15.6}
+\leq h$. Mit Gleichheit in beiden folgt $d = 1{,}5/(\tan\ang{62.4} - \tan\ang{15.6})
+\approx \SI{0.92}{\metre}$ und $h \approx \SI{0.26}{\metre}$. Direkt am Sturz
+($h = 0$) ginge es nicht: Dann läge der obere Fensterrand auch im Dezember im
+Schatten.
+
+\loesung{13.3} Für $\beta = \ang{90}$ ist $\cos\beta = 0$, beide Anteile werden
+$\tfrac12$: $I_{90} = I_\mathrm{diff}/2 + \rho_g I_\mathrm{glob}/2$. Eine senkrechte
+Wand sieht den halben Himmel und den halben Boden.
+
+\loesung{13.4} Der Heizwärmebedarf ist $Q_\mathrm{h} = Q_\mathrm{V} - \eta
+Q_\mathrm{G}$. Sinken die Verluste um \SI{13}{\percent}, sinkt $Q_\mathrm{h}$ um
+$0{,}13\,Q_\mathrm{V}/Q_\mathrm{h}$. Decken die Gewinne etwa \SI{30}{\percent} der
+Verluste, sind das $0{,}13/0{,}7 = \SI{19}{\percent}$. Die Gewinne bleiben, der
+Rest wird kleiner, und je besser das Haus gedämmt ist, desto empfindlicher
+reagiert sein Bedarf auf das Klima.
+
+\section*{Kapitel 14: \nameref{ch:sanierung}}
+
+\loesung{14.1} Ohne Zinsen spart die Maßnahme zwei Jahre länger, die Summe sinkt um
+$2\cdot1200 = \num{2400}$~Euro. Mit einem Zinssatz $r$ kostet das Vorziehen den Zins
+auf \num{30000}~Euro für zwei Jahre. Gleich sind beide, wenn $30000\,(1 -
+(1+r)^{-2}) = 1200\,((1+r)^{-1} + (1+r)^{-2})$, also bei $r = 1200/30000 =
+\SI{4}{\percent}$: Solange die Maßnahme mehr als ihren Zins einbringt, lohnt sich
+jedes Jahr früher.
+
+\loesung{14.2} Die größeren Heizkörper senken nur die nötige Vorlauftemperatur
+(\SI{52}{} auf \SI{47}{\celsius}). Der Wärmebedarf bleibt, und das Modell rechnet
+den Gaskessel mit festem Wirkungsgrad, unabhängig von der Wassertemperatur. Ein
+Brennwertkessel nutzt die Kondensationswärme erst, wenn der Rücklauf unter dem
+Taupunkt des Abgases liegt, bei Erdgas um \SI{55}{\celsius}; je kälter der
+Rücklauf, desto mehr Wasser kondensiert. Einige Kelvin weniger bringen dann ein bis
+drei Prozent Wirkungsgrad. Der eigentliche Wert der Heizkörper zeigt sich erst mit
+der Wärmepumpe.
+
+\loesung{14.3} Aus \cref{tab:fahrplan} spart je \num{10000}~Euro: das Fenster
+$0{,}6/3 = \SI{0.2}{\tonne}$, die oberste Decke $0{,}7/0{,}5 = \SI{1.4}{\tonne}$, die
+Fassade $5{,}2/4{,}5 = \SI{1.2}{\tonne}$, die Heizkörper nichts, die Wärmepumpe
+$1{,}1/3 = \SI{0.4}{\tonne}$ im Jahr. Am wirksamsten je Euro ist die Decke, aber sie
+ist klein; die Fassade ist fast so wirksam und spart in absoluten Zahlen siebenmal
+so viel. Die Wärmepumpe steht nach der Hülle schlecht da, weil der Bedarf schon
+klein ist; vor der Fassade spart sie mehr (\cref{sec:reihenfolge}).
+
+\loesung{14.4} Die Wärmepumpe hat $0{,}8\cdot6{,}1 = \SI{4.9}{\kilo\watt}$ bei A2
+und verliert drei Prozent je Kelvin. Die Last des unsanierten Hauses ist
+$16{,}3\,(15 - \theta)/27$ in \si{\kilo\watt} (\SI{-12}{\celsius} Normaußentemperatur,
+\SI{15}{\celsius} Heizgrenze). Beide schneiden sich bei etwa \SI{6}{\celsius}: An
+fast allen Heiztagen fehlt Leistung, der Heizstab liefert einen großen Teil der
+Wärme, und die Jahresarbeitszahl bricht ein. Einige Jahre bis zur Fassade lassen
+sich so überbrücken, besser mit dem alten Kessel als Spitzenlast
+(\notebook{410}).

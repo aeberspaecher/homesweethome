@@ -336,3 +336,20 @@ TA_LAERM = {"reines Wohngebiet": (50.0, 35.0), "allgemeines Wohngebiet": (55.0, 
 #: (free on the ground 2, in front of a wall 4, in a corner 8); the LAI
 #: guide adds 0/3/6 dB for one or two reflecting surfaces, the same steps.
 SOUND_DIRECTIVITY = {"frei": 2.0, "Wand": 4.0, "Ecke": 8.0}
+
+# --- Anisotropic sky (Perez et al. 1990) ---------------------------------------
+#: Upper bounds of the sky clearness bins epsilon (the last bin is open).
+PEREZ_EPSILON_BINS = (1.065, 1.23, 1.5, 1.95, 2.8, 4.5, 6.2)
+#: Coefficients f11, f12, f13, f21, f22, f23 of the circumsolar (F1) and
+#: horizon (F2) brightening for each clearness bin, "all sites composite" set
+#: of R. Perez et al., Solar Energy 44 (1990) 271-289, Table 6.
+PEREZ_1990 = (
+    (-0.008, 0.588, -0.062, -0.060, 0.072, -0.022),
+    (0.130, 0.683, -0.151, -0.019, 0.066, -0.029),
+    (0.330, 0.487, -0.221, 0.055, -0.064, -0.026),
+    (0.568, 0.187, -0.295, 0.109, -0.152, -0.014),
+    (0.873, -0.392, -0.362, 0.226, -0.462, 0.001),
+    (1.132, -1.237, -0.412, 0.288, -0.823, 0.056),
+    (1.060, -1.600, -0.359, 0.264, -1.127, 0.131),
+    (0.678, -0.327, -0.250, 0.156, -1.377, 0.251),
+)

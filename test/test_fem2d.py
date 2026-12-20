@@ -119,3 +119,56 @@ def test_plot_field_draws_material_edges():
     fig, ax = plt.subplots()
     plot_field(ax, f)
     plt.close(fig)
+
+
+# DIN EN ISO 10211, Anhang A, Fall 1: half of a square column (side 0.8 m), top
+# at 20 degC, the other two outer sides at 0 degC, symmetry plane adiabatic.
+# Reference temperatures at 28 points (degC, rounded to 0.1 K); a method must
+# reproduce them within 0.1 K.
+ISO_10211_CASE_1 = [0.3, 0.6, 0.8, 0.9, 0.7, 1.4, 1.8, 1.9, 1.3, 2.3, 3.0, 3.2,
+                    2.0, 3.6, 4.7, 5.0, 3.2, 5.6, 7.0, 7.5, 5.3, 8.6, 10.3, 10.8,
+                    9.7, 13.4, 14.7, 15.1]
+
+
+def _square_column_series(x, y, a=0.8, b=0.8, T=20.0, terms=200):
+    n = np.arange(1, 2*terms, 2)
+    k = n*np.pi/a
+    return T*np.sum(4/(n*np.pi)*np.sin(k*x)*np.exp(k*(y - b))*(1 - np.exp(-2*k*y))
+                    /(1 - np.exp(-2*k*b)))
+
+
+def test_iso_10211_case_1():
+    g = Geometry([Rect(0, 0, 0.4, 0.8, "Säule", 1.0)],
+                 [Boundary("links", (0, 0), (0, 0.8), 0.0, 0.0),
+                  Boundary("unten", (0, 0), (0.4, 0), 0.0, 0.0),
+                  Boundary("oben", (0, 0.8), (0.4, 0.8), 20.0, 0.0)])
+    f = g.solve(h=0.02)
+    pts = [(x, y) for y in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7) for x in (0.1, 0.2, 0.3, 0.4)]
+    fem = np.array([f.at(x, y) for x, y in pts])
+    exact = np.array([_square_column_series(x, y) for x, y in pts])
+    assert np.abs(exact - ISO_10211_CASE_1).max() <= 0.05 + 1e-9   # table is the rounded series
+    assert np.abs(fem - ISO_10211_CASE_1).max() < 0.1
+    assert np.abs(fem - exact).max() < 0.02
+
+
+def test_iso_10211_case_2():
+    # DIN EN ISO 10211, Anhang A, Fall 2: composite structure (concrete,
+    # insulation, wood, aluminium), inside below (20 degC, R = 0.11), outside
+    # above (0 degC, R = 0.06). Reference temperatures in degC at nine points
+    # (mm) and the heat flow 9.5 W/m.
+    mm = 1e-3
+    rects = [Rect(0, 0, 500*mm, 41.5*mm, "Dämmung", 0.029),
+             Rect(0, 41.5*mm, 500*mm, 47.5*mm, "Beton", 1.15),
+             Rect(0, 0, 500*mm, 1.5*mm, "Aluminium", 230.0),
+             Rect(0, 0, 1.5*mm, 36.5*mm, "Aluminium", 230.0),
+             Rect(0, 35*mm, 15*mm, 36.5*mm, "Aluminium", 230.0),
+             Rect(0, 36.5*mm, 15*mm, 41.5*mm, "Holz", 0.12)]
+    g = Geometry(rects, [Boundary("innen", (0, 0), (0.5, 0), 20.0, 0.11),
+                         Boundary("aussen", (0, 47.5*mm), (0.5, 47.5*mm), 0.0, 0.06)])
+    ref = {(0, 47.5): 7.1, (0, 41.5): 7.9, (0, 36.5): 16.4, (0, 0): 16.8, (500, 0): 18.3,
+           (15, 41.5): 6.3, (15, 36.5): 16.3, (500, 47.5): 0.8, (500, 41.5): 0.8}
+    f = g.solve(h=0.0025)
+    for (x, y), theta in ref.items():
+        assert abs(f.at(x*mm, y*mm) - theta) < 0.1
+    assert abs(f.flow("innen") - 9.5) < 0.05
+    assert abs(f.flow("innen") + f.flow("aussen")) < 1e-6

@@ -170,10 +170,13 @@ homesweethome/
 ├── windows.py          Fenster: U_w aus U_g, U_f, ψ_g (EN ISO 10077-1), g-Wert       [da]
 ├── transient.py        1D-Finite-Differenzen, Admittanz (ISO 13786), RC-Reduktion    [da]
 ├── climate.py          DWD-TRY-Leser, Sonnenstand, Strahlung auf geneigte Flächen    [da]
+├── sky.py              Anisotroper Himmel nach Perez (1990) für geneigte Flächen     [da]
 ├── fem2d.py           2D-FEM: Rechteck-Netz, Wärme und Diffusion, ψ und f_Rsi       [da]
 ├── details.py         Detailkatalog: Ecke, Deckenauflager, Balkon, Fensterlaibung   [da]
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph              [da]
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]
+├── uncertainty.py     Monte-Carlo-Unsicherheit der Heizlast, Rangkorrelation (JCGM 101)
+├── identification.py  2R2C-Grey-Box-Modell des Hauses aus Messdaten (Madsen, Bacher)
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer [da]
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen [da]
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser [da]
@@ -189,6 +192,7 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 
 | Nr. | Name | Inhalt | Meilenstein |
 |---|---|---|---|
+| 000 | Ihr Haus in zehn Minuten | Einstieg für Bauherren: Heizlast, Verluste je Bauteil, Ersparnis je Maßnahme, Wegweiser | ✔ |
 | 100 | Schichtaufbau und U-Wert | Privat-Ubakus: U-Wert, Temperatur, Sparren | M1 ✔ |
 | 110 | Tauwasser und Glaser-Verfahren | Diffusion, Glaser, Innendämmung, Grenzen | M1 ✔ |
 | 120 | Speichern und Dämpfen | Phasenverschiebung, Amplitudendämpfung, Dachgeschoss | M2 ✔ |
@@ -197,10 +201,12 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 200 | Wärmeleitung in 2D | FEM erklärt, Sparrenfeld (Wärme und Feuchte), Außenecke | M3 ✔ |
 | 201 | Wärmebrücken-Details | Ecke, Deckenauflager, Balkon, Fensterlaibung: ψ, f_Rsi, ΔU_WB | M3 ✔ |
 | 300 | Heizlast nach DIN EN 12831-1 | raumweise Heizlast, Sanierungsschritte, Wärmepumpe | M4 ✔ |
+| 301 | Unsicherheit der Heizlast | Monte-Carlo über unsichere Eingaben, Rangkorrelation, Wert von Messungen | ✔ |
 | 310 | Gebäude als RC-Netzwerk | Aufbau, Probe gegen Heizlast, Heizungsausfall, Jahressimulation, Dauerlinie | M5 ✔ |
 | 311 | Sommerlicher Wärmeschutz | Übertemperaturgradstunden (DIN 4108-2), Sonnenschutz, Nachtlüftung, Speichermasse | M5 ✔ |
 | 320 | Luftdichtheit | Blower Door, GModG § 26, Kamineffekt, Infiltration, WRG, Tauwasser durch Fugen | Review ✔ |
 | 330 | Energiesignatur aus dem Verbrauch | Zählerstände, Heizlast aus dem Verbrauch, Witterungsbereinigung, Prebound-Effekt | Review ✔ |
+| 331 | Hausmodell aus Messdaten | 2R2C-Grey-Box aus stündlichen Daten, Vorhersage, Aufheizen, Auskühlen, nötige Messdauer | ✔ |
 | 340 | Thermische Behaglichkeit | operative Temperatur, PMV/PPD, kaltes Fenster (Asymmetrie, Kaltluftabfall), Feuchte, adaptives Modell | Review ✔ |
 | 400 | Heizkreis und Heizkurve | Heizkörperkennlinie, Spreizung, Heizkurve, Heizkörper-Check, Mischer | M6 ✔ |
 | 401 | Hydraulik und Pumpen | Druckverlust, Pumpenregelung, Abgleich, Weiche, Bestandsanlage mit Einrohr-Hahnblock | M6 ✔ |

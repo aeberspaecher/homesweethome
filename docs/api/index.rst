@@ -43,7 +43,9 @@ Gebäude
 
    homesweethome.building
    homesweethome.heatload
+   homesweethome.uncertainty
    homesweethome.simulation
+   homesweethome.identification
    homesweethome.airtightness
    homesweethome.comfort
    homesweethome.renovation
@@ -72,6 +74,7 @@ Klima
    :toctree: generated
 
    homesweethome.climate
+   homesweethome.sky
 
 Netzwerke
 ---------

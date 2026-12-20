@@ -8,6 +8,23 @@ hier mit ihren gespeicherten Ausgaben zu sehen; zum Selbstrechnen siehe
 Die Nummern folgen der Lesereihenfolge: Die Hunderterstelle ist der Teil
 des Büchleins, die Zehnerstelle das Thema, die letzte Ziffer die Position.
 
+## 0xx Einstieg
+
+Ein Rundgang für Bauherren ohne Vorkenntnisse: Heizlast, Wärmeverluste und was jede Maßnahme bringt, mit Wegweiser zu den übrigen Notebooks.
+
+### Ihr Haus in zehn Minuten
+
+Das Beispielhaus von 1965: Heizlast je Raum, Verluste je Bauteil, Ersparnis je Maßnahme.
+
+- {doc}`000 Ihr Haus in zehn Minuten <notebooks/000_ihr_haus_in_zehn_minuten>`
+
+```{toctree}
+:hidden:
+:caption: 0xx Einstieg
+
+notebooks/000_ihr_haus_in_zehn_minuten
+```
+
 ## 1xx Bauteile: Wärme und Feuchte in einer Dimension
 
 Schichtaufbauten von Wand, Dach und Decke: U-Wert, Temperaturverlauf, Schimmelkriterium, Tauwasser.
@@ -76,6 +93,7 @@ Vom Bauteil zum Haus: Gebäudebeschreibung, Heizlast, Energiebilanz und dynamisc
 Raumweise Heizlast nach dem Verfahren der DIN EN 12831-1, Sanierungsschritte, Wärmepumpe.
 
 - {doc}`300 Heizlast nach DIN EN 12831-1 <notebooks/300_heizlast>`
+- {doc}`301 Unsicherheit der Heizlast <notebooks/301_unsicherheit_der_heizlast>`
 
 ### Dynamische Simulation
 
@@ -95,6 +113,7 @@ Blower-Door-Test nach DIN EN ISO 9972, Grenzwerte des GModG, Kamineffekt und Win
 Energiesignatur aus Zählerständen: Heizlast aus dem Verbrauch, Witterungsbereinigung, Prebound-Effekt.
 
 - {doc}`330 Energiesignatur aus dem Verbrauch <notebooks/330_energiesignatur>`
+- {doc}`331 Hausmodell aus Messdaten <notebooks/331_hausmodell_aus_messdaten>`
 
 ### Behaglichkeit
 
@@ -107,10 +126,12 @@ PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fen
 :caption: 3xx Räume und Gebäude
 
 notebooks/300_heizlast
+notebooks/301_unsicherheit_der_heizlast
 notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
 notebooks/320_luftdichtheit
 notebooks/330_energiesignatur
+notebooks/331_hausmodell_aus_messdaten
 notebooks/340_thermische_behaglichkeit
 ```
 

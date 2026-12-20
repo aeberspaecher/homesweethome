@@ -71,8 +71,20 @@ $(1 - \cos\beta)/2$:
     + \rho_g\,I_\mathrm{glob}\,\frac{1 - \cos\beta}{2} .
   \label{eq:geneigt}
 \end{equation}
-Anisotrope Modelle, die der Helligkeit um die Sonne und am Horizont Rechnung
-tragen, geben auf Südfassaden bei klarem Wetter 5 bis \SI{15}{\percent} mehr.
+Der wirkliche Himmel ist um die Sonne und am Horizont heller. Das Modell von Perez
+\parencite{Perez1990} trennt deshalb einen \emph{zirkumsolaren} Anteil $F_1$, der wie
+Direktstrahlung einfällt, und einen Horizontstreifen $F_2$ ab, mit empirischen
+Koeffizienten, die von der Klarheit des Himmels abhängen:
+\begin{equation}
+  I_{\mathrm{diff},\beta} = I_\mathrm{diff}\Bigl[(1 - F_1)\,\frac{1 + \cos\beta}{2}
+    + F_1\,\frac{\max(0,\cos\vartheta)}{\max(\sin\ang{5},\sin\gamma_s)}
+    + F_2\sin\beta\Bigr] .
+  \label{eq:perez}
+\end{equation}
+Auf der Horizontalen ändert das nichts; es verteilt die Strahlung nur um. Im
+synthetischen Jahr bekommt die Südfassade damit \SI{12}{\percent} mehr, das
+Süddach \SI{8}{\percent}, die Nordfassade \SI{13}{\percent} weniger
+(\notebook{500}); bei häufig bedecktem Himmel sind die Unterschiede kleiner.
 
 \Cref{fig:ch13_klima} rechts zeigt, was daraus folgt. Ein nach Süden um \ang{35}
 geneigtes Dach erhält im Jahr \SI{1220}{\kilo\watt\hour\per\square\metre}, gut
@@ -100,7 +112,7 @@ nachweisen.
 
 \begin{computebox}
 \Notebook{500} zeigt das Klimajahr, berechnet Gradtagzahlen, Sonnenstand und
-Strahlung auf beliebige Flächen, findet die günstigste Dachneigung und liest
+Strahlung auf beliebige Flächen, isotrop und nach Perez, findet die günstigste Dachneigung und liest
 Testreferenzjahre des DWD ein.
 \end{computebox}
 

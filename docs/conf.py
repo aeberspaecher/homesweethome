@@ -65,7 +65,7 @@ if os.environ.get("HSH_OFFLINE"):     # building without network access
 
 # Notebooks and Markdown pages.
 nb_execution_mode = "off"
-myst_enable_extensions = ["dollarmath", "amsmath"]
+myst_enable_extensions = ["dollarmath", "amsmath", "deflist"]
 myst_heading_anchors = 3
 suppress_warnings = ["myst.header"]
 

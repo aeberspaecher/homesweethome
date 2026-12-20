@@ -28,7 +28,11 @@ Robin-Bedingung), an Schnitt- und Symmetrieebenen $\partial_n\theta = 0$. DIN~EN
 \parencite{DIN_EN_ISO_10211} legt fest, wie weit die Schnittebenen vom Detail
 entfernt liegen müssen (mindestens \SI{1}{\metre} oder die dreifache Dicke des
 flankierenden Bauteils) und wie fein gerechnet werden muss: so fein, dass eine
-Verfeinerung den Wärmestrom um weniger als \SI{1}{\percent} ändert.
+Verfeinerung den Wärmestrom um weniger als \SI{1}{\percent} ändert. Außerdem muss ein
+Rechenprogramm die Prüffälle im Anhang der Norm bestehen, etwa eine quadratische Säule
+mit vorgegebenen Oberflächentemperaturen und ein Verbundbauteil mit Aluminiumprofil, auf
+\SI{0.1}{\kelvin} genau. Der Löser dieses Buches erfüllt beide mit weniger als
+\SI{0.05}{\kelvin} Abweichung (\notebook{200}).
 
 Die Lösung von \eqref{eq:laplace} minimiert das Funktional
 $\tfrac12\int\lambda|\nabla\theta|^2\,\dd A + \tfrac12\oint(\theta -
@@ -230,7 +234,8 @@ Raumheizlast nach DIN~EN~12831-1 (\cref{ch:heizlast}) gilt dasselbe Prinzip
 raumweise.
 
 \begin{computebox}
-\Notebook{200} erklärt die Methode, zeigt das Netz, prüft den Löser, rechnet das
+\Notebook{200} erklärt die Methode, zeigt das Netz, prüft den Löser an den Prüffällen 1
+und 2 der DIN~EN~ISO~10211, rechnet das
 Sparrenfeld mit Temperatur- und Feuchtefeld und die Außenecke mit $\psi$ und $\fRsi$,
 und enthält eine Vorlage für eigene Details aus Rechtecken. \Notebook{201} rechnet
 Außenecke, Deckenauflager, Balkonplatte und Fensterlaibung vor und nach der Dämmung,

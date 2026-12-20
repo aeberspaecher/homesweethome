@@ -176,7 +176,10 @@ im Beispielhaus liegt sie gut zehn Prozent unter der Normheizlast, weil die
 Bewohner nicht überall \SI{20}{\celsius} heizen (\notebook{330}). Mit stündlichen Daten aus einem smarten Thermostat oder einer
 Wärmepumpe lassen sich auch $\tau$ und die Aufteilung auf mehrere Kapazitäten
 schätzen, etwa mit einem 2R2C- oder dem 5R1C-Modell und der Methode der
-kleinsten Quadrate. Ein kalibriertes Modell ist die beste Grundlage für die
+kleinsten Quadrate \parencite{MadsenHolst1995,BacherMadsen2011}. Für das Beispielhaus
+treffen drei Wochen Januar mit Nachtabsenkung den Wärmeverlust des detaillierten Modells
+auf ein Prozent, und das kleine Modell sagt die Raumtemperatur des Februars auf ein
+halbes Kelvin voraus (\notebook{331}). Ein kalibriertes Modell ist die beste Grundlage für die
 Sanierungsplanung von \cref{ch:sanierung}.
 
 \begin{computebox}
@@ -185,7 +188,9 @@ exakten Lösung. \Notebook{310} baut daraus das Netzwerk des Beispielhauses,
 rechnet ein Jahr, den Heizungsausfall und die Jahresdauerlinie und zeigt, wie
 man eigene Häuser beschreibt. \Notebook{330} fittet die Energiesignatur an
 Zählerstände, schätzt ihre Unsicherheit für tägliches, wöchentliches und
-monatliches Ablesen und bereinigt eine Einsparung um das Wetter.
+monatliches Ablesen und bereinigt eine Einsparung um das Wetter. \Notebook{331}
+bestimmt aus stündlichen Messungen ein 2R2C-Modell des ganzen Hauses und rechnet damit
+Aufheizen nach der Nachtabsenkung und Auskühlen bei einem Heizungsausfall.
 \end{computebox}
 
 \begin{problems}

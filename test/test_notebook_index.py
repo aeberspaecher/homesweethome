@@ -21,3 +21,12 @@ def test_generated_indexes_are_up_to_date():
     script = NB.parent/"scripts"/"make_notebook_index.py"
     result = subprocess.run([sys.executable, str(script), "--check"], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + "\nRun python scripts/make_notebook_index.py"
+
+
+def test_glossary_up_to_date():
+    import subprocess, sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    r = subprocess.run([sys.executable, str(root/"scripts"/"make_glossary.py"), "--check"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
