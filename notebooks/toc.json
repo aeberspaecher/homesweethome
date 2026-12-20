@@ -1,6 +1,20 @@
 {
  "parts": [
   {
+   "number": "0",
+   "title": "Einstieg",
+   "intro": "Ein Rundgang für Bauherren ohne Vorkenntnisse: Heizlast, Wärmeverluste und was jede Maßnahme bringt, mit Wegweiser zu den übrigen Notebooks.",
+   "chapters": [
+    {
+     "title": "Ihr Haus in zehn Minuten",
+     "intro": "Das Beispielhaus von 1965: Heizlast je Raum, Verluste je Bauteil, Ersparnis je Maßnahme.",
+     "notebooks": [
+      "000_ihr_haus_in_zehn_minuten"
+     ]
+    }
+   ]
+  },
+  {
    "number": "1",
    "title": "Bauteile: Wärme und Feuchte in einer Dimension",
    "intro": "Schichtaufbauten von Wand, Dach und Decke: U-Wert, Temperaturverlauf, Schimmelkriterium, Tauwasser.",

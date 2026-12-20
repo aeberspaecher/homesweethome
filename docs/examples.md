@@ -8,6 +8,23 @@ hier mit ihren gespeicherten Ausgaben zu sehen; zum Selbstrechnen siehe
 Die Nummern folgen der Lesereihenfolge: Die Hunderterstelle ist der Teil
 des Büchleins, die Zehnerstelle das Thema, die letzte Ziffer die Position.
 
+## 0xx Einstieg
+
+Ein Rundgang für Bauherren ohne Vorkenntnisse: Heizlast, Wärmeverluste und was jede Maßnahme bringt, mit Wegweiser zu den übrigen Notebooks.
+
+### Ihr Haus in zehn Minuten
+
+Das Beispielhaus von 1965: Heizlast je Raum, Verluste je Bauteil, Ersparnis je Maßnahme.
+
+- {doc}`000 Ihr Haus in zehn Minuten <notebooks/000_ihr_haus_in_zehn_minuten>`
+
+```{toctree}
+:hidden:
+:caption: 0xx Einstieg
+
+notebooks/000_ihr_haus_in_zehn_minuten
+```
+
 ## 1xx Bauteile: Wärme und Feuchte in einer Dimension
 
 Schichtaufbauten von Wand, Dach und Decke: U-Wert, Temperaturverlauf, Schimmelkriterium, Tauwasser.
