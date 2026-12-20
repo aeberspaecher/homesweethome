@@ -36,8 +36,10 @@ lehmbauplatte,Lehmbauplatte,Platten,0.35,1400,1000,5,10,,Herstellerangaben markt
 mineralwolle_032,Glaswolle WLS 032,Dämmstoffe,0.032,20,1030,1,1,,Herstellerangaben marktüblicher Produkte (typ.)
 mineralwolle_035,Mineralwolle WLS 035,Dämmstoffe,0.035,30,1030,1,1,,Herstellerangaben marktüblicher Produkte (typ.)
 steinwolle_040,Steinwolle WLS 040,Dämmstoffe,0.040,80,1030,1,1,,Herstellerangaben marktüblicher Produkte (typ.)
-eps_032,EPS WLS 032 (grau),Dämmstoffe,0.032,15,1500,20,100,,Herstellerangaben marktüblicher Produkte (typ.)
-eps_035,EPS WLS 035,Dämmstoffe,0.035,20,1500,20,100,,DIN 4108-4:2020-11 (typ.)
+eps_032,EPS WLS 032 (grau; Styropor),Dämmstoffe,0.032,15,1500,20,100,,Herstellerangaben marktüblicher Produkte (typ.)
+eps_035,EPS WLS 035 (Styropor),Dämmstoffe,0.035,20,1500,20,100,,DIN 4108-4:2020-11 (typ.)
+eps_040,EPS WLG 040 (Styropor; Bestand 1970-2000),Dämmstoffe,0.040,15,1500,20,100,,DIN 4108-4:2020-11 (typ.); WLG 040 als Bemessungswert älterer Platten
+eps_t_045,EPS-T Trittschalldämmung WLS 045 (Styropor),Dämmstoffe,0.045,12,1500,20,30,,Herstellerangaben marktüblicher Produkte (typ.)
 xps_035,XPS WLS 035,Dämmstoffe,0.035,35,1450,80,250,,DIN 4108-4:2020-11 (typ.)
 pir_024,PUR/PIR WLS 024,Dämmstoffe,0.024,30,1400,40,200,,Herstellerangaben marktüblicher Produkte (typ.)
 holzfaser_040,Holzfaserdämmplatte WLS 040 (druckfest),Dämmstoffe,0.040,160,2100,3,5,,Herstellerangaben marktüblicher Produkte (typ.)
