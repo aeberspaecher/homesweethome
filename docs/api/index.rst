@@ -43,6 +43,7 @@ Gebäude
 
    homesweethome.building
    homesweethome.heatload
+   homesweethome.simulation
 
 Klima
 -----

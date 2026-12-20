@@ -77,11 +77,20 @@ Raumweise Heizlast nach dem Verfahren der DIN EN 12831-1, Sanierungsschritte, W�
 
 - {doc}`300 Heizlast nach DIN EN 12831-1 <notebooks/300_heizlast>`
 
+### Dynamische Simulation
+
+Das Haus als RC-Netzwerk: Jahressimulation, Heizw채rmebedarf, Heizungsausfall und sommerlicher W채rmeschutz nach DIN 4108-2.
+
+- {doc}`310 Geb채ude als RC-Netzwerk <notebooks/310_gebaeude_rc_netzwerk>`
+- {doc}`311 Sommerlicher W채rmeschutz <notebooks/311_sommerlicher_waermeschutz>`
+
 ```{toctree}
 :hidden:
 :caption: 3xx R채ume und Geb채ude
 
 notebooks/300_heizlast
+notebooks/310_gebaeude_rc_netzwerk
+notebooks/311_sommerlicher_waermeschutz
 ```
 
 ## 5xx Klima, Daten und Sanierungsplanung

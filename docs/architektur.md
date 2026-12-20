@@ -172,7 +172,7 @@ homesweethome/
 ├── details.py         Detailkatalog: Ecke, Deckenauflager, Balkon, Fensterlaibung   [da]
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph              [da]
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]
-├── simulation.py      RC-Graph → Zustandsraum, Jahressimulation, Sommerfall          [M5]
+├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer [da]
 └── hvac/               emitters, heating_curve, hydraulics, pumps, heat_pump, storage [M6]
 data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 ```
@@ -189,8 +189,8 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 200 | Wärmeleitung in 2D | FEM erklärt, Sparrenfeld (Wärme und Feuchte), Außenecke | M3 ✔ |
 | 201 | Wärmebrücken-Details | Ecke, Deckenauflager, Balkon, Fensterlaibung: ψ, f_Rsi, ΔU_WB | M3 ✔ |
 | 300 | Heizlast nach DIN EN 12831-1 | raumweise Heizlast, Sanierungsschritte, Wärmepumpe | M4 ✔ |
-| 310 | Gebäude als RC-Netzwerk | Aufbau, Sprungantwort, Jahressimulation | M5 |
-| 311 | Sommerlicher Wärmeschutz | Übertemperaturgradstunden, Nachtlüftung | M5 |
+| 310 | Gebäude als RC-Netzwerk | Aufbau, Probe gegen Heizlast, Heizungsausfall, Jahressimulation, Dauerlinie | M5 ✔ |
+| 311 | Sommerlicher Wärmeschutz | Übertemperaturgradstunden (DIN 4108-2), Sonnenschutz, Nachtlüftung, Speichermasse | M5 ✔ |
 | 400 | Heizkreis und Heizkurve | Vorlauf, Rücklauf, Heizkörperkennlinie | M6 |
 | 401 | Hydraulik und Pumpen | Abgleich, Weiche, Puffer, Pumpenregelung | M6 |
 | 410 | Wärmepumpe im Bestand | COP, JAZ, Vorlauftemperatur, Heizkörpertausch | M6 |
@@ -212,8 +212,14 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
    Wärmebrückeneffekt des Sparrens auf U-Wert und Feuchte, wie es Ubakus in 2D tut.
 4. **M4 Gebäudebeschreibung und Heizlast:** YAML-Schema, Beispiel-Einfamilienhaus,
    DIN EN 12831-1 raumweise, Kapitel 5 und 6.
-5. **M5 Dynamische Gebäudesimulation:** RC-Netzwerk aus dem Graphen, 5R1C als
-   Grobmodell, Sommerfall, Kapitel 7 und 8.
+5. **M5 Dynamische Gebäudesimulation:** RC-Netzwerk aus der Gebäudebeschreibung
+   (Luftknoten und innere Masse je Raum, 3R2C-Glieder für Bauteile mit Schichtaufbau,
+   Sonnenlufttemperatur, Erdreich nach ISO 13370), implizites Euler-Verfahren mit
+   idealer Heizung/Kühlung über die Einflussmatrix, Nachtlüftung je Raum
+   (Woodbury-Update), Sonnenschutz. Stationär reproduziert das Netzwerk die
+   Heizlastrechnung raumweise (Test). Notebooks 310 (Gebäude als RC-Netzwerk) und
+   311 (Sommerlicher Wärmeschutz); Kapitel 7 und 8 im Buch folgen. Ein 5R1C-Grobmodell
+   nach ISO 13790 bleibt als Option für später.
 6. **M6 Anlagentechnik:** Heizkreis, Hydraulik, Pumpen, Wärmepumpe, gekoppelt an
    M5, Kapitel 9 bis 12.
 7. **M7 Sanierungsplanung:** Variantenmatrix, Energie- und CO₂-Kennzahlen, Kapitel 13 und 14.

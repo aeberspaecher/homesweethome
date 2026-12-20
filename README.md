@@ -58,6 +58,8 @@ print(glaser(wand).summary())
 | 200 | [Wärmeleitung in 2D](notebooks/200_waermeleitung_2d.ipynb) |
 | 201 | [Wärmebrücken-Details](notebooks/201_waermebruecken_details.ipynb) |
 | 300 | [Heizlast nach DIN EN 12831-1](notebooks/300_heizlast.ipynb) |
+| 310 | [Gebäude als RC-Netzwerk](notebooks/310_gebaeude_rc_netzwerk.ipynb) |
+| 311 | [Sommerlicher Wärmeschutz](notebooks/311_sommerlicher_waermeschutz.ipynb) |
 | 500 | [Klimadaten](notebooks/500_klimadaten.ipynb) |
 <!-- toc:end -->
 

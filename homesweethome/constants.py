@@ -131,3 +131,25 @@ G_W = {False: 1.0, True: 1.15}
 #: Thermal conductivity of the ground for DIN EN ISO 13370 (clay/silt),
 #: W/(m K).
 LAMBDA_GROUND = 2.0
+
+# --- Summer heat protection and dynamic simulation (DIN 4108-2) -------------
+#: Upper limit of the operative room temperature in degC by summer climate
+#: region A (cool), B (moderate), C (hot) of DIN 4108-2:2013-02, table 9.
+THETA_SUMMER = {"A": 25.0, "B": 26.0, "C": 27.0}
+#: Admissible overheating degree-hours above THETA_SUMMER per year, K h/a
+#: (DIN 4108-2:2013-02, 8.4): 1200 for residential, 500 for non-residential.
+OVERHEATING_LIMIT = {"wohnen": 1200.0, "nichtwohnen": 500.0}
+#: Boundary conditions of the simulation method of DIN 4108-2:2013-02,
+#: 8.4 / table 10, for residential buildings (as summarized in the literature;
+#: check against the norm for a formal proof): internal gains 100 Wh/(m^2 d)
+#: constant over the day (in W/m^2), basic air change 0.5 1/h, increased
+#: night ventilation 2 1/h (high: 5 1/h, cross ventilation) from 23 h to 6 h
+#: while the room is warmer than 23 degC and warmer than outside, solar
+#: protection active above 200 W/m^2 on the facade, heating set point 20 degC.
+DIN4108_2_SIMULATION = {"internal_gains": 100.0/24.0, "air_change": 0.5,
+                        "night_ventilation": 2.0, "night_ventilation_high": 5.0,
+                        "night_hours": (23, 6), "night_threshold": 23.0,
+                        "shading_threshold": 200.0, "theta_heat": 20.0}
+#: Solar absorptance of opaque outer surfaces used for the sol-air temperature
+#: (medium colour, DIN EN ISO 52016-1 default 0.6).
+ALPHA_SOLAR = 0.6
