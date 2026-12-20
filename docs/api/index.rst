@@ -61,6 +61,7 @@ Anlagentechnik
    homesweethome.hvac.hydraulics
    homesweethome.hvac.heat_pump
    homesweethome.hvac.schematic
+   homesweethome.ventilation
    homesweethome.dhw
    homesweethome.hvac.examples
 

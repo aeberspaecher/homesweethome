@@ -179,6 +179,7 @@ homesweethome/
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser [da]
 ├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026) [da]
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv [da]
+├── ventilation.py     Lüftung: DIN 1946-6, Feuchte, CO₂, WRG, Ventilatorstrom          [da]
 ├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551) [da]
 └── hvac/              emitters, heating_curve, hydraulics (Pumpen, Mischer, Weiche), heat_pump, examples [da]
 data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
@@ -204,6 +205,7 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 400 | Heizkreis und Heizkurve | Heizkörperkennlinie, Spreizung, Heizkurve, Heizkörper-Check, Mischer | M6 ✔ |
 | 401 | Hydraulik und Pumpen | Druckverlust, Pumpenregelung, Abgleich, Weiche, Bestandsanlage mit Einrohr-Hahnblock | M6 ✔ |
 | 410 | Wärmepumpe im Bestand | COP, Bivalenzpunkt, JAZ aus der Simulation, Kosten | M6 ✔ |
+| 420 | Lüftung und Wärmerückgewinnung | DIN 1946-6, Feuchte, CO₂, Infiltration, WRG mit Wärmepumpe, Enthalpietauscher, Badlüfter | Review ✔ |
 | 430 | Trinkwarmwasser | Bedarf, Speicher- und Zirkulationsverluste, Legionellen, Wärmepumpe | Review ✔ |
 | 500 | Klimadaten | DWD-TRY, Sonnenstand, Strahlung, Gradtagzahl | M2 ✔ |
 | 600 | Sanierungsfahrplan | Maßnahmen, Reihenfolge, Energie, CO₂, Kosten, Effizienzklasse, Anlagenschema | M7 ✔ |

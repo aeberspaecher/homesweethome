@@ -295,3 +295,19 @@ KFW458_COST_CAP = (28000.0, 15000.0, 8000.0)
 KFW458_STEP_START = "2027-02-01"
 KFW458_CLIMATE_BONUS_STEP = 0.04
 KFW458_COST_CAP_STEP = 750.0
+
+# --- Ventilation of dwellings (DIN 1946-6:2019-12, UBA) -----------------------
+#: Total outside air flow of a dwelling for nominal ventilation in m^3/h,
+#: q_NL = a A^2 + b A + c with the floor area A in m^2 (DIN 1946-6).
+DIN1946_6_NL = (-0.002, 1.15, 11.0)
+#: Factors on q_NL for the ventilation levels of DIN 1946-6: ventilation for
+#: moisture protection (FL; f_WS = 0.3 with high, 0.4 with low thermal
+#: protection), reduced (RL) and intensive (IL) ventilation.
+DIN1946_6_FACTORS = {"FL_hoch": 0.3, "FL_gering": 0.4, "RL": 0.7, "NL": 1.0, "IL": 1.3}
+#: Guide values for CO2 in indoor air, ppm (Umweltbundesamt, Ad-hoc-AG
+#: Innenraumrichtwerte 2008): below 1000 harmless, 1000 to 2000 elevated,
+#: above 2000 unacceptable.
+CO2_GUIDE = {"unbedenklich": 1000.0, "inakzeptabel": 2000.0}
+#: CO2 emission of a sitting adult, l/h (typical value), and outdoor CO2, ppm.
+CO2_PER_PERSON = 18.0
+CO2_OUTDOOR = 420.0

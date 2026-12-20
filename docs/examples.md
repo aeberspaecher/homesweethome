@@ -131,6 +131,12 @@ Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudes
 
 - {doc}`410 Wärmepumpe im Bestand <notebooks/410_waermepumpe_im_bestand>`
 
+### Lüftung
+
+Luftmengen nach DIN 1946-6, Feuchte und CO₂, Infiltration gegen Feuchteschutz, Abluft und Wärmerückgewinnung, trockene Winterluft, Badlüfter.
+
+- {doc}`420 Lüftung und Wärmerückgewinnung <notebooks/420_lueftung_waermerueckgewinnung>`
+
 ### Trinkwarmwasser
 
 Bedarf aus Zapfungen, Verluste von Speicher und Zirkulation, Legionellen nach DVGW W 551, Warmwasser mit der Wärmepumpe.
@@ -144,6 +150,7 @@ Bedarf aus Zapfungen, Verluste von Speicher und Zirkulation, Legionellen nach DV
 notebooks/400_heizkreis_heizkurve
 notebooks/401_hydraulik_pumpen
 notebooks/410_waermepumpe_im_bestand
+notebooks/420_lueftung_waermerueckgewinnung
 notebooks/430_trinkwarmwasser
 ```
 
