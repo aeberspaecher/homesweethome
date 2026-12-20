@@ -193,3 +193,17 @@ EFFICIENCY_CLASSES = [("A+", 30.0), ("A", 50.0), ("B", 75.0), ("C", 100.0), ("D"
 DHW_DEMAND = 12.5
 #: Supply temperature for domestic hot water with a heat pump, degC.
 DHW_TEMPERATURE = 55.0
+
+# --- Closed shutters (DIN EN ISO 10077-1) -----------------------------------
+#: Additional thermal resistance Delta R = a R_sh + b in m^2 K/W of a closed
+#: external shutter by air permeability class 1 (very high) to 5 (tight), with
+#: the thermal resistance R_sh of the shutter itself (valid for R_sh < 0.3).
+#: DIN EN ISO 10077-1 (annex on shutters), as reproduced in TR Wärmeschutz,
+#: Bundesverband Rollladen + Sonnenschutz, April 2024, table 6.
+SHUTTER_DELTA_R = {1: (0.0, 0.08), 2: (0.25, 0.09), 3: (0.55, 0.11), 4: (0.80, 0.14),
+                   5: (0.95, 0.17)}
+#: Recommended R_sh in m^2 K/W of shutter slats without manufacturer data
+#: (same source, table 4): plastic standard and mini slats, foam-filled and
+#: extruded aluminium.
+SHUTTER_R_SH = {"kunststoff": 0.10, "kunststoff_mini": 0.05, "alu_geschaeumt": 0.03,
+                "alu_stranggepresst": 0.01}
