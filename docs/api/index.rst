@@ -44,6 +44,7 @@ Gebäude
    homesweethome.building
    homesweethome.heatload
    homesweethome.simulation
+   homesweethome.renovation
 
 Anlagentechnik
 --------------

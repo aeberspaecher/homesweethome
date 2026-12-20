@@ -175,6 +175,7 @@ homesweethome/
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph              [da]
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer [da]
+├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen [da]
 └── hvac/              emitters, heating_curve, hydraulics (Pumpen, Mischer, Weiche), heat_pump, examples [da]
 data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 ```
@@ -197,7 +198,7 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | 401 | Hydraulik und Pumpen | Druckverlust, Pumpenregelung, Abgleich, Weiche, Bestandsanlage mit Einrohr-Hahnblock | M6 ✔ |
 | 410 | Wärmepumpe im Bestand | COP, Bivalenzpunkt, JAZ aus der Simulation, Kosten | M6 ✔ |
 | 500 | Klimadaten | DWD-TRY, Sonnenstand, Strahlung, Gradtagzahl | M2 ✔ |
-| 600 | Sanierungsfahrplan | Varianten und Reihenfolge am ganzen Haus | M7 |
+| 600 | Sanierungsfahrplan | Maßnahmen, Reihenfolge, Energie, CO₂, Kosten, Effizienzklasse, Anlagenschema | M7 ✔ |
 
 ## 6. Roadmap
 
@@ -230,7 +231,12 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
    (Heizkreis und Heizkurve), 401 (Hydraulik und Pumpen), 410 (Wärmepumpe im Bestand).
    Offen: Pufferspeicher, Warmwasser, dynamische Kopplung von Anlage und Gebäude;
    Buchkapitel 9 bis 12.
-7. **M7 Sanierungsplanung:** Variantenmatrix, Energie- und CO₂-Kennzahlen, Kapitel 13 und 14.
+7. **M7 Sanierungsplanung:** `renovation.py` bewertet jeden Zustand des Hauses
+   (Heizlast, Heizwärmebedarf aus der Simulation, Vorlauf im kritischen Raum,
+   Kessel oder Wärmepumpe mit Warmwasser, End- und Primärenergie, CO₂ nach
+   GEG/GModG Anlagen 4 und 9, Effizienzklasse nach Anlage 10, Energiekosten) und
+   vergleicht alle Reihenfolgen über einen Zeithorizont. Notebook 600
+   (Sanierungsfahrplan). Offen: Förderung, CO₂-Preis, Instandhaltung; Buchkapitel 13 und 14.
 
 ## 7. Grenzen (bewusst)
 

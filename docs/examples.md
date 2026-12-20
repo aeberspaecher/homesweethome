@@ -129,9 +129,16 @@ Testreferenzjahre des DWD, Sonnenstand, Strahlung auf geneigte Flächen, Gradtag
 
 - {doc}`500 Klimadaten <notebooks/500_klimadaten>`
 
+### Sanierungsplanung
+
+Maßnahmen, Reihenfolge und ihre Wirkung auf Heizlast, Vorlauftemperatur, Energie, CO₂, Kosten und Effizienzklasse.
+
+- {doc}`600 Sanierungsfahrplan <notebooks/600_sanierungsfahrplan>`
+
 ```{toctree}
 :hidden:
 :caption: 5xx Klima, Daten und Sanierungsplanung
 
 notebooks/500_klimadaten
+notebooks/600_sanierungsfahrplan
 ```
