@@ -127,3 +127,46 @@ def test_night_ventilation_equals_higher_air_change():
                  night_hours=(0, 24), night_threshold=-100.0, **kw)
     assert n.night_ventilation[:48].all()
     assert np.allclose(a.theta_air[:48], n.theta_air[:48])
+
+
+OLD_WINDOW = {"window": {"width": 1.2, "height": 1.3, "glazing": "zweifach_luft",
+                         "frame": "holz_alt", "spacer": "aluminium"}}
+
+
+def window_room(fenster=OLD_WINDOW):
+    return from_dict({
+        "name": "Fenster", "location": {"theta_e": -10.0, "theta_me": 10.0},
+        "n50": 3.0, "shielding": "moderate", "delta_U_tb": 0.0,
+        "assemblies": {"wand": {"U": 1.0}, "fenster": fenster},
+        "rooms": [{"name": "R", "use": "wohnen", "area": 20.0, "height": 2.5, "elements": [
+            {"assembly": "wand", "area": 36.0, "to": "outside"},
+            {"assembly": "fenster", "area": 4.0, "to": "outside", "opening": True}]}],
+    })
+
+
+def test_shutters_closed_all_day_equal_a_better_window():
+    """Shutters closed every hour (Woodbury update) = window with 1/(1/U_w + Delta R)."""
+    dR = 0.165
+    clim = constant_climate(0.0, days=10)
+    kw = dict(internal_gains=0.0, warmup_days=2)
+    b = window_room()
+    U_w = b.constructions["fenster"].U
+    m = BuildingModel(b, air_change=0.5)
+    with_s = simulate(m, clim, shutters=dR, shutter_hours=(0, 24), **kw)
+    better = simulate(BuildingModel(window_room({"U": 1/(1/U_w + dR)}), air_change=0.5), clim, **kw)
+    assert np.allclose(with_s.phi_heat[-24:], better.phi_heat[-24:], rtol=1e-9)
+    assert with_s.Q_h < simulate(m, clim, **kw).Q_h
+
+
+def test_setback_lowers_set_point_in_its_hours():
+    m = BuildingModel(one_room(), air_change=0.5)
+    clim = constant_climate(0.0, days=5)
+    res = simulate(m, clim, internal_gains=0.0, warmup_days=1, setback=(4.0, (22, 6)))
+    hod = (np.asarray(clim.hour) % 24).astype(int)
+    # the room never drops below the lowered set point and is at 20 degC by day
+    assert np.all(res.theta_air[:, 0] >= 16.0 - 1e-9)
+    assert np.allclose(res.theta_air[(hod >= 8) & (hod < 22), 0], 20.0)
+    assert res.Q_h < simulate(m, clim, internal_gains=0.0, warmup_days=1).Q_h
+    # zero setback changes nothing
+    same = simulate(m, clim, internal_gains=0.0, warmup_days=1, setback=(0.0, (22, 6)))
+    assert np.isclose(same.Q_h, simulate(m, clim, internal_gains=0.0, warmup_days=1).Q_h)

@@ -28,7 +28,10 @@ The building description of `homesweethome.building` is turned into a
   bring the solar gains g_w A I F_c into the room (half to the air, half to
   the internal mass);
 * **ventilation** is a conductance rho c_p n V to the outside air, with an
-  optional increased night ventilation per room (window ventilation).
+  optional increased night ventilation per room (window ventilation);
+* closed **shutters** at night add a resistance Delta R in series with
+  every window, and a **night setback** lowers the heating set point for
+  some hours of the day.
 
 The network is integrated hour by hour with the implicit Euler method. An
 **ideal heating and cooling** per room holds the air temperature at its set
@@ -123,6 +126,7 @@ class BuildingModel:
         self.net = net = ThermalNetwork()
         self.surfaces = {}           # boundary name -> ("sa", tilt, az, R_se) / ("u", ...)
         self.windows = []
+        self.window_parts = []       # (room, area, U incl. thermal bridges) of outside windows
         self._reduced = {}
         self.air = []
         self.mass = []
@@ -149,6 +153,7 @@ class BuildingModel:
                         net.add_conductance(self.air[i], "outside_air", G*(e.b_u or 1.0)
                                             if e.to == "unheated" else G)
                         if e.to == "outside" and c.kind == "window":
+                            self.window_parts.append((i, e.area, G/e.area))
                             gw = c.window.g_w
                             self.windows.append(_Window(i, e.area, gw, (e.tilt, _azimuth(e.orientation))))
                         elif e.to == "outside" and c.kind != "window":
@@ -413,6 +418,7 @@ class SimulationResult:
 def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
              internal_gains=3.0, radiant_fraction=0.5, shading=None, shading_threshold=200.0,
              night_ventilation=None, night_hours=(23, 6), night_threshold=23.0,
+             setback=None, shutters=None, shutter_hours=(19, 7),
              max_power=None, warmup_days=14, model=None, store_states=False, theta0=None, **model_options):
     """Hourly simulation of a building over the climate data.
 
@@ -438,6 +444,15 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
         Increased air change in 1/h during `night_hours` (start, end) in
         every room whose air is warmer than `night_threshold` and than the
         outside air (window ventilation, DIN 4108-2).
+    setback : (float, (int, int)), optional
+        Night setback: the heating set point is lowered by the first value
+        in K during the hours (start, end) of the second, e.g. (4.0, (22, 6)).
+    shutters : float, optional
+        Additional thermal resistance Delta R in m^2 K/W of closed external
+        shutters (`homesweethome.windows.shutter_delta_R`). They are closed
+        on all windows during `shutter_hours` (start, end) while it is
+        colder outside than in the room, and not in rooms with open windows
+        for night ventilation.
     max_power : float or dict, optional
         Largest heating power per room in W (default: unlimited).
     warmup_days : int
@@ -501,8 +516,21 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
                 *volume/HOUR)
 
     hod = hour % 24
-    start, end = night_hours
-    in_night = (hod >= start) | (hod < end) if start > end else (hod >= start) & (hod < end)
+
+    def in_hours(span):
+        start, end = span
+        return (hod >= start) | (hod < end) if start > end else (hod >= start) & (hod < end)
+
+    in_night = in_hours(night_hours)
+    th_h_k = np.outer(np.ones(nt), th_h)
+    if setback is not None:
+        dK, span = setback
+        th_h_k[in_hours(span)] -= float(dK)
+    in_shut = in_hours(shutter_hours) if shutters else np.zeros(nt, dtype=bool)
+    # change of the window conductance with closed shutters (negative), per room
+    dG_shut = np.zeros(nr)
+    for i, A, Uw in (m.window_parts if shutters else []):
+        dG_shut[i] += A*(1.0/(1.0/Uw + shutters) - Uw)
 
     n_warm = min(warmup_days*24, nt)
     order = np.r_[np.arange(nt - n_warm, nt), np.arange(nt)]
@@ -518,7 +546,7 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
             T = np.full(m.n, float(theta0))
         elif T is None:
             T = np.linalg.solve(m.K, F_base[:, k])
-            T[m.ia] = np.clip(T[m.ia], np.where(heated, th_h, -np.inf), th_c)
+            T[m.ia] = np.clip(T[m.ia], np.where(heated, th_h_k[k], -np.inf), th_c)
         rhs = m.C/dt*T + F_base[:, k]
         T_free = Ainv @ rhs
         G = G0
@@ -526,18 +554,23 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
         if night_ventilation and in_night[k]:
             # per room: window open while the room is warm and the air outside cooler
             night = (T[m.ia] > night_threshold) & (T[m.ia] > th_e[k]) & (dH_night > 0)
-        if night.any():
-            # extra conductances D at the air nodes N, by the Woodbury identity:
+        dG = np.where(night, dH_night, 0.0)
+        if in_shut[k]:
+            shut = ~night & (th_e[k] < T[m.ia])
+            dG = dG + np.where(shut, dG_shut, 0.0)
+        if np.any(dG != 0.0):
+            # extra (or, for shutters, removed) conductances D from the air nodes N
+            # to the outside air, by the Woodbury identity:
             # (A + E_N D E_N^T)^-1 = A^-1 - G_N (D^-1 + G_NN)^-1 G_N^T
-            N = np.flatnonzero(night)
-            D = dH_night[N]
+            N = np.flatnonzero(dG != 0.0)
+            D = dG[N]
             GN = G0[:, N]
             y = T_free + GN @ (D*th_e[k])
             M = np.diag(1.0/D) + GN[m.ia[N]]
             T_free = y - GN @ np.linalg.solve(M, y[m.ia[N]])
             G = G0 - GN @ np.linalg.solve(M, G0[m.ia[N]])
         Gaa = G[m.ia]
-        P = _control(T_free[m.ia], Gaa, heated, th_h, cooled, th_c, p_max)
+        P = _control(T_free[m.ia], Gaa, heated, th_h_k[k], cooled, th_c, p_max)
         T = T_free + G @ P if np.any(P) else T_free
         if step >= n_warm:
             out_air[k] = T[m.ia]

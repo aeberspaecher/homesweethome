@@ -62,6 +62,21 @@ class Measure:
         Room -> factor on the rated output of its radiators (radiator exchange).
     heating : str, optional
         New heat generator: "waermepumpe" or "gas".
+    theta_shift : float
+        Change of all heating set points in K in the simulation (e.g. -1 for
+        one degree cooler); the design heat load keeps the design temperatures.
+    set_points : dict
+        Room -> heating set point in degC in the simulation (wins over
+        theta_shift for that room).
+    simulation : dict
+        Further keywords for `homesweethome.simulation.simulate` while the
+        measure is in place, e.g. ``{"shutters": 0.165}`` or
+        ``{"setback": (4.0, (22, 6))}``.
+    air_change : dict
+        Room -> air change rate in 1/h in the simulation (e.g. a fan).
+    electricity : float
+        Change of the auxiliary electricity in kWh/a (pump: negative,
+        fan: positive), counted with the factors and price of electricity.
     """
 
     name: str
@@ -70,6 +85,11 @@ class Measure:
     cost: float = 0.0
     radiators: dict = field(default_factory=dict)
     heating: str = None
+    theta_shift: float = 0.0
+    set_points: dict = field(default_factory=dict)
+    simulation: dict = field(default_factory=dict)
+    air_change: dict = field(default_factory=dict)
+    electricity: float = 0.0
 
 
 @dataclass
@@ -101,6 +121,7 @@ class StateResult:
     co2: float             # kg/a
     energy_cost: float     # EUR/a
     area: float
+    electricity: float = 0.0   # kWh/a change of auxiliary electricity (in final_energy)
 
     @property
     def final_specific(self):
@@ -195,6 +216,26 @@ class Planner:
                 heating = m.heating
         return b, rad, heating
 
+    def _operation(self, names, building):
+        """Simulation keywords and auxiliary electricity (kWh/a) of the measures `names`."""
+        kw, aux = {}, 0.0
+        shift = 0.0
+        set_points, air_change = {}, {}
+        for n in self._ordered(names):
+            m = self.measures[n]
+            shift += m.theta_shift
+            set_points.update(m.set_points)
+            air_change.update(m.air_change)
+            kw.update(m.simulation)
+            aux += m.electricity
+        if shift or set_points:
+            kw["theta_heat"] = {r.name: set_points.get(r.name, r.theta + shift)
+                                for r in building.rooms}
+        if air_change:
+            default = max(0.5, building.n50/20.0)
+            kw["air_change"] = {r.name: air_change.get(r.name, default) for r in building.rooms}
+        return kw, aux
+
     def _ordered(self, names):
         return [n for n in self.measures if n in set(names)]
 
@@ -205,7 +246,8 @@ class Planner:
             return self._cache[key]
         b, rad, heating = self.state_building(names)
         hl = heat_load(b)
-        sim = simulate(b, self.climate, internal_gains=self.internal_gains)
+        sim_kw, aux = self._operation(names, b)
+        sim = simulate(b, self.climate, internal_gains=self.internal_gains, **sim_kw)
         area = b.heated_area
         Q_h = sim.Q_h
         Q_w = self.dhw*area
@@ -233,9 +275,10 @@ class Planner:
         res = StateResult(
             name=" + ".join(self._ordered(names)) or "Bestand", measures=tuple(self._ordered(names)),
             heating=heating, phi_HL=hl.phi_HL, q_h=Q_h/area, Q_h=Q_h, Q_w=Q_w, theta_supply=tv,
-            spf=spf, final_energy=final, carrier=carrier,
-            primary_energy=final*PRIMARY_ENERGY_FACTOR[carrier], co2=final*CO2_FACTOR[carrier],
-            energy_cost=final*price, area=area)
+            spf=spf, final_energy=final + aux, carrier=carrier,
+            primary_energy=final*PRIMARY_ENERGY_FACTOR[carrier] + aux*PRIMARY_ENERGY_FACTOR["strom"],
+            co2=final*CO2_FACTOR[carrier] + aux*CO2_FACTOR["strom"],
+            energy_cost=final*price + aux*self.prices.strom, area=area, electricity=aux)
         self._cache[key] = res
         return res
 

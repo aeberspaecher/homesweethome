@@ -26,3 +26,13 @@ def test_ordering_of_typical_windows():
     U = [Window(1.23, 1.48, GLAZINGS[k], FRAMES["kunststoff"]).U_w
          for k in ("einfach", "zweifach_luft", "zweifach", "dreifach")]
     assert U == sorted(U, reverse=True)
+
+
+def test_shutter_delta_R_and_U():
+    from homesweethome.windows import shutter_delta_R, with_shutter
+    # class 3 with a plastic slat R_sh = 0.10: 0.55*0.10 + 0.11
+    assert shutter_delta_R(0.10, 3) == pytest.approx(0.165)
+    assert shutter_delta_R(0.10, 1) == pytest.approx(0.08)
+    assert with_shutter(2.7, 0.165) == pytest.approx(1/(1/2.7 + 0.165))
+    with pytest.raises(ValueError):
+        shutter_delta_R(0.4)

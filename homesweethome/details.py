@@ -16,7 +16,8 @@ Climate: 20 degC inside, -5 degC outside, R_se = 0.04.
 Details
 -------
 outside_corner
-    Two equal walls meeting at an outside corner.
+    Two equal walls meeting at an outside corner, optionally with a strip
+    of internal insulation in the corner.
 slab_edge
     Intermediate floor slab (concrete) resting on the outside wall, with an
     optional insulation strip in front of the slab edge.
@@ -116,10 +117,28 @@ def _analyse(name, build, inside, mould, plain, h, refine):
     return DetailResult(name, L2D, psi, plain, t_min, (t_min - THETA_E)/(THETA_I - THETA_E), f, fm)
 
 
-def outside_corner(wall, L=1.5, h=0.01, name=None):
-    """Outside corner of two equal walls; psi in external dimensions."""
+def outside_corner(wall, L=1.5, h=0.01, inner_insulation=None, name=None):
+    """Outside corner of two equal walls; psi in external dimensions.
+
+    Parameters
+    ----------
+    wall : Assembly
+    L : float
+        Length of each wall from the outer corner, m.
+    h : float
+        Mesh size, m.
+    inner_insulation : (Material, d, width), optional
+        A strip of internal insulation of thickness d on both inner faces,
+        reaching `width` m from the inner corner (a local remedy for a cold
+        corner, e.g. 2 to 3 cm of calcium silicate on 0.5 m). psi then
+        includes the effect of the strip.
+    """
     layers = _layers(wall)
     D = layers[-1][2]
+    if inner_insulation:
+        mi, di, wi = inner_insulation
+        if not (0 < di < wi < L - D):
+            raise ValueError("need 0 < d < width < L - wall thickness")
 
     def build(rsi):
         rects = []
@@ -127,15 +146,31 @@ def outside_corner(wall, L=1.5, h=0.01, name=None):
         for m, x0, x1 in reversed(layers):
             o0, o1 = D - x1, D - x0          # distance from the outer surface
             rects += [Rect.of(m, o0, o0, L, o1), Rect.of(m, o0, o0, o1, L)]
-        b = [Boundary("in_a", (D, D), (L, D), THETA_I, rsi),
-             Boundary("in_b", (D, D), (D, L), THETA_I, rsi),
-             Boundary("out_a", (0, 0), (L, 0), THETA_E, RSE),
-             Boundary("out_b", (0, 0), (0, L), THETA_E, RSE)]
+        if not inner_insulation:
+            b = [Boundary("in_a", (D, D), (L, D), THETA_I, rsi),
+                 Boundary("in_b", (D, D), (D, L), THETA_I, rsi)]
+        else:
+            e = D + wi
+            rects += [Rect.of(mi, D, D, e, D + di, name="Innendämmung"),
+                      Rect.of(mi, D, D + di, D + di, e, name="Innendämmung")]
+            b = [Boundary("in_a", (e, D), (L, D), THETA_I, rsi),
+                 Boundary("in_b", (D, e), (D, L), THETA_I, rsi),
+                 Boundary("ins_a", (D + di, D + di), (e, D + di), THETA_I, rsi),
+                 Boundary("ins_b", (D + di, D + di), (D + di, e), THETA_I, rsi),
+                 Boundary("end_a", (e, D), (e, D + di), THETA_I, rsi),
+                 Boundary("end_b", (D, e), (D + di, e), THETA_I, rsi)]
+        b += [Boundary("out_a", (0, 0), (L, 0), THETA_E, RSE),
+              Boundary("out_b", (0, 0), (0, L), THETA_E, RSE)]
         return Geometry(rects, b, name or "Außenecke")
 
     U = wall.U
-    return _analyse(name or "Außenecke", build, ["in_a", "in_b"], ["in_a", "in_b"],
-                    [("Wand a", U, L), ("Wand b", U, L)], h, [(D, D, 0.002)])
+    inside = ["in_a", "in_b"]
+    refine = [(D, D, 0.002)]
+    if inner_insulation:
+        inside += ["ins_a", "ins_b", "end_a", "end_b"]
+        refine += [(D + di, D + di, 0.002), (D + wi, D, 0.002), (D, D + wi, 0.002)]
+    return _analyse(name or "Außenecke", build, inside, inside,
+                    [("Wand a", U, L), ("Wand b", U, L)], h, refine)
 
 
 def slab_edge(wall, slab=None, thickness=0.18, edge_insulation=None, L=1.2, depth=1.5,

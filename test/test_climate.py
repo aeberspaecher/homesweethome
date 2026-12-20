@@ -1,3 +1,4 @@
+import pytest
 import numpy as np
 
 from homesweethome.climate import (ClimateData, declination, incidence_cosine,
@@ -70,3 +71,21 @@ def test_synthetic_year_is_plausible():
     assert 900 < c.annual_irradiation() < 1300
     # a south facade gets less than the roof at 35 degrees, a north facade far less
     assert c.annual_irradiation(90, 0) < c.annual_irradiation(90, 180) < c.annual_irradiation(35, 180)
+
+
+def test_energy_signature_recovers_synthetic_parameters():
+    from homesweethome.climate import energy_signature, period_means
+    rng = np.random.default_rng(1)
+    te = rng.uniform(-8, 22, 60)
+    p = 350.0*np.maximum(15.0 - te, 0) + 400.0
+    sig = energy_signature(te, p)
+    assert sig.H == pytest.approx(350.0, rel=1e-6)
+    assert sig.theta_b == pytest.approx(15.0, abs=1e-6)
+    assert sig.P0 == pytest.approx(400.0, rel=1e-6)
+    assert sig.heat_load(-12.0) == pytest.approx(350.0*27)
+    assert sig.power(20.0) == pytest.approx(400.0)
+    # with noise the fit stays close
+    noisy = energy_signature(te, p + rng.normal(0, 150, te.size))
+    assert noisy.H == pytest.approx(350.0, rel=0.05)
+    assert noisy.theta_b == pytest.approx(15.0, abs=0.7)
+    assert np.allclose(period_means(np.arange(10), np.arange(10.0), period=4), [1.5, 5.5])

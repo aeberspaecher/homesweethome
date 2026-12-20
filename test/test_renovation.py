@@ -69,3 +69,22 @@ def test_cost_over_time_by_hand(planner):
     assert np.isclose(co2[-1], (2*s1.co2 + 2*s2.co2)/1000)
     rows = planner.compare_orders(order, years_between=2, horizon=4)
     assert len(rows) == 2 and rows[0][1] <= rows[1][1]
+
+
+def test_operating_measures_set_point_and_electricity():
+    measures = [Measure("Kühler", theta_shift=-1.0),
+                Measure("Pumpe", electricity=-300.0, cost=300.0),
+                Measure("Rollläden", simulation={"shutters": 0.165})]
+    p = Planner(example(), synthetic_year(), measures, boiler_efficiency=0.9,
+                prices=Prices(gas=0.1, strom=0.3))
+    base, cool, pump, shut = (p.evaluate(()), p.evaluate(["Kühler"]), p.evaluate(["Pumpe"]),
+                              p.evaluate(["Rollläden"]))
+    # set point and shutters act on the simulated demand, not on the design heat load
+    assert cool.Q_h < base.Q_h and shut.Q_h < base.Q_h
+    assert cool.phi_HL == pytest.approx(base.phi_HL)
+    # pump: same heat, 300 kWh electricity less, counted with the electricity factors
+    assert pump.Q_h == pytest.approx(base.Q_h)
+    assert pump.final_energy == pytest.approx(base.final_energy - 300.0)
+    assert pump.energy_cost == pytest.approx(base.energy_cost - 0.3*300.0)
+    assert pump.co2 == pytest.approx(base.co2 - 300.0*CO2_FACTOR["strom"])
+    assert pump.electricity == pytest.approx(-300.0)
