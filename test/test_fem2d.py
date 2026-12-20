@@ -119,3 +119,33 @@ def test_plot_field_draws_material_edges():
     fig, ax = plt.subplots()
     plot_field(ax, f)
     plt.close(fig)
+
+
+# DIN EN ISO 10211, Anhang A, Fall 1: half of a square column (side 0.8 m), top
+# at 20 degC, the other two outer sides at 0 degC, symmetry plane adiabatic.
+# Reference temperatures at 28 points (degC, rounded to 0.1 K); a method must
+# reproduce them within 0.1 K.
+ISO_10211_CASE_1 = [0.3, 0.6, 0.8, 0.9, 0.7, 1.4, 1.8, 1.9, 1.3, 2.3, 3.0, 3.2,
+                    2.0, 3.6, 4.7, 5.0, 3.2, 5.6, 7.0, 7.5, 5.3, 8.6, 10.3, 10.8,
+                    9.7, 13.4, 14.7, 15.1]
+
+
+def _square_column_series(x, y, a=0.8, b=0.8, T=20.0, terms=200):
+    n = np.arange(1, 2*terms, 2)
+    k = n*np.pi/a
+    return T*np.sum(4/(n*np.pi)*np.sin(k*x)*np.exp(k*(y - b))*(1 - np.exp(-2*k*y))
+                    /(1 - np.exp(-2*k*b)))
+
+
+def test_iso_10211_case_1():
+    g = Geometry([Rect(0, 0, 0.4, 0.8, "Säule", 1.0)],
+                 [Boundary("links", (0, 0), (0, 0.8), 0.0, 0.0),
+                  Boundary("unten", (0, 0), (0.4, 0), 0.0, 0.0),
+                  Boundary("oben", (0, 0.8), (0.4, 0.8), 20.0, 0.0)])
+    f = g.solve(h=0.02)
+    pts = [(x, y) for y in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7) for x in (0.1, 0.2, 0.3, 0.4)]
+    fem = np.array([f.at(x, y) for x, y in pts])
+    exact = np.array([_square_column_series(x, y) for x, y in pts])
+    assert np.abs(exact - ISO_10211_CASE_1).max() <= 0.05 + 1e-9   # table is the rounded series
+    assert np.abs(fem - ISO_10211_CASE_1).max() < 0.1
+    assert np.abs(fem - exact).max() < 0.02
