@@ -123,6 +123,7 @@ class DynamicCharacteristics:
     period: float
     M: np.ndarray
     U: float
+    phase_ie: float = None
 
     @property
     def Y_ii(self):
@@ -146,7 +147,13 @@ class DynamicCharacteristics:
 
     @property
     def time_shift(self):
-        """Time shift in s of the heat flux into the room behind the outside temperature."""
+        """Time shift in s of the heat flux into the room behind the outside temperature.
+
+        Followed continuously from long periods, so it may exceed one period
+        for very heavy components.
+        """
+        if self.phase_ie is not None:
+            return -self.phase_ie*self.period/(2*np.pi)
         return self._lag(self.Y_ie)
 
     @property
@@ -167,10 +174,17 @@ def dynamic_characteristics(assembly, period=DAY, rsi=None, rse=None):
     default). Returns a `DynamicCharacteristics`.
     """
     M = assembly_matrix(assembly, period, rsi, rse)
-    rsi = assembly.R_si if rsi is None else rsi
-    rse = assembly.R_se if rse is None else rse
+    rsi_ = assembly.R_si if rsi is None else rsi
+    rse_ = assembly.R_se if rse is None else rse
     R = sum(layer.resistance(assembly.heat_flow) for layer in assembly.layers)
-    return DynamicCharacteristics(period=period, M=M, U=1.0/(rsi + R + rse))
+    phase = _unwrapped_phase(lambda P: -1.0/assembly_matrix(assembly, P, rsi, rse)[0, 1], period)
+    return DynamicCharacteristics(period=period, M=M, U=1.0/(rsi_ + R + rse_), phase_ie=phase)
+
+
+def _unwrapped_phase(fun, period, n=400):
+    """Phase of fun(period), followed continuously from very long periods."""
+    periods = np.logspace(np.log10(period) + 6, np.log10(period), n)
+    return float(np.unwrap(np.angle([fun(P) for P in periods]))[-1])
 
 
 def temperature_amplitude_ratio(assembly, period=DAY, rsi=None):
@@ -211,7 +225,9 @@ def assembly_network(assembly, dx=0.01, rsi=None, rse=None, network=None, prefix
     net = network if network is not None else ThermalNetwork()
     p = prefix
     net.add_node(p + "si", 0.0)
-    net.add_resistance(p + "i", p + "si", rsi)
+    # a surface resistance of zero (prescribed surface temperature) becomes a
+    # very small one, which the implicit integrators handle without trouble
+    net.add_resistance(p + "i", p + "si", max(rsi, 1e-6))
     net.add_input(p + "q_si", p + "si")
     positions = {p + "si": 0.0}
     last, pending_R, x = p + "si", 0.0, 0.0
@@ -235,7 +251,7 @@ def assembly_network(assembly, dx=0.01, rsi=None, rse=None, network=None, prefix
     net.add_node(p + "se", 0.0)
     net.add_resistance(last, p + "se", pending_R)
     positions[p + "se"] = x
-    net.add_resistance(p + "se", p + "e", rse)
+    net.add_resistance(p + "se", p + "e", max(rse, 1e-6))
     net.add_input(p + "q_se", p + "se")
     return net, np.array([positions[name] for name in net.nodes if name in positions])
 
@@ -266,9 +282,12 @@ class ReducedElement:
             M = resistance_matrix(R) @ capacity_matrix(C, period) @ M
         return M
 
-    def characteristics(self, period=DAY):
+    def characteristics(self, period=DAY, unwrap=True):
         """`DynamicCharacteristics` of the element."""
-        return DynamicCharacteristics(period=period, M=self.matrix(period), U=1.0/self.R.sum())
+        phase = (_unwrapped_phase(lambda P: -1.0/self.matrix(P)[0, 1], period, n=100)
+                 if unwrap else None)
+        return DynamicCharacteristics(period=period, M=self.matrix(period), U=1.0/self.R.sum(),
+                                      phase_ie=phase)
 
     def add_to(self, network, inside, outside, prefix, area=1.0):
         """Insert the element between two nodes or boundaries of a network, scaled by area."""
@@ -281,7 +300,7 @@ class ReducedElement:
         return names
 
 
-def reduce(assembly, order=3, periods=(DAY,), rsi=None, rse=None):
+def reduce(assembly, order=3, periods=(DAY, 3*DAY), rsi=None, rse=None):
     """Reduce a homogeneous assembly to an RC element with `order` capacities.
 
     The resistances add up to R_T exactly (the steady heat loss is kept);
@@ -296,7 +315,9 @@ def reduce(assembly, order=3, periods=(DAY,), rsi=None, rse=None):
         Number of capacities: 1 (2R1C), 2 (3R2C), 3 (4R3C, the default:
         a few per cent error for typical walls) or more.
     periods : sequence of float
-        Periods in s at which the dynamic behaviour is matched.
+        Periods in s at which the dynamic behaviour is matched. The default,
+        one and three days, balances the daily cycle against the response to
+        slower changes (a cold spell, a step).
 
     Returns
     -------
@@ -321,7 +342,7 @@ def reduce(assembly, order=3, periods=(DAY,), rsi=None, rse=None):
         el = ReducedElement(R, C)
         res = []
         for tgt in targets:
-            got = el.characteristics(tgt.period)
+            got = el.characteristics(tgt.period, unwrap=False)
             for a, b in ((got.Y_ii, tgt.Y_ii), (got.Y_ee, tgt.Y_ee), (got.Y_ie, tgt.Y_ie)):
                 e = np.log(a/b)    # relative error of magnitude and phase
                 res += [e.real, e.imag]

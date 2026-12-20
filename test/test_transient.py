@@ -92,11 +92,11 @@ def test_reduction_converges_with_order():
     target = tr.dynamic_characteristics(a)
     residuals = []
     for order in (1, 2, 3, 4):
-        el = tr.reduce(a, order=order)
+        el = tr.reduce(a, order=order, periods=(DAY,))
         assert el.R.sum() == pytest.approx(a.R_T)
         residuals.append(el.residual)
     assert residuals[0] > residuals[1] > residuals[2]
-    el = tr.reduce(a, order=4)
+    el = tr.reduce(a, order=4, periods=(DAY,))
     got = el.characteristics()
     assert got.Y_ie == pytest.approx(target.Y_ie, rel=1e-3)
     assert got.Y_ii == pytest.approx(target.Y_ii, rel=1e-3)
@@ -112,3 +112,11 @@ def test_reduced_element_in_network():
     # flux into the inside boundary per m^2 equals Y_ie of the element
     flux = (T["wc0"] - 0.0)/(el.R[0])
     assert flux == pytest.approx(el.characteristics().Y_ie, rel=1e-9)
+
+
+def test_time_shift_unwrapped_for_heavy_wall():
+    heavy = Assembly([Layer(PLASTER, 0.015), Layer(BRICK, 0.80), Layer(PLASTER, 0.02)])
+    d = tr.dynamic_characteristics(heavy)
+    assert d.time_shift > DAY/2
+    # consistent with the wrapped value modulo one period
+    assert (d.time_shift - d._lag(d.Y_ie)) % DAY == pytest.approx(0.0, abs=1.0)
