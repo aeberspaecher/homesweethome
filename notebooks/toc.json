@@ -62,6 +62,14 @@
      "notebooks": [
       "300_heizlast"
      ]
+    },
+    {
+     "title": "Dynamische Simulation",
+     "intro": "Das Haus als RC-Netzwerk: Jahressimulation, Heizwärmebedarf, Heizungsausfall und sommerlicher Wärmeschutz nach DIN 4108-2.",
+     "notebooks": [
+      "310_gebaeude_rc_netzwerk",
+      "311_sommerlicher_waermeschutz"
+     ]
     }
    ]
   },

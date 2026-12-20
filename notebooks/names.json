@@ -7,5 +7,7 @@
   "200": "Wärmeleitung in 2D",
   "201": "Wärmebrücken-Details",
   "300": "Heizlast nach DIN EN 12831-1",
+  "310": "Gebäude als RC-Netzwerk",
+  "311": "Sommerlicher Wärmeschutz",
   "500": "Klimadaten"
 }
