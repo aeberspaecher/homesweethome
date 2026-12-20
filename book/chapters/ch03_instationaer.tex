@@ -1,11 +1,216 @@
 \chapter{Speichern und Dämpfen: instationäre Wärmeleitung}\label{ch:instationaer}
 
-\begin{plannedchapter}
-\begin{itemize}
-  \item Die Wärmeleitungsgleichung und die Temperaturleitfähigkeit
-  \item Periodische Randbedingungen: Eindringtiefe, Amplitudendämpfung, Phasenverschiebung
-  \item Wirksame Wärmekapazität und thermische Admittanz (DIN EN ISO 13786)
-  \item Vom Schichtaufbau zum RC-Glied: Ersatzschaltbilder für Bauteile
-  \item Numerik: Finite Differenzen in einer Dimension
-\end{itemize}
-\end{plannedchapter}
+Der U-Wert von \cref{ch:waerme_im_bauteil} beschreibt ein Bauteil bei
+Temperaturen, die sich nicht ändern. Draußen ändern sie sich aber ständig: im
+Tagesrhythmus um zehn Kelvin und mehr, auf sonnenbeschienenen Dachflächen um
+fünfzig. Ein Bauteil antwortet darauf nicht sofort. Es speichert einen Teil der
+Wärme, gibt ihn später wieder ab und lässt die Schwankung gedämpft und
+verzögert auf der anderen Seite ankommen. Ob ein Dachgeschoss im Sommer
+überhitzt, wie schnell ein Raum nach einer Nachtabsenkung wieder warm wird und
+wie stark die Raumtemperatur bei Sonne schwankt, hängt an diesem Verhalten.
+
+Das Kapitel leitet es aus der Wärmeleitungsgleichung her: zuerst für den
+halbunendlichen Körper, dann mit der Matrixmethode der DIN~EN~ISO~13786 für
+beliebige Schichtaufbauten. Danach ersetzt es den Schichtaufbau durch ein
+kleines Netz aus Widerständen und Kapazitäten, das RC-Glied, mit dem in
+\cref{ch:rc_modelle} ganze Gebäude simuliert werden, und es endet mit der
+Numerik, die solche Netze in der Zeit integriert.
+
+\section{Die Wärmeleitungsgleichung}\label{sec:wlg}
+
+Ändert sich die Temperatur in einer Schicht mit der Zeit, ist der Wärmestrom
+nicht mehr überall gleich: Was in ein Volumenelement hineinfließt und nicht
+wieder herauskommt, erwärmt es. Die Energiebilanz
+$\rho c\,\partial_t\theta = -\partial_x q$ mit dem Fourier-Gesetz
+\eqref{eq:fourier} ergibt die \emph{Wärmeleitungsgleichung}
+\begin{equation}
+  \frac{\partial\theta}{\partial t} = a\,\frac{\partial^2\theta}{\partial x^2},
+  \qquad a = \frac{\lambda}{\rho c} .
+  \label{eq:wlg}
+\end{equation}
+Die \emph{Temperaturleitfähigkeit} $a$ in \si{\square\metre\per\second} bestimmt,
+wie schnell sich eine Temperaturänderung ausbreitet. Aus Dimensionsgründen
+braucht eine Störung für die Strecke $L$ eine Zeit der Größenordnung $L^2/a$:
+für \SI{17.5}{\centi\metre} Kalksandstein ($a \approx \SI{5.5e-7}{\square\metre\per\second}$)
+etwa einen halben Tag, für \SI{16}{\centi\metre} EPS ($a \approx \SI{1.2e-6}{\square\metre\per\second}$)
+sechs Stunden. Die Dämmstoffe haben trotz ihrer geringen Leitfähigkeit eine
+hohe Temperaturleitfähigkeit, weil sie fast nichts speichern; Holzfaser mit der
+zehnfachen Dichte liegt eine Größenordnung darunter.
+
+\section{Die Temperaturwelle}\label{sec:welle}
+
+Schwankt die Oberflächentemperatur eines sehr dicken Bauteils harmonisch,
+$\theta(0,t) = \hat\theta\cos\omega t$, löst man \eqref{eq:wlg} am bequemsten mit
+komplexen Amplituden, $\theta(x,t) = \Re\{\hat\theta(x)\,\ee^{\ii\omega t}\}$.
+Dann wird aus \eqref{eq:wlg} die gewöhnliche Gleichung
+$\hat\theta'' = (\ii\omega/a)\,\hat\theta$ mit der abklingenden Lösung
+$\hat\theta(x) = \hat\theta\,\ee^{-kx}$ und
+\begin{equation}
+  k = \sqrt{\frac{\ii\omega}{a}} = \frac{1 + \ii}{\delta},
+  \qquad \delta = \sqrt{\frac{2a}{\omega}} = \sqrt{\frac{aP}{\pi}} .
+\end{equation}
+Im Zeitbereich ist das eine gedämpfte Welle (\cref{fig:ch03_wave}),
+\begin{equation}
+  \theta(x,t) = \hat\theta\,\ee^{-x/\delta}\cos\!\left(\omega t - \frac{x}{\delta}\right) .
+  \label{eq:welle}
+\end{equation}
+Nach einer \emph{Eindringtiefe} $\delta$ ist die Amplitude auf $1/\ee$ gefallen,
+und die Phase hinkt um einen Radianten nach, bei der Tagesperiode um
+\SI{3.8}{\hour}. Für Ziegel und Kalksandstein ist $\delta \approx
+\SIrange{11}{12}{\centi\metre}$; eine Wand von \SI{36.5}{\centi\metre} ist also gut
+drei Eindringtiefen dick und dämpft eine Tagesschwankung auf wenige Prozent.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch03_wave}
+  \caption{Temperaturwelle \eqref{eq:welle} in Vollziegel bei harmonischer
+    Oberflächentemperatur mit der Periode von einem Tag, im Abstand von drei
+    Stunden. Die Einhüllende fällt wie $\ee^{-x/\delta}$ mit
+    $\delta = \SI{11}{\centi\metre}$ (\notebook{120}).}
+  \label{fig:ch03_wave}
+\end{figure}
+
+Die Wärmestromdichte an der Oberfläche ist $\hat q = \lambda k\,\hat\theta$; das
+Verhältnis
+\begin{equation}
+  Y = \frac{\hat q}{\hat\theta} = \lambda k = b\,\sqrt{\ii\omega},
+  \qquad b = \sqrt{\lambda\rho c},
+\end{equation}
+heißt \emph{thermische Admittanz}, $b$ die \emph{Wärmeeindringzahl}. Die
+Admittanz eines halbunendlichen Körpers hat die Phase $\pi/4$: Der Wärmestrom
+eilt der Temperatur um ein Achtel der Periode voraus. Ein Material mit großem
+$b$, Beton etwa, nimmt bei gleicher Temperaturschwankung viel Wärme auf und
+fühlt sich deshalb kalt an; Holz und Dämmstoffe mit kleinem $b$ fühlen sich warm
+an.
+
+\section{Die Matrixmethode}\label{sec:matrix}
+
+Reale Bauteile bestehen aus endlichen Schichten mit Übergangswiderständen an den
+Oberflächen. Für jede homogene Schicht der Dicke $d$ verknüpft die allgemeine
+Lösung $\hat\theta(x) = A\cosh kx + B\sinh kx$ die komplexen Amplituden von
+Temperatur und Wärmestromdichte (positiv nach außen) auf beiden Seiten linear:
+\begin{equation}
+  \cvec{\hat\theta\\ \hat q}_{x=d} = \mat M\cvec{\hat\theta\\ \hat q}_{x=0},
+  \qquad
+  \mat M = \twoMatrix{\cosh kd}{-\dfrac{\sinh kd}{\lambda k}}{-\lambda k\sinh kd}{\cosh kd} .
+  \label{eq:schichtmatrix}
+\end{equation}
+Ein Übergangswiderstand $R$ hat die Matrix $\twoMatrix{1}{-R}{0}{1}$, und die
+Matrix des ganzen Bauteils ist das Produkt
+$\mat M = \mat M_\mathrm{se}\mat M_N\cdots\mat M_1\mat M_\mathrm{si}$ von innen nach
+außen \parencite{DIN_EN_ISO_13786}. Alle Matrizen haben die Determinante eins.
+Für $\omega\to0$ wird \eqref{eq:schichtmatrix} zur Widerstandsmatrix mit $R = d/\lambda$,
+und das Produkt liefert $M_{12} = -R_\mathrm{T}$.
+
+Aus den Elementen von $\mat M$ lesen sich die \emph{dynamischen Kennwerte} ab.
+Hält man die Außentemperatur fest und lässt die Raumtemperatur schwanken, fließt
+die Wärmestromdichte $Y_{ii}\hat\theta_\mathrm{i}$ ins Bauteil, mit der
+\emph{inneren Admittanz} $Y_{ii} = -M_{11}/M_{12}$. Hält man umgekehrt die
+Raumtemperatur fest, kommt von einer Außenschwankung die Wärmestromdichte
+$Y_{ie}\hat\theta_\mathrm{e}$ im Raum an, mit dem \emph{periodischen
+Wärmedurchgangskoeffizienten} $Y_{ie} = -1/M_{12}$. Für lange Perioden geht er in
+den U-Wert über; sein Betrag relativ zum U-Wert ist der \emph{Abminderungsfaktor}
+$f = \abs{Y_{ie}}/U$, seine Phase die \emph{Phasenverschiebung}
+$\Delta t = -\arg(Y_{ie})\,P/2\pi$. Die \emph{wirksame Wärmekapazität}
+$\kappa_\mathrm{i} = (P/2\pi)\abs{(M_{11} - 1)/M_{12}}$ sagt, wie viel Speichermasse der
+Raum von diesem Bauteil im Tagesrhythmus nutzen kann.
+
+\begin{example}{Außen- oder Innendämmung}
+Eine Wand aus \SI{17.5}{\centi\metre} Kalksandstein erhält \SI{16}{\centi\metre}
+Dämmung ($\lambda = 0{,}035$), einmal außen als Wärmedämmverbundsystem, einmal
+innen hinter Gipskarton. Beide haben $U = \SI{0.20}{\watt\per\square\metre\per\kelvin}$
+und eine Phasenverschiebung von knapp neun Stunden. Ihre Wirkung auf den Raum ist
+aber grundverschieden: Mit der Dämmung außen ist
+$\kappa_\mathrm{i} = \SI{65}{\kilo\joule\per\square\metre\per\kelvin}$ und
+$\abs{Y_{ii}} = \SI{4.7}{\watt\per\square\metre\per\kelvin}$, mit der Dämmung innen
+nur $\kappa_\mathrm{i} = \SI{14}{\kilo\joule\per\square\metre\per\kelvin}$ und
+$\abs{Y_{ii}} = \SI{0.9}{\watt\per\square\metre\per\kelvin}$. Der innengedämmte Raum
+reagiert auf Sonne und Heizung wie ein Leichtbau.
+\end{example}
+
+Für sommerliche Dächer geben Planungshilfen meist das
+\emph{Temperaturamplitudenverhältnis} an, das Verhältnis der Amplituden der
+inneren und der äußeren Oberflächentemperatur. Bei gut gedämmten Dächern liegt
+es unter einem Prozent, und die Wärmeströme aus der Dachfläche sind dann klein
+gegen das, was ein unverschattetes Fenster hereinlässt
+(\cref{ch:sommer}).
+
+\begin{computebox}
+\Notebook{120} berechnet Eindringtiefen, die dynamischen Kennwerte
+beliebiger Aufbauten und simuliert ein Dach an einem heißen Sommertag mit drei
+Dämmstoffen.
+\end{computebox}
+
+\section{Vom Schichtaufbau zum RC-Glied}\label{sec:rc_glied}
+
+Für die Simulation eines Gebäudes mit Dutzenden Bauteilen ist die Matrixmethode
+unhandlich, weil sie nur für harmonische Anregung gilt, und eine feine
+Diskretisierung jedes Bauteils ist teuer. Der Ausweg ist die elektrische
+Analogie von \cref{sec:leitung}: Man ersetzt das Bauteil durch eine Kette aus
+wenigen Widerständen $R_0,\dots,R_n$ und Kapazitäten $C_0,\dots,C_{n-1}$, ein
+\emph{RC-Glied} der Ordnung $n$. Eine konzentrierte Kapazität $C$ hat die Matrix
+$\twoMatrix{1}{0}{-\ii\omega C}{1}$, und die Kennwerte des Glieds folgen wie oben.
+
+Die Parameter wählt man so, dass zwei Dinge stimmen. Erstens muss
+$\sum_j R_j = R_\mathrm{T}$ sein, damit der stationäre Wärmeverlust exakt bleibt.
+Zweitens sollen die Admittanzen $Y_{ii}$, $Y_{ee}$ und $Y_{ie}$ des Glieds bei den
+Perioden, auf die es ankommt, mit denen der Matrixmethode übereinstimmen. Bei einer
+Periode sind das sechs reelle Bedingungen, das Glied hat $2n$ freie Parameter;
+ab $n = 4$ lässt sich eine Periode exakt treffen. Ein Glied, das nur an die
+Tagesperiode angepasst ist, antwortet aber auf langsame Änderungen, einen
+Kälteeinbruch oder einen Sprung, zu schnell. Passt man an einen und an drei
+Tage gleichzeitig an, reicht die Ordnung~3 für Abweichungen von wenigen Prozent
+in beiden Fällen (\cref{fig:ch03_reduction}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch03_reduction}
+  \caption{RC-Glieder der Ordnungen 1 bis 3 für eine Kalksandsteinwand mit
+    \SI{16}{\centi\metre} Außendämmung, angepasst an die Perioden von einem und
+    drei Tagen (gepunktet). (a) Betrag des periodischen
+    Wärmedurchgangskoeffizienten über der Periode. (b) Wärmestrom in den Raum nach
+    einem Sprung der Außentemperatur, bezogen auf den stationären Wert
+    (\notebook{121}).}
+  \label{fig:ch03_reduction}
+\end{figure}
+
+\section{Numerik in der Zeit}\label{sec:numerik}
+
+Ein Netz aus Knoten mit Kapazitäten $C_k$ und Leitwerten $G_{kj}$ gehorcht der
+Knotenregel $C_k\dot T_k = \sum_j G_{kj}(T_j - T_k) + \Phi_k$, zusammengefasst
+\begin{equation}
+  \mat C\,\dot{\vec T} = -\mat K\vec T + \mat B\vec u(t) ,
+  \label{eq:netz}
+\end{equation}
+mit der symmetrischen, positiv semidefiniten Leitwertmatrix $\mat K$ und den
+Randtemperaturen und Wärmequellen in $\vec u$. Dieselbe Form entsteht, wenn man eine
+Schicht in Scheiben der Dicke $h$ zerlegt (Finite Volumen): Jede Scheibe ist ein
+Knoten mit $C = \rho c h$, verbunden mit den Nachbarn über $h/\lambda$. Ein
+explizites Verfahren wäre nur für Zeitschritte $\Delta t < h^2/(2a)$ stabil, bei
+Zentimeter-Scheiben im Dämmstoff also weniger als eine Minute. Implizite
+Verfahren sind für jeden Zeitschritt stabil; das Crank-Nicolson-Verfahren
+\begin{equation}
+  \left(\frac{\mat C}{\Delta t} + \frac{\mat K}{2}\right)\vec T^{n+1}
+  = \left(\frac{\mat C}{\Delta t} - \frac{\mat K}{2}\right)\vec T^{n}
+  + \mat B\,\frac{\vec u^{n+1} + \vec u^{n}}{2}
+\end{equation}
+ist zweiter Ordnung genau, das implizite Euler-Verfahren nur erster, dafür ohne
+Oszillationen nach Sprüngen. Knoten ohne Kapazität, etwa die Oberflächen, sind
+dabei kein Problem: Ihre Gleichungen sind algebraisch, und das implizite
+Verfahren löst sie mit. Pro Zeitschritt ist ein dünn besetztes lineares
+Gleichungssystem zu lösen, dessen Matrix sich bei festem Zeitschritt nur einmal
+zerlegen lässt.
+
+\begin{problems}
+\item Zeigen Sie, dass die Determinante der Schichtmatrix \eqref{eq:schichtmatrix}
+  eins ist, und deuten Sie das als Reziprozität: Eine Schwankung außen erzeugt
+  innen denselben Wärmestrom wie umgekehrt.
+\item Ein Raum hat \SI{60}{\square\metre} Umfassungsflächen mit
+  $\abs{Y_{ii}} = \SI{4}{\watt\per\square\metre\per\kelvin}$. Mittags fallen
+  \SI{1.5}{\kilo\watt} solare Gewinne über sechs Stunden an. Schätzen Sie die
+  Schwankung der Raumtemperatur ab, und wiederholen Sie die Schätzung für einen
+  Leichtbau mit $\abs{Y_{ii}} = \SI{1}{\watt\per\square\metre\per\kelvin}$.
+\item Leiten Sie für ein RC-Glied erster Ordnung ($R_0$, $C_0$, $R_1$) den
+  periodischen Wärmedurchgangskoeffizienten $Y_{ie}$ her und bestimmen Sie die
+  größtmögliche Phasenverschiebung, die ein solches Glied erreichen kann.
+\end{problems}

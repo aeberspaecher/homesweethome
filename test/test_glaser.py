@@ -3,8 +3,8 @@ import pytest
 
 from homesweethome.assembly import Assembly, Layer
 from homesweethome.constants import DAY, DELTA_AIR
-from homesweethome.glaser import glaser, mould_check
-from homesweethome.materials import Material
+from homesweethome.glaser import drying_reserve, glaser, mould_check
+from homesweethome.materials import Material, default_db
 from homesweethome.moisture import saturation_pressure, vapour_pressure
 
 BOARD = Material("gk", "Gipskarton", lambda_=0.25, rho=900, c=1000, mu_min=8, mu_max=8)
@@ -85,3 +85,47 @@ def test_mould_check_old_brick_wall():
     assert not res["passed"]
     insulated = Assembly([Layer(BRICK, 0.365), Layer(INS, 0.1)])
     assert mould_check(insulated)["passed"]
+
+
+def test_relative_humidity_profile():
+    db = default_db()
+    wall = Assembly([Layer(db["gipskarton"], 0.0125), Layer(db["mineralwolle_035"], 0.12),
+                     Layer(db["osb"], 0.015)])
+    res = glaser(wall)
+    # ends: room air 50 % at the inner surface temperature, 100 % in the zone
+    assert np.all(res.phi <= 1.0) and np.isclose(res.phi.max(), 1.0)
+    assert np.isclose(res.phi[0], res.p_i/res.p_sat[0])
+
+
+def test_norm_2001_climate():
+    db = default_db()
+    wall = Assembly([Layer(db["gipskarton"], 0.0125), Layer(db["mineralwolle_035"], 0.12),
+                     Layer(db["osb"], 0.015)])
+    r18, r01 = glaser(wall), glaser(wall, norm="2001")
+    # colder outside but only 60 days
+    assert np.isclose(r01.p_e, 0.8*saturation_pressure(-10.0))
+    assert r01.p_zone == 1403.0 and r18.p_zone == 1700.0
+    with pytest.raises(ValueError):
+        glaser(wall, kind="roof", norm="2001")
+    with pytest.raises(ValueError):
+        glaser(wall, norm="1981")
+
+
+def test_drying_reserve_by_hand():
+    # Roof without condensation: wet plane on the outer side of the insulation
+    db = default_db()
+    roof = Assembly([Layer(db["gipskarton"], 0.0125), Layer(db["dampfbremse_2"], 0.0002),
+                     Layer(db["mineralwolle_035"], 0.2), Layer(db["holzfaser_040"], 0.06)],
+                    heat_flow="up")
+    res = glaser(roof, kind="roof")
+    sd_in = sum(layer.sd() for layer in roof.layers[:3])
+    sd_out = roof.layers[3].sd()
+    t = 90*86400
+    expected = 2e-10*((2000 - 1200)/sd_in + (2000 - 1200)/sd_out)*t - res.mass
+    dr = drying_reserve(roof, kind="roof")
+    assert dr["plane"] == 3
+    assert np.isclose(dr["reserve"], expected)
+    assert dr["minimum"] == 0.25 and dr["passed"]
+    # a vapour-tight outer layer leaves only the way back inside
+    tight = Assembly(roof.layers[:3] + [Layer(db["pe_folie"], 0.0002)], heat_flow="up")
+    assert drying_reserve(tight, kind="roof", plane=3)["reserve"] < 0.1*dr["reserve"]

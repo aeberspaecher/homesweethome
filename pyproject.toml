@@ -27,6 +27,7 @@ dependencies = [
 plot = ["matplotlib"]
 yaml = ["pyyaml"]
 notebooks = ["matplotlib", "jupyterlab", "ipywidgets", "pyyaml"]
+docs = ["sphinx>=7", "furo", "numpydoc", "myst-nb", "sphinx-copybutton", "matplotlib"]
 test = ["pytest", "matplotlib", "pyyaml", "nbformat", "nbclient", "ipykernel"]
 
 [project.urls]

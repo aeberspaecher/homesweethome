@@ -89,6 +89,9 @@ class Layer:
         Layers with the same grid key are aligned, others cross.
     name : str, optional
         Label for tables and plots; defaults to the material name.
+    frame_width, spacing : float, optional
+        Width and centre distance of the frame members (first part) in m,
+        for drawings; `framed` sets them. The calculation uses the fractions.
 
     Notes
     -----
@@ -102,6 +105,8 @@ class Layer:
     grid: str = "A"
     name: str = None
     is_air: bool = False
+    frame_width: float = None
+    spacing: float = None
 
     def __post_init__(self):
         if self.parts is None:
@@ -131,7 +136,8 @@ class Layer:
         A convenience for `mixed`: the frame fraction is frame_width/spacing.
         """
         f = frame_width/spacing
-        return cls.mixed(d, [(frame, f), (infill, 1.0 - f)], grid=grid, name=name)
+        return cls(None, d, parts=((frame, f), (infill, 1.0 - f)), grid=grid, name=name,
+                   frame_width=frame_width, spacing=spacing)
 
     @classmethod
     def air(cls, d, name=None):

@@ -42,8 +42,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .constants import (DAY, DELTA_AIR, GLASER_CONDENSATION, GLASER_EVAPORATION,
-                        GLASER_MAX_CONDENSATE, GLASER_MAX_CONDENSATE_NONCAPILLARY,
+from .constants import (DAY, DELTA_AIR, DRYING_RESERVE_MIN, GLASER_MAX_CONDENSATE, GLASER_NORMS, GLASER_MAX_CONDENSATE_NONCAPILLARY,
                         R_SE_MOISTURE, R_SI_MOISTURE)
 from .moisture import saturation_pressure, vapour_pressure
 
@@ -109,6 +108,14 @@ class GlaserResult:
         Positions of the layer boundaries, m.
     kind : str
         "wall" or "roof".
+    norm : str
+        Edition of DIN 4108-3 whose climate was used.
+    p_zone : float
+        Saturation pressure in a condensation zone during evaporation, Pa.
+    evaporation_climate : dict
+        Vapour pressures p_i, p_e (Pa) and days of the evaporation period.
+    delta_air : float
+        Vapour permeability of still air, kg/(m s Pa).
     """
 
     x: np.ndarray
@@ -122,6 +129,31 @@ class GlaserResult:
     sd_layers: np.ndarray
     x_bounds: np.ndarray = None
     kind: str = "wall"
+    norm: str = "2018"
+    p_zone: float = None
+    evaporation_climate: dict = None
+    delta_air: float = DELTA_AIR
+
+    @property
+    def phi(self):
+        """Relative humidity p/p_sat through the assembly (1 in a condensation zone)."""
+        return np.minimum(self.p/self.p_sat, 1.0)
+
+    def evaporation_potential(self, sd_plane):
+        """Water that could evaporate from a wet plane at s_d = sd_plane, kg/m^2.
+
+        The plane is held at the zone saturation pressure p_zone for the
+        evaporation period and dries to both sides:
+        delta_0*((p_zone - p_i)/s_d,i + (p_zone - p_e)/s_d,e)*t.
+        """
+        ev = self.evaporation_climate
+        sd_in, sd_out = sd_plane, self.sd_total - sd_plane
+        g = 0.0
+        if sd_in > 0:
+            g += self.delta_air*(self.p_zone - ev["p_i"])/sd_in
+        if sd_out > 0:
+            g += self.delta_air*(self.p_zone - ev["p_e"])/sd_out
+        return max(g, 0.0)*ev["days"]*DAY
 
     @property
     def condensation(self):
@@ -225,7 +257,7 @@ def _sample(assembly, theta_i, theta_e, rsi, rse, n_sub, mu):
 
 
 def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
-           rsi=R_SI_MOISTURE, rse=R_SE_MOISTURE, n_sub=40, delta_air=DELTA_AIR):
+           rsi=R_SI_MOISTURE, rse=R_SE_MOISTURE, n_sub=40, delta_air=DELTA_AIR, norm="2018"):
     """Glaser method for a homogeneous assembly.
 
     Parameters
@@ -235,10 +267,10 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
         (``assembly.section(i)``) separately.
     climate : dict, optional
         Condensation period with keys theta_i, phi_i, theta_e, phi_e, days.
-        Defaults to DIN 4108-3:2018.
+        Entries override those of `norm`.
     evaporation : dict, optional
         Evaporation period with keys p_i, p_e, p_sat_zone (number or dict
-        by kind), days. Defaults to DIN 4108-3:2018.
+        by kind), days. Entries override those of `norm`.
     kind : {"wall", "roof"}
         Selects the saturation pressure in the zone during evaporation.
     mu : {"mean", "min", "max"}
@@ -250,15 +282,21 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
         Sample points per layer (the saturation curve is not straight in s_d).
     delta_air : float
         Vapour permeability of still air, kg/(m s Pa).
+    norm : {"2018", "2001"}
+        Edition of DIN 4108-3 for the default climates (see
+        `homesweethome.constants.GLASER_NORMS`).
 
     Returns
     -------
     GlaserResult
     """
+    if norm not in GLASER_NORMS:
+        raise ValueError(f"unknown norm {norm!r}; choose from {sorted(GLASER_NORMS)}")
+    base_cond, base_evap = GLASER_NORMS[norm]
     if not assembly.homogeneous:
         raise ValueError("inhomogeneous assembly: call glaser() for each assembly.section(i)")
-    climate = {**GLASER_CONDENSATION, **(climate or {})}
-    evaporation = {**GLASER_EVAPORATION, **(evaporation or {})}
+    climate = {**base_cond, **(climate or {})}
+    evaporation = {**base_evap, **(evaporation or {})}
     p_i = vapour_pressure(climate["theta_i"], climate["phi_i"])
     p_e = vapour_pressure(climate["theta_e"], climate["phi_e"])
 
@@ -280,6 +318,8 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
     seconds = climate["days"]*DAY
     p_zone = evaporation["p_sat_zone"]
     if isinstance(p_zone, dict):
+        if kind not in p_zone:
+            raise ValueError(f"DIN 4108-3:{norm} climate has no evaporation rule for kind={kind!r}")
         p_zone = p_zone[kind]
     hull_pos = {k: n for n, k in enumerate(hull)}
     runs = []
@@ -316,7 +356,9 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
         ))
     return GlaserResult(x=x, sd=sd, theta=theta, p_sat=p_sat, p=p, zones=zones,
                         p_i=float(p_i), p_e=float(p_e), sd_layers=sd_layers,
-                        x_bounds=assembly.boundaries(), kind=kind)
+                        x_bounds=assembly.boundaries(), kind=kind, norm=norm,
+                        p_zone=float(p_zone), delta_air=delta_air,
+                        evaporation_climate={k: evaporation[k] for k in ("p_i", "p_e", "days")})
 
 
 def mould_check(assembly, theta_i=20.0, phi_i=0.5, theta_e=-5.0, rsi=R_SI_MOISTURE,
@@ -339,3 +381,68 @@ def mould_check(assembly, theta_i=20.0, phi_i=0.5, theta_e=-5.0, rsi=R_SI_MOISTU
         "f_rsi_min": F_RSI_MIN,
         "passed": profile.f_rsi >= F_RSI_MIN and profile.theta_si >= theta_min,
     }
+
+
+def drying_reserve(assembly, kind="roof", plane=None, minimum=None, **kwargs):
+    """Drying reserve of a timber component in the sense of DIN 68800-2.
+
+    DIN 68800-2 (and DIN 4108-3:2018 for timber components) asks for a reserve
+    against moisture that gets in unplanned (leaks, built-in moisture): at
+    least 250 g/(m^2 a) for roofs and 100 g/(m^2 a) for walls and ceilings.
+    Here it is computed as the water that could evaporate in the evaporation
+    period of the Glaser method from a wet plane, minus the condensate the
+    Glaser method finds:
+
+        reserve = delta_0*((p_zone - p_i)/s_d,i + (p_zone - p_e)/s_d,e)*t_ev - m_c
+
+    Parameters
+    ----------
+    assembly : Assembly
+        A homogeneous assembly or one section of it.
+    kind : {"roof", "wall"}
+        Selects the evaporation climate and the minimum.
+    plane : int, optional
+        Index of the layer boundary taken as the wet plane (0 = inner
+        surface). Default: the condensation zone of the Glaser method if
+        there is one, otherwise the outer side of the outermost insulation
+        layer (where unplanned moisture would collect in a timber roof or
+        wall), otherwise the boundary in front of the outermost layer.
+    minimum : float, optional
+        Required reserve in kg/(m^2 a); by default the value of DIN 68800-2.
+    kwargs
+        Passed to `glaser` (climate, norm, mu, ...).
+
+    Returns
+    -------
+    dict
+        plane (boundary index), x (m), sd_in, sd_out (m), potential,
+        condensate, reserve and minimum (kg/(m^2 a)), passed (bool).
+
+    Notes
+    -----
+    This is an approximation of the method of the standards; tools such as
+    Ubakus may arrive at other numbers for the same assembly (choice of the
+    plane, sections, climate edition). Use it to compare variants.
+    """
+    res = glaser(assembly, kind=kind, **kwargs)
+    bounds_sd = np.concatenate([[0.0], np.cumsum(res.sd_layers)])
+    if plane is None:
+        if res.zones:
+            z = res.zones[0]
+            plane = int(np.argmin(np.abs(res.x_bounds - z.x_in)))
+        else:
+            R = assembly.layer_resistances()
+            insul = [k for k, layer in enumerate(assembly.layers)
+                     if layer.parts[0][0].category == "Dämmstoffe"]
+            main = max(insul, key=lambda k: R[k]) if insul else len(assembly.layers) - 2
+            plane = min(main + 1, len(assembly.layers) - 1)
+    if not 0 < plane < len(assembly.layers):
+        raise ValueError("plane must be an interior layer boundary")
+    sd_plane = bounds_sd[plane]
+    potential = res.evaporation_potential(sd_plane)
+    minimum = DRYING_RESERVE_MIN[kind] if minimum is None else minimum
+    reserve = potential - res.mass
+    return {"plane": plane, "x": float(res.x_bounds[plane]), "sd_in": float(sd_plane),
+            "sd_out": float(res.sd_total - sd_plane), "potential": float(potential),
+            "condensate": float(res.mass), "reserve": float(reserve),
+            "minimum": float(minimum), "passed": bool(reserve >= minimum)}
