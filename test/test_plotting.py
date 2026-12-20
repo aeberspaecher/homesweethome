@@ -100,3 +100,19 @@ def test_floor_layout_keeps_areas_and_compass_sides():
     fig = plotting.plot_floor_plans(house, [r.area for r in house.rooms], label="m²")
     assert len(fig.axes) == 3        # two floors and the colour bar
     plt.close(fig)
+
+
+def test_plot_mesh_draws_every_triangle():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from homesweethome.fem2d import Geometry, Rect
+    from homesweethome.materials import default_db
+    from homesweethome import plotting
+    db = default_db()
+    g = Geometry([Rect.of(db["vollziegel"], 0, 0, 0.3, 0.2)], [])
+    mesh = g.mesh(h=0.1)
+    fig, ax = plt.subplots()
+    plotting.plot_mesh(ax, mesh, highlight=0)
+    assert len(ax.collections[0].get_paths()) == len(mesh.triangles) == 2*3*2
+    plt.close(fig)

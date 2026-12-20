@@ -22,7 +22,7 @@ auf wenige Promille genau,
 \end{equation}
 unter null Grad über Eis mit den Konstanten $21{,}875$ und
 $\SI{265.5}{\celsius}$. Bei \SI{20}{\celsius} sind es \SI{2337}{\pascal}, bei
-\SI{-5}{\celsius} nur \SI{401}{\pascal}. Die \emph{relative Feuchte}
+\SI{-5}{\celsius} nur \SI{401}{\pascal} \parencite{DIN_4108_3}. Die \emph{relative Feuchte}
 $\varphi = p/\psat(\theta)$ sagt, wie weit die Luft von der Sättigung entfernt
 ist; die \emph{absolute Feuchte} $\rho_v = p/(R_v T)$ mit
 $R_v = \SI{461.5}{\joule\per\kilo\gram\per\kelvin}$, wie viel Wasser sie trägt.
@@ -59,7 +59,7 @@ die Oberfläche noch kälter ist (\cref{ch:waermebruecken}).
 \begin{asidebox}{Lüften}
 Wie feucht die Raumluft ist, entscheidet der Bewohner mit. Ein Haushalt mit
 vier Personen gibt am Tag etwa \SIrange{8}{12}{\kilo\gram} Wasser an die Luft
-ab. Ein Luftwechsel von $0{,}5$ pro Stunde in einer Wohnung mit
+ab \parencite{Hens2017}. Ein Luftwechsel von $0{,}5$ pro Stunde in einer Wohnung mit
 \SI{250}{\cubic\metre} trägt bei \SI{-5}{\celsius} außen
 $0{,}5 \cdot 250 \cdot 24 \cdot (8{,}6 - 2{,}6)\,\si{\gram} \approx
 \SI{18}{\kilo\gram}$ am Tag hinaus, wenn die Raumluft bei \SI{50}{\percent}
@@ -98,7 +98,21 @@ Eine Faustregel folgt sofort: Damit der Dampf, der durch die innere Bekleidung
 hineinkommt, außen wieder hinausgelangt, sollen die Schichten von innen nach
 außen immer offener werden; eine verbreitete Faustregel verlangt innen ein
 mindestens zehnmal so großes $\sd$ wie außen. DIN~4108-3 listet Aufbauten, für
-die kein rechnerischer Nachweis nötig ist \parencite{DIN_4108_3}.
+die kein rechnerischer Nachweis nötig ist \parencite{DIN_4108_3}. \Cref{fig:ch02_sd} zeigt
+die Regel an drei Varianten einer Holzständerwand.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch02_sd}
+  \caption{Wo der Diffusionswiderstand einer Holzständerwand sitzt: die $\sd$-Werte der
+    Schichten von innen (links) nach außen, mit Gipskarton (GK), Mineralwolle (MW),
+    Dampfbremse (DB), OSB-Platte oder Holzfaserplatte (HF), und die Tauwassermasse
+    $m_\mathrm{c}$ der Tauperiode nach DIN~4108-3. Ohne Dampfbremse staut sich der Dampf
+    vor der dichten OSB-Platte; eine diffusionsoffene Holzfaserplatte außen oder eine
+    Dampfbremse innen bringen die Menge unter das zulässige
+    \SI{1}{\kilo\gram\per\square\metre} (\notebook{110}).}
+  \label{fig:ch02_sd}
+\end{figure}
 
 \section{Das Glaser-Verfahren}\label{sec:glaser}
 
@@ -198,7 +212,7 @@ einer Heizperiode eine Wassermenge hinein, die die Diffusion durch viele
 Quadratmeter der Fläche übersteigt, und kondensiert an der ersten kalten
 Schicht. Die Dampfbremse ist deshalb fast immer zugleich die luftdichte Ebene,
 und ihre Anschlüsse an Wände, Fenster und Durchdringungen entscheiden über das
-Bauteil (DIN~4108-7).
+Bauteil \parencite{DIN_4108_7,Hens2017}.
 
 \emph{Sorption und Kapillarität.} Poröse Baustoffe binden Wasser in ihren
 Poren, abhängig von der relativen Feuchte (Sorptionsisotherme), und leiten
@@ -222,6 +236,16 @@ Wirkung verschiedener Dampfbremsen, die relative Feuchte im Bauteil, die
 Trocknungsreserve und die Grenzen bei der Innendämmung. \notebook{200} zeigt
 das Feuchtefeld im Sparrenfeld zweidimensional.
 \end{computebox}
+
+\begin{asidebox}{Für die Sanierung}
+Innen dichter als außen, und die luftdichte Ebene ohne Lücken: Das sind die beiden
+Regeln, die die meisten Feuchteschäden verhindern. Wer ein Dach von außen dämmt oder
+eine Fassade mit einer dichten Platte bekleidet, prüft das $\sd$-Verhältnis neu. Eine
+feuchtevariable Dampfbremse lässt im Sommer Trocknung nach innen zu und verzeiht
+Baufeuchte. Innendämmungen und Holzbauteile hinter dichten Außenschichten (Flachdach,
+Gründach, Blech) gehören in eine hygrothermische Simulation, nicht ins Glaser-Diagramm.
+Nach dem Fenstertausch braucht es ein Lüftungskonzept, sonst steigt die Raumluftfeuchte.
+\end{asidebox}
 
 \begin{problems}
 \item Berechnen Sie mit \eqref{eq:magnus} den Taupunkt von Raumluft mit

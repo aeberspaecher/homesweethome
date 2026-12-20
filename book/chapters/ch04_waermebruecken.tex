@@ -33,7 +33,8 @@ Verfeinerung den Wärmestrom um weniger als \SI{1}{\percent} ändert.
 Die Lösung von \eqref{eq:laplace} minimiert das Funktional
 $\tfrac12\int\lambda|\nabla\theta|^2\,\dd A + \tfrac12\oint(\theta -
 \theta_\mathrm{Luft})^2/R_s\,\dd s$, die im Bauteil und an den Oberflächen
-erzeugte Entropie (bis auf einen Faktor, bei kleinen Temperaturunterschieden). Diese Variationsform ist der Ausgangspunkt
+erzeugte Entropie (bis auf einen Faktor, bei kleinen Temperaturunterschieden)
+\parencite{Glansdorff1971}. Diese Variationsform ist der Ausgangspunkt
 der finiten Elemente und zugleich der Grund, warum die Grenzwerte $R'_\mathrm{T}$
 und $R''_\mathrm{T}$ von \cref{sec:inhomogen} den wahren Widerstand einschließen:
 Sie sind die Lösungen für zwei eingeschränkte Klassen von Feldern.
@@ -56,7 +57,28 @@ $\lambda_e A_e\,\nabla N_i\cdot\nabla N_j$, eine $3\times 3$-Matrix aus den
 Koordinatendifferenzen der Ecken; an einer Randkante der Länge $l$ kommen
 $l/(6R_s)$ mal $\bigl(\begin{smallmatrix}2&1\\1&2\end{smallmatrix}\bigr)$ hinzu.
 Die Gesamtmatrix ist dünn besetzt, symmetrisch und positiv definit, und ein
-direkter Löser bewältigt Zehntausende Knoten in Sekundenbruchteilen.
+direkter Löser bewältigt Zehntausende Knoten in Sekundenbruchteilen
+\parencite{Zienkiewicz2013}.
+
+Wie ein solches Netz aussieht, zeigt \cref{fig:ch04_mesh} für die Außenecke, die
+\cref{sec:psi} rechnet. Die Bibliothek legt ein Gitter durch alle Kanten der Rechtecke,
+aus denen das Detail besteht, und teilt jede Gitterzelle in zwei Dreiecke. Das ist
+einfach und robust, hat aber eine Eigenheit: Eine Verfeinerung um einen Punkt, hier die
+Innenecke, setzt Gitterlinien, die durch das ganze Bauteil laufen, und erzeugt weitab
+schmale, lange Dreiecke. Für die Genauigkeit ist das unschädlich, weil das Feld dort
+fast eindimensional ist; allgemeine Netzgeneratoren verfeinern dagegen örtlich.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch04_mesh}
+  \caption{Finite-Elemente-Netz der Außenecke einer verputzten Ziegelwand,
+    \SI{1.5}{\metre} Schenkellänge, grob gezeichnet mit $h = \SI{10}{\centi\metre}$ und
+    einer Verfeinerung auf \SI{1}{\centi\metre} an der Innenecke. (a) Das ganze Modell;
+    rot ein einzelnes Element mit seinen drei Knoten, auf dem die Temperatur eine Ebene
+    ist. (b) Ausschnitt um die Innenecke, an der das Feld singulär ist. Gerechnet wird
+    mit feineren Netzen (\notebook{200}).}
+  \label{fig:ch04_mesh}
+\end{figure}
 
 Lineare Elemente geben lineare Felder exakt wieder. Eine homogene Wand,
 zweidimensional gerechnet, trifft deshalb den U-Wert von \eqref{eq:uwert} auf
@@ -75,9 +97,10 @@ Wärmebrücke. Die Symmetrie erlaubt, eine Sparrenteilung von
 \SI{70}{\centi\metre} mit adiabaten Seitenrändern zu rechnen
 (\cref{fig:ch04_rafter}). Die Isothermen biegen sich am Sparren nach innen, weil
 Holz fast viermal so gut leitet wie Mineralwolle; unter dem Sparren ist die
-Decke ein halbes Kelvin kälter. Die 2D-Rechnung ergibt
-$U = \SI{0.1597}{\watt\per\square\metre\per\kelvin}$, die Grenzwerte von
-DIN~EN~ISO~6946 liegen bei $0{,}155$ und $0{,}165$, ihr Mittel bei $0{,}160$:
+Decke ein halbes Kelvin kälter. Gerechnet wird wie in
+Beispiel~1.2 mit hinterlüfteter Deckung, außen also mit $\Rse = \Rsi$. Die 2D-Rechnung
+ergibt $U = \SI{0.1581}{\watt\per\square\metre\per\kelvin}$, die Grenzwerte von
+DIN~EN~ISO~6946 liegen bei $0{,}153$ und $0{,}164$, ihr Mittel bei $0{,}158$:
 Das Normverfahren trifft den richtigen Wert hier auf zwei Promille. Mit
 $\fRsi = 0{,}93$ ist die Stelle unkritisch, anders als bei Stahlträgern oder
 Betonrippen, die zehn- bis hundertmal besser leiten.
@@ -141,13 +164,51 @@ $\fRsi = 0{,}53$, weit unter dem Grenzwert. Mit WDVS steigt sie auf
   \label{fig:ch04_corner}
 \end{figure}
 
+\section{Anschlüsse bei der Sanierung}\label{sec:anschluesse}
+
+Bei einer Sanierung entscheiden die Anschlüsse über Erfolg oder Schimmel.
+\Cref{fig:ch04_details} vergleicht vier typische Details einer Ziegelwand vor und nach
+dem Anbringen eines Wärmedämmverbundsystems: Außenecke, Deckenauflager, eine
+durchlaufende Balkonplatte und die Laibung eines Fensters, das an seinem alten Platz
+mitten im Mauerwerk bleibt. Drei Befunde lassen sich verallgemeinern.
+
+Erstens verfehlt die ungedämmte Wand das Schimmelkriterium an allen vier Stellen,
+an Ecke und Laibung mit $\fRsi \approx 0{,}53$ deutlich. Zweitens werden Ecke und
+Deckenauflager durch die Außendämmung harmlos, weil die Dämmung sie lückenlos
+überdeckt. Drittens werden die Stellen, an denen etwas die Dämmebene durchstößt,
+\emph{relativ} schlimmer: Der $\psi$-Wert der Balkonplatte verdoppelt sich fast, und die
+Laibung des alten Fensters bleibt mit $\fRsi = 0{,}63$ unter dem Grenzwert, weil die
+Kälte über die ungedämmte Laibung bis an den Rahmen kommt. Das ist der typische
+Schimmel nach einer Fassadendämmung ohne neues Fenster.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch04_details}
+  \caption{Längenbezogener Wärmedurchgangskoeffizient $\psi_e$ in Außenmaßen und
+    Temperaturfaktor $\fRsi$ (mit $\Rsi = 0{,}25$) von vier Anschlüssen einer
+    Vollziegelwand, im Bestand und mit \SI{14}{\centi\metre} WDVS. Die Fensterlaibung
+    gilt für ein Fenster, das an seinem alten Platz im Mauerwerk bleibt (\notebook{201}).}
+  \label{fig:ch04_details}
+\end{figure}
+
+Die Abhilfe folgt aus dem Feldbild. Ein neues Fenster gehört in die Dämmebene oder
+mindestens bündig an die Außenkante des Mauerwerks, und die äußere Laibung wird
+gedämmt; dann sinkt $\psi$ der Laibung auf wenige hundertstel \si{\watt\per\metre\per\kelvin},
+und die kälteste Stelle liegt am Rahmen selbst. Eine durchlaufende Balkonplatte lässt
+sich nachträglich nur durch Abtrennen und eine neue, thermisch getrennte Konstruktion
+oder durch Einpacken entschärfen; Dämmelemente mit einer äquivalenten
+Wärmeleitfähigkeit von \SIrange{0.1}{0.3}{\watt\per\metre\per\kelvin} senken
+$\psi$ auf ein Fünftel bis ein Drittel.
+
 \section{Vom Detail zum Gebäude}\label{sec:wb_gebaeude}
 
 Für das ganze Gebäude summiert man die Wärmebrücken über ihre Längen,
 $H_\mathrm{WB} = \sum_k \psi_k l_k$, und addiert das zu den Transmissionsverlusten
 $\sum_j U_j A_j$ der Flächen. Wo die Details nicht einzeln gerechnet werden,
-erlaubt das Gebäudeenergiegesetz einen pauschalen Zuschlag $\Delta U_\mathrm{WB}$
-auf alle U-Werte: \SI{0.10}{\watt\per\square\metre\per\kelvin} ohne Nachweis,
+erlaubt das Gebäudemodernisierungsgesetz \parencite[§~24]{GModG2026} einen pauschalen
+Zuschlag $\Delta U_\mathrm{WB}$ auf alle U-Werte, dessen Höhe die Bilanznorm
+DIN~V~18599-2 festlegt \parencite{DIN_V_18599}:
+\SI{0.10}{\watt\per\square\metre\per\kelvin} ohne Nachweis,
 \SI{0.05}{} bei Details nach Kategorie~A und \SI{0.03}{} nach Kategorie~B des
 Beiblatts~2 zu DIN~4108 \parencite{DIN_4108_Bbl2}. Bei einem gut gedämmten Haus
 mit mittleren U-Werten um \SI{0.2}{\watt\per\square\metre\per\kelvin} ist der
@@ -157,10 +218,22 @@ Raumheizlast nach DIN~EN~12831-1 (\cref{ch:heizlast}) gilt dasselbe Prinzip
 raumweise.
 
 \begin{computebox}
-\Notebook{200} erklärt die Methode, prüft den Löser, rechnet das Sparrenfeld
-mit Temperatur- und Feuchtefeld und die Außenecke mit $\psi$ und $\fRsi$, und
-enthält eine Vorlage für eigene Details aus Rechtecken.
+\Notebook{200} erklärt die Methode, zeigt das Netz, prüft den Löser, rechnet das
+Sparrenfeld mit Temperatur- und Feuchtefeld und die Außenecke mit $\psi$ und $\fRsi$,
+und enthält eine Vorlage für eigene Details aus Rechtecken. \Notebook{201} rechnet
+Außenecke, Deckenauflager, Balkonplatte und Fensterlaibung vor und nach der Dämmung,
+die Lage des Fensters in der Laibung und den Wärmebrückenzuschlag eines ganzen Hauses.
 \end{computebox}
+
+\begin{asidebox}{Für die Sanierung}
+Außendämmung ist das wirksamste Mittel gegen Schimmel in Ecken und an Deckenauflagern.
+Wer die Fassade dämmt, plant Fenster und Laibungen mit: neues Fenster in die
+Dämmebene, äußere Laibung dämmen, so dick es der Rahmen erlaubt, wenn das alte Fenster
+bleibt. Durchdringungen (Balkon, Vordach, Konsolen) werden durch die Dämmung relativ
+schlechter und brauchen eine eigene Lösung. Der pauschale Wärmebrückenzuschlag ist bei
+einem gut gedämmten Haus ein Aufschlag von bis zu fünfzig Prozent; sorgfältig geplante
+Anschlüsse holen davon den größten Teil zurück.
+\end{asidebox}
 
 \begin{problems}
 \item Zeigen Sie für die Außenecke zweier gleicher Wände der Dicke $D$, dass

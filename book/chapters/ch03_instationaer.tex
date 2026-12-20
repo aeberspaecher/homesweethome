@@ -49,7 +49,8 @@ $\hat\theta(x) = \hat\theta\,\ee^{-kx}$ und
   k = \sqrt{\frac{\ii\omega}{a}} = \frac{1 + \ii}{\delta},
   \qquad \delta = \sqrt{\frac{2a}{\omega}} = \sqrt{\frac{aP}{\pi}} .
 \end{equation}
-Im Zeitbereich ist das eine gedämpfte Welle (\cref{fig:ch03_wave}),
+Im Zeitbereich ist das eine gedämpfte Welle (\cref{fig:ch03_wave})
+\parencite{Carslaw1959},
 \begin{equation}
   \theta(x,t) = \hat\theta\,\ee^{-x/\delta}\cos\!\left(\omega t - \frac{x}{\delta}\right) .
   \label{eq:welle}
@@ -76,7 +77,8 @@ Verhältnis
   Y = \frac{\hat q}{\hat\theta} = \lambda k = b\,\sqrt{\ii\omega},
   \qquad b = \sqrt{\lambda\rho c},
 \end{equation}
-heißt \emph{thermische Admittanz}, $b$ die \emph{Wärmeeindringzahl}. Die
+heißt \emph{thermische Admittanz}, $b$ die \emph{Wärmeeindringzahl}
+\parencite{Baehr2019}. Die
 Admittanz eines halbunendlichen Körpers hat die Phase $\pi/4$: Der Wärmestrom
 eilt der Temperatur um ein Achtel der Periode voraus. Ein Material mit großem
 $b$, Beton etwa, nimmt bei gleicher Temperaturschwankung viel Wärme auf und
@@ -98,7 +100,8 @@ Temperatur und Wärmestromdichte (positiv nach außen) auf beiden Seiten linear:
 Ein Übergangswiderstand $R$ hat die Matrix $\twoMatrix{1}{-R}{0}{1}$, und die
 Matrix des ganzen Bauteils ist das Produkt
 $\mat M = \mat M_\mathrm{se}\mat M_N\cdots\mat M_1\mat M_\mathrm{si}$ von innen nach
-außen \parencite{DIN_EN_ISO_13786}. Alle Matrizen haben die Determinante eins.
+außen \parencite{DIN_EN_ISO_13786}. Die Methode geht auf Pipes zurück, der sie
+nach dem Vorbild der Vierpoltheorie elektrischer Leitungen formulierte \parencite{Pipes1957}. Alle Matrizen haben die Determinante eins.
 Für $\omega\to0$ wird \eqref{eq:schichtmatrix} zur Widerstandsmatrix mit $R = d/\lambda$,
 und das Produkt liefert $M_{12} = -R_\mathrm{T}$.
 
@@ -174,6 +177,22 @@ in beiden Fällen (\cref{fig:ch03_reduction}).
   \label{fig:ch03_reduction}
 \end{figure}
 
+\Cref{fig:ch03_rc} zeigt das Ergebnis für die Wand mit Außendämmung. Die Kapazitäten
+sitzen nicht mehr in den Schichten, sondern dort, wo sie das Verhalten von außen gesehen
+am besten wiedergeben: Fast die ganze Speichermasse liegt raumseitig vor dem großen
+Widerstand der Dämmung, so wie es die Anschauung erwartet.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch03_rc}
+  \caption{RC-Glied dritter Ordnung einer Wand aus \SI{17.5}{\centi\metre}
+    Kalksandstein mit \SI{16}{\centi\metre} Außendämmung, angepasst an die Perioden von
+    einem und drei Tagen. Widerstände in \si{\square\metre\kelvin\per\watt}, ihre Summe
+    ist $R_\mathrm{T}$; Kapazitäten in \si{\kilo\joule\per\square\metre\per\kelvin}
+    (\notebook{121}).}
+  \label{fig:ch03_rc}
+\end{figure}
+
 \section{Numerik in der Zeit}\label{sec:numerik}
 
 Ein Netz aus Knoten mit Kapazitäten $C_k$ und Leitwerten $G_{kj}$ gehorcht der
@@ -200,6 +219,15 @@ dabei kein Problem: Ihre Gleichungen sind algebraisch, und das implizite
 Verfahren löst sie mit. Pro Zeitschritt ist ein dünn besetztes lineares
 Gleichungssystem zu lösen, dessen Matrix sich bei festem Zeitschritt nur einmal
 zerlegen lässt.
+
+\begin{asidebox}{Für die Sanierung}
+Wo die Dämmung sitzt, entscheidet über die Speichermasse, die der Raum nutzen kann: Mit
+Außendämmung puffert die alte Massivwand Sonne und Heizungsschwankungen, mit
+Innendämmung reagiert der Raum wie ein Leichtbau, heizt schnell auf und überhitzt
+schneller. Ein gut gedämmtes Haus ist träge; eine Nachtabsenkung spart dort wenig. Für
+Dachgeschosse zählen im Sommer Verschattung und Nachtlüftung mehr als die
+Phasenverschiebung des Dämmstoffs (\cref{ch:sommer}).
+\end{asidebox}
 
 \begin{problems}
 \item Zeigen Sie, dass die Determinante der Schichtmatrix \eqref{eq:schichtmatrix}

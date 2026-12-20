@@ -12,7 +12,8 @@ Trotz der Einfachheit steckt in diesem Fall schon fast alles, was man für die
 Bewertung einer Sanierung braucht: die Reihenschaltung von Widerständen, die
 Rolle der Oberflächen, der Temperaturverlauf, der über Schimmel und Tauwasser
 entscheidet, und die abnehmende Wirkung jedes weiteren Zentimeters Dämmung.
-Das Kapitel endet mit Bauteilen, die nicht aus homogenen Schichten bestehen,
+Danach folgen die Fenster, die einzigen Bauteile mit solaren Gewinnen. Das Kapitel
+endet mit Bauteilen, die nicht aus homogenen Schichten bestehen,
 etwa einem Dach mit Sparren, und mit dem Näherungsverfahren der Norm, das schon
 auf die zweidimensionalen Felder von \cref{ch:waermebruecken} vorausweist.
 
@@ -110,6 +111,19 @@ Widerstand um $q R_j$, an der inneren Oberfläche also um $q\Rsi$:
   \theta_\mathrm{si} = \theta_\mathrm{i} - U\Rsi\,(\theta_\mathrm{i} - \theta_\mathrm{e}) .
   \label{eq:theta_si}
 \end{equation}
+\Cref{fig:ch01_chain} zeigt die Bestandswand des folgenden Beispiels als solche
+Reihenschaltung, mit den Temperaturen an den Schichtgrenzen.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch01_chain}
+  \caption{Die Bestandswand aus Beispiel~1.1 als Reihenschaltung von Widerständen in
+    \si{\square\metre\kelvin\per\watt}, zwischen Raumluft (links) und Außenluft
+    (rechts). Darüber die Temperaturen an den Schichtgrenzen bei \SI{20}{\celsius} innen
+    und \SI{-5}{\celsius} außen: An jedem Widerstand fällt die Temperatur um $qR$
+    (\notebook{100}).}
+  \label{fig:ch01_chain}
+\end{figure}
 
 \begin{figure}[t]
   \centering
@@ -206,6 +220,47 @@ Dicken und enthält eine Vorlage, in die man den eigenen Wand- oder Dachaufbau
 eintragen kann.
 \end{computebox}
 
+\section{Fenster}\label{sec:fenster}
+
+Fenster haben die höchsten U-Werte der Hülle und lassen als einzige Bauteile
+Sonnenwärme herein. Ihr Wärmedurchgang setzt sich aus drei Teilen zusammen: der
+Verglasung mit $U_g$ in Scheibenmitte, dem Rahmen mit $U_f$ und dem Glasrand, an dem der
+Abstandhalter die Scheiben verbindet und eine Wärmebrücke mit dem längenbezogenen
+Koeffizienten $\psi_g$ bildet. DIN~EN~ISO~10077-1 gewichtet sie mit den Flächen und der
+sichtbaren Glasrandlänge $l_g$ \parencite{DIN_EN_ISO_10077_1},
+\begin{equation}
+  U_w = \frac{A_g U_g + A_f U_f + l_g\psi_g}{A_g + A_f} .
+  \label{eq:uw}
+\end{equation}
+Ein Fenster von \SI{1.23}{} mal \SI{1.48}{\metre} mit Einfachglas und altem Holzrahmen
+hat $U_w \approx \SI{4.6}{\watt\per\square\metre\per\kelvin}$, mit Isolierglas der
+1980er-Jahre etwa $2{,}7$ und mit heutiger Dreifachverglasung, warmer Kante und
+Mehrkammerrahmen $0{,}9$. Weil der Rahmen bei modernen Fenstern schlechter ist als das
+Glas, verschlechtern kleine Fenster und Sprossen den U-Wert. Wer ein Fenster ersetzt, muss
+nach dem Gebäudemodernisierungsgesetz $U_w \le \SI{1.3}{\watt\per\square\metre\per\kelvin}$
+einhalten \parencite[Anlage~7]{GModG2026}.
+
+Für die Oberfläche gilt \eqref{eq:theta_si} mit $U_g$: Bei \SI{-5}{\celsius} außen hat
+Einfachglas innen nur etwa \SI{1}{\celsius} und beschlägt, Isolierglas der 1980er-Jahre
+\SI{11}{\celsius}, knapp über dem Taupunkt der Raumluft von \SI{9.3}{\celsius}, und
+Dreifachglas \SI{18}{\celsius}. Am Glasrand ist es einige Kelvin kälter, deshalb beschlagen
+alte Fenster zuerst unten am Rand.
+
+Durch die Verglasung kommt die Strahlungsleistung $g A_g F_c I$ in den Raum, mit dem
+Gesamtenergiedurchlassgrad $g$ (Dreifachglas etwa $0{,}5$) und dem Abminderungsfaktor
+$F_c$ eines Sonnenschutzes: etwa $0{,}25$ für eine außenliegende Jalousie, $0{,}75$ für
+eine innenliegende, weil die Strahlung dann schon im Raum ist \parencite{DIN_4108_2}. An
+einem klaren Wintermittag mit \SI{600}{\watt\per\square\metre} auf ein Südfenster gewinnt
+das heutige Fenster rund \SI{375}{\watt} und verliert bei \SI{25}{\kelvin} nur
+\SI{40}{\watt}; im Sommer kehrt sich die Rechnung um (\cref{ch:sommer}). Wie das Fenster
+in die Wand eingebaut wird, ist eine Frage der Wärmebrücken (\cref{sec:anschluesse}).
+
+\begin{computebox}
+\Notebook{130} rechnet $U_w$ aus Verglasung, Rahmen und Abstandhalter, vergleicht Fenster
+von 1965 bis zum Passivhaus, die Oberflächentemperatur der Scheibe und die Wirkung von
+Sonne und Verschattung.
+\end{computebox}
+
 \section{Inhomogene Schichten}\label{sec:inhomogen}
 
 Viele Bauteile sind nicht aus homogenen Schichten aufgebaut. Im Steildach liegt
@@ -255,6 +310,14 @@ also $U = \SI{0.215}{\watt\per\square\metre\per\kelvin}$ mit einem Fehler von
 U-Wert gegenüber dem Gefach um \SI{28}{\percent}; eine Untersparrendämmung, die
 sie überdeckt, ist deshalb wirksamer, als ihre Dicke vermuten lässt.
 \end{example}
+
+\begin{asidebox}{Für die Sanierung}
+Die ersten Zentimeter Dämmung bringen am meisten: Vier Zentimeter senken die Verluste
+einer ungedämmten Ziegelwand um fast zwei Drittel. Jede Dämmung hebt zugleich die
+Oberflächentemperatur innen und beseitigt damit die häufigste Schimmelursache in der
+Fläche. Wo Sparren oder Ständer die Dämmung unterbrechen, lohnt eine durchgehende Schicht
+darüber oder darunter. Beim Fenstertausch zählt neben $U_w$ der Einbau (\cref{ch:waermebruecken}).
+\end{asidebox}
 
 \begin{problems}
 \item Leiten Sie aus den Wärmeübergangskoeffizienten der Norm die Werte
