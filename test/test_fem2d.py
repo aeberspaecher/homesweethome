@@ -149,3 +149,26 @@ def test_iso_10211_case_1():
     assert np.abs(exact - ISO_10211_CASE_1).max() <= 0.05 + 1e-9   # table is the rounded series
     assert np.abs(fem - ISO_10211_CASE_1).max() < 0.1
     assert np.abs(fem - exact).max() < 0.02
+
+
+def test_iso_10211_case_2():
+    # DIN EN ISO 10211, Anhang A, Fall 2: composite structure (concrete,
+    # insulation, wood, aluminium), inside below (20 degC, R = 0.11), outside
+    # above (0 degC, R = 0.06). Reference temperatures in degC at nine points
+    # (mm) and the heat flow 9.5 W/m.
+    mm = 1e-3
+    rects = [Rect(0, 0, 500*mm, 41.5*mm, "Dämmung", 0.029),
+             Rect(0, 41.5*mm, 500*mm, 47.5*mm, "Beton", 1.15),
+             Rect(0, 0, 500*mm, 1.5*mm, "Aluminium", 230.0),
+             Rect(0, 0, 1.5*mm, 36.5*mm, "Aluminium", 230.0),
+             Rect(0, 35*mm, 15*mm, 36.5*mm, "Aluminium", 230.0),
+             Rect(0, 36.5*mm, 15*mm, 41.5*mm, "Holz", 0.12)]
+    g = Geometry(rects, [Boundary("innen", (0, 0), (0.5, 0), 20.0, 0.11),
+                         Boundary("aussen", (0, 47.5*mm), (0.5, 47.5*mm), 0.0, 0.06)])
+    ref = {(0, 47.5): 7.1, (0, 41.5): 7.9, (0, 36.5): 16.4, (0, 0): 16.8, (500, 0): 18.3,
+           (15, 41.5): 6.3, (15, 36.5): 16.3, (500, 47.5): 0.8, (500, 41.5): 0.8}
+    f = g.solve(h=0.0025)
+    for (x, y), theta in ref.items():
+        assert abs(f.at(x*mm, y*mm) - theta) < 0.1
+    assert abs(f.flow("innen") - 9.5) < 0.05
+    assert abs(f.flow("innen") + f.flow("aussen")) < 1e-6
