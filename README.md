@@ -60,6 +60,7 @@ print(glaser(wand).summary())
 | 300 | [Heizlast nach DIN EN 12831-1](notebooks/300_heizlast.ipynb) |
 | 310 | [Gebäude als RC-Netzwerk](notebooks/310_gebaeude_rc_netzwerk.ipynb) |
 | 311 | [Sommerlicher Wärmeschutz](notebooks/311_sommerlicher_waermeschutz.ipynb) |
+| 320 | [Luftdichtheit](notebooks/320_luftdichtheit.ipynb) |
 | 340 | [Thermische Behaglichkeit](notebooks/340_thermische_behaglichkeit.ipynb) |
 | 400 | [Heizkreis und Heizkurve](notebooks/400_heizkreis_heizkurve.ipynb) |
 | 401 | [Hydraulik und Pumpen](notebooks/401_hydraulik_pumpen.ipynb) |

@@ -216,3 +216,19 @@ ADAPTIVE_CATEGORIES = {"I": (2.0, -3.0), "II": (3.0, -4.0), "III": (4.0, -5.0)}
 #: Weights of the plane radiant temperatures (up/down, left/right, front/back)
 #: in the mean radiant temperature of a person (DIN EN ISO 7726:2002, annex B).
 PLANE_RADIANT_WEIGHTS = {"sitzend": (0.18, 0.22, 0.30), "stehend": (0.08, 0.23, 0.35)}
+
+# --- Airtightness (GModG § 26, DIN EN ISO 9972, DIN V 18599-2) ---------------
+#: Largest air flow at 50 Pa, measured with over- and underpressure
+#: (GModG § 26 (2) and (3)): buildings up to 1500 m^3 as air change n50 in
+#: 1/h, larger buildings per m^2 envelope area q50 in m^3/(h m^2); without
+#: and with a mechanical ventilation system.
+AIRTIGHTNESS_LIMIT_N50 = {"ohne": 3.0, "mit": 1.5}
+AIRTIGHTNESS_LIMIT_Q50 = {"ohne": 4.5, "mit": 2.5}
+#: Wind exposure coefficient e_wind of the infiltration air change
+#: n_inf = n50 e_wind (DIN V 18599-2, standard value).
+E_WIND = 0.07
+#: Gravitational acceleration, m/s^2, and gas constant of dry air, J/(kg K).
+GRAVITY = 9.81
+R_AIR = 287.05
+#: Dynamic viscosity of air at 10 degC, Pa s.
+MU_AIR = 1.76e-5

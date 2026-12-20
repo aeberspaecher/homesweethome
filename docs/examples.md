@@ -84,6 +84,12 @@ Das Haus als RC-Netzwerk: Jahressimulation, Heizwärmebedarf, Heizungsausfall un
 - {doc}`310 Gebäude als RC-Netzwerk <notebooks/310_gebaeude_rc_netzwerk>`
 - {doc}`311 Sommerlicher Wärmeschutz <notebooks/311_sommerlicher_waermeschutz>`
 
+### Luftdichtheit
+
+Blower-Door-Test nach DIN EN ISO 9972, Grenzwerte des GModG, Kamineffekt und Wind, Infiltration, Wärmerückgewinnung und Tauwasser durch Fugen.
+
+- {doc}`320 Luftdichtheit <notebooks/320_luftdichtheit>`
+
 ### Behaglichkeit
 
 PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fenster, adaptives Modell der DIN EN 16798-1 für den Sommer.
@@ -97,6 +103,7 @@ PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fen
 notebooks/300_heizlast
 notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
+notebooks/320_luftdichtheit
 notebooks/340_thermische_behaglichkeit
 ```
 
