@@ -33,6 +33,7 @@ Wärmebrücken (2D)
    :toctree: generated
 
    homesweethome.fem2d
+   homesweethome.details
 
 Klima
 -----
