@@ -1,13 +1,236 @@
 \chapter{Feuchte im Bauteil}\label{ch:feuchte}
 
-\begin{plannedchapter}
-\begin{itemize}
-  \item Feuchte Luft: Dampfdruck, relative Feuchte, Taupunkt
-  \item Schimmel: Oberflächenfeuchte und Temperaturfaktor
-  \item Dampfdiffusion und die $\sd$-Skala
-  \item Das Glaser-Verfahren nach DIN 4108-3
-  \item Luftdichtheit und Konvektion: der größere Feuchteeintrag
-  \item Sorption, Kapillarität und die Grenzen von Glaser; Innendämmung
-  \item Ausblick: instationäre hygrothermische Simulation (DIN EN 15026)
-\end{itemize}
-\end{plannedchapter}
+Die meisten Bauschäden, die mit Wärmeschutz zu tun haben, sind Feuchteschäden:
+Schimmel in der Zimmerecke, faulende Sparren unter einer zu dichten Bahn,
+abplatzender Putz. Wasser gelangt auf drei Wegen in ein Bauteil: von außen als
+Regen, mit eingebautem Baustoff als Baufeuchte und von innen mit der Raumluft,
+die mehr Wasserdampf trägt als die Außenluft. Dieses Kapitel behandelt den
+dritten Weg, der vom Wärmeschutz nicht zu trennen ist: Wo es kalt wird, kann
+Wasserdampf kondensieren. Es beginnt mit der feuchten Luft und dem
+Schimmelkriterium an der Oberfläche, führt dann die Dampfdiffusion und das
+Glaser-Verfahren der DIN~4108-3 ein und endet mit dessen Grenzen.
+
+\section{Feuchte Luft}\label{sec:feuchte_luft}
+
+Luft nimmt Wasserdampf bis zum \emph{Sättigungsdampfdruck} $\psat(\theta)$ auf,
+der mit der Temperatur steil ansteigt. Die Magnus-Formel gibt ihn über Wasser
+auf wenige Promille genau,
+\begin{equation}
+  \psat(\theta) = \SI{610.5}{\pascal}\cdot
+  \exp\!\left(\frac{17{,}269\,\theta}{237{,}3\,\si{\celsius} + \theta}\right),
+  \label{eq:magnus}
+\end{equation}
+unter null Grad über Eis mit den Konstanten $21{,}875$ und
+$\SI{265.5}{\celsius}$. Bei \SI{20}{\celsius} sind es \SI{2337}{\pascal}, bei
+\SI{-5}{\celsius} nur \SI{401}{\pascal}. Die \emph{relative Feuchte}
+$\varphi = p/\psat(\theta)$ sagt, wie weit die Luft von der Sättigung entfernt
+ist; die \emph{absolute Feuchte} $\rho_v = p/(R_v T)$ mit
+$R_v = \SI{461.5}{\joule\per\kilo\gram\per\kelvin}$, wie viel Wasser sie trägt.
+Raumluft mit \SI{20}{\celsius} und \SI{50}{\percent} hat einen Dampfdruck von
+\SI{1168}{\pascal} und enthält \SI{8.6}{\gram\per\cubic\metre} Wasser,
+Winterluft mit \SI{-5}{\celsius} und \SI{80}{\percent} nur \SI{321}{\pascal}
+oder \SI{2.6}{\gram\per\cubic\metre}. Das Gefälle des Dampfdrucks von innen
+nach außen treibt den Wasserdampf durch die Außenbauteile.
+
+Kühlt Luft ab, bleibt ihr Dampfdruck gleich, bis die Temperatur den
+\emph{Taupunkt} $\theta_\mathrm{d}$ mit $\psat(\theta_\mathrm{d}) = p$ erreicht;
+für Raumluft mit \SI{20}{\celsius} und \SI{50}{\percent} ist
+$\theta_\mathrm{d} = \SI{9.3}{\celsius}$. Jede Fläche, die kälter ist, wird
+nass: das beschlagene Fenster, der Wasserfilm auf der kalten Wasserleitung.
+
+\section{Schimmel und Temperaturfaktor}\label{sec:schimmel}
+
+Schimmelpilze brauchen kein flüssiges Wasser. Ihnen genügt eine Oberfläche, an
+der die Luft über einige Tage \SI{80}{\percent} relative Feuchte hat. Bei
+\SI{20}{\celsius} und \SI{50}{\percent} Raumluftfeuchte ist das ab einer
+Oberflächentemperatur von $\theta_\mathrm{si} = \SI{12.6}{\celsius}$ der Fall,
+denn $\psat(12{,}6\,\si{\celsius}) = 1168/0{,}8 = \SI{1460}{\pascal}$. Der
+Temperaturfaktor \eqref{eq:frsi} von \cref{sec:uwert} drückt das unabhängig
+von der Außentemperatur aus: $\fRsi \ge 0{,}70$ ist bei \SI{-5}{\celsius} außen
+gleichbedeutend mit $\theta_\mathrm{si} \ge \SI{12.6}{\celsius}$
+\parencite{DIN_4108_2}. Das erhöhte $\Rsi = \SI{0.25}{\square\metre\kelvin\per\watt}$
+berücksichtigt Möbel und Vorhänge vor der Wand \parencite{DIN_EN_ISO_13788}. Aus
+$\fRsi = 1 - U\Rsi \ge 0{,}70$ folgt ein höchster U-Wert von
+\SI{1.2}{\watt\per\square\metre\per\kelvin}; die ungedämmte Ziegelwand von
+Beispiel~1.1 erfüllt das Kriterium schon in der Fläche knapp nicht.
+Kritischer sind die Ecken und Anschlüsse, an denen
+die Oberfläche noch kälter ist (\cref{ch:waermebruecken}).
+
+\begin{asidebox}{Lüften}
+Wie feucht die Raumluft ist, entscheidet der Bewohner mit. Ein Haushalt mit
+vier Personen gibt am Tag etwa \SIrange{8}{12}{\kilo\gram} Wasser an die Luft
+ab. Ein Luftwechsel von $0{,}5$ pro Stunde in einer Wohnung mit
+\SI{250}{\cubic\metre} trägt bei \SI{-5}{\celsius} außen
+$0{,}5 \cdot 250 \cdot 24 \cdot (8{,}6 - 2{,}6)\,\si{\gram} \approx
+\SI{18}{\kilo\gram}$ am Tag hinaus, wenn die Raumluft bei \SI{50}{\percent}
+bleibt. Nach einer Fenstersanierung ohne Lüftungskonzept fehlt dieser
+Luftwechsel oft, die Raumluftfeuchte steigt, und plötzlich schimmeln die Ecken,
+die vorher trocken waren.
+\end{asidebox}
+
+\section{Dampfdiffusion und die \texorpdfstring{$\sd$}{sd}-Skala}\label{sec:diffusion}
+
+Wasserdampf wandert durch poröse Baustoffe wie durch ruhende Luft, nur
+langsamer. Das Fick'sche Gesetz in der Form der Bauphysik lautet
+\begin{equation}
+  g = -\frac{\delta_0}{\mu}\,\frac{\dd p}{\dd x},
+  \qquad \delta_0 = \SI{2e-10}{\kilo\gram\per\metre\per\second\per\pascal},
+  \label{eq:fick}
+\end{equation}
+mit der Dampfdiffusionsstromdichte $g$ in \si{\kilo\gram\per\square\metre\per\second},
+der Dampfleitfähigkeit der Luft $\delta_0$ und der
+\emph{Wasserdampf-Diffusionswiderstandszahl} $\mu$, die sagt, wie viel mal
+dichter der Baustoff ist als Luft: Mineralwolle $\mu = 1$, Gipskarton $7$,
+Holz $40$, OSB $30$ bis $50$, Beton $80$ bis $130$. Eine Schicht der Dicke $d$
+wirkt wie eine Luftschicht der Dicke
+\begin{equation}
+  \sd = \mu\,d ,
+\end{equation}
+die \emph{wasserdampfdiffusionsäquivalente Luftschichtdicke}. Bahnen werden
+direkt durch ihr $\sd$ beschrieben: eine diffusionsoffene Unterdeckbahn hat
+$\sd \approx \SI{0.02}{\metre}$, eine Dampfbremse \SIrange{2}{5}{\metre}, eine
+PE-Folie als Dampfsperre \SI{100}{\metre} und mehr. Die $\sd$-Werte addieren
+sich wie Wärmedurchlasswiderstände; ohne Kondensation ist der Strom überall
+gleich, und über der Achse $\sd$ verläuft der Dampfdruck \emph{geradlinig} von
+$p_i$ nach $p_e$.
+
+Eine Faustregel folgt sofort: Damit der Dampf, der durch die innere Bekleidung
+hineinkommt, außen wieder hinausgelangt, sollen die Schichten von innen nach
+außen immer offener werden; eine verbreitete Faustregel verlangt innen ein
+mindestens zehnmal so großes $\sd$ wie außen. DIN~4108-3 listet Aufbauten, für
+die kein rechnerischer Nachweis nötig ist \parencite{DIN_4108_3}.
+
+\section{Das Glaser-Verfahren}\label{sec:glaser}
+
+Das Verfahren von Glaser \parencite{Glaser1959} prüft, ob die gerade
+Dampfdruck-Linie irgendwo den Sättigungsdampfdruck übersteigt. Dazu zeichnet
+man über der $\sd$-Achse die Kurve $\psat(\theta(x))$, die aus dem
+Temperaturverlauf des Bauteils folgt (mit $\Rsi = 0{,}25$ und $\Rse = 0{,}04$),
+und die Gerade von $p_i$ nach $p_e$. Schneidet die Gerade die Kurve, ist der
+wirkliche Dampfdruck der \emph{gespannte Faden} von $p_i$ nach $p_e$, der unter
+der Kurve bleibt, mathematisch die untere konvexe Hülle von Kurve und
+Endpunkten. Wo der Faden die Kurve berührt, fällt Tauwasser aus, mit der Rate
+\begin{equation}
+  g_\mathrm{c} = \delta_0\left(\frac{p_i - p_{\mathrm{sat},c}}{s_{\mathrm{d},i}}
+    - \frac{p_{\mathrm{sat},c} - p_e}{s_{\mathrm{d},e}}\right),
+  \label{eq:glaser_rate}
+\end{equation}
+der Differenz aus dem Strom, der in die Tauwasserebene hinein-, und dem, der
+hinausfließt; $s_{\mathrm{d},i}$ und $s_{\mathrm{d},e}$ sind die Luftschichtdicken
+innen und außen von der Ebene.
+
+DIN~4108-3:2018 rechnet mit zwei Perioden von je 90~Tagen. In der
+\emph{Tauperiode} herrschen innen \SI{20}{\celsius} und \SI{50}{\percent},
+außen \SI{-5}{\celsius} und \SI{80}{\percent}; die anfallende Masse
+$m_\mathrm{c} = 90\,\mathrm{d}\cdot g_\mathrm{c}$ darf
+\SI{1.0}{\kilo\gram\per\square\metre} nicht übersteigen
+(\SI{0.5}{\kilo\gram\per\square\metre} an Schichten, die kein Wasser kapillar
+aufnehmen). In der \emph{Verdunstungsperiode} liegt beidseitig ein Dampfdruck
+von \SI{1200}{\pascal} an, in der Tauwasserebene der Sättigungsdruck von
+\SI{1700}{\pascal} bei Wänden und \SI{2000}{\pascal} bei Dächern; das Wasser,
+das so nach beiden Seiten verdunsten kann, muss größer sein als $m_\mathrm{c}$.
+Ältere Ausgaben rechneten mit \SI{-10}{\celsius} über 60~Tage und einer
+kühleren Verdunstungsperiode; die Ergebnisse unterscheiden sich im Einzelfall
+um einige zehn Prozent.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch02_glaser}
+  \caption{Glaser-Diagramme einer Holzständerwand mit Gipskarton,
+    \SI{12}{\centi\metre} Mineralwolle und OSB außen. Links ohne Dampfbremse:
+    Die Gerade (punktiert) schneidet die Sättigungskurve, der gespannte Faden
+    berührt sie an der Innenseite der OSB-Platte, und in der Tauperiode fallen
+    über \SI{5}{\kilo\gram\per\square\metre} Wasser aus. Rechts mit einer
+    Dampfbremse von $\sd = \SI{2}{\metre}$: \SI{0.2}{\kilo\gram\per\square\metre},
+    die im Sommer wieder austrocknen (\notebook{110}).}
+  \label{fig:ch02_glaser}
+\end{figure}
+
+\begin{example}{Holzständerwand ohne Dampfbremse}
+Innen \SI{12.5}{\milli\metre} Gipskarton ($\sd = \SI{0.09}{\metre}$), dann
+\SI{12}{\centi\metre} Mineralwolle ($\sd = \SI{0.12}{\metre}$), außen
+\SI{15}{\milli\metre} OSB ($\mu = 40$, $\sd = \SI{0.60}{\metre}$). Mit
+$\Rsi = 0{,}25$ ist $R_\mathrm{T} = \SI{3.88}{\square\metre\kelvin\per\watt}$, der
+Wärmestrom \SI{6.4}{\watt\per\square\metre}, und die Innenseite der OSB-Platte
+hat \SI{-4.0}{\celsius} mit $\psat = \SI{437}{\pascal}$. Aus
+\eqref{eq:glaser_rate} folgt
+$g_\mathrm{c} = \num{2e-10}\cdot\bigl((1168 - 437)/0{,}21 - (437 - 321)/0{,}60\bigr)
+= \SI{6.7e-7}{\kilo\gram\per\square\metre\per\second}$, in 90~Tagen
+\SI{5.2}{\kilo\gram\per\square\metre}, das Fünffache des Zulässigen
+(\cref{fig:ch02_glaser}). Eine Dampfbremse mit $\sd = \SI{2}{\metre}$ senkt die
+Menge auf \SI{0.21}{\kilo\gram\per\square\metre}; in der Verdunstungsperiode
+können \SI{1.6}{\kilo\gram\per\square\metre} austrocknen, die Wand ist
+nachgewiesen.
+\end{example}
+
+Die Darstellung als relative Feuchte $\varphi(x) = p/\psat$ über der Dicke
+zeigt dasselbe anschaulicher: Wo sie \SI{100}{\percent} erreicht, ist die
+Tauwasserebene. Holzbauteile sollten auch ohne Tauwasser dauerhaft unter etwa
+\SI{80}{\percent} bleiben.
+
+\section{Trocknungsreserve}\label{sec:trocknungsreserve}
+
+Ein rechnerisch tauwasserfreies Holzbauteil kann trotzdem nass werden: durch
+eine Leckage in der Luftdichtung, durch Baufeuchte oder einen undichten
+Anschluss. DIN~68800-2 \parencite{DIN_68800_2} verlangt deshalb eine
+\emph{Trocknungsreserve}: Das Bauteil soll im Jahr mindestens
+\SI{250}{\gram\per\square\metre} (Dächer) bzw.\ \SI{100}{\gram\per\square\metre}
+(Wände, Decken) mehr austrocknen können, als nach Glaser hineinkommt. Eine
+einfache Abschätzung setzt eine nasse Ebene an die kritische Stelle, meist die
+Außenseite der Dämmung, und rechnet die Verdunstung der Verdunstungsperiode
+nach beiden Seiten, abzüglich des Tauwassers. Den Ausschlag gibt fast immer
+das $\sd$ der äußeren Schichten: Eine Holzfaserplatte außen gibt Reserven von
+mehreren Kilogramm, eine Bitumenbahn oder ein Blechdach lassen nur die
+Trocknung nach innen, die eine feuchtevariable Dampfbremse im Sommer
+ermöglicht. Für solche Dächer verlangt die Norm meist eine hygrothermische
+Simulation. (Das in \notebook{110} umgesetzte Verfahren ist eine Näherung;
+Programme wählen Ebene und Klima teils anders.)
+
+\section{Luftdichtheit, Kapillarität und die Grenzen von Glaser}\label{sec:grenzen_glaser}
+
+Das Glaser-Verfahren kennt nur Diffusion. Zwei andere Mechanismen sind oft
+wichtiger.
+
+\emph{Konvektion.} Durch eine Fuge von \SI{1}{\milli\metre} Breite und
+\SI{1}{\metre} Länge strömt bei den Druckunterschieden, die Wind und
+thermischer Auftrieb erzeugen, warme Raumluft in das Bauteil. Sie trägt in
+einer Heizperiode eine Wassermenge hinein, die die Diffusion durch viele
+Quadratmeter der Fläche übersteigt, und kondensiert an der ersten kalten
+Schicht. Die Dampfbremse ist deshalb fast immer zugleich die luftdichte Ebene,
+und ihre Anschlüsse an Wände, Fenster und Durchdringungen entscheiden über das
+Bauteil (DIN~4108-7).
+
+\emph{Sorption und Kapillarität.} Poröse Baustoffe binden Wasser in ihren
+Poren, abhängig von der relativen Feuchte (Sorptionsisotherme), und leiten
+flüssiges Wasser kapillar von nassen zu trockenen Stellen. Kapillaraktive
+Innendämmungen wie Calciumsilikat nutzen das: Sie nehmen das Tauwasser an der
+Grenzfläche zur alten Wand auf und verteilen es zurück zur Raumseite, wo es
+verdunstet. Glaser sieht nur die Tauwassermenge und lehnt sie ab, obwohl sie
+sich bewährt haben.
+
+Beides, dazu Regen, Sonne und die Speicherung von Wärme und Feuchte, erfasst
+die instationäre hygrothermische Simulation nach DIN~EN~15026
+\parencite{DIN_EN_15026}, die Wärme- und Feuchtebilanz mit
+feuchteabhängigen Stoffwerten in Stundenschritten über mehrere Jahre löst
+\parencite{Kuenzel1994}. Sie ist das Werkzeug für Innendämmungen, Flachdächer
+mit Holz und Gründächer; das Glaser-Verfahren bleibt der schnelle
+Vergleich für alle anderen.
+
+\begin{computebox}
+\Notebook{110} rechnet das Glaser-Verfahren für eigene Aufbauten, zeigt die
+Wirkung verschiedener Dampfbremsen, die relative Feuchte im Bauteil, die
+Trocknungsreserve und die Grenzen bei der Innendämmung. \notebook{200} zeigt
+das Feuchtefeld im Sparrenfeld zweidimensional.
+\end{computebox}
+
+\begin{problems}
+\item Berechnen Sie mit \eqref{eq:magnus} den Taupunkt von Raumluft mit
+  \SI{22}{\celsius} und \SI{60}{\percent} relativer Feuchte, und die
+  Oberflächentemperatur, ab der Schimmelgefahr besteht.
+\item Zeigen Sie, dass eine Wand mit $U = \SI{1.2}{\watt\per\square\metre\per\kelvin}$
+  mit $\Rsi = 0{,}25$ gerade $\fRsi = 0{,}70$ erreicht.
+\item Wie groß muss das $\sd$ einer Dampfbremse in der Wand von Beispiel~2.1
+  mindestens sein, damit in der Tauperiode höchstens
+  \SI{0.5}{\kilo\gram\per\square\metre} ausfallen? (Die Lage der Tauwasserebene
+  ändert sich nicht.)
+\end{problems}
