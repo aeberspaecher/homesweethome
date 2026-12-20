@@ -40,7 +40,7 @@ include = ["homesweethome*"]
 version = { attr = "homesweethome.__version__" }
 
 [tool.setuptools.package-data]
-"homesweethome" = ["data/*.csv"]
+"homesweethome" = ["data/*.csv", "data/buildings/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["test", "homesweethome"]

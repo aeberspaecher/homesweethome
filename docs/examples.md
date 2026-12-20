@@ -67,6 +67,23 @@ notebooks/200_waermeleitung_2d
 notebooks/201_waermebruecken_details
 ```
 
+## 3xx Räume und Gebäude
+
+Vom Bauteil zum Haus: Gebäudebeschreibung, Heizlast, Energiebilanz und dynamische Simulation.
+
+### Heizlast
+
+Raumweise Heizlast nach dem Verfahren der DIN EN 12831-1, Sanierungsschritte, Wärmepumpe.
+
+- {doc}`300 Heizlast nach DIN EN 12831-1 <notebooks/300_heizlast>`
+
+```{toctree}
+:hidden:
+:caption: 3xx Räume und Gebäude
+
+notebooks/300_heizlast
+```
+
 ## 5xx Klima, Daten und Sanierungsplanung
 
 Wetterdaten für die Simulation und die Planung einer Sanierung am ganzen Haus.
