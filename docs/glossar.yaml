@@ -1,0 +1,175 @@
+# Glossar: one source for docs/glossar.md and book/chapters/appB_glossar.tex.
+# Write with `python scripts/make_glossary.py`. Fields: term, symbol (LaTeX
+# math, optional), unit (optional), text (German, may contain $...$),
+# notebook (number, optional). Sorted alphabetically by the script.
+- term: Wärmedurchgangskoeffizient (U-Wert)
+  symbol: 'U'
+  unit: 'W/(m²K)'
+  text: 'Wärmestrom durch 1 m² eines Bauteils je Kelvin Temperaturunterschied zwischen innen und außen. Je kleiner, desto besser gedämmt. Kehrwert des Wärmedurchgangswiderstands $R_T$.'
+  notebook: 100
+- term: Wärmeleitfähigkeit
+  symbol: '\lambda'
+  unit: 'W/(mK)'
+  text: 'Materialkennwert für die Wärmeleitung. Dämmstoffe liegen bei 0,03 bis 0,05, Ziegel bei 0,2 bis 0,8, Beton bei 2,3.'
+  notebook: 100
+- term: Wärmedurchlasswiderstand
+  symbol: 'R'
+  unit: 'm²K/W'
+  text: 'Widerstand einer Schicht gegen den Wärmestrom, $R = d/\lambda$. Widerstände hintereinanderliegender Schichten addieren sich.'
+  notebook: 100
+- term: Wärmeübergangswiderstand
+  symbol: 'R_{si},\ R_{se}'
+  unit: 'm²K/W'
+  text: 'Widerstand zwischen Luft und Oberfläche, innen ($R_{si}$) und außen ($R_{se}$). Für den U-Wert innen 0,13, für die Schimmelprüfung 0,25.'
+  notebook: 100
+- term: Temperaturfaktor
+  symbol: 'f_{Rsi}'
+  text: 'Dimensionslose Oberflächentemperatur, $(\theta_{si} - \theta_e)/(\theta_i - \theta_e)$. DIN 4108-2 verlangt an jeder Stelle mindestens 0,70, damit sich kein Schimmel bildet.'
+  notebook: 200
+- term: Wärmebrückenverlustkoeffizient
+  symbol: '\psi'
+  unit: 'W/(mK)'
+  text: 'Zusätzlicher Wärmestrom je Meter einer linienförmigen Wärmebrücke (Ecke, Deckenauflager, Fensteranschluss) gegenüber der ungestörten Fläche.'
+  notebook: 201
+- term: Taupunkt
+  symbol: '\theta_s'
+  unit: '°C'
+  text: 'Temperatur, bei der Luft mit gegebenem Wasserdampfgehalt gesättigt ist. Kühlere Oberflächen werden nass.'
+  notebook: 110
+- term: Relative Luftfeuchte
+  symbol: '\varphi'
+  text: 'Wasserdampfdruck geteilt durch den Sättigungsdampfdruck bei derselben Temperatur. In diesem Werk als Bruch (0,5 statt 50 %).'
+  notebook: 110
+- term: Wasserdampf-Diffusionswiderstandszahl
+  symbol: '\mu'
+  text: 'Wie viel stärker ein Stoff Wasserdampf bremst als eine gleich dicke ruhende Luftschicht.'
+  notebook: 110
+- term: Diffusionsäquivalente Luftschichtdicke
+  symbol: 's_d'
+  unit: 'm'
+  text: '$s_d = \mu d$. Dicke einer ruhenden Luftschicht mit demselben Diffusionswiderstand. Dampfbremsen haben 2 bis 100 m, Folien über 100 m.'
+  notebook: 110
+- term: Glaser-Verfahren
+  text: 'Stationäres Rechenverfahren der DIN 4108-3 für Tauwasser im Bauteil: Dampfdruck gegen Sättigungsdruck über der $s_d$-Skala.'
+  notebook: 110
+- term: Trocknungsreserve
+  unit: 'g/(m²a)'
+  text: 'Wasser, das ein Holzbauteil im Jahr mehr austrocknen als aufnehmen kann (DIN 68800-2, DIN 4108-3). Sicherheitsabstand gegen unplanmäßige Feuchte.'
+  notebook: 110
+- term: Innendämmung
+  text: 'Dämmung auf der Raumseite einer Außenwand. Die alte Wand wird kalt; ohne Nachweis zulässig nur bis $\Delta R = 0{,}5$ oder mit $s_d \ge 0{,}5$ m bis $\Delta R = 1{,}0$ (DIN 4108-3).'
+  notebook: 110
+- term: Phasenverschiebung und Amplitudendämpfung
+  text: 'Wie spät und wie stark gedämpft eine Temperaturwelle von außen auf der Innenseite ankommt. Wichtig für den sommerlichen Wärmeschutz.'
+  notebook: 120
+- term: Gesamtenergiedurchlassgrad (g-Wert)
+  symbol: 'g'
+  text: 'Anteil der Sonnenstrahlung, der durch eine Verglasung in den Raum gelangt, als Licht und als Wärme.'
+  notebook: 130
+- term: Abminderungsfaktor Sonnenschutz
+  symbol: 'F_c'
+  text: 'Faktor auf den g-Wert für Verschattung. Außenliegende Rollläden 0,3, innenliegende Jalousien 0,75.'
+  notebook: 130
+- term: Fenster-U-Werte
+  symbol: 'U_w,\ U_g,\ U_f,\ \psi_g'
+  text: 'Fenster ($w$, window) aus Verglasung ($g$), Rahmen ($f$, frame) und Glasrand ($\psi_g$) nach DIN EN ISO 10077-1.'
+  notebook: 130
+- term: Heizlast
+  symbol: '\Phi_{HL}'
+  unit: 'W'
+  text: 'Leistung, die ein Raum oder Haus am Auslegungstag braucht (DIN EN 12831-1, Normaußentemperatur). Grundlage für Heizkörper und Wärmeerzeuger.'
+  notebook: 300
+- term: Normaußentemperatur
+  symbol: '\theta_e'
+  unit: '°C'
+  text: 'Auslegungs-Außentemperatur des Standorts für die Heizlast, in Deutschland etwa −10 bis −16 °C.'
+  notebook: 300
+- term: Heizwärmebedarf
+  symbol: 'Q_h'
+  unit: 'kWh/a'
+  text: 'Wärme, die die Heizung im Jahr in die Räume bringen muss. Ohne Verluste von Erzeugung und Verteilung.'
+  notebook: 310
+- term: Endenergie
+  unit: 'kWh/a'
+  text: 'Was am Zähler ankommt: Gas, Öl, Strom. Heizwärme plus Verluste von Anlage und Warmwasser.'
+  notebook: 600
+- term: Primärenergie
+  unit: 'kWh/a'
+  text: 'Endenergie mal Primärenergiefaktor; enthält die Vorkette (Förderung, Umwandlung, Transport). Grundlage des GModG-Nachweises.'
+  notebook: 600
+- term: Gradtagzahl
+  symbol: 'G_{20/15}'
+  unit: 'Kd'
+  text: 'Summe der Differenzen zwischen 20 °C und dem Tagesmittel der Außentemperatur über alle Heiztage mit einem Mittel unter 15 °C. Maß für die Strenge eines Winters.'
+  notebook: 500
+- term: Heizgrenztemperatur
+  unit: '°C'
+  text: 'Außentemperatur, ab der ein Haus nicht mehr geheizt werden muss, weil Sonne und innere Gewinne reichen. Altbau etwa 15 °C, gut gedämmt 10 bis 12 °C.'
+  notebook: 330
+- term: Testreferenzjahr (TRY)
+  text: 'Stündliche Wetterdaten eines typischen Jahres für einen Ort, vom Deutschen Wetterdienst.'
+  notebook: 500
+- term: Energiesignatur
+  text: 'Heizleistung oder Verbrauch über der Außentemperatur, als Gerade mit Knick an der Heizgrenze. Aus Zählerdaten lassen sich so Wärmeverlust und Heizlast schätzen.'
+  notebook: 330
+- term: Prebound-Effekt
+  text: 'Unsanierte Häuser verbrauchen meist weniger, als der Bedarf rechnet, weil sparsamer geheizt wird. Die berechnete Ersparnis einer Sanierung fällt dann real kleiner aus.'
+  notebook: 330
+- term: Luftdichtheit
+  symbol: 'n_{50}'
+  unit: '1/h'
+  text: 'Luftwechsel bei 50 Pa Druckdifferenz im Blower-Door-Test (DIN EN ISO 9972). GModG-Grenzwert 3,0, mit Lüftungsanlage 1,5.'
+  notebook: 320
+- term: Operative Temperatur
+  symbol: '\theta_{op}'
+  unit: '°C'
+  text: 'Empfundene Temperatur, etwa der Mittelwert aus Lufttemperatur und mittlerer Strahlungstemperatur der Flächen.'
+  notebook: 340
+- term: PMV und PPD
+  text: 'Vorausgesagtes mittleres Votum ($-3$ kalt bis $+3$ heiß) und vorausgesagter Prozentsatz Unzufriedener nach ISO 7730 (Fanger).'
+  notebook: 340
+- term: Vorlauf- und Rücklauftemperatur
+  symbol: '\theta_V,\ \theta_R'
+  unit: '°C'
+  text: 'Wassertemperatur zu den Heizkörpern hin und zurück. Je niedriger, desto besser arbeiten Wärmepumpe und Brennwertkessel.'
+  notebook: 400
+- term: Heizkurve
+  text: 'Regelung der Vorlauftemperatur nach der Außentemperatur.'
+  notebook: 400
+- term: Hydraulischer Abgleich
+  text: 'Einstellen der Ventile so, dass jeder Heizkörper den Volumenstrom bekommt, den er für seine Heizlast braucht.'
+  notebook: 401
+- term: Leistungszahl (COP)
+  text: 'Wärme geteilt durch Strom einer Wärmepumpe in einem Betriebspunkt, zum Beispiel A2/W35 (Luft 2 °C, Wasser 35 °C).'
+  notebook: 410
+- term: Jahresarbeitszahl (JAZ)
+  text: 'Wärme geteilt durch Strom einer Wärmepumpe über ein ganzes Jahr, mit Heizstab und Warmwasser. Im Bestand gut ab 3.'
+  notebook: 410
+- term: Bivalenzpunkt
+  unit: '°C'
+  text: 'Außentemperatur, unter der die Wärmepumpe allein nicht mehr reicht und der Heizstab zuheizt.'
+  notebook: 410
+- term: Gütegrad
+  text: 'Verhältnis der Leistungszahl einer echten Wärmepumpe zur Carnot-Leistungszahl, typisch 0,4 bis 0,55.'
+  notebook: 410
+- term: Wärmerückgewinnung (WRG)
+  symbol: '\eta_{WRG}'
+  text: 'Anteil der Wärme der Abluft, den eine Lüftungsanlage an die Zuluft abgibt, typisch 0,75 bis 0,9.'
+  notebook: 420
+- term: Lüftung zum Feuchteschutz
+  text: 'Kleinste Lüftungsstufe der DIN 1946-6, die ohne Zutun der Bewohner laufen muss, damit kein Schimmel entsteht.'
+  notebook: 420
+- term: Legionellenschutz
+  text: 'Trinkwarmwasser muss am Speicheraustritt mindestens 60 °C und im Rücklauf der Zirkulation mindestens 55 °C haben (DVGW W 551), bei großen Anlagen.'
+  notebook: 430
+- term: Sanierungsfahrplan (iSFP)
+  text: 'Individueller Sanierungsfahrplan eines Energieberaters, der die Maßnahmen in eine Reihenfolge bringt. Er erhöht Förderquote und Förderhöchstbetrag.'
+  notebook: 600
+- term: Kapitalwert
+  unit: '€'
+  text: 'Summe aller abgezinsten Ein- und Auszahlungen einer Maßnahme über die Nutzungsdauer. Positiv heißt wirtschaftlich.'
+  notebook: 610
+- term: Ohnehin-Kosten
+  unit: '€'
+  text: 'Kosten, die auch ohne Energiesparen anfallen (Putz erneuern, Fenster ersetzen). Der Energiesparmaßnahme ist nur der Mehrpreis anzurechnen.'
+  notebook: 610

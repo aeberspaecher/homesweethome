@@ -23,6 +23,7 @@ Das Begleitbüchlein *Ein Rundgang durch die Bauphysik* liegt als
 install
 examples
 conventions
+glossar
 architektur
 api/index
 ```
