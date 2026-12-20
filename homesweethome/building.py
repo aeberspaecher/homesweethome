@@ -38,6 +38,31 @@ The YAML format mirrors the classes (see ``data/buildings/*.yaml``)::
 Areas are in external dimensions for the envelope (the convention of the
 thermal bridge surcharge) and in internal dimensions for partitions. A
 window element without area takes the window's area times count.
+
+**Sloped roofs.** A room under a sloped roof lists the roof as an element
+with its area along the slope, its pitch as ``tilt`` (degrees from the
+horizontal) and its ``orientation``; the simulation uses both for the sun on
+the roof and on roof windows. Two keys help with such rooms::
+
+    rooms:
+      - name: Kind DG
+        area: 14.0              # floor area (counted fully here)
+        height: 2.5             # clear height under the flat part
+        volume: 28.0            # air volume, if less than area*height
+        elements:
+          - {assembly: schraege, area: 9.5, to: outside, orientation: S, tilt: 45}
+          - {assembly: aussenwand, area: 4.0, to: outside, orientation: S}   # knee wall
+          - {assembly: dachfenster, to: outside, orientation: S, tilt: 45}
+          - {assembly: kehlbalkendecke, area: 5.0, to: unheated, b_u: 0.9, tilt: 0}
+
+``volume`` replaces area times height in the ventilation loss and the air
+capacity; `sloped_room_volume` computes it from knee wall height, pitch and
+ceiling height. ``heat_flow`` on an element sets the direction of heat flow
+for this element alone ("up", "down", "horizontal"), which fixes the surface
+resistances by DIN EN ISO 6946. Without it, an assembly declared ``up`` or
+``down`` counts as ``horizontal`` on elements tilted 60 degrees or more, as the
+standard says (heat flow within 30 degrees of the horizontal), so one roof
+build-up serves both the slope and a steep dormer cheek.
 """
 
 from dataclasses import dataclass, field
@@ -55,6 +80,21 @@ class Construction:
     U: float
     assembly: object = None
     window: object = None
+    base: str = None
+
+    def oriented(self, heat_flow):
+        """This construction with another direction of heat flow (layered ones only).
+
+        The copy is named "name (heat_flow)" and remembers the original name in
+        `base`, so that `Building.with_constructions` replaces both.
+        """
+        a = self.assembly
+        if a is None or a.heat_flow == heat_flow:
+            return self
+        from dataclasses import replace
+        b = replace(a, heat_flow=heat_flow)
+        return Construction(f"{self.base or self.name} ({heat_flow})", b.U, assembly=b,
+                            base=self.base or self.name)
 
     @property
     def kind(self):
@@ -119,6 +159,7 @@ class Room:
     elements: list = field(default_factory=list)
     floor: str = ""
     heated: bool = True
+    air_volume: float = None
 
     def __post_init__(self):
         if self.theta is None:
@@ -128,12 +169,38 @@ class Room:
 
     @property
     def volume(self):
-        """Air volume in m^3 (internal dimensions)."""
-        return self.area*self.height
+        """Air volume in m^3 (internal dimensions): `air_volume` if given (rooms
+        under a sloped roof), else area times height."""
+        return self.air_volume if self.air_volume is not None else self.area*self.height
 
     def exposed_openings(self):
         """Number of windows and doors to the outside (for infiltration)."""
         return sum(1 for e in self.elements if e.to == "outside" and e.is_opening)
+
+
+def sloped_room_volume(length, depth, knee_height, pitch, ceiling_height=None):
+    """Air volume of a room under a roof slope, m^3.
+
+    The room runs `length` along the eaves and `depth` from the knee wall
+    inwards; the ceiling rises from `knee_height` at the knee wall with the
+    roof `pitch` (degrees) until it meets a flat ceiling at `ceiling_height`
+    (none: the slope runs over the whole depth). Section area:
+    depth*h_k + depth^2 tan(pitch)/2 without a flat part, else
+    h*depth - (h - h_k)^2/(2 tan(pitch)).
+
+    Examples
+    --------
+    >>> round(sloped_room_volume(4.0, 3.5, 1.0, 45.0, 2.5), 2)
+    30.5
+    """
+    t = np.tan(np.radians(pitch))
+    rise = knee_height + depth*t
+    if ceiling_height is None or rise <= ceiling_height:
+        section = depth*knee_height + depth*depth*t/2
+    else:
+        h = ceiling_height
+        section = h*depth - (h - knee_height)**2/(2*t)
+    return float(length*section)
 
 
 @dataclass
@@ -221,6 +288,8 @@ class Building:
                 for e in r.elements:
                     if e.construction.name == name:
                         e.construction = c
+                    elif e.construction.base == name:
+                        e.construction = c.oriented(e.construction.assembly.heat_flow)
         return dc_replace(new, **changes)
 
     def check(self):
@@ -295,7 +364,15 @@ def from_dict(data, db=None):
                 if c.window is None:
                     raise ValueError(f"room {rd['name']}: element {c.name} needs an area")
                 area = c.window.A_w
+            heat_flow = ed.pop("heat_flow", None)
+            if heat_flow is None and c.assembly is not None and c.assembly.heat_flow != "horizontal" \
+                    and float(ed.get("tilt", 90.0)) >= 60.0:
+                heat_flow = "horizontal"
+            if heat_flow is not None:
+                c = c.oriented(heat_flow)
             elements.append(Element(c, float(area)*count, **ed))
+        if "volume" in rd:
+            rd["air_volume"] = float(rd.pop("volume"))
         rooms.append(Room(elements=elements, **rd))
     keys = ("n50", "shielding", "delta_U_tb", "ground", "groundwater_shallow")
     return Building(data.get("name", ""), loc, rooms, constructions=cons,
