@@ -1,4 +1,11 @@
-\chapter{Sommerlicher Wärmeschutz}\label{ch:sommer}
+\chapter{Behaglichkeit und sommerlicher Wärmeschutz}\label{ch:sommer}
+
+Ein Haus wird nicht für das Thermometer gebaut, sondern für die Menschen darin. Ob
+sie sich wohlfühlen, hängt nicht nur an der Lufttemperatur: Kalte Wände und
+Fenster strahlen, an einer kalten Scheibe fällt Luft herab, und im Sommer stauen
+gut gedämmte Häuser die Wärme. Dieses Kapitel beginnt mit dem Maßstab, der
+thermischen Behaglichkeit nach DIN~EN~ISO~7730 \parencite{DIN_EN_ISO_7730}, und
+zeigt, was eine Sanierung für sie im Winter bringt. Dann folgt der Sommer.
 
 Ein gut gedämmtes Haus hält die Wärme im Winter drinnen, und im Sommer hält es
 sie ebenso gut drinnen, wenn sie erst einmal hereingekommen ist. Die meiste
@@ -6,9 +13,120 @@ Wärme kommt im Sommer durch die Fenster. Sanierte Häuser mit großen
 Glasflächen nach Süden und Westen, leichtem Dachausbau und ohne Verschattung
 werden in Hitzeperioden unbewohnbar warm, und die Klimaanlage, die dann
 nachgerüstet wird, verbraucht einen guten Teil dessen, was die Dämmung im
-Winter gespart hat. Dieses Kapitel zeigt, welche Größen die Sommertemperatur
-bestimmen, wie DIN~4108-2 \parencite{DIN_4108_2} sie begrenzt und welche
-Maßnahmen wirken.
+Winter gespart hat. Die Abschnitte nach der Behaglichkeit zeigen, welche Größen
+die Sommertemperatur bestimmen, wie DIN~4108-2 \parencite{DIN_4108_2} sie
+begrenzt und welche Maßnahmen wirken.
+
+\section{Thermische Behaglichkeit}\label{sec:behaglichkeit}
+
+Ein sitzender Mensch setzt etwa \SI{70}{\watt} je Quadratmeter Körperoberfläche
+um, bei \SI{1,8}{\square\metre} also gut \SI{120}{\watt}. Diese Wärme muss
+abfließen, so schnell, wie sie entsteht: durch die Kleidung, dann durch
+Konvektion an die Luft, durch Strahlung an die umgebenden Flächen und durch
+Verdunstung über Haut und Atem. Aus dieser Bilanz und aus Versuchen mit
+Tausenden Personen hat Fanger \parencite{Fanger1970} das \emph{PMV} (predicted
+mean vote) abgeleitet, das mittlere Urteil einer großen Gruppe auf einer Skala
+von $-3$ (kalt) über $0$ (neutral) bis $+3$ (heiß). Daraus folgt der erwartete
+Anteil Unzufriedener
+\begin{equation}
+  \mathrm{PPD} = 100 - 95\,\exp\!\left(-0{,}03353\,\mathrm{PMV}^4
+    - 0{,}2179\,\mathrm{PMV}^2\right)\ \% .
+  \label{eq:ppd}
+\end{equation}
+Selbst bei $\mathrm{PMV} = 0$ bleiben fünf Prozent unzufrieden; Menschen sind
+verschieden. DIN~EN~ISO~7730 unterscheidet drei Kategorien, A mit
+$\mathrm{PPD} < \SI{6}{\percent}$, B mit weniger als \SI{10}{\percent} und C mit
+weniger als \SI{15}{\percent}. Für Wohnungen ist B ein guter Maßstab.
+
+Sechs Größen bestimmen das PMV: Aktivität und Kleidung des Menschen,
+Lufttemperatur, Strahlungstemperatur, Luftgeschwindigkeit und Luftfeuchte des
+Raums. Bei ruhiger Luft zählt für das Empfinden etwa der Mittelwert aus Luft- und
+mittlerer Strahlungstemperatur, die \emph{operative Temperatur}
+\begin{equation}
+  \theta_\mathrm{op} \approx \tfrac12\left(\theta_\mathrm{Luft} + \bar\theta_\mathrm{r}\right) .
+  \label{eq:theta_op}
+\end{equation}
+In der Raummitte ist $\bar\theta_\mathrm{r}$ ungefähr das flächengewichtete
+Mittel der Oberflächentemperaturen. Vor einem Fenster zählt, wie viel des
+Gesichtsfelds die kalte Fläche einnimmt; DIN~EN~ISO~7726
+\parencite{DIN_EN_ISO_7726} setzt $\bar\theta_\mathrm{r}$ dort aus den
+Strahlungstemperaturen der sechs Halbräume zusammen, die mit Sichtfaktoren
+berechnet werden.
+
+Ein Eckzimmer mit zwei Außenwänden aus Vollziegel und einem Fenster, draußen
+\SI{-5}{\celsius}: Auf einem Stuhl \SI{1}{\metre} vor dem Fenster braucht es mit
+Einfachglas \SI{21,6}{\celsius} Luft für eine operative Temperatur von
+\SI{20}{\celsius}, mit dem Isolierglas der Achtzigerjahre \SI{21,3}{\celsius}.
+Nach der Sanierung mit \SI{14}{\centi\metre} Dämmung und Dreifachglas reichen
+\SI{20,3}{\celsius}, denn die Wand ist innen \SI{19,6}{\celsius} warm statt
+\SI{15,9}{\celsius}. \Cref{fig:ch08_comfort}\,(a) zeigt das im
+\emph{Behaglichkeitsfeld}: Alle drei Varianten liegen auf derselben Linie
+gleicher operativer Temperatur und damit beim selben PMV, der Altbau nur bei
+wärmerer Luft. Nach der Faustregel kostet jedes Kelvin Raumtemperatur rund sechs
+Prozent Heizenergie; diese Ersparnis fehlt in jeder Rechnung, die nur U-Werte
+vergleicht.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch08_comfort}
+  \caption{(a) PMV einer sitzenden Person in Winterkleidung (\SI{1,2}{met},
+    \SI{1,0}{clo}, \SI{50}{\percent} Feuchte) über Luft- und mittlerer
+    Strahlungstemperatur; im grünen Band ist $|\mathrm{PMV}| \le 0{,}5$. Die
+    Punkte zeigen das Eckzimmer \SI{1}{\metre} vor dem Fenster bei
+    $\theta_\mathrm{op} = \SI{20}{\celsius}$: Quadrat Einfachglas (1965), Raute
+    Isolierglas (1985), Kreis saniert. (b) Zugluftrisiko durch Kaltluftabfall an
+    einem \SI{1,48}{\metre} hohen Fenster, über dem Boden bei \SI{19}{\celsius}
+    Luft (\notebook{340}).}
+  \label{fig:ch08_comfort}
+\end{figure}
+
+Ein PMV im grünen Bereich reicht nicht, wenn eine Seite des Körpers friert. Die
+Norm nennt vier Arten \emph{lokaler Unbehaglichkeit}:
+Strahlungsasymmetrie, Zugluft, Temperaturschichtung der Luft und zu kalter oder
+warmer Boden. Gegenüber einer kalten Wand sind Menschen tolerant; erst eine
+Asymmetrie von mehr als \SI{10}{\kelvin} stört mehr als fünf Prozent, und das
+erreicht selbst Einfachglas nur im ersten knappen Meter. Das größere Problem ist
+die Luft. Sie kühlt an der Scheibe ab, fällt herab und strömt am Boden in den
+Raum. Nach Heiselberg \parencite{Heiselberg1994} wächst die größte
+Geschwindigkeit dieser Strömung mit $\sqrt{\Delta\theta\,H}$, der Wurzel aus
+Temperaturdifferenz zwischen Luft und Scheibe mal Fensterhöhe, und nimmt mit dem
+Abstand ab. Mit dem Zugluftmodell der Norm folgt in \SI{1}{\metre} Abstand ein
+Zugluftrisiko von \SI{31}{\percent} bei Einfachglas, \SI{19}{\percent} bei
+Isolierglas und \SI{5}{\percent} bei Dreifachglas
+(\cref{fig:ch08_comfort}\,(b)). Deshalb standen Heizkörper unter dem Fenster:
+Ihre warme Luft steigt an der Scheibe auf und hebt den Kaltluftabfall auf. Mit
+Dreifachglas ist die Scheibe innen nur zwei Kelvin kälter als die Luft, und der
+Heizkörper darf an die Innenwand wandern oder einer Flächenheizung weichen.
+
+Die Luftfeuchte wirkt im Winter kaum auf das Empfinden: Von \SI{30}{\percent}
+auf \SI{70}{\percent} verschiebt sich das PMV so viel wie durch ein Kelvin
+Temperatur. Sie zählt für Schimmel (\cref{ch:feuchte}) und für trockene
+Schleimhäute; \SIrange{40}{60}{\percent} sind ein guter Zielwert.
+
+Im Sommer gilt Fangers Modell nur für klimatisierte Räume. Wer Fenster öffnen
+und die Kleidung wechseln kann, gewöhnt sich an das Wetter der letzten Tage. Das
+\emph{adaptive Modell} der DIN~EN~16798-1 \parencite{DIN_EN_16798_1,deDear1998}
+lässt die Wohlfühltemperatur deshalb mit dem gleitenden Mittel
+$\theta_\mathrm{rm}$ der Tagesmittel der Außentemperatur steigen,
+\begin{equation}
+  \theta_\mathrm{c} = 0{,}33\,\theta_\mathrm{rm} + \SI{18,8}{\celsius},
+  \label{eq:adaptiv}
+\end{equation}
+gültig für $\theta_\mathrm{rm}$ zwischen \SI{10}{\celsius} und
+\SI{30}{\celsius}; Kategorie~II erlaubt \SI{3}{\kelvin} darüber. Nach einer
+Woche mit \SI{22}{\celsius} im Mittel sind also \SI{29}{\celsius} operative
+Temperatur noch annehmbar. Im Elternschlafzimmer des sanierten Beispielhauses
+(\cref{sec:beispiel_sommer}) liegt die operative Temperatur ohne Sonnenschutz
+in über \num{900} Stunden über dieser Grenze, mit außen liegendem
+Sonnenschutz und Nachtlüftung in keiner.
+
+\begin{computebox}
+\Notebook{340} rechnet PMV und PPD nach dem Programm im Anhang der DIN~EN~ISO~7730,
+die operative Temperatur in Raummitte und vor dem Fenster, Strahlungsasymmetrie,
+Kaltluftabfall und Zugluftrisiko für vier Verglasungen, den Einfluss der Feuchte und
+das adaptive Modell über ein simuliertes Jahr, mit einer Vorlage für den eigenen
+Sitzplatz.
+\end{computebox}
 
 \section{Die Sonne durch das Fenster}\label{sec:fenster_sommer}
 
@@ -136,6 +254,15 @@ Hitzewoche.
 \end{computebox}
 
 \begin{problems}
+\item Eine Außenwand hat innen \SI{15}{\celsius}, die übrigen Flächen eines Raums
+  haben \SI{19,5}{\celsius}; die Außenwand nimmt ein Fünftel der Fläche ein. Welche
+  Lufttemperatur ergibt in der Raummitte eine operative Temperatur von
+  \SI{20}{\celsius}? Wie ändert sich das, wenn die Wand nach der Dämmung innen
+  \SI{19}{\celsius} warm ist?
+\item Warum stehen Heizkörper in Altbauten unter dem Fenster, und warum ist das bei
+  Dreifachglas nicht mehr nötig? Schätzen Sie mit $v \propto \sqrt{\Delta\theta\,H}$,
+  um welchen Faktor der Kaltluftabfall sinkt, wenn die Scheibe innen \SI{2}{\kelvin}
+  statt \SI{9}{\kelvin} kälter ist als die Luft.
 \item Ein Raum von \SI{15}{\square\metre} hat ein Südfenster von
   \SI{3}{\square\metre} mit $g = 0{,}6$. Berechnen Sie $S_\mathrm{vorh}$ ohne
   Verschattung, mit Innenjalousie ($F_\mathrm{c} = 0{,}75$) und mit Raffstore
