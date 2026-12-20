@@ -6,7 +6,7 @@ assembly you pass, solves it with `homesweethome.fem2d` twice and returns a
 
 - with R_si = 0.13 m^2 K/W for the heat flow, the thermal coupling
   coefficient L_2D and the linear thermal transmittance psi in external
-  dimensions (the German convention of DIN V 18599 and the GEG);
+  dimensions (the German convention of DIN V 18599 and the GModG);
 - with R_si = 0.25 m^2 K/W for the mould criterion, the lowest inner
   surface temperature and the temperature factor f_Rsi (DIN 4108-2,
   DIN EN ISO 13788).

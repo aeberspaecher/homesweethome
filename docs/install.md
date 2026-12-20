@@ -27,7 +27,7 @@ jupyter lab notebooks
 | Extra | installiert | wofür |
 |---|---|---|
 | `plot` | matplotlib | Plots (`homesweethome.plotting`) |
-| `yaml` | PyYAML | Gebäudebeschreibungen in YAML (geplant) |
+| `yaml` | PyYAML | Gebäudebeschreibungen in YAML |
 | `notebooks` | matplotlib, JupyterLab, ipywidgets, PyYAML | die Notebooks |
 | `test` | pytest u. a. | `python -m pytest` |
 | `docs` | Sphinx, Furo, numpydoc, myst-nb | diese Dokumentation |

@@ -15,6 +15,15 @@ The tables below hold *typical* values for orientation: windows of the
 1960s to today. For a real product use the values from its declaration of
 performance.
 
+References
+----------
+DIN EN ISO 10077-1:2020, Thermal performance of windows, doors and shutters,
+part 1 (U_w; tabulated psi_g of spacers in annex G).
+DIN EN 673:2011, Glass in building, U value of glazing (U_g).
+DIN EN 410:2011, Glass in building, luminous and solar characteristics (g).
+DIN 4108-2:2013-02, table 7: reduction factors F_c of solar protection
+devices.
+
 Examples
 --------
 >>> from homesweethome.windows import Window, GLAZINGS, FRAMES
@@ -43,7 +52,8 @@ class Frame:
     U_f: float
 
 
-#: Typical glazings (U_g, g).
+#: Typical glazings (U_g per DIN EN 673, g per DIN EN 410), rounded values of
+#: products of each period.
 GLAZINGS = {
     "einfach": Glazing("Einfachglas", 5.8, 0.85),
     "zweifach_luft": Glazing("2-fach Isolierglas, Luft (1970-1995)", 2.8, 0.76),
@@ -52,7 +62,8 @@ GLAZINGS = {
     "dreifach_passiv": Glazing("3-fach Wärmeschutzglas, Krypton/Passivhaus", 0.5, 0.50),
 }
 
-#: Typical frames (U_f).
+#: Typical frames (U_f per DIN EN ISO 10077-2), rounded values of products of
+#: each period.
 FRAMES = {
     "holz_alt": Frame("Holz, alt (68 mm)", 1.9),
     "holz": Frame("Holz (78-92 mm)", 1.3),
@@ -63,7 +74,8 @@ FRAMES = {
     "passivhaus": Frame("gedämmter Passivhausrahmen", 0.8),
 }
 
-#: Typical linear thermal transmittance of the glass edge psi_g, W/(m K).
+#: Typical linear thermal transmittance of the glass edge psi_g, W/(m K), in
+#: the range of the tables of DIN EN ISO 10077-1, annex G.
 SPACERS = {
     "aluminium": 0.08,
     "edelstahl": 0.06,
@@ -71,7 +83,8 @@ SPACERS = {
     "keiner": 0.0,      # single glazing
 }
 
-#: Typical shading factors F_c for 2- and 3-fold glazing (DIN 4108-2 style values).
+#: Typical shading factors F_c for 2- and 3-fold glazing, rounded from
+#: DIN 4108-2:2013-02, table 7.
 SHADING = {
     "keine": 1.0,
     "innen_jalousie": 0.75,
