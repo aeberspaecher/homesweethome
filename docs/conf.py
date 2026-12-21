@@ -95,6 +95,11 @@ html_theme = "furo"
 # Static pages copied as they are, e.g. the Hauslabor (docs/_extra/hauslabor/).
 html_extra_path = ["_extra"]
 html_title = f"homesweethome {release}"
+# The house pictogram, shared with the Hauslabor page (icon-180.png is the same for phones).
+html_logo = "_extra/hauslabor/icon.svg"
+html_favicon = html_logo
+html_css_files = ["custom.css"]
+html_static_path = ["_static"]
 html_theme_options = {
     "source_repository": "https://github.com/aeberspaecher/homesweethome",
     "source_branch": "main",
