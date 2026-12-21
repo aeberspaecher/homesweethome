@@ -30,8 +30,8 @@ Material functions, following Künzel (1994) and Krus (1995):
 
 Boundary conditions: heat and vapour exchange with the inside and outside
 air through surface resistances; on the outside optionally driving rain
-(kg/m^2 per hour, of which `rain_absorption` is taken up while the surface
-is below saturation) or contact with liquid water (capillary uptake test).
+(kg/m^2 per hour, of which the share `rain_absorption` stays on the surface
+and is taken up as fast as the material can suck, the rest runs off) or contact with liquid water (capillary uptake test).
 
 Not modelled: the moisture dependence of the thermal conductivity, freezing,
 hysteresis of sorption, air flow through the assembly, and the
@@ -249,7 +249,7 @@ def _grid(assembly, hygric, dx_max):
         else:
             lam = sum(f*m.lambda_ for m, f in layer.parts)
         rc = layer.heat_capacity()/layer.d if layer.d > 0 else 0.0
-        n = 1 if mat.sd is not None else max(2, int(np.ceil(layer.d/dx_max)))
+        n = 1 if mat.sd is not None else max(2, int(np.ceil(layer.d/dx_max[k])))
         mu = layer.sd()/layer.d
         hy = hygric.get(k, hygric.get(getattr(mat, "key", None), NON_HYGROSCOPIC))
         for _ in range(n):
@@ -296,8 +296,10 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
         Layers without an entry are non-hygroscopic and non-capillary.
     dt : float
         Time step, s.
-    dx : float
-        Largest cell width, m.
+    dx : float or sequence of float
+        Largest cell width, m; a sequence gives one value per layer. Rain on a
+        plaster that sucks slowly needs about 2 mm in that layer: too wide a
+        cell takes up too much before its surface counts as saturated.
     w0 : array_like, optional
         Initial moisture content per cell, kg/m^3; by default the isotherm
         value at `phi0`.
@@ -311,7 +313,9 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
     sd_si, sd_se : float
         s_d values of coatings on the inner and outer surface, m.
     rain : float or array_like
-        Driving rain on the outer surface per step, kg/(m^2 h).
+        Driving rain on the outer surface per step, kg/(m^2 h), e.g. from
+        `homesweethome.climate.ClimateData.driving_rain`. A surface without
+        hygric data (non-capillary) takes up none.
     rain_absorption : float
         Share of the driving rain that the surface can take up (DIN EN 15026
         practice 0.7; the rest splashes off).
@@ -333,7 +337,7 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
     HygrothermalResult
     """
     hygric = load_hygric() if hygric is None else hygric
-    cells = _grid(assembly, hygric, dx)
+    cells = _grid(assembly, hygric, np.broadcast_to(np.asarray(dx, float), len(assembly.layers)))
     h = np.array([c[0] for c in cells])
     lam = np.array([c[1] for c in cells])
     rc = np.array([c[2] for c in cells])
@@ -381,6 +385,9 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
 
     same = np.array([hy[i] is hy[i + 1] for i in range(n - 1)], bool)
 
+    # conductance between a wet outer surface (w_f) and the centre of the last cell
+    K_wet = 2*hy[-1].liquid_conductivity(hy[-1].wf, True)/h[-1] if hy[-1].A > 0 else 0.0
+
     T_out, W_out, F_out, t_out = [], [], [], []
 
     def store(k):
@@ -407,47 +414,64 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
         suction = {"auto": bool(rn[k] > 0 or ct[k]), "suction": True}.get(liquid, False)
         pi_ = fi[k]*saturation_pressure(ti[k])
         pe_ = fe[k]*saturation_pressure(te[k])
-        w_it = w.copy()
-        for it in range(iterations):
-            f = dphi_of(w_it)
-            phi_it = phi_of(w_it)
-            Kc = np.zeros(n) if liquid == "none" else k_liq(w_it, suction)
-            # liquid conductance between cells: arithmetic mean of the cell values
-            # within a material (the exponential D_w makes a harmonic mean stall a
-            # wetting front), harmonic mean across material boundaries
-            harm = np.where((Kc[:-1] > 0) & (Kc[1:] > 0),
-                            1.0/(h[:-1]/(2*np.maximum(Kc[:-1], 1e-300))
-                                 + h[1:]/(2*np.maximum(Kc[1:], 1e-300))), 0.0)
-            arith = 0.5*(Kc[:-1] + Kc[1:])/(0.5*(h[:-1] + h[1:]))
-            KL = np.where(same, arith, harm)
-            cL = Dv*ps[:-1] + KL
-            cR = Dv*ps[1:] + KL
+
+        def moisture_step(contact_now, g_rain):
+            """New w after the step, with water on the surface or a rain flux (kg/(m^2 s)).
+
+            Also returns the liquid uptake through the outer surface in kg/(m^2 s).
+            """
+            w_it = w.copy()
             # water on the surface: the surface is saturated, conductance at w_f
-            m = hy[-1]
-            Ke = 2*m.liquid_conductivity(m.wf, True)/h[-1] if (ct[k] and m.A > 0) else 0.0
-            diag = h/dt + 0.0
-            lower = -cL*f[:-1]
-            upper = -cR*f[1:]
-            net0 = np.zeros(n)
-            flow = cR*phi_it[1:] - cL*phi_it[:-1]
-            net0[:-1] += flow
-            net0[1:] -= flow
-            diag[:-1] += cL*f[:-1]
-            diag[1:] += cR*f[1:]
-            net0[0] += Dv_i*(pi_ - ps[0]*phi_it[0])
-            diag[0] += Dv_i*ps[0]*f[0]
-            net0[-1] += Dv_e*(pe_ - ps[-1]*phi_it[-1]) + Ke*(1.0 - phi_it[-1])
-            diag[-1] += (Dv_e*ps[-1] + Ke)*f[-1]
-            if rn[k] > 0 and phi_it[-1] < 1.0:
-                net0[-1] += rain_absorption*rn[k]/3600.0
-            rhs = h/dt*w + net0 + (diag - h/dt)*w_it
-            rhs[:-1] += upper*w_it[1:]
-            rhs[1:] += lower*w_it[:-1]
-            w_new = np.maximum(_tridiag(lower, diag, upper, rhs), 0.0)
-            done = np.max(np.abs(w_new - w_it)) < 1e-6*max(1.0, np.max(w_new))
-            w_it = w_new
-            if done:
-                break
+            Ke = K_wet if contact_now else 0.0
+            for _ in range(iterations):
+                f = dphi_of(w_it)
+                phi_it = phi_of(w_it)
+                Kc = np.zeros(n) if liquid == "none" else k_liq(w_it, suction)
+                # liquid conductance between cells: arithmetic mean of the cell values
+                # within a material (the exponential D_w makes a harmonic mean stall a
+                # wetting front), harmonic mean across material boundaries
+                harm = np.where((Kc[:-1] > 0) & (Kc[1:] > 0),
+                                1.0/(h[:-1]/(2*np.maximum(Kc[:-1], 1e-300))
+                                     + h[1:]/(2*np.maximum(Kc[1:], 1e-300))), 0.0)
+                arith = 0.5*(Kc[:-1] + Kc[1:])/(0.5*(h[:-1] + h[1:]))
+                KL = np.where(same, arith, harm)
+                cL = Dv*ps[:-1] + KL
+                cR = Dv*ps[1:] + KL
+                diag = h/dt + 0.0
+                lower = -cL*f[:-1]
+                upper = -cR*f[1:]
+                net0 = np.zeros(n)
+                flow = cR*phi_it[1:] - cL*phi_it[:-1]
+                net0[:-1] += flow
+                net0[1:] -= flow
+                diag[:-1] += cL*f[:-1]
+                diag[1:] += cR*f[1:]
+                net0[0] += Dv_i*(pi_ - ps[0]*phi_it[0])
+                diag[0] += Dv_i*ps[0]*f[0]
+                net0[-1] += Dv_e*(pe_ - ps[-1]*phi_it[-1]) + Ke*(1.0 - phi_it[-1]) + g_rain
+                diag[-1] += (Dv_e*ps[-1] + Ke)*f[-1]
+                rhs = h/dt*w + net0 + (diag - h/dt)*w_it
+                rhs[:-1] += upper*w_it[1:]
+                rhs[1:] += lower*w_it[:-1]
+                w_new = np.maximum(_tridiag(lower, diag, upper, rhs), 0.0)
+                done = np.max(np.abs(w_new - w_it)) < 1e-6*max(1.0, np.max(w_new))
+                uptake = Ke*(1.0 - phi_it[-1] - f[-1]*(w_new[-1] - w_it[-1])) + g_rain
+                w_it = w_new
+                if done:
+                    break
+            return w_new, uptake
+
+        if rn[k] > 0 and not ct[k] and K_wet > 0:
+            # rain: taken up completely while the material sucks faster than it rains;
+            # beyond that the surface is saturated and the rest runs off
+            offered = rain_absorption*rn[k]/3600.0
+            w_new, uptake = moisture_step(False, offered)
+            if offered > K_wet*(1.0 - phi_of(w_new)[-1]):
+                w_wet, uptake_wet = moisture_step(True, 0.0)
+                if uptake_wet < uptake:
+                    w_new = w_wet
+        else:
+            w_new, _ = moisture_step(bool(ct[k]), 0.0)
         # vapour condensing (or sorbed) in each cell releases latent heat in the next step
         pv = ps*phi_of(w_new)
         fv = Dv*(pv[1:] - pv[:-1])

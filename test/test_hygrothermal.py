@@ -109,3 +109,32 @@ def test_rain_is_taken_up_until_the_surface_saturates():
     assert W[-1] - W[0] == pytest.approx(0.7*0.5*6, rel=0.1)
     r2 = simulate(wall, 20.0, 0.5, 10.0, 0.8, rain=50.0, steps=6, phi0=0.6)
     assert r2.total_water()[-1] - r2.total_water()[0] < 0.7*50*6/2
+
+
+def test_rain_beyond_the_suction_of_a_plaster_runs_off():
+    # A water repellent render (w = 0.5 kg/(m^2 h^0.5)) takes up what it can suck,
+    # about A sqrt(t), however hard it rains; exposed brick takes all of the rain.
+    from homesweethome.hygrothermal import Hygric, load_hygric
+    from homesweethome.materials import default_db
+    db = default_db()
+    render = Hygric(w80=30.0, wf=240.0, A=0.5/60)
+    wall = Assembly([Layer(db["vollziegel"], 0.24), Layer(db["kalkzementputz"], 0.02)])
+    hygric = {**load_hygric(), "kalkzementputz": render}
+
+    def uptake(assembly, rain, dx):
+        r = simulate(assembly, 20.0, 0.5, 10.0, 0.8, hygric=hygric, rain=rain, steps=6, phi0=0.6, dx=dx)
+        assert np.all(r.w[-1] < 1.01*340)
+        return r.total_water()[-1] - r.total_water()[0]
+
+    m5, m50 = uptake(wall, 5.0, [0.01, 0.001]), uptake(wall, 50.0, [0.01, 0.001])
+    assert m5 == pytest.approx(render.A*np.sqrt(6*3600), rel=0.15)
+    assert m50 == pytest.approx(m5, rel=0.02)
+    brick = Assembly([Layer(db["vollziegel"], 0.24)])
+    assert uptake(brick, 5.0, 0.0025) == pytest.approx(0.7*5*6, rel=0.02)
+
+
+def test_non_capillary_surface_takes_up_no_rain():
+    from homesweethome.materials import default_db
+    wall = Assembly([Layer(default_db()["eps_035"], 0.1)])
+    wet, dry = (simulate(wall, 20.0, 0.5, 10.0, 0.8, rain=r, steps=24) for r in (2.0, 0.0))
+    assert np.allclose(wet.total_water(), dry.total_water())

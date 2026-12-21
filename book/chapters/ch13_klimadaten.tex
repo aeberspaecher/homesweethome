@@ -33,6 +33,26 @@ Bewölkung (\cref{fig:ch13_klima} links). Mit \SI{9.5}{\celsius} Jahresmittel,
 und $G_{20/15} = \SI{3825}{\kelvin\day}$ ähnelt es einem mitteldeutschen
 Standort. Für eigene Planungen gehört an seine Stelle das TRY des Hauses.
 
+Für die Feuchte einer Fassade braucht man außerdem den Regen, und den enthalten die TRY
+nicht. Das synthetische Jahr erzeugt ihn als Zufallsreihe nach dem Vorbild von
+\textcite{Richardson1981}: Jeder Monat bekommt eine feste Regenmenge und eine feste Zahl
+von Regentagen, mit dem Jahresgang von Göttingen und \SI{790}{\milli\metre} im Jahr, dem
+Mittel für Deutschland; es regnet bevorzugt an trüben Tagen, und Regentage folgen
+aufeinander. Auf eine Wand trifft davon nur der \emph{Schlagregen\index{schlagregen@Schlagregen}}, den der Wind gegen sie
+treibt \parencite{Blocken2004}:
+\begin{equation}
+  R_s = \alpha\,v\,\max\bigl(0,\cos(D - \gamma)\bigr)\,R_h ,
+  \label{eq:schlagregen}
+\end{equation}
+mit dem Regen $R_h$ auf die Horizontale, der Windgeschwindigkeit $v$, der Windrichtung $D$ und
+dem Azimut $\gamma$ der Wand. Im freien Feld ist $\alpha$ der Kehrwert der Fallgeschwindigkeit der
+Tropfen, bei \SI{4.5}{\metre\per\second} also \SI{0.22}{\second\per\metre}. Am Gebäude nimmt
+die ausweichende Luft Tropfen mit, und $\alpha$ liegt zwischen \num{0.02} und
+\SI{0.26}{\second\per\metre}. Mit \SI{0.07}{\second\per\metre} für die Mitte der Wand eines
+niedrigen Hauses treffen im synthetischen Jahr \SI{113}{\kilogram\per\square\metre} auf eine Wand
+nach Westen, \SI{21}{\kilogram\per\square\metre} auf eine nach Norden und
+\SI{9}{\kilogram\per\square\metre} auf eine nach Osten (\notebook{500}).
+
 \begin{figure}[t]
   \centering
   \includegraphics{ch13_klima}
@@ -112,7 +132,7 @@ nachweisen.
 
 \begin{computebox}
 \Notebook{500} zeigt das Klimajahr, berechnet Gradtagzahlen, Sonnenstand und
-Strahlung auf beliebige Flächen, isotrop und nach Perez, findet die günstigste Dachneigung und liest
+Strahlung auf beliebige Flächen, isotrop und nach Perez, dazu Regen und Schlagregen, findet die günstigste Dachneigung und liest
 Testreferenzjahre des DWD ein.
 \end{computebox}
 

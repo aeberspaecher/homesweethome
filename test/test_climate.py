@@ -89,3 +89,69 @@ def test_energy_signature_recovers_synthetic_parameters():
     assert noisy.H == pytest.approx(350.0, rel=0.05)
     assert noisy.theta_b == pytest.approx(15.0, abs=0.7)
     assert np.allclose(period_means(np.arange(10), np.arange(10.0), period=4), [1.5, 5.5])
+
+
+def test_driving_rain_by_hand():
+    from homesweethome.climate import driving_rain
+    # free field: drops falling at 4.5 m/s in a 9 m/s wind cross a vertical plane at twice
+    # the rate of the ground
+    assert driving_rain(1.0, 9.0, 270.0, 270.0, coefficient=1/4.5) == pytest.approx(2.0)
+    # 60 degrees off the normal: half; parallel wind and lee side: nothing
+    assert driving_rain(1.0, 10.0, 210.0, 270.0, 0.07) == pytest.approx(0.35)
+    assert driving_rain(1.0, 10.0, 0.0, 270.0) == 0
+    assert driving_rain(1.0, 10.0, 90.0, 270.0) == 0
+    assert driving_rain(1.0, 10.0, np.nan, 270.0) == 0
+    # north is 0 = 360 degrees
+    assert driving_rain(1.0, 10.0, 350.0, 10.0) == pytest.approx(0.7*np.cos(np.radians(20)))
+
+
+def test_rain_has_the_prescribed_monthly_sums_and_days():
+    from homesweethome.constants import RAIN_DAYS_MONTHLY, RAIN_MONTHLY
+    c = synthetic_year(seed=4, annual_rain=700.0)
+    assert c.rain.sum() == pytest.approx(700.0)
+    assert c.rain.min() == 0
+    days = c.rain.reshape(365, 24).sum(axis=1)
+    month = c.month()[::24]
+    for m in range(1, 13):
+        assert days[month == m].sum() == pytest.approx(700.0*RAIN_MONTHLY[m - 1]/sum(RAIN_MONTHLY))
+        assert (days[month == m] > 0).sum() == round(RAIN_DAYS_MONTHLY[m - 1])
+    # it rains in 5 to 12 % of the hours, never a cloudburst beyond 30 mm/h
+    assert 0.05 < (c.rain > 0).mean() < 0.12
+    assert c.rain.max() < 30
+
+
+def test_rain_falls_on_cloudy_days_and_from_the_west():
+    c = synthetic_year()
+    wet = c.rain.reshape(365, 24).sum(axis=1) > 0
+    sun = c.global_horizontal.reshape(365, 24).sum(axis=1)
+    month = c.month()[::24]
+    # within every summer month rain days are the duller ones
+    assert all(sun[wet & (month == m)].mean() < sun[~wet & (month == m)].mean() for m in (5, 6, 7, 8))
+    # rain days come in spells: more often after a rain day than after a dry one
+    assert wet[1:][wet[:-1]].mean() > wet[1:][~wet[:-1]].mean()
+    assert c.wind.mean() == pytest.approx(3.0)
+    load = {az: c.driving_rain(az).sum() for az in (0, 90, 180, 270)}
+    assert load[270] > load[180] > load[90] and load[270] > 3*load[0]
+
+
+def test_rain_leaves_the_other_columns_unchanged():
+    # the rain has its own random numbers: temperatures do not depend on it
+    a, b = synthetic_year(annual_rain=500.0), synthetic_year(annual_rain=1000.0)
+    for k in ("theta_e", "phi_e", "beam", "diffuse"):
+        assert np.array_equal(getattr(a, k), getattr(b, k))
+    # reference values of the year without rain (before rain was added)
+    assert a.theta_e.mean() == pytest.approx(8.934636, abs=1e-6)
+    assert a.global_horizontal.sum()/1000 == pytest.approx(1090.192, abs=1e-3)
+
+
+def test_with_rain_on_a_test_reference_year(tmp_path):
+    from homesweethome.climate import with_rain
+    path = tmp_path / "TRY_Jahr.dat"
+    write_try(path, synthetic_year())
+    c = read_try(path)
+    assert c.rain is None and c.wind_direction is not None
+    with pytest.raises(ValueError, match="no rain"):
+        c.driving_rain(270)
+    r = with_rain(c, 850.0, seed=2)
+    assert r.rain.sum() == pytest.approx(850.0)
+    assert np.array_equal(r.theta_e, c.theta_e) and r.driving_rain(270).sum() > 0

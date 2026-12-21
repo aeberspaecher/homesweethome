@@ -173,7 +173,8 @@ homesweethome/
 ├── circuits.py         Ersatzschaltbilder: Widerstandskette, RC-Glied, Raum-Netzwerk
 ├── windows.py          Fenster: U_w aus U_g, U_f, ψ_g (EN ISO 10077-1), g-Wert     
 ├── transient.py        1D-Finite-Differenzen, Admittanz (ISO 13786), RC-Reduktion  
-├── climate.py          DWD-TRY-Leser, Sonnenstand, Strahlung auf geneigte Flächen  
+├── climate.py          DWD-TRY-Leser, Sonnenstand, Strahlung auf geneigte Flächen,
+│                       synthetisches Jahr mit Regen und Wind, Schlagregen je Fassade
 ├── sky.py              Anisotroper Himmel nach Perez (1990) für geneigte Flächen   
 ├── fem2d.py           2D-FEM: Rechteck-Netz, Wärme und Diffusion, ψ und f_Rsi     
 ├── lattice.py          2D-RC-Netz eines Sparrenfelds, Grenzfälle = ISO-6946-Grenzwerte
@@ -234,7 +235,9 @@ SciPy, matplotlib und PyYAML sind Extras.
   und Faserzementplatten) stammen die Werte aus den alten Ausgaben der DIN 4108 und
   streuen stark. Hygrische Kennwerte gibt es erst für wenige Materialien.
 - Das hygrothermische Modell folgt Künzel und ist gegen Analytik und die
-  Prüffälle getestet, ersetzt aber kein validiertes WUFI oder Delphin.
+  Prüffälle getestet, ersetzt aber kein validiertes WUFI oder Delphin. Der Regen
+  des synthetischen Jahrs ist ein Zufallsregen mit mittleren Monatssummen; die
+  Testreferenzjahre des DWD enthalten keinen (`climate.with_rain` ergänzt ihn).
 - Ein Luftknoten je Raum: keine Schichtung, keine Luftströmung zwischen Räumen,
   keine langwellige Abstrahlung an den Himmel.
 - Die Anlage ist nicht dynamisch an das Gebäude gekoppelt; Pufferspeicher und

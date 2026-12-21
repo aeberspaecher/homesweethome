@@ -408,6 +408,22 @@ EN15026_THETA_I = ((10.0, 20.0), (20.0, 25.0))
 EN15026_PHI_I = ((-10.0, 0.30), (20.0, 0.60))
 EN15026_PHI_HIGH_LOAD = 0.05
 
+# --- Rain (`homesweethome.climate`) -----------------------------------------------
+#: Mean annual precipitation of Germany in mm, rounded; 791.5 mm in the
+#: reference period 1991-2020 (KIT, WGF-Report on the new DWD reference period).
+RAIN_ANNUAL_DE = 790.0
+#: Mean precipitation (mm) and rain days per month, January to December, at
+#: Göttingen 1991-2020 (wetterkontor.de, "Das Klima in Göttingen"; 624 mm and
+#: 181 days a year; the source does not state the threshold of a rain day).
+#: Used for the course over the year.
+RAIN_MONTHLY = (48.3, 37.5, 42.9, 35.3, 63.3, 65.3, 72.2, 63.4, 48.4, 48.3, 49.2, 47.3)
+RAIN_DAYS_MONTHLY = (17.0, 15.4, 15.2, 12.6, 14.2, 14.2, 15.2, 13.9, 13.2, 15.4, 16.4, 18.4)
+#: Driving rain on a facade per rain on the ground and wind speed, s/m: value
+#: for the middle of a low building, a third of the free field value 0.22 s/m.
+#: Coefficients at buildings range from 0.02 to 0.26 s/m (Blocken, Carmeliet
+#: 2004, J. Wind Eng. Ind. Aerodyn. 92, 1079-1130).
+DRIVING_RAIN_COEFFICIENT = 0.07
+
 # --- Temperature correction factors for unheated spaces (DIN EN 12831:2003, Tabelle 5) ---
 #: Guide values b_u for the quick building model (`homesweethome.typology`):
 #: unheated attic under an uninsulated roof, cellar without windows or outside
