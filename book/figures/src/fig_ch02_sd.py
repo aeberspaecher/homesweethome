@@ -19,9 +19,9 @@ for k, (name, layers) in enumerate(cases):
     a = Assembly(layers)
     r = glaser(a)
     left = 0.0
-    for layer, sd in zip(a.layers, r.sd_layers):
+    for layer, sd, colour in zip(a.layers, r.sd_layers, bs.layer_colours(a)):
         m = layer.parts[0][0]
-        ax.barh(k, sd, left=left, color=bs.LAYER[m.category], edgecolor="0.3", lw=0.5, height=0.6)
+        ax.barh(k, sd, left=left, color=colour, edgecolor="0.3", lw=0.5, height=0.6)
         if sd > 0.12:
             ax.text(left + sd/2, k, short[m.key], ha="center", va="center", fontsize=7)
         left += sd

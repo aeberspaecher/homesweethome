@@ -54,8 +54,114 @@ CATEGORY_HATCHES = {
 }
 
 
+# Colours by material, so that two materials of the same category in one
+# drawing (mineral wool and wood fibre, plasterboard and gypsum plaster)
+# never share a colour. The tones follow the habits of construction
+# drawings: masonry red, concrete grey, timber brown, mineral wool yellow,
+# foams pink, natural fibres green, membranes blue. Materials not listed
+# fall back to the colour of their category.
+MATERIAL_COLOURS = {
+    # plasters and mortars: warm off-whites, clay brown
+    "kalkzementputz": "#E3D5BC", "kalkputz": "#F1E8D6", "gipsputz": "#FAF7F0",
+    "lehmputz": "#C9A27A", "dämmputz": "#EDE3A6", "kunstharzputz": "#E8D0C4",
+    # screeds and concrete: greys
+    "zementestrich": "#D4D4D4", "anhydritestrich": "#E6D9A8", "beton": "#B9B9B9",
+    "stahlbeton": "#9C9C9C", "leichtbeton": "#C9C4B5",
+    # masonry: brick reds, sand-lime and aerated concrete light
+    "vollziegel": "#C8694A", "hlz_1400": "#E3A88A", "hlz_daemm_010": "#EDC3A9",
+    "ks_1800": "#CBC6D6", "porenbeton_350": "#D7E6F2", "porenbeton_500": "#BFD3E3",
+    "bims_800": "#BFB39B", "naturstein": "#8F8A7E",
+    # timber and boards: browns
+    "nadelholz": "#C98B4B", "laubholz": "#A86B3C", "osb": "#E2BE7E",
+    "spanplatte": "#D9C29A", "sperrholz": "#E8CFA0",
+    # boards
+    "gipskarton": "#ECECEC", "gipsfaser": "#D9CFC3", "lehmbauplatte": "#B8916A",
+    # insulation: mineral wool yellow, foams pink and violet, natural fibres green
+    "mineralwolle_032": "#F7E37A", "mineralwolle_035": "#F6E58D", "steinwolle_040": "#E8CF5C",
+    "eps_032": "#B9B6E3", "eps_035": "#E4E1F7", "eps_040": "#D2CEF0", "eps_t_045": "#C6B5E0",
+    "xps_035": "#F3B7CF", "pir_024": "#F7C9A1",
+    "holzfaser_040": "#B9CC7A", "holzfaser_038": "#A9BE66", "zellulose_040": "#D3DDB0",
+    "hanf_040": "#9FB58C", "kork_045": "#A1795A", "calciumsilikat": "#DCEFD9",
+    # membranes: blues and black
+    "pe_folie": "#7FA6D1", "dampfbremse_2": "#3D6FA8", "dampfbremse_var": "#1F4E79",
+    "unterdeckbahn": "#4C8C6A", "bitumenbahn": "#2B2B2B",
+    # metals and glass
+    "stahl": "#5D6B79", "aluminium": "#A3B3C2", "glas": "#CBE6EF",
+}
+
+
 def _colour(material):
-    return CATEGORY_COLOURS.get(material.category, "#DDDDDD")
+    """Fill colour of a material in drawings (see `MATERIAL_COLOURS`)."""
+    key = getattr(material, "key", None)
+    if key in MATERIAL_COLOURS:
+        return MATERIAL_COLOURS[key]
+    return CATEGORY_COLOURS.get(getattr(material, "category", None), "#DDDDDD")
+
+
+def _lab(colour):
+    """CIE L*a*b* of a colour (D65), for perceptual distances."""
+    from matplotlib.colors import to_rgb
+    c = np.array(to_rgb(colour))
+    c = np.where(c > 0.04045, ((c + 0.055)/1.055)**2.4, c/12.92)
+    xyz = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722],
+                    [0.0193, 0.1192, 0.9505]]) @ c/np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787*xyz + 16/116)
+    return np.array([116*f[1] - 16, 500*(f[0] - f[1]), 200*(f[1] - f[2])])
+
+
+def _shade(colour, f):
+    """The colour lightened (f > 0) or darkened (f < 0) by the fraction f."""
+    from matplotlib.colors import to_rgb
+    rgb = np.array(to_rgb(colour))
+    rgb = rgb + f*(1 - rgb) if f > 0 else rgb*(1 + f)
+    return "#" + "".join(f"{int(round(255*c)):02X}" for c in np.clip(rgb, 0, 1))
+
+
+# Smallest CIE76 colour distance between two materials in one drawing; below
+# about 10 neighbouring layers are hard to tell apart on screen and in print.
+MIN_COLOUR_DISTANCE = 12.0
+
+
+def distinct_colours(items, min_distance=MIN_COLOUR_DISTANCE):
+    """Colours for named items so that different names are easy to tell apart.
+
+    Parameters
+    ----------
+    items : iterable of (name, colour)
+        In drawing order; a name may repeat.
+    min_distance : float
+        Smallest CIE76 distance between the colours of two names.
+
+    Returns
+    -------
+    dict
+        name -> colour. A name keeps its colour unless it is closer than
+        `min_distance` to the colour of an earlier name; then it gets the
+        darker or lighter shade of its colour that lies farthest from all
+        earlier ones.
+    """
+    out, labs = {}, []
+    for name, colour in items:
+        if name in out:
+            continue
+        candidates = [colour] + [_shade(colour, f) for f in (-0.15, 0.4, -0.3, 0.7, -0.45)]
+        best, best_d = colour, -1.0
+        for c in candidates:
+            d = min((np.linalg.norm(_lab(c) - lab) for lab in labs), default=np.inf)
+            if d >= min_distance:
+                best = c
+                break
+            if d > best_d:
+                best, best_d = c, d
+        out[name] = best
+        labs.append(_lab(best))
+    return out
+
+
+def _assembly_colours(assembly):
+    """Material name -> colour for one assembly, distinct within it."""
+    return distinct_colours((m.name, _colour(m)) for layer in assembly.layers
+                            for m, _ in layer.parts if hasattr(m, "category"))
 
 
 def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_width=0.012,
@@ -135,6 +241,7 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
             line([t0, t0 + dt], [s0, s0 + ds], color="0.35", lw=0.5)
             line([t0, t0 + dt], [s0 + ds, s0], color="0.35", lw=0.5)
 
+    colours = _assembly_colours(assembly)
     t = 0.0
     centres = []
     for k, (layer, dt) in enumerate(zip(assembly.layers, drawn)):
@@ -154,7 +261,7 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
             membrane = m.category == "Bahnen und Folien"
             is_frame = not layer.homogeneous and j > 0
             hatch = "" if (m.category == "Dämmstoffe" or is_frame) else CATEGORY_HATCHES.get(m.category, "")
-            rect(t, dt, s0, ds, facecolor=_colour(m), lw=0.6,
+            rect(t, dt, s0, ds, facecolor=colours[m.name], lw=0.6,
                  edgecolor="0.25" if not membrane else "0.15", hatch=hatch)
             symbol(m, t, dt, s0, ds)
         centres.append((t + dt/2, layer))
@@ -265,10 +372,11 @@ def plot_layers(ax, assembly, section=None, labels=True):
     a = assembly if section is None else assembly.section(section)
     if not a.homogeneous:
         a = a.section(len(a.sections()) - 1)
+    fills = _assembly_colours(assembly)
     xb = 1000*a.boundaries()
     for k, layer in enumerate(a.layers):
         m = layer.parts[0][0]
-        ax.axvspan(xb[k], xb[k + 1], color=_colour(m), alpha=0.9, lw=0)
+        ax.axvspan(xb[k], xb[k + 1], color=fills.get(m.name, _colour(m)), alpha=0.9, lw=0)
         ax.axvline(xb[k], color="0.5", lw=0.4)
         if labels and xb[k + 1] - xb[k] > 0.04*xb[-1]:
             ax.text(0.5*(xb[k] + xb[k + 1]), 0.98, layer.name, rotation=90, ha="center",
@@ -471,7 +579,8 @@ def plot_shares(ax, assembly, quantity="R", section=None, mu="mean"):
     if not a.homogeneous:
         a = a.section(len(a.sections()) - 1)
     names = [layer.name for layer in a.layers]
-    colours = [_colour(layer.parts[0][0]) for layer in a.layers]
+    fills = _assembly_colours(assembly)
+    colours = [fills.get(layer.parts[0][0].name, _colour(layer.parts[0][0])) for layer in a.layers]
     if quantity == "R":
         values = np.r_[a.R_si, a.layer_resistances(), a.R_se]
         names = ["R_si (innen)"] + names + ["R_se (außen)"]
@@ -561,8 +670,9 @@ def plot_geometry(ax, geometry, scale=1000.0, boundaries=True, legend=True):
     """
     from matplotlib.patches import Patch, Rectangle
     seen = {}
+    fills = distinct_colours((r.name, r.colour or "#DDDDDD") for r in geometry.rects)
     for r in geometry.rects:
-        c = r.colour or "#DDDDDD"
+        c = fills[r.name]
         ax.add_patch(Rectangle((scale*r.x0, scale*r.y0), scale*(r.x1 - r.x0), scale*(r.y1 - r.y0),
                                facecolor=c, edgecolor="0.35", lw=0.6))
         seen.setdefault(r.name, c)

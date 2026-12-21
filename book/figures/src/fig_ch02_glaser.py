@@ -16,8 +16,8 @@ fig, axes = plt.subplots(1, 2, figsize=(bs.FULL, 2.4), sharey=True)
 for ax, (title, a) in zip(axes, cases):
     r = glaser(a)
     bounds = np.concatenate([[0.0], np.cumsum(r.sd_layers)])
-    for k, layer in enumerate(a.layers):
-        ax.axvspan(bounds[k], bounds[k + 1], color=bs.LAYER[layer.parts[0][0].category], lw=0, alpha=0.8)
+    for k, colour in enumerate(bs.layer_colours(a)):
+        ax.axvspan(bounds[k], bounds[k + 1], color=colour, lw=0, alpha=0.8)
     ax.plot(r.sd, r.p_sat, color=bs.BRICK, label=r"$p_\mathrm{sat}(\theta)$")
     ax.plot(r.sd, r.p, color=bs.BLUE, label=r"$p$")
     ax.plot([0, r.sd_total], [r.p_i, r.p_e], color=bs.BLUE, ls=":", lw=0.8)
