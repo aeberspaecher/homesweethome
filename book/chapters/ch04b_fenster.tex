@@ -1,0 +1,183 @@
+\chapter{Fenster}\label{ch:fenster}
+
+Fenster haben die höchsten U-Werte der Gebäudehülle und sind zugleich die
+einzigen Bauteile, die Sonnenwärme hereinlassen. Ein Fenster ist deshalb nie nur
+ein Verlust; ob es unter dem Strich wärmt oder kühlt, hängt von Verglasung,
+Rahmen, Himmelsrichtung und davon ab, wo es in der Wand sitzt. Dieses Kapitel
+setzt den U-Wert\index{u-wert@U-Wert} eines Fensters aus seinen Teilen zusammen, fragt, wann die
+Scheibe beschlägt, bilanziert Verlust und Gewinn über den Winter und rechnet mit
+den finiten Elementen von \cref{ch:waermebruecken} die Wärmebrücke\index{waermebruecke@Wärmebrücke} am Einbau.
+
+\section{Der U-Wert eines Fensters}\label{sec:fenster}
+
+Ein Fenster besteht aus drei Teilen mit verschiedenem Wärmedurchgang: der
+Verglasung mit $U_g$ in Scheibenmitte, dem Rahmen mit $U_f$ und dem Glasrand\index{glasrand@Glasrand}, an
+dem der Abstandhalter die Scheiben verbindet. Der Glasrand ist eine Wärmebrücke
+mit dem längenbezogenen Wärmedurchgangskoeffizienten $\psi_g$ wie in
+\cref{sec:psi}. DIN~EN~ISO~10077-1 gewichtet die drei mit den Flächen und der
+sichtbaren Glasrandlänge $l_g$ \parencite{DIN_EN_ISO_10077_1}:
+\begin{equation}
+  U_w = \frac{A_g U_g + A_f U_f + l_g\,\psi_g}{A_g + A_f} .
+  \label{eq:uw}
+\end{equation}
+Einfachglas hat $U_g = \SI{5.8}{\watt\per\square\metre\per\kelvin}$,
+das Isolierglas der 1970er bis 1990er Jahre mit Luft im Zwischenraum
+\num{2.8}, Zweifach-Wärmeschutzglas mit Edelmetallschicht und Argon \num{1.1},
+Dreifachglas \num{0.6}. Die Rahmen sind langsamer besser geworden: Ein alter
+Holzrahmen hat \num{1.9}, ein heutiger Kunststoffrahmen mit fünf Kammern
+\num{1.2}. Ein Abstandhalter aus Aluminium leitet viel, einer aus Edelstahl oder
+Kunststoff, die \emph{warme Kante}, ein Drittel davon. Wer ein Fenster ersetzt,
+muss nach dem Gebäudemodernisierungsgesetz
+$U_w \le \SI{1.3}{\watt\per\square\metre\per\kelvin}$ einhalten
+\parencite[Anlage~7]{GModG2026}.
+
+\Cref{fig:ch04b_uw} zeigt, was daraus folgt. Beim alten Fenster dominiert das
+Glas, beim neuen sind Rahmen und Glasrand zusammen schon so groß wie die
+Verglasung. Ein kleines Fenster oder eines mit Sprossen hat mehr Rahmen und
+Rand je Quadratmeter und deshalb einen schlechteren $U_w$ als das große
+Fenster derselben Bauart. Der Hersteller gibt $U_w$ für ein Normfenster von
+\SI{1.23}{\metre} $\times$ \SI{1.48}{\metre} an; für die eigenen Fenster lohnt
+es, mit \eqref{eq:uw} nachzurechnen.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch04b_uw}
+  \caption{Links: das Fenster von 1965 und ein heutiges in der Ansicht,
+    maßstäblich; rot der Glasrand mit Abstandhalter, den das Einfachglas nicht
+    hat. Rechts: Beiträge von Verglasung, Rahmen und Glasrand zu $U_w$ nach
+    \eqref{eq:uw} für fünf Fenstergenerationen im Normmaß (\notebook{130}).}
+  \label{fig:ch04b_uw}
+\end{figure}
+
+\section{Die warme Scheibe}\label{sec:scheibe}
+
+Die innere Oberflächentemperatur der Scheibe folgt wie bei der Wand aus
+\eqref{eq:theta_si}, mit $U_g$ und $R_{si} = \SI{0.13}{\square\metre\kelvin\per\watt}$. Liegt sie unter dem
+Taupunkt\index{taupunkt@Taupunkt} der Raumluft, \SI{9.3}{\celsius} bei \SI{20}{\celsius} und
+\SI{50}{\percent}, beschlägt die Scheibe (\cref{fig:ch04b_bilanz} links). Einfachglas
+beschlägt schon bei \SI{6}{\celsius} draußen, das Isolierglas von 1985
+unter \SI{-9}{\celsius}, Wärmeschutzglas nie. Am Glasrand ist es einige Grad
+kälter als in Scheibenmitte, deshalb beschlagen alte Fenster zuerst unten am
+Rand, und deshalb lohnt die warme Kante auch dort, wo sie für $U_w$ wenig
+ausmacht. Eine warme Scheibe ist außerdem behaglich: Bei \SI{-10}{\celsius}
+draußen ist das Dreifachglas innen \SI{18}{\celsius} warm, und niemand spürt
+mehr den kalten Strahlungszug, für den man früher den Heizkörper\index{heizkoerper@Heizkörper} unter das
+Fenster gesetzt hat (\cref{ch:waermeverteilung}).
+
+\section{Verlust und Gewinn über den Winter}\label{sec:fensterbilanz}
+
+Über die Heizzeit verliert ein Quadratmeter Fenster $Q_V = U_w \sum(\theta_i -
+\theta_e)$ und gewinnt $Q_S = F_W\,g_w \sum I$, mit dem
+Gesamtenergiedurchlassgrad\index{gesamtenergiedurchlassgrad@Gesamtenergiedurchlassgrad} $g_w = g\,A_g/A_w$ des ganzen Fensters und dem
+Faktor $F_W = 0{,}9$ für den schrägen Einfall (DIN~V~18599-2). An einem klaren
+Wintermittag mit \SI{600}{\watt\per\square\metre} auf ein Südfenster gewinnt das
+heutige Normfenster rund \SI{375}{\watt} und verliert bei \SI{25}{\kelvin} nur
+\SI{40}{\watt}; entscheidend ist aber die Summe über den Winter. Im Klima dieses
+Buchs summieren sich die Heizstunden auf \SI{92}{\kilo\kelvin\hour}, die
+Einstrahlung auf eine Südfassade auf \SI{600}{\kWh\per\square\metre}, auf
+Ost und West \SI{410}{}, auf Nord \SI{245}{\kWh\per\square\metre}.
+
+\Cref{fig:ch04b_bilanz} rechts zeigt die Differenz. Das alte Einfachglas
+verliert in jeder Richtung mehr, als es gewinnt, nach Norden fast
+\SI{300}{\kWh} je Quadratmeter und Winter. Das heutige Dreifachfenster gewinnt
+nach Süden gut doppelt so viel, wie es verliert: Es ist ein kleiner Heizkörper.
+Nach Osten und Westen gewinnt es noch etwas, nach Norden ist es ausgeglichen.
+Dreifachglas lässt zwar weniger Sonne durch als Zweifachglas, verliert aber so
+viel weniger, dass es in jeder Richtung besser abschneidet.
+
+Zwei Einschränkungen: Nicht jeder Gewinn ist nutzbar. In einem gut gedämmten
+Haus überheizt die Sonne an milden Tagen die Räume, und die Wärme wird
+weggelüftet; die Monatsbilanz rechnet dafür mit dem Ausnutzungsgrad\index{ausnutzungsgrad@Ausnutzungsgrad} von
+\cref{sec:gradtage}. Und große Süd- und vor allem Westfenster brauchen im Sommer
+eine außenliegende Verschattung: Ein Rollladen\index{rollladen@Rollladen} oder eine Jalousie außen hält
+drei Viertel der Strahlung ab (Abminderungsfaktor $F_c \approx 0{,}25$ bis
+\num{0.3}), eine Jalousie innen nur ein Viertel, weil die Wärme dann schon im
+Raum ist \parencite{DIN_4108_2}; mehr dazu in \cref{ch:sommer}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch04b_bilanz}
+  \caption{Links: Temperatur der Scheibe innen in Scheibenmitte bei
+    \SI{20}{\celsius} Raumluft, mit dem Taupunkt bei \SI{50}{\percent}
+    relativer Feuchte. Rechts: solarer Gewinn minus Verlust je Quadratmeter
+    Fenster über die Heizzeit des Klimajahrs, nach Himmelsrichtung, ohne
+    Verschattung und mit vollem Ausnutzungsgrad (\notebook{130}).}
+  \label{fig:ch04b_bilanz}
+\end{figure}
+
+\section{Der Einbau}\label{sec:einbau}
+
+Der $U_w$-Wert gilt für das Fenster allein. Am Rand, wo der Rahmen auf die Wand
+trifft, kommt eine Wärmebrücke hinzu, der Einbau-Wärmebrückenverlustkoeffizient\index{einbau-waermebruecke@Einbau-Wärmebrücke}
+$\psi_\mathrm{Einbau}$:
+\begin{equation}
+  U_{w,\mathrm{eingebaut}} = U_w + \frac{\psi_\mathrm{Einbau}\,l}{A_w}
+\end{equation}
+mit dem Umfang $l$ des Fensters. Wie groß $\psi_\mathrm{Einbau}$ ist, hängt
+davon ab, wo der Rahmen in der Wandtiefe sitzt und ob die Dämmung\index{daemmung@Dämmung} ihn außen
+überdeckt. Das ist eine Frage für das zweidimensionale Feld von
+\cref{sec:anschluesse}. \Cref{fig:ch04b_einbau} zeigt das Ergebnis für ein
+Dreifachfenster in \SI{30}{\centi\metre} Hochlochziegel mit
+\SI{14}{\centi\metre} WDVS, wie im sanierten Beispielhaus.
+
+Sitzt das neue Fenster, wie früher üblich, in der Mitte des Mauerwerks, und die
+Dämmung endet an der Laibung, ist $\psi_\mathrm{Einbau}$ rund
+\SI{0.35}{\watt\per\metre\per\kelvin}. Das Fenster mit $U_w = 0{,}89$ hat
+eingebaut fast \num{2}, mehr als das Zweifachfenster von 2000, und an der
+Laibung wird es schimmelgefährdet kalt. Schon \SI{3}{\centi\metre} Dämmung auf
+der äußeren Laibung drücken den Zuschlag auf ein Drittel. Am besten sitzt der
+Rahmen in der Dämmebene, bündig mit der Außenkante des Mauerwerks oder davor
+auf Konsolen montiert; dann ist der Einbau fast frei von Wärmebrücken.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch04b_einbau}
+  \caption{Einbau-Wärmebrücke $\psi_\mathrm{Einbau}$ eines Dreifachfensters
+    ($U_f = 1{,}1$, $U_g = 0{,}6$) in \SI{30}{\centi\metre} Hochlochziegel mit
+    \SI{14}{\centi\metre} WDVS, über der Lage des Rahmens in der Wandtiefe,
+    mit und ohne Dämmung der äußeren Laibung; rechts der Zuschlag auf $U_w$
+    eines Fensters im Normmaß. Finite Elemente wie in \cref{ch:waermebruecken}
+    (\notebook{130}, \notebook{201}).}
+  \label{fig:ch04b_einbau}
+\end{figure}
+
+Für die Sanierung heißt das: Werden Fenster und Fassade nicht gleichzeitig
+erneuert, sollte das neue Fenster schon dort sitzen, wo die spätere Dämmung es
+überdeckt, oder die Laibung muss beim Dämmen mitgedämmt werden. Das gehört in den
+Sanierungsfahrplan\index{sanierungsfahrplan@Sanierungsfahrplan} (\cref{ch:sanierung}). Der Anschluss an die Wand muss
+außerdem innen luftdicht und außen schlagregendicht sein (\cref{sec:luftdichtheit}):
+Bauschaum allein ist keines von beidem.
+
+\begin{hebelbox}{Scheibe tauschen, Rollläden schließen}
+Im alten Holzfenster ($U_w = 2{,}71$) lässt sich oft nur die Scheibe tauschen: Mit
+2-fach-Wärmeschutzglas und warmer Kante sinkt $U_w$ auf $1{,}47$, und das Beispielhaus
+braucht \SI{1500}{\kWh} Heizwärme weniger im Jahr, drei Viertel dessen, was
+neue 3-fach-Fenster bringen (\SI{1990}{\kWh}). Ein geschlossener Rollladen
+wirkt wie ein zusätzlicher Widerstand $\Delta R = a R_\mathrm{sh} + b$ nach
+DIN~EN~ISO~10077-1, für einen Kunststoffpanzer in Führungsschienen
+\SI{0.165}{\square\metre\kelvin\per\watt}; das alte Fenster hat dann $U_{ws} = 1{,}87$.
+Nachts von 19 bis 7~Uhr geschlossen, spart er kostenlos \SI{1000}{\kWh}
+(\notebook{130}). Das geht nur, wo Rahmen und Beschläge gesund sind, und
+ersetzt nicht den Einbau in die Dämmebene, wenn die Fassade gedämmt wird.
+\end{hebelbox}
+
+\begin{computebox}
+\Notebook{130} rechnet $U_w$ für beliebige Fenster aus Verglasung, Rahmen,
+Abstandhalter und Sprossen, zeichnet sie maßstäblich, bilanziert Verlust und
+Gewinn je Himmelsrichtung, rechnet $\psi_\mathrm{Einbau}$ mit finiten Elementen
+für verschiedene Einbaulagen und die Wirkung von Verschattung, neuer Scheibe und
+Rollladen.
+\end{computebox}
+
+\begin{problems}
+\item Ein Fenster von \SI{0.8}{\metre} $\times$ \SI{1.0}{\metre} hat einen
+  \SI{11}{\centi\metre} breiten Rahmen mit $U_f = 1{,}1$, Dreifachglas mit
+  $U_g = 0{,}6$ und eine warme Kante mit $\psi_g = 0{,}04$. Berechnen Sie $U_w$ und
+  vergleichen Sie mit dem Normfenster aus \cref{fig:ch04b_uw}.
+\item Bei welcher Außentemperatur beschlägt Isolierglas mit $U_g = 2{,}8$ in einem
+  Bad mit \SI{22}{\celsius} und \SI{65}{\percent} relativer Feuchte (Taupunkt
+  \SI{15.1}{\celsius})?
+\item Ab welchem $g$-Wert gewinnt ein Nordfenster mit $U_w = 0{,}8$ und
+  \SI{70}{\percent} Glasanteil über die Heizzeit mehr, als es verliert? Nehmen Sie
+  die Zahlen aus \cref{sec:fensterbilanz}.
+\end{problems}
