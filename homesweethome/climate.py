@@ -22,6 +22,12 @@ west 270); tilt 0 = horizontal, 90 = vertical; irradiance in W/m^2;
 times are hours of the year counted from 1 January 00:00 local standard time
 (CET for German data), so hour k covers the interval [k, k + 1).
 
+Rain: the test reference years contain no precipitation, but the moisture
+simulation (`homesweethome.hygrothermal`) needs it. `with_rain` adds a random
+hourly rain series with prescribed monthly sums and rain days to any climate,
+on its cloudiest days; `synthetic_year` has it built in. `driving_rain` turns
+rain and wind into driving rain on a facade.
+
 For measured consumption, `energy_signature` fits the heating power over the
 outside temperature (a change-point regression) and gives the effective heat
 loss coefficient, the heating limit and an estimate of the heat load;
@@ -35,6 +41,10 @@ J. A. Duffie, W. A. Beckman: Solar Engineering of Thermal Processes, 4th ed.,
 Wiley 2013, chapters 1 and 2.
 VDI 3807-1:2013: Verbrauchskennwerte für Gebäude (degree days).
 ASHRAE Guideline 14-2014 (change-point regression, `energy_signature`).
+B. Blocken, J. Carmeliet: A review of wind-driven rain research in building
+science. J. Wind Eng. Ind. Aerodyn. 92 (2004) 1079-1130 (`driving_rain`).
+C. W. Richardson: Stochastic simulation of daily precipitation, temperature,
+and solar radiation. Water Resour. Res. 17 (1981) 182-190 (`with_rain`).
 
 Examples
 --------
@@ -44,13 +54,17 @@ Examples
 (63, 180)
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
+
+from .constants import (DRIVING_RAIN_COEFFICIENT, RAIN_ANNUAL_DE, RAIN_DAYS_MONTHLY,
+                        RAIN_MONTHLY)
 
 #: Solar constant in W/m^2 (Kopp and Lean 2011).
 SOLAR_CONSTANT = 1361.0
 HOURS_PER_YEAR = 8760
+_MONTH_LENGTHS = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 
 
 def _day_angle(hour):
@@ -179,6 +193,10 @@ class ClimateData:
     latitude, longitude : float
         Location in degrees north and east.
     name : str
+    rain : ndarray, optional
+        Precipitation on the horizontal plane, mm/h (= kg/(m^2 h)).
+    wind_direction : ndarray, optional
+        Direction the wind blows from, degrees from north, clockwise.
     """
 
     hour: np.ndarray
@@ -192,6 +210,8 @@ class ClimateData:
     timezone: float = 1.0
     name: str = ""
     meta: dict = field(default_factory=dict)
+    rain: np.ndarray = None
+    wind_direction: np.ndarray = None
 
     @property
     def global_horizontal(self):
@@ -208,9 +228,21 @@ class ClimateData:
         return irradiance_on_surface(self.beam, self.diffuse, h, a, tilt, azimuth,
                                      albedo)["total"]
 
+    def driving_rain(self, azimuth, coefficient=DRIVING_RAIN_COEFFICIENT):
+        """Hourly driving rain on a facade, kg/(m^2 h) (see `driving_rain`).
+
+        `azimuth` is that of the outward normal, as in `on_surface`. The
+        result is the `rain` argument of `homesweethome.hygrothermal.simulate`.
+        """
+        missing = [n for n in ("rain", "wind", "wind_direction") if getattr(self, n) is None]
+        if missing:
+            raise ValueError(f"climate '{self.name}' has no {', '.join(missing)}; "
+                             "`with_rain` adds rain")
+        return driving_rain(self.rain, self.wind, self.wind_direction, azimuth, coefficient)
+
     def month(self):
         """Month (1 ... 12) of every hour, for a year with 365 days."""
-        lengths = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+        lengths = _MONTH_LENGTHS
         edges = 24*np.concatenate([[0], np.cumsum(lengths)])
         return np.searchsorted(edges, self.hour, side="right")
 
@@ -248,7 +280,8 @@ def read_try(path, latitude=None, longitude=None, name=None):
     DD HH t p WR WG N x RF B D A E IL``) and the data after a line ``***``.
     Used columns: t (air temperature, degC), RF (relative humidity, %),
     B and D (direct and diffuse horizontal irradiance, W/m^2; hourly means
-    ending at HH), WG (wind speed, m/s). HH runs from 1 to 24 in CET.
+    ending at HH), WR and WG (wind direction in degrees and speed in m/s).
+    The files have no precipitation; `with_rain` adds a random one. HH runs from 1 to 24 in CET.
 
     Parameters
     ----------
@@ -283,6 +316,9 @@ def read_try(path, latitude=None, longitude=None, name=None):
     col = {n: data[:, k] for k, n in enumerate(names)}
     n = len(data)
     meta = {"header": [line for line in lines[:star] if line.strip()]}
+    direction = col.get("WR")
+    if direction is not None:            # codes above 360 (999): no defined direction
+        direction = np.where(direction <= 360, direction, np.nan)
     if "RW" in col:
         meta["RW"], meta["HW"] = float(col["RW"][0]), float(col["HW"][0])
     return ClimateData(
@@ -290,15 +326,20 @@ def read_try(path, latitude=None, longitude=None, name=None):
         beam=col["B"], diffuse=col["D"], wind=col.get("WG"),
         latitude=51.0 if latitude is None else latitude,
         longitude=10.0 if longitude is None else longitude,
-        name=name or str(path), meta=meta)
+        name=name or str(path), meta=meta, wind_direction=direction)
 
 
 def write_try(path, climate):
-    """Write a ClimateData in the column layout of the DWD TRY (for tests and exchange)."""
+    """Write a ClimateData in the column layout of the DWD TRY (for tests and exchange).
+
+    The format has no column for precipitation: `climate.rain` is not written.
+    """
     month = climate.month()
-    lengths = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+    lengths = _MONTH_LENGTHS
     start = 24*np.concatenate([[0], np.cumsum(lengths)])
     wind = climate.wind if climate.wind is not None else np.zeros_like(climate.theta_e)
+    direction = (climate.wind_direction if climate.wind_direction is not None
+                 else np.full_like(climate.theta_e, 180.0))
     with open(path, "w", encoding="latin-1") as f:
         f.write(f"Testreferenzjahr (geschrieben von homesweethome): {climate.name}\n")
         f.write("RW      HW MM DD HH     t    p  WR   WG N    x  RF    B    D   A    E IL\n")
@@ -307,8 +348,8 @@ def write_try(path, climate):
             m = month[k]
             d = int((h - start[m - 1])//24) + 1
             hh = int(h % 24) + 1
-            f.write(f"4201500 2848500 {m:2d} {d:2d} {hh:2d} {climate.theta_e[k]:5.1f} 1000 180 "
-                    f"{wind[k]:4.1f} 4  5.0 {100*climate.phi_e[k]:3.0f} {climate.beam[k]:4.0f} "
+            f.write(f"4201500 2848500 {m:2d} {d:2d} {hh:2d} {climate.theta_e[k]:5.1f} 1000 "
+                    f"{direction[k]:3.0f} {wind[k]:4.1f} 4  5.0 {100*climate.phi_e[k]:3.0f} {climate.beam[k]:4.0f} "
                     f"{climate.diffuse[k]:4.0f} 300 -330 99\n")
 
 
@@ -328,14 +369,162 @@ def clear_sky(hour, latitude, longitude, timezone=1.0, linke=None):
     return dni*sin_h, 0.1*dni*sin_h
 
 
+def driving_rain(rain, wind, wind_direction, azimuth, coefficient=DRIVING_RAIN_COEFFICIENT):
+    """Driving rain on a vertical facade, kg/(m^2 h).
+
+    R_d = coefficient * v * cos(D - azimuth) * R_h on the windward side, 0 on
+    the lee side: the semi-empirical relation reviewed by Blocken and Carmeliet
+    (2004, eq. 6). A drop falling at the speed v_t in the wind v crosses a
+    vertical plane at the rate R_h v/v_t, so in the free field the coefficient
+    is 1/v_t = 0.22 s/m (v_t = 4.5 m/s). At a building the air flows around the
+    facade and carries drops along: the coefficient drops to 0.02 ... 0.26 s/m,
+    low in the middle of a wall, high at the upper edges and corners.
+
+    Parameters
+    ----------
+    rain : float or array
+        Rain on the horizontal plane, mm/h.
+    wind : float or array
+        Wind speed at 10 m height, m/s.
+    wind_direction : float or array
+        Direction the wind blows from, degrees from north, clockwise; NaN
+        (no defined direction) gives no driving rain.
+    azimuth : float
+        Azimuth of the outward normal of the facade, degrees from north.
+    coefficient : float
+        Driving rain coefficient in s/m.
+
+    Returns
+    -------
+    ndarray
+
+    Notes
+    -----
+    Products of hourly means miss gusts within the hour; the review warns of
+    large errors from this. The result is good for comparing facades, not for
+    the load of a particular wall.
+
+    Examples
+    --------
+    West wind of 5 m/s and 2 mm/h of rain on a west facade:
+
+    >>> round(float(driving_rain(2.0, 5.0, 270.0, 270.0)), 2)
+    0.7
+    """
+    cos_d = np.cos(np.radians(np.asarray(wind_direction, dtype=float) - azimuth))
+    # rounding leaves cos(90 deg) at 6e-17: a parallel wind brings no rain
+    cos_d = np.where(cos_d > 1e-9, cos_d, 0.0)
+    return coefficient*np.asarray(wind, dtype=float)*cos_d*np.asarray(rain, dtype=float)
+
+
+def _ar1(rng, n, r):
+    """Stationary AR(1) series with mean 0, standard deviation 1, correlation r."""
+    x = rng.normal(size=n)
+    for k in range(1, n):
+        x[k] = r*x[k - 1] + np.sqrt(1 - r*r)*x[k]
+    return x
+
+
+def with_rain(climate, annual_rain=RAIN_ANNUAL_DE, seed=0):
+    """Add a random hourly rain series to a climate, e.g. a DWD test reference year.
+
+    A generator in the manner of Richardson (1981), conditioned on the climate:
+
+    - The sum and the number of rain days of every month are prescribed
+      (`RAIN_MONTHLY`, `RAIN_DAYS_MONTHLY`, Göttingen 1991-2020), the sums
+      scaled to `annual_rain`. The year is therefore an average one, without
+      the drought or the wet month that a real year has.
+    - Within a month it rains on the days with the highest score, half cloudiness
+      (daily diffuse share of the global radiation), half a persistent random
+      term that joins rain days to spells.
+    - The amounts per day follow a gamma distribution with shape 0.75, many
+      small and few large ones.
+    - Each rain day has one shower or spell of consecutive hours: 6 h on average
+      in winter, 3.5 h in summer, longer on days with much rain, at any
+      time of day in winter and mostly in the afternoon in summer.
+
+    The shape parameter and the durations are plausible assumptions, not fits
+    to a station. Temperature, humidity and radiation of `climate` stay
+    unchanged: the air is not made more humid in hours with rain.
+
+    Parameters
+    ----------
+    climate : ClimateData
+        A year of 8760 hours.
+    annual_rain : float
+        Precipitation of the year in mm.
+    seed : int
+        Seed of the random numbers.
+
+    Returns
+    -------
+    ClimateData
+        A copy with `rain` in mm/h.
+    """
+    if len(climate.hour) != HOURS_PER_YEAR:
+        raise ValueError("with_rain needs a full year of 8760 hours")
+    rng = np.random.default_rng([seed, 1])          # independent of the weather in synthetic_year
+    month = climate.month()[::24] - 1
+    diffuse = climate.diffuse.reshape(365, 24).sum(axis=1)
+    total = climate.global_horizontal.reshape(365, 24).sum(axis=1)
+    cloud = diffuse/np.maximum(total, 1e-9)
+    spell = _ar1(rng, 365, 0.8)
+    amount = rng.gamma(0.75, 1.0, 365)
+    noise = rng.random((365, 24))
+    start = rng.random(365)
+    extra = rng.random(365)
+
+    monthly = np.asarray(RAIN_MONTHLY)*annual_rain/np.sum(RAIN_MONTHLY)
+    summer = 0.5 - 0.5*np.cos(2*np.pi*(np.arange(365) - 15)/365.0)      # 0 in January, 1 in July
+    rain = np.zeros((365, 24))
+    for m in range(12):
+        days = np.flatnonzero(month == m)
+        c = cloud[days]
+        score = (c - c.mean())/max(c.std(), 1e-9) + spell[days]
+        wet = days[np.argsort(-score, kind="stable")[:int(round(RAIN_DAYS_MONTHLY[m]))]]
+        a = amount[wet] + 0.02                       # no rain day without measurable rain
+        a *= monthly[m]/a.sum()
+        for day, p in zip(wet, a):
+            mean = (6.0 - 2.5*summer[day])*np.sqrt(p/a.mean())
+            n = int(np.clip(np.floor(mean + extra[day]), 1, 24))
+            # start: uniform over the day, in summer drawn towards the afternoon
+            free = 24 - n
+            uniform = start[day]*free
+            afternoon = np.clip(16.0 - n/2 + 6*(start[day] - 0.5), 0, free)
+            k = int(round((1 - summer[day])*uniform + summer[day]*afternoon))
+            w = 0.3 + noise[day, k:k + n]
+            rain[day, k:k + n] = p*w/w.sum()
+    return replace(climate, rain=rain.ravel())
+
+
+def _synthetic_wind(hour, rain, seed, mean=3.0):
+    """Hourly wind speed (annual mean `mean`, m/s) and direction for `synthetic_year`.
+
+    Windier in winter and on rain days; the direction wanders around
+    west-south-west, narrowly on rain days (Atlantic lows), widely on dry ones.
+    """
+    rng = np.random.default_rng([seed, 2])
+    day = np.asarray(hour)/24.0
+    nodes = np.arange(366) - 0.5
+    wet = np.r_[rain.reshape(365, 24).sum(axis=1) > 0, False].astype(float)
+    wet = np.interp(day, nodes, wet)
+    gust = np.interp(day, nodes, _ar1(rng, 366, 0.6))
+    turn = np.interp(day, nodes, _ar1(rng, 366, 0.6))
+    v = (1 + 0.2*np.cos(2*np.pi*(day - 15)/365.0))*(1 + 0.3*wet)*np.exp(0.4*gust)
+    return v*mean/v.mean(), np.mod(245.0 + (90.0 - 50.0*wet)*turn, 360.0)
+
+
 def synthetic_year(latitude=51.0, longitude=10.0, theta_mean=9.5, amplitude_year=9.0,
-                   amplitude_day=4.0, coldest_day=20, cloudiness=0.6, seed=0, name=None):
+                   amplitude_day=4.0, coldest_day=20, cloudiness=0.6, seed=0, name=None,
+                   annual_rain=RAIN_ANNUAL_DE):
     """An illustrative hourly year with a German-like climate.
 
     Temperature: annual sine (minimum on `coldest_day`) plus daily sine
     (minimum at 5 h, maximum at 15 h) plus a slowly varying random weather
     term; radiation: clear sky reduced by a random daily cloud factor with
-    mean `cloudiness`. Use it to try the tools without downloading data; it
+    mean `cloudiness`; rain: `annual_rain` mm on the cloudier days (see
+    `with_rain`); wind: 3 m/s on average, mostly from the west to south-west,
+    stronger with rain and in winter. Use it to try the tools without downloading data; it
     is no substitute for a test reference year.
     """
     rng = np.random.default_rng(seed)
@@ -356,9 +545,11 @@ def synthetic_year(latitude=51.0, longitude=10.0, theta_mean=9.5, amplitude_year
     beam = beam_cs*(1 - c)
     diffuse = diff_cs + 0.5*beam_cs*c
     phi = np.clip(0.78 - 0.012*(theta - theta_mean) - 0.02*daily + 0.12*c, 0.3, 1.0)
-    return ClimateData(hour=hour, theta_e=theta, phi_e=phi, beam=beam, diffuse=diffuse,
-                       wind=np.full_like(hour, 3.0), latitude=latitude, longitude=longitude,
-                       name=name or "synthetisches Jahr")
+    c = ClimateData(hour=hour, theta_e=theta, phi_e=phi, beam=beam, diffuse=diffuse,
+                    latitude=latitude, longitude=longitude, name=name or "synthetisches Jahr")
+    c = with_rain(c, annual_rain, seed)
+    wind, direction = _synthetic_wind(hour, c.rain, seed)
+    return replace(c, wind=wind, wind_direction=direction)
 
 
 #: Parameters of three illustrative standard years for Germany, for
@@ -368,14 +559,18 @@ def synthetic_year(latitude=51.0, longitude=10.0, theta_mean=9.5, amplitude_year
 #: Germany (DWD, reference period 1991-2020) and about 11 degC on the Upper
 #: Rhine. They are synthetic years (see `synthetic_year`), not the DWD test
 #: reference years, which `read_try` reads. "region" is the summer climate
-#: region of DIN 4108-2 (table 9) whose limit fits the year.
+#: region of DIN 4108-2 (table 9) whose limit fits the year. "annual_rain" (mm) is likewise a rounded
+#: orientation value; the German mean 1991-2020 is 791.5 mm.
 STANDARD_YEARS = {
     "kalt": {"name": "kühles Jahr (Mittelgebirge)", "theta_mean": 7.5, "amplitude_year": 9.5,
-             "cloudiness": 0.65, "latitude": 50.5, "longitude": 11.5, "coldest_day": 22, "region": "A"},
+             "cloudiness": 0.65, "latitude": 50.5, "longitude": 11.5, "coldest_day": 22,
+             "annual_rain": 1000.0, "region": "A"},
     "mittel": {"name": "mittleres Jahr (Deutschland)", "theta_mean": 9.3, "amplitude_year": 9.0,
-               "cloudiness": 0.6, "latitude": 51.0, "longitude": 10.0, "coldest_day": 20, "region": "B"},
+               "cloudiness": 0.6, "latitude": 51.0, "longitude": 10.0, "coldest_day": 20,
+               "annual_rain": 790.0, "region": "B"},
     "warm": {"name": "mildes Jahr (Oberrhein)", "theta_mean": 11.0, "amplitude_year": 9.0,
-             "cloudiness": 0.52, "latitude": 48.0, "longitude": 7.8, "coldest_day": 18, "region": "C"},
+             "cloudiness": 0.52, "latitude": 48.0, "longitude": 7.8, "coldest_day": 18,
+             "annual_rain": 900.0, "region": "C"},
 }
 
 
@@ -401,7 +596,6 @@ def standard_year(kind="mittel", seed=0):
     >>> round(float(standard_year("warm").theta_e.mean()) - float(standard_year("kalt").theta_e.mean()), 1)
     3.5
     """
-    from dataclasses import replace
     p = dict(STANDARD_YEARS[kind])
     name = p.pop("name")
     p.pop("region")
