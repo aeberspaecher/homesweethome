@@ -79,6 +79,23 @@ Without ``area`` the room takes the area of the outline (shoelace formula);
 with both, `Building.check` reports a difference of more than 5 %. When every
 room of a floor has an outline, the floor plans (`plotting.plot_floor_plans`,
 the Hauslabor) are drawn to scale from them; otherwise schematically.
+
+**Heating.** ``emitters`` in a room lists its radiators by type and size (or its
+underfloor heating), and ``heating`` at the top level the heating circuits, each
+with its strands and the order of the emitters along them::
+
+    rooms:
+      - name: Wohnen
+        emitters: [{type: 22, height: 0.6, length: 1.4}]
+    heating:
+      circuits:
+        - name: Heizkörper
+          theta_v: 70
+          theta_r: 55
+          strands: [{emitters: [[Wohnen, 6.0], [Bad, 4.0]]}]      # name, pipe length in m
+
+Both are optional and do not change the heat load; `homesweethome.hvac.system`
+describes the keys and balances the system hydraulically.
 """
 
 from dataclasses import dataclass, field
@@ -177,6 +194,7 @@ class Room:
     heated: bool = True
     air_volume: float = None
     outline: tuple = None
+    emitters: list = field(default_factory=list)
 
     def __post_init__(self):
         if self.theta is None:
@@ -273,6 +291,7 @@ class Building:
     ground: dict = None
     groundwater_shallow: bool = False
     constructions: dict = field(default_factory=dict)
+    heating: object = None
 
     def room(self, name):
         for r in self.rooms:
@@ -340,7 +359,10 @@ class Building:
 
     def check(self):
         """List of problems: neighbours that are no room, elements to "unheated"
-        without b_u, areas that differ from the room's outline by more than 5 %."""
+        without b_u, areas that differ from the room's outline by more than 5 %,
+        heated rooms without emitter (if others have some), emitters missing on the
+        strands of the heating circuits or listed twice."""
+        from .hvac.system import check_system
         names = {r.name for r in self.rooms}
         issues = []
         for r in self.rooms:
@@ -353,7 +375,7 @@ class Building:
             if A_o is not None and abs(A_o - r.area) > 0.05*r.area:
                 issues.append(f"{r.name}: area {r.area:g} m^2 differs from its outline "
                               f"({A_o:.1f} m^2)")
-        return issues
+        return issues + check_system(self)
 
 
 def construction(name, spec, db=None):
@@ -398,6 +420,7 @@ def _construction(name, spec, db):
 
 def from_dict(data, db=None):
     """Build a `Building` from a dict (the parsed YAML)."""
+    from .hvac.system import emitters_from_list, system_from_dict
     from .materials import default_db
     db = db or default_db()
     cons = {k: _construction(k, v, db) for k, v in (data.get("assemblies") or {}).items()}
@@ -428,9 +451,14 @@ def from_dict(data, db=None):
             rd["outline"] = _outline(rd.get("name", "?"), rd["outline"])
             if rd.get("area") is None:
                 rd["area"] = round(abs(polygon_area(rd["outline"])), 4)
-        rooms.append(Room(elements=elements, **rd))
+        emitters = rd.pop("emitters", None)
+        room = Room(elements=elements, **rd)
+        if emitters:
+            room.emitters = emitters_from_list(emitters, room.name, room.theta)
+        rooms.append(room)
     keys = ("n50", "shielding", "delta_U_tb", "ground", "groundwater_shallow")
-    return Building(data.get("name", ""), loc, rooms, constructions=cons,
+    heating = system_from_dict(data["heating"]) if data.get("heating") else None
+    return Building(data.get("name", ""), loc, rooms, constructions=cons, heating=heating,
                     **{k: data[k] for k in keys if k in data})
 
 

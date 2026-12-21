@@ -161,10 +161,23 @@ RHO_WATER = 992.2
 CP_WATER = 4179.0
 NU_WATER = 0.658e-6
 #: Standard rating conditions of radiators (DIN EN 442-2): supply 75 degC,
-#: return 65 degC, room 20 degC, and typical radiator exponents n.
+#: return 65 degC, room 20 degC, and typical radiator exponents n: about 1.3
+#: for panel and sectional radiators, 1.4 for convectors (more convection), 1.1
+#: for underfloor heating; towel radiators 1.21 to 1.34 in catalogues (Purmo,
+#: Technischer Katalog Badheizkörper 1-2021). The rating test gives the exact n.
 EN442_RATING = (75.0, 65.0, 20.0)
 RADIATOR_EXPONENT = {"plattenheizkoerper": 1.30, "gliederheizkoerper": 1.30,
-                     "konvektor": 1.40, "fussbodenheizung": 1.10}
+                     "badheizkoerper": 1.25, "konvektor": 1.40, "fussbodenheizung": 1.10}
+#: Heat output of a warm floor, q = 8.92 (theta_F - theta_i)^1.1 in W/m^2, and the
+#: largest mean excess of the floor surface in the occupied zone, 9 K (29 degC in
+#: living rooms, 33 degC in a bathroom at 24 degC), DIN EN 1264-2.
+FLOOR_OUTPUT = (8.92, 1.1)
+FLOOR_EXCESS_MAX = 9.0
+#: Hydraulic balancing: pressure loss a radiator valve in the least favourable
+#: position should keep, Pa (planning value; valve makers name 5 to 20 kPa), and the
+#: smallest spread worth designing for, K (below it more water adds hardly any heat).
+VALVE_DP_MIN = 5000.0
+SPREAD_MIN = 3.0
 #: Absolute roughness of pipes in m (copper/plastic drawn tube, steel tube).
 PIPE_ROUGHNESS = {"kupfer": 1.5e-6, "kunststoff": 7e-6, "stahl": 4.5e-5}
 #: Water dew point of natural gas flue gas, degC: below a return temperature

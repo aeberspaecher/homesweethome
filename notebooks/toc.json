@@ -134,10 +134,11 @@
    "chapters": [
     {
      "title": "Heizkreis und Hydraulik",
-     "intro": "Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydraulischer Abgleich, hydraulische Weiche am Beispiel einer Bestandsanlage.",
+     "intro": "Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydraulischer Abgleich, hydraulische Weiche am Beispiel einer Bestandsanlage; Heizkörpertypen, Heizkreise und Voreinstellwerte für ein ganzes Haus.",
      "notebooks": [
       "400_heizkreis_heizkurve",
-      "401_hydraulik_pumpen"
+      "401_hydraulik_pumpen",
+      "402_heizkoerper_heizkreise"
      ]
     },
     {

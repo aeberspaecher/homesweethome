@@ -17,6 +17,17 @@ For a given water flow and supply temperature the return temperature follows
 from the energy balance Phi = m c_p (theta_V - theta_R) and the
 characteristic; `Emitter.outlet` solves both.
 
+Types
+-----
+`Emitter.radiator` takes the rated output from a data sheet and the typical
+exponent of the kind (`RADIATOR_EXPONENT`). Without a data sheet,
+`Emitter.panel` (type 10, 11, 21, 22, 33: number of panels and of convector
+plates) and `Emitter.sections` (sectional radiator, so many sections of a height
+and depth) look up typical catalogue values in ``data/radiators.csv``. The
+values of one maker stand for the type; another maker's radiator of the same
+size differs by a few per cent. Old data sheets are often rated at 90/70/20
+(DIN 4703, DIN 4704): pass that as `rating`.
+
 References
 ----------
 DIN EN 442-2:2015, Radiators and convectors, test methods and rating.
@@ -24,12 +35,21 @@ DIN EN 1264-2:2021, Water based surface embedded heating and cooling systems.
 Recknagel, Taschenbuch für Heizung und Klimatechnik, chapter on emitters.
 """
 
+import csv
 from dataclasses import dataclass
+from functools import lru_cache
+from importlib import resources
 
 import numpy as np
 from scipy.optimize import brentq
 
-from ..constants import CP_WATER, EN442_RATING, RADIATOR_EXPONENT, RHO_WATER
+from ..constants import (CP_WATER, EN442_RATING, FLOOR_EXCESS_MAX, FLOOR_OUTPUT, RADIATOR_EXPONENT,
+                         RHO_WATER)
+
+#: German display names of the emitter kinds.
+KIND_LABELS = {"plattenheizkoerper": "Plattenheizkörper", "gliederheizkoerper": "Gliederheizkörper",
+               "badheizkoerper": "Badheizkörper", "konvektor": "Konvektor",
+               "fussbodenheizung": "Fußbodenheizung"}
 
 
 def log_mean_excess(theta_v, theta_r, theta_i):
@@ -49,6 +69,53 @@ def log_mean_excess(theta_v, theta_r, theta_i):
 DT_N = log_mean_excess(*EN442_RATING)
 
 
+@lru_cache(maxsize=1)
+def radiator_catalogue():
+    """Typical rated outputs (75/65/20) by type and size, from ``data/radiators.csv``.
+
+    Returns
+    -------
+    tuple of dict
+        kind, type ("" for sectional radiators), height and depth in m (depth
+        None for panels), unit ("m" of length or "glied"), phi_n in W per unit,
+        n (typical value of the kind where the source gives none), source.
+    """
+    text = (resources.files("homesweethome")/"data"/"radiators.csv").read_text(encoding="utf-8")
+    out = []
+    for r in csv.DictReader(text.splitlines()):
+        out.append({"kind": r["kind"], "type": r["type"], "height": float(r["height"]),
+                    "depth": float(r["depth"]) if r["depth"] else None, "unit": r["unit"],
+                    "phi_n": float(r["phi_n"]),
+                    "n": float(r["n"]) if r["n"] else RADIATOR_EXPONENT[r["kind"]],
+                    "source": r["source"]})
+    return tuple(out)
+
+
+def _at_height(rows, height, what):
+    """Rated output per unit and exponent, linear in the height between catalogue rows."""
+    rows = sorted(rows, key=lambda r: r["height"])
+    h = [r["height"] for r in rows]
+    if not h[0] - 1e-9 <= height <= h[-1] + 1e-9:
+        raise ValueError(f"{what}: height {height:g} m outside the catalogue ({h[0]:g} to {h[-1]:g} m); "
+                         "give phi_n from the data sheet")
+    return (float(np.interp(height, h, [r["phi_n"] for r in rows])),
+            float(np.interp(height, h, [r["n"] for r in rows])))
+
+
+def floor_output(excess):
+    """Heat output of a warm floor in W/m^2 for its mean surface excess in K (DIN EN 1264-2).
+
+    >>> round(floor_output(9.0))
+    100
+    """
+    c, m = FLOOR_OUTPUT
+    return c*excess**m
+
+
+#: Largest output of a floor in the occupied zone, W/m^2 (9 K surface excess).
+FLOOR_OUTPUT_MAX = floor_output(FLOOR_EXCESS_MAX)
+
+
 @dataclass
 class Emitter:
     """A heat emitter with the characteristic Phi = Phi_n (dT/dT_n)^n.
@@ -62,17 +129,69 @@ class Emitter:
     dt_n : float
         Rating log mean excess temperature in K (EN 442: 49.83 K).
     name : str
+    kind : str
+        Key of `RADIATOR_EXPONENT`: plattenheizkoerper, gliederheizkoerper,
+        badheizkoerper, konvektor or fussbodenheizung.
+    label : str
+        Type and size for display, e.g. "Typ 22, 600 × 1400 mm".
+    area : float, optional
+        Heated floor area in m^2 (underfloor heating).
+    spacing : float
+        Pipe spacing in m (underfloor heating), for the length of the loops.
     """
 
     phi_n: float
     n: float = 1.3
     dt_n: float = DT_N
     name: str = ""
+    kind: str = "plattenheizkoerper"
+    label: str = ""
+    area: float = None
+    spacing: float = 0.15
 
     @classmethod
-    def radiator(cls, phi_n, kind="plattenheizkoerper", name=""):
-        """Radiator rated at 75/65/20 degC (catalogue value)."""
-        return cls(phi_n, RADIATOR_EXPONENT[kind], DT_N, name)
+    def radiator(cls, phi_n, kind="plattenheizkoerper", name="", n=None, rating=EN442_RATING, label=""):
+        """Radiator with the rated output of its data sheet.
+
+        `n` defaults to the typical exponent of the kind. `rating` gives the
+        temperatures (supply, return, room) that phi_n holds for, if not 75/65/20.
+
+        >>> r = Emitter.radiator(1000.0, rating=(90, 70, 20))    # old data sheet
+        >>> round(r.phi_n)
+        795
+        """
+        if kind not in RADIATOR_EXPONENT:
+            raise ValueError(f"unknown emitter kind {kind!r}; known: {sorted(RADIATOR_EXPONENT)}")
+        n = RADIATOR_EXPONENT[kind] if n is None else float(n)
+        phi = float(phi_n)*(DT_N/log_mean_excess(*rating))**n
+        return cls(phi, n, DT_N, name, kind, label)
+
+    @classmethod
+    def panel(cls, type, height, length, name=""):
+        """Panel radiator of a type ("10", "11", "21", "22", "33"), height and length in m.
+
+        >>> Emitter.panel(22, 0.6, 1.0).phi_n
+        1709.0
+        """
+        rows = [r for r in radiator_catalogue() if r["kind"] == "plattenheizkoerper" and r["type"] == str(type)]
+        if not rows:
+            types = sorted({r["type"] for r in radiator_catalogue() if r["type"]})
+            raise ValueError(f"unknown panel radiator type {type!r}; known: {', '.join(types)}")
+        phi, n = _at_height(rows, height, f"Typ {type}")
+        return cls(phi*length, n, DT_N, name, "plattenheizkoerper",
+                   f"Typ {type}, {1000*height:.0f} × {1000*length:.0f} mm")
+
+    @classmethod
+    def sections(cls, height, depth, count, name=""):
+        """Sectional radiator (steel) of `count` sections, height and depth in m."""
+        rows = [r for r in radiator_catalogue()
+                if r["kind"] == "gliederheizkoerper" and abs(r["depth"] - depth) < 1e-6]
+        if not rows:
+            depths = sorted({r["depth"] for r in radiator_catalogue() if r["depth"]})
+            raise ValueError(f"no sectional radiator of depth {depth!r} m; known: {depths}")
+        phi, n = _at_height(rows, height, f"Gliederheizkörper {1000*depth:.0f} mm")
+        return cls(phi*count, n, DT_N, name, "gliederheizkoerper",
+                   f"{count} Glieder {1000*height:.0f} × {1000*depth:.0f} mm")
 
     @classmethod
     def from_design(cls, phi, theta_v, theta_r, theta_i=20.0, n=1.3, name=""):
@@ -81,10 +200,19 @@ class Emitter:
         return cls(phi*(DT_N/dt)**n, n, DT_N, name)
 
     @classmethod
-    def underfloor(cls, area, q_design=50.0, theta_v=35.0, theta_r=28.0, theta_i=20.0, name=""):
+    def underfloor(cls, area, q_design=50.0, theta_v=35.0, theta_r=28.0, theta_i=20.0, name="",
+                   spacing=0.15):
         """Underfloor heating of `area` m^2 giving q_design W/m^2 at the design temperatures."""
-        return cls.from_design(q_design*area, theta_v, theta_r, theta_i,
-                               RADIATOR_EXPONENT["fussbodenheizung"], name)
+        e = cls.from_design(q_design*area, theta_v, theta_r, theta_i,
+                            RADIATOR_EXPONENT["fussbodenheizung"], name)
+        e.kind, e.area, e.spacing = "fussbodenheizung", float(area), spacing
+        e.label = f"{area:g} m² Fußbodenheizung"
+        return e
+
+    @property
+    def description(self):
+        """Kind and size for display."""
+        return self.label or KIND_LABELS[self.kind]
 
     def output(self, theta_v, theta_r, theta_i=20.0):
         """Heat output in W for supply and return temperature."""
@@ -110,6 +238,8 @@ class Emitter:
             return W*(theta_in - theta_out) - self.output(theta_in, theta_out, theta_i)
 
         lo = theta_i + 1e-9*(theta_in - theta_i)
+        if f(lo) <= 0:                      # a trickle leaves at room temperature
+            return theta_i, W*(theta_in - theta_i)
         theta_out = brentq(f, lo, theta_in - 1e-12, xtol=1e-10)
         return theta_out, W*(theta_in - theta_out)
 
@@ -129,6 +259,23 @@ class Emitter:
             return self.output(theta_v, theta_v - spread, theta_i) - phi
 
         return brentq(f, theta_i + spread + 1e-9, 200.0, xtol=1e-8)
+
+    def required_return(self, phi, theta_v, theta_i=20.0):
+        """Return temperature in degC at which the emitter gives phi with the supply theta_v.
+
+        This fixes the water flow a room needs: a generous radiator sends the
+        water back cold and needs little of it (a far too large one at room
+        temperature, theta_i). Returns None if phi exceeds
+        the output at theta_R = theta_V (endless flow).
+        """
+        if phi <= 0:
+            return theta_i
+        if theta_v <= theta_i or self.output(theta_v, theta_v, theta_i) <= phi:
+            return None
+        lowest = theta_i + 1e-9*(theta_v - theta_i)
+        if self.output(theta_v, lowest, theta_i) >= phi:
+            return theta_i
+        return brentq(lambda t: self.output(theta_v, t, theta_i) - phi, lowest, theta_v, xtol=1e-9)
 
     def design_flow(self, theta_v, theta_r, theta_i=20.0):
         """Volume flow in m^3/s at the given temperatures."""

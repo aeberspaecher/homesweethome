@@ -43,9 +43,11 @@ DIN EN 16297-1, circulators: method of calculating the energy efficiency index.
 Recknagel, Taschenbuch für Heizung und Klimatechnik, Rohrnetzberechnung.
 """
 
+import warnings
 from dataclasses import dataclass, field
 
 import numpy as np
+from scipy.optimize import brentq
 
 from ..constants import CP_WATER, NU_WATER, PIPE_ROUGHNESS, RHO_WATER
 
@@ -343,7 +345,12 @@ class HydraulicNetwork:
         r = residual(x)
         for _ in range(max_iter):
             J = jacobian(x)
-            dx = np.linalg.lstsq(J, -r, rcond=None)[0]
+            scale = np.abs(J).max(axis=1)     # nearly closed valves: rows differ by many decades
+            scale[scale == 0] = 1.0
+            try:
+                dx = np.linalg.solve(J/scale[:, None], -r/scale)
+            except np.linalg.LinAlgError:
+                dx = np.linalg.lstsq(J, -r, rcond=None)[0]
             t, n0 = 1.0, np.linalg.norm(r)
             while t > 1e-4:
                 xn = x + t*dx
@@ -354,6 +361,9 @@ class HydraulicNetwork:
             x, r = xn, rn
             if np.max(np.abs(t*dx[:nb])) < tol*1e-3 and np.linalg.norm(r) < 1e-3:
                 break
+        if np.linalg.norm(r[nb:]) > 1.0:          # flows that miss the balance by more than 1e-6 m^3/s
+            warnings.warn("hydraulic network not converged: the flows do not balance", RuntimeWarning,
+                          stacklevel=2)
         Q = x[:nb]
         p = np.r_[0.0, x[nb:]]
         return dict(zip([b.name for b in self.branches], Q)), dict(zip(nodes, p))
@@ -446,13 +456,7 @@ class HydraulicNetwork:
             elif err(lo) >= 0:
                 self._set_mixer(m, lo)
             else:
-                for _ in range(40):
-                    mid = 0.5*(lo + hi)
-                    if err(mid) > 0:
-                        hi = mid
-                    else:
-                        lo = mid
-                self._set_mixer(m, 0.5*(lo + hi))
+                self._set_mixer(m, brentq(err, lo, hi, xtol=1e-10))
         Q, p, theta, out, heat = self._solve_once()
         head, power = {}, {}
         for br in self.branches:
