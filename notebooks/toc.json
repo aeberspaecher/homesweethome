@@ -11,6 +11,13 @@
      "notebooks": [
       "000_ihr_haus_in_zehn_minuten"
      ]
+    },
+    {
+     "title": "Mein Haus erfassen",
+     "intro": "Das eigene Haus aus Baujahr, Grundriss und Pauschalwerten der Bekanntmachung 2020, verfeinert und gegen den Verbrauch geprüft.",
+     "notebooks": [
+      "001_mein_haus_erfassen"
+     ]
     }
    ]
   },

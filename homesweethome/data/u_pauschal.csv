@@ -1,0 +1,36 @@
+# Pauschalwerte für den Wärmedurchgangskoeffizienten nicht nachträglich gedämmter Bauteile
+# im Ausgangszustand, W/(m^2 K), nach Baualtersklasse. Quelle: Bekanntmachung der Regeln
+# zur Datenaufnahme und Datenverwendung im Wohngebäudebestand vom 8. Oktober 2020
+# (BAnz AT 04.12.2020 B1), Tabellen 2 und 3. Leer = keine Angabe. Fenster: Tabelle 3
+# fasst alle Jahre bis 1978 zusammen; der Wert steht hier in jeder dieser Klassen.
+key,group,name,bis_1918,1919_1948,1949_1957,1958_1968,1969_1978,1979_1983,1984_1994,1995_2001,ab_2002
+dach_massiv,dach,"Dach, massive Konstruktion",2.1,2.1,2.1,1.3,1.3,0.60,0.40,0.30,0.20
+dach_holz,dach,"Dach, Holzkonstruktion",2.6,1.4,1.4,1.4,0.80,0.70,0.50,0.30,0.20
+decke_massiv,oberste_decke,"Oberste Geschossdecke, massiv",2.1,2.1,2.1,2.1,0.60,0.60,0.30,0.30,0.20
+decke_holz,oberste_decke,"Oberste Geschossdecke, Holzbalken",1.0,1.0,0.80,0.70,0.60,0.40,0.30,0.30,0.20
+aw_zweischalig,aussenwand,"Außenwand zweischalig, ohne Dämmschicht",1.3,1.3,1.3,1.4,1.0,0.80,0.60,0.50,0.40
+aw_zweischalig_daemm,aussenwand,"Außenwand zweischalig, mit Dämmschicht",,,1.0,0.90,0.90,0.70,0.50,0.50,0.40
+aw_vollziegel_20,aussenwand,"Vollziegel, Kalksandstein, Naturstein, bis 20 cm",2.8,2.8,2.8,,,,,,
+aw_vollziegel_30,aussenwand,"Vollziegel, Kalksandstein, Naturstein, 20 bis 30 cm",1.8,1.8,1.8,,,,,,
+aw_vollziegel_dick,aussenwand,"Vollziegel, Kalksandstein, Naturstein, über 30 cm",1.5,1.5,1.5,,,,,,
+aw_hochlochziegel,aussenwand,"Hochlochziegel, Bimsbeton-Hohlsteine, Porenbeton",1.4,1.4,1.4,1.4,1.0,0.80,0.60,0.50,0.40
+aw_sonst_20,aussenwand,"Sonstige massive Wand bis 20 cm",3.0,3.0,3.0,1.4,1.0,0.80,0.70,0.70,0.40
+aw_sonst,aussenwand,"Sonstige massive Wand über 20 cm",2.2,2.2,2.2,1.4,1.0,0.80,0.60,0.50,0.40
+aw_holz,aussenwand,"Holzwand (Massivholz, Holzrahmen, Holztafel)",0.50,0.50,0.50,0.50,0.50,0.50,0.40,0.40,0.30
+aw_fachwerk_lehm,aussenwand,"Fachwerk mit Lehm- oder Lehmziegelausfachung",1.5,1.5,1.5,,,,,,
+aw_fachwerk_ziegel,aussenwand,"Fachwerk mit Vollziegel- oder Natursteinausfachung",2.0,2.0,2.0,,,,,,
+aw_holz_sonst,aussenwand,"Sonstige Holzkonstruktion",2.0,2.0,1.5,1.4,0.60,0.50,0.40,0.40,0.30
+kd_beton,kellerdecke,"Kellerdecke, Stahlbeton massiv",1.6,1.6,2.3,1.0,1.0,0.80,0.60,0.60,0.50
+kd_holz,kellerdecke,"Kellerdecke, Holzbalken",1.0,1.0,1.0,0.80,0.60,0.60,0.40,0.40,0.40
+kd_ziegel,kellerdecke,"Kellerdecke, Ziegel oder Hohlstein",1.2,1.2,1.5,1.0,1.0,0.80,0.60,0.60,0.50
+boden_beton,boden,"Boden gegen Erdreich, Stahlbeton",1.6,1.6,2.3,1.2,1.2,0.80,0.60,0.60,0.50
+boden_ziegel,boden,"Boden gegen Erdreich, Ziegel oder Holz",1.2,1.2,1.5,1.0,1.0,0.80,0.60,0.60,
+boden_holz,boden,"Boden gegen Erdreich oder Hohlraum, Holz",1.8,1.8,1.0,0.80,0.60,0.60,0.40,0.40,
+rollladen,rollladen,"Rollladenkasten, ungedämmt",3.6,3.6,3.6,3.6,3.6,3.6,3.6,,
+rollladen_daemm,rollladen,"Rollladenkasten, gedämmt",2.2,2.2,2.2,1.8,1.8,1.8,1.5,1.4,0.85
+fenster_holz_einfach,fenster,"Holzfenster, einfach verglast",5.0,5.0,5.0,5.0,5.0,,,,
+fenster_holz,fenster,"Holzfenster, zwei Scheiben",2.7,2.7,2.7,2.7,2.7,2.7,2.7,1.6,1.5
+fenster_kunststoff,fenster,"Kunststofffenster, Isolierverglasung",3.0,3.0,3.0,3.0,3.0,3.0,3.0,1.9,1.5
+fenster_metall,fenster,"Aluminium- oder Stahlfenster, Isolierverglasung",4.3,4.3,4.3,4.3,4.3,4.3,3.2,1.9,1.5
+tuer_metall,tuer,"Außentür aus Metall",4.0,4.0,4.0,4.0,4.0,4.0,4.0,4.0,4.0
+tuer_holz,tuer,"Außentür aus Holz, Holzwerkstoff oder Kunststoff",2.9,2.9,2.9,2.9,2.9,2.9,2.9,2.9,2.9
