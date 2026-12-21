@@ -53,6 +53,20 @@ button[aria-pressed=true]{background:var(--brick);color:#fff;border-color:var(--
 .bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .note{color:var(--mute);font-size:13px;margin-top:14px;max-width:80ch}
 a{color:var(--cold)}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-bottom:8px}
+.plans h3,.parts h3{font-size:16px;font-weight:800;margin:0 0 6px}
+.scale{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;margin:4px 0 22px}
+.scale i{display:block;width:140px;height:12px;border-radius:3px;background:linear-gradient(90deg,#fbe3d6,#b5452b)}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.part{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px}
+.part .u{color:var(--mute);font-size:14px;margin:0 0 8px;font-variant-numeric:tabular-nums}
+.part .u b{color:var(--ink)}
+.part ul{list-style:none;padding:0;margin:8px 0 0;font-size:14px}
+.part li{display:grid;grid-template-columns:14px 4.2em minmax(0,1fr);gap:8px;align-items:baseline;margin:3px 0}
+.part li s{display:block;width:14px;height:14px;border:1px solid var(--line);border-radius:3px;text-decoration:none;transform:translateY(2px)}
+.part li em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.part li small{color:var(--mute)}
+.part .add{color:var(--brick);font-weight:600;font-size:14px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -103,6 +117,17 @@ a{color:var(--cold)}
 </div>
 <div class="wrap"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über ein Testjahr für Mitteldeutschland mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p></div>
 </section>
+
+<section class="band" id="haus-info"><div class="wrap">
+  <h2>Grundrisse</h2>
+  <p class="lede" id="plan-lede">Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster.</p>
+  <div class="plans" id="plans"></div>
+  <div class="scale"><span id="scale-lo"></span><i></i><span id="scale-hi"></span></div>
+  <h2>Bauteile und Materialien</h2>
+  <p class="lede">Die Schichten von innen (links) nach außen (rechts), maßstäblich. Wer oben einen U-Wert senkt, sieht hier, wie viel Dämmung (WLS 035) das rechnerisch braucht.</p>
+  <div class="parts" id="parts"></div>
+  <p class="note">Schema, nicht maßstäblich: Raumgrößen nach Fläche, Lage nach den Himmelsrichtungen der Außenwände; die Hausbeschreibung kennt keine Grundrissgeometrie. Die nötige Dämmdicke ist d = λ (1/U<sub>neu</sub> − 1/U<sub>alt</sub>) ohne Wärmebrücken und Befestigung.</p>
+</div></section>
 </main>
 
 <script src="data.js"></script>
@@ -131,7 +156,7 @@ const EXTRA = [
    hint: "Für die Wärmepumpe: so warm muss das Heizwasser am kältesten Tag sein"},
 ];
 const H = DATA.houses, clim = DATA.climate;
-let s = {}, base = null, ref = null;
+let s = {}, base = null, ref = null, drawnPlan = null;
 
 // Own houses, exported with homesweethome.hausregler.save_house, kept in this browser only.
 function validHouse(h) {
@@ -148,7 +173,9 @@ function addHouse(h) {
   for (const [k, g] of Object.entries(h.groups)) if (g.U > 0 && g.H > 0) groups[k] = {area: g.area, U: g.U, H: g.H};
   H[key] = {label: label + " (eigenes)", area: h.area, volume: h.volume, theta_e: h.theta_e, phi_HL: h.phi_HL,
             n50: h.n50, groups, windows: {S: 0, E: 0, W: 0, N: 0, ...h.windows}, H_V: h.H_V, n: h.n,
-            Q_ref: typeof h.Q_ref === "number" && h.Q_ref > 0 ? h.Q_ref : null, own: true};
+            Q_ref: typeof h.Q_ref === "number" && h.Q_ref > 0 ? h.Q_ref : null, own: true,
+            floors: Array.isArray(h.floors) ? h.floors : null,
+            constructions: Array.isArray(h.constructions) ? h.constructions : null};
   return key;
 }
 function ownHouses() { try { return JSON.parse(localStorage.getItem("hausregler-eigen")) || {}; } catch (e) { return {}; } }
@@ -262,6 +289,119 @@ function drawMonths(m, k) {
   }).join("") + `<text x="0" y="12" font-size="13" fill="var(--mute)">MWh</text>`;
 }
 
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+const num = x => typeof x === "number" && isFinite(x);
+const heat = t => {          // 0..1 -> light to brick red
+  const a = [251, 227, 214], b = [181, 69, 43];
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
+};
+
+function drawPlans(h) {
+  const fl = (h.floors || []).filter(f => f && num(f.side) && Array.isArray(f.rooms));
+  $("haus-info").hidden = !fl.length && !(h.constructions || []).length;
+  $("plans").hidden = !fl.length;
+  $("plan-lede").textContent = fl.length ? "Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster."
+    : "Diese Datei enthält keine Grundrisse. Exportieren Sie das Haus mit der aktuellen Bibliothek neu (save_house).";
+  const spec = fl.flatMap(f => f.rooms.filter(r => r.heated && r.area > 0 && num(r.phi)).map(r => r.phi / r.area));
+  const lo = Math.min(...spec, 0), hi = Math.max(...spec, 1);
+  $("scale-lo").textContent = fmt(lo) + " W/m²";
+  $("scale-hi").textContent = fmt(hi) + " W/m²";
+  $("plans").innerHTML = fl.map(f => {
+    const S = f.side, k = 300 / S, Y = y => (S - y) * k;
+    const rooms = f.rooms.filter(r => Array.isArray(r.rect) && r.rect.every(num)).map(r => {
+      const [x0, y0, x1, y1] = r.rect, w = (x1 - x0) * k, hgt = (y1 - y0) * k;
+      const q = r.heated && r.area > 0 ? r.phi / r.area : null;
+      const t = q == null ? null : (q - lo) / Math.max(hi - lo, 1e-9);
+      const fill = t == null ? "#dddddd" : heat(0.08 + 0.92 * t), ink = t != null && t > 0.6 ? "#fff" : "#1d1a17";
+      const cx = x0 * k + w / 2, cy = Y(y1) + hgt / 2, small = w < 70 || hgt < 52;
+      const txt = small
+        ? `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="${ink}" ${w < hgt ? `transform="rotate(-90 ${cx} ${cy})"` : ""}>${esc(r.name)}${q != null ? ": " + fmt(q) : ""}</text>`
+        : `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">${esc(r.name)}</text>
+           <text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="12" fill="${ink}">${fmt(r.area)} m², ${fmt(r.theta)} °C</text>
+           ${q != null ? `<text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="14" font-weight="800" fill="${ink}">${fmt(q)} W/m²</text>` : ""}`;
+      return `<rect x="${x0 * k}" y="${Y(y1)}" width="${w}" height="${hgt}" fill="${fill}" stroke="#3d3a36" stroke-width="1"><title>${esc(r.name)}: ${fmt(r.phi)} W Heizlast</title></rect>${txt}`;
+    }).join("");
+    const windows = f.rooms.filter(r => Array.isArray(r.rect) && r.rect.every(num)).map(r => {
+      const [x0, y0, x1, y1] = r.rect;
+      // windows on the outside edges of the plan
+      const tol = 1e-3 * S, by = {};
+      for (const wnd of r.windows || []) (by[wnd.side] = by[wnd.side] || []).push(wnd.area);
+      const marks = Object.entries(by).map(([sd, as]) => {
+        const e = {S: [Math.abs(y0) < tol, x0, x1, 0, "h"], N: [Math.abs(y1 - S) < tol, x0, x1, S, "h"],
+                   W: [Math.abs(x0) < tol, y0, y1, 0, "v"], E: [Math.abs(x1 - S) < tol, y0, y1, S, "v"]}[sd];
+        if (!e || !e[0]) return "";
+        const [, a, b, c, dir] = e, n = as.length;
+        return as.map((A, i) => {
+          const wd = Math.min(A / 1.3, 0.8 * (b - a) / n), m = a + (i + 0.5) * (b - a) / n;
+          return dir === "h"
+            ? `<line x1="${(m - wd / 2) * k}" x2="${(m + wd / 2) * k}" y1="${Y(c)}" y2="${Y(c)}" stroke="#5ba3d0" stroke-width="9"/>`
+            : `<line y1="${Y(m - wd / 2)}" y2="${Y(m + wd / 2)}" x1="${c * k}" x2="${c * k}" stroke="#5ba3d0" stroke-width="9"/>`;
+        }).join("");
+      }).join("");
+      return marks;
+    }).join("");
+
+    const kw = f.rooms.reduce((a, r) => a + (num(r.phi) ? r.phi : 0), 0) / 1000;
+    return `<div><h3>${esc(f.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(kw, 1)} kW</span></h3>
+      <svg viewBox="-8 -8 346 316" role="img" aria-label="Grundriss ${esc(f.name)}">${rooms}
+      <rect x="0" y="0" width="300" height="300" fill="none" stroke="#1d1a17" stroke-width="5"/>${windows}
+      <path d="M322 70 l0 -40 m-7 10 l7 -10 l7 10" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+      <text x="322" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg></div>`;
+  }).join("");
+}
+
+function windowClass(U) {
+  return U >= 2.5 ? "wie alte 2-fach-Isolierverglasung" : U >= 1.5 ? "wie 2-fach-Wärmeschutzglas (1995–2010)"
+    : U >= 1.0 ? "wie gutes 2-fach- oder einfaches 3-fach-Fenster" : "wie 3-fach-Wärmeschutzglas im gedämmten Rahmen";
+}
+
+function drawParts(h, st) {
+  const cs = (h.constructions || []).filter(c => c && num(c.U) && c.U > 0);
+  $("parts").innerHTML = cs.map(c => {
+    const grp = h.groups[c.group], Ug = grp && grp.U > 0 ? grp.U : c.U;
+    const Unew = num(st[c.group]) ? c.U * st[c.group] / Ug : c.U, changed = Math.abs(Unew / c.U - 1) > 0.005;
+    const head = `<h3>${esc(c.label || c.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(c.area)} m²</span></h3>
+      <p class="u">U im Bestand <b>${fmt(c.U, 2)}</b> W/m²K${changed ? `, eingestellt <b>${fmt(Unew, 2)}</b>` : ""}</p>`;
+    if (c.group === "fenster" || c.group === "tuer") {
+      const info = c.glazing ? `<ul><li><s style="background:#cbe6ef"></s><em>U<sub>g</sub> ${fmt(c.U_g, 1)}</em><span>${esc(c.glazing)}<br><small>g = ${fmt(c.g, 2)}</small></span></li>
+        <li><s style="background:#7a5a3a"></s><em>U<sub>f</sub> ${fmt(c.U_f, 1)}</em><span>${esc(c.frame)}</span></li></ul>` : "";
+      const now = c.group === "fenster" ? `<p class="add">${changed ? "Eingestellt: " : "Bestand: "}${windowClass(Unew)}</p>` : "";
+      return `<div class="part">${head}${info}${now}</div>`;
+    }
+    const layers = (c.layers || []).filter(l => l && num(l.d) && l.d > 0);
+    if (!layers.length) return `<div class="part">${head}<p class="u">Von diesem Bauteil ist nur der U-Wert bekannt.</p>${
+      changed && Unew < c.U ? `<p class="add">+ ${fmt(100 * 0.035 * (1 / Unew - 1 / c.U), 0)} cm Dämmung WLS 035 nötig</p>` : ""}</div>`;
+    const dAdd = changed && Unew < c.U ? 0.035 * (1 / Unew - 1 / c.U) : 0;
+    const D = layers.reduce((a, l) => a + l.d, 0) + dAdd, W = 300, Hh = 54, kx = W / D;
+    let x = 0, pat = "";
+    const rects = layers.map((l, i) => {
+      const w = Math.max(l.d * kx, 1.2), parts = l.parts && l.parts.length ? l.parts : [{colour: "#ffffff", share: 1, name: l.name}];
+      const main = parts.reduce((a, b) => (b.share > a.share ? b : a)), rest = parts.filter(p => p !== main);
+      let r = `<rect x="${x}" y="0" width="${w}" height="${Hh}" fill="${esc(main.colour)}" stroke="#3d3a36" stroke-width="0.6"><title>${esc(l.name)}</title></rect>`;
+      if (rest.length) {            // studs or rafters: stripes with their area share
+        const p = rest[0], sw = Math.max(2, p.share * Hh / 2);
+        for (const yc of [0.25, 0.75]) r += `<rect x="${x}" y="${Hh * yc - sw / 2}" width="${w}" height="${sw}" fill="${esc(p.colour)}" stroke="#3d3a36" stroke-width="0.5"/>`;
+      }
+      x += w;
+      return r;
+    }).join("");
+    const add = dAdd ? `<rect x="${x}" y="0" width="${Math.max(dAdd * kx, 1.5)}" height="${Hh}" fill="#f6e58d" fill-opacity="0.75" stroke="var(--brick)" stroke-width="1.5" stroke-dasharray="4 3"/>` : "";
+    const list = layers.map(l => {
+      const parts = l.parts && l.parts.length ? l.parts : [];
+      const main = parts.length ? parts.reduce((a, b) => (b.share > a.share ? b : a)) : null;
+      const lam = parts.map(p => fmt(p.lambda, p.lambda < 0.1 ? 3 : 2)).join(" / ");
+      const share = parts.length > 1 ? ` <small>(${parts.map(p => fmt(100 * p.share) + " %").join(" / ")})</small>` : "";
+      return `<li><s style="background:${esc(main ? main.colour : "#fff")}"></s><em>${fmt(100 * l.d, 1)} cm</em><span>${esc(l.name)}${share}<br><small>${l.air ? "Luftschicht" : "λ " + lam + " W/mK"}</small></span></li>`;
+    }).join("");
+    return `<div class="part">${head}
+      <svg viewBox="-2 -2 ${W + 4} ${Hh + 22}" role="img" aria-label="Schichtaufbau ${esc(c.label || c.name)}">${rects}${add}
+        <text x="0" y="${Hh + 16}" font-size="12" fill="var(--mute)">innen</text>
+        <text x="${W}" y="${Hh + 16}" font-size="12" text-anchor="end" fill="var(--mute)">außen · ${fmt(100 * D, 0)} cm</text></svg>
+      <ul>${list}</ul>
+      ${dAdd ? `<p class="add">+ ${fmt(100 * dAdd, 0)} cm Dämmung WLS 035 für U ${fmt(Unew, 2)}</p>` : changed ? `<p class="add">Eingestellt schlechter als der Bestand.</p>` : ""}</div>`;
+  }).join("");
+}
+
 function render() {
   for (const g of [...GROUPS, ...EXTRA]) {
     $("s-" + g.k).value = s[g.k];
@@ -292,6 +432,8 @@ function render() {
     : "Mit der Wärmepumpe (oben wählen) rechnet die Seite die Jahresarbeitszahl aus Vorlauf und Außentemperatur.";
   drawHouse(m);
   drawMonths(m, k);
+  if (s.house !== drawnPlan) { drawPlans(H[s.house]); drawnPlan = s.house; }
+  drawParts(H[s.house], s);
   PRESETS.forEach((p, i) => $("pre-" + i).setAttribute("aria-pressed", String(s.preset === i)));
   try { localStorage.setItem("hausregler", JSON.stringify(s)); } catch (e) {}
   window.claude?.hot?.snapshot?.(() => s);
@@ -322,6 +464,7 @@ $("eigen-datei").addEventListener("change", async e => {
     const own = ownHouses(); own[key] = h;
     try { localStorage.setItem("hausregler-eigen", JSON.stringify(own)); } catch (err) {}
     fillHouses();
+    drawnPlan = null;
     selectHouse(key);
     $("eigen-hint").textContent = `${H[key].label} geladen: ${fmt(H[key].area)} m², Heizlast ${fmt(H[key].phi_HL / 1000, 1)} kW.`
       + (H[key].Q_ref ? "" : " Ohne Referenzsimulation: Heizwärme nicht kalibriert.");
