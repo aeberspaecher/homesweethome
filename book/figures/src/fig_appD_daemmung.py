@@ -42,7 +42,7 @@ ax = axes[1]
 k = np.arange(1, len(saved) + 1)
 ax.bar(k, saved, width=0.75, color=[bs.BRICK if i in (1, 20) else bs.BLUE for i in k])
 for i in (1, 20):
-    ax.annotate(r"%d. cm: \SI{%s}{\kilo\watt\hour}" % (i, f"{saved[i-1]:.1f}".replace(".", ",")),
+    ax.annotate(r"%d. cm: %s\,kWh" % (i, f"{saved[i-1]:.1f}".replace(".", ",")),
                 (i + 0.4, saved[i-1]), (i + 2.5, saved[i-1] - 4 if i == 1 else saved[i-1] + 10), fontsize=8,
                 arrowprops=dict(arrowstyle="-", lw=0.5, color=bs.GREY))
 ax.text(29.5, 0.55*saved[0], r"1. zu 20. cm: Faktor %d" % round(saved[0]/saved[19]), ha="right", fontsize=8,
