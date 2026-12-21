@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hauslabor</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="claude:search" content="Interaktiver Wärmebedarfsrechner für zwei Beispielhäuser: Schieberegler für U-Werte von Wand, Dach, Fenster und Boden, Luftwechsel, Raumtemperatur und Heizung. Ein Hausschnitt zeigt, wo die Wärme verloren geht; dazu Heizlast, Heizwärme, Kosten, CO2 und Monatsbalken. Auch Sanierungsrechner oder Heizlast-Spielzeug genannt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
@@ -16,6 +18,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans
 .band{padding:clamp(20px,3vw,44px) max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 6px}
+.logo{height:.95em;width:auto;vertical-align:-.1em;margin-right:.3em}
 h2{font-weight:800;font-size:24px;line-height:1.1;margin:0 0 12px}
 .lede{color:var(--mute);margin:0 0 18px;max-width:68ch}
 .top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
@@ -165,7 +168,7 @@ body.druck{background:#fff}
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
-<h1>Hauslabor</h1>
+<h1><img class="logo" src="icon.svg" alt="">Hauslabor</h1>
 <p class="lede">Drehen Sie an Wand, Dach, Fenstern, Lüftung und Heizung eines der Beispielhäuser oder Ihres eigenen Hauses und sehen Sie sofort, wo die Wärme hinausgeht, was das im Jahr kostet und was eine Wärmepumpe daraus macht.</p>
 <nav class="jump" aria-label="Abschnitte"><a href="#quick-box" id="jump-quick">Eigenes Haus anlegen</a><a href="#werkzeuge">Planen: Fahrplan, Sommer, Schimmel, Wärmepumpe</a><a href="#haus-info">Grundrisse und Bauteile</a><a href="#werkstatt">Aufbau-Werkstatt</a><a href="#editor">Gebäudedatei</a></nav>
 </div></header>
