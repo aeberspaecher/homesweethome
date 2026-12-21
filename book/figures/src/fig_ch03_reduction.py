@@ -33,7 +33,7 @@ for order, colour in zip((1, 2, 3), (bs.ORANGE, bs.GREEN, bs.BLUE)):
 axes[0].axvline(24, color="0.6", lw=0.5, ls=":")
 axes[0].axvline(72, color="0.6", lw=0.5, ls=":")
 axes[0].set_xlabel("Periode [h]")
-axes[0].set_ylabel(r"$|Y_{ie}|$ [W/(m$^2$K)]")
+axes[0].set_ylabel(r"$|Y_{ie}|$ [W/(m$^2$\,K)]")
 axes[0].legend(fontsize=7)
 axes[1].set_xlabel("Zeit [d]")
 axes[1].set_ylabel(r"$q_\mathrm{i}/(U\,\Delta\theta_\mathrm{e})$")

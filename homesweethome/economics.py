@@ -12,6 +12,11 @@ Only the **energy-related** part of the cost counts: if the facade needs new
 render anyway, the render and scaffold are Ohnehin-Kosten (sowieso-Kosten)
 and the insulation pays only for the extra cost.
 
+The **CO2 price** on gas and heating oil (BEHG until 2027, EU ETS2 from
+2028) raises their price by p_CO2 e (1 + VAT) per kWh, with the fuel emission
+factor e of the EBeV. `co2_price` gives the price of a year for one of three
+scenarios; they are assumptions to try, not forecasts.
+
 The subsidy functions follow the BEG programmes as of July 2026 (constants in
 `homesweethome.constants` with their sources). Subsidy rules change often;
 check the current guidelines of BAFA and KfW before applying.
@@ -24,6 +29,8 @@ Richtlinie für die Bundesförderung für effiziente Gebäude --
 Einzelmaßnahmen (BEG EM) vom 20.07.2026, BAnz AT 27.08.2026 B1.
 KfW, Merkblatt und Infografik Heizungsförderung für Privatpersonen (458),
 Stand 21.07.2026.
+Brennstoffemissionshandelsgesetz (BEHG) § 10; Emissionsberichterstattungs-
+verordnung 2030 (EBeV 2030), Anlage 1.
 
 Examples
 --------
@@ -37,7 +44,8 @@ import datetime
 
 import numpy as np
 
-from .constants import (BEG_EM_CAPS, BEG_EM_ISFP_BONUS, BEG_EM_MIN_INVEST, BEG_EM_RATE,
+from .constants import (CO2_PRICE_BEHG, CO2_PRICE_FACTOR, CO2_PRICE_SCENARIOS, VAT,
+                        BEG_EM_CAPS, BEG_EM_ISFP_BONUS, BEG_EM_MIN_INVEST, BEG_EM_RATE,
                         KFW458_BASE, KFW458_CHILD_INCOME_REDUCTION, KFW458_CLIMATE_BONUS,
                         KFW458_CLIMATE_BONUS_STEP, KFW458_COST_CAP, KFW458_COST_CAP_STEP,
                         KFW458_INCOME_BONUS, KFW458_MAX_RATE, KFW458_STEP_START)
@@ -138,3 +146,41 @@ def kfw458_cost_cap(dwellings=1, date="2026-12-20"):
 def kfw458_subsidy(cost, dwellings=1, date="2026-12-20", **kw):
     """Subsidy of KfW 458 in EUR (rate from `kfw458_rate`, cost up to `kfw458_cost_cap`)."""
     return kfw458_rate(date=date, **kw)*min(cost, kfw458_cost_cap(dwellings, date))
+
+
+def co2_price(year, scenario="mittel"):
+    """CO2 price in EUR/t of heating fuels in a year.
+
+    Parameters
+    ----------
+    year : int or array_like
+    scenario : {"niedrig", "mittel", "hoch"}
+        Assumption for the EU ETS2 from 2028; up to 2027 the BEHG prices hold.
+
+    Examples
+    --------
+    >>> co2_price(2025)
+    55.0
+    >>> float(co2_price(2031, "mittel"))
+    110.0
+    """
+    year = np.asarray(year, float)
+    anchors = sorted(CO2_PRICE_BEHG.items()) + list(CO2_PRICE_SCENARIOS[scenario])
+    ys, ps = zip(*anchors)
+    out = np.interp(year, ys, ps, left=0.0)
+    out = np.where(year < ys[0], 0.0, out)
+    return float(out) if out.ndim == 0 else out
+
+
+def co2_surcharge(carrier, year, scenario="mittel"):
+    """Price added by the CO2 price to one kWh of fuel, EUR/kWh incl. VAT.
+
+    Zero for carriers without a CO2 price (electricity, wood).
+
+    Examples
+    --------
+    >>> round(co2_surcharge("gas", 2025), 4)   # 55 EUR/t * 0.202 kg/kWh * 1.19
+    0.0132
+    """
+    e = CO2_PRICE_FACTOR.get(carrier, 0.0)
+    return co2_price(year, scenario)*e/1000.0*(1.0 + VAT)

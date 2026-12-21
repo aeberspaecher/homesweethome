@@ -1,18 +1,18 @@
 \chapter{Speichern und Dämpfen: instationäre Wärmeleitung}\label{ch:instationaer}
 
-Der U-Wert von \cref{ch:waerme_im_bauteil} beschreibt ein Bauteil bei
+Der U-Wert\index{u-wert@U-Wert} von \cref{ch:waerme_im_bauteil} beschreibt ein Bauteil bei
 Temperaturen, die sich nicht ändern. Draußen ändern sie sich aber ständig: im
 Tagesrhythmus um zehn Kelvin und mehr, auf sonnenbeschienenen Dachflächen um
 fünfzig. Ein Bauteil antwortet darauf nicht sofort. Es speichert einen Teil der
 Wärme, gibt ihn später wieder ab und lässt die Schwankung gedämpft und
 verzögert auf der anderen Seite ankommen. Ob ein Dachgeschoss im Sommer
-überhitzt, wie schnell ein Raum nach einer Nachtabsenkung wieder warm wird und
+überhitzt, wie schnell ein Raum nach einer Nachtabsenkung\index{nachtabsenkung@Nachtabsenkung} wieder warm wird und
 wie stark die Raumtemperatur bei Sonne schwankt, hängt an diesem Verhalten.
 
 Das Kapitel leitet es aus der Wärmeleitungsgleichung her: zuerst für den
 halbunendlichen Körper, dann mit der Matrixmethode der DIN~EN~ISO~13786 für
 beliebige Schichtaufbauten. Danach ersetzt es den Schichtaufbau durch ein
-kleines Netz aus Widerständen und Kapazitäten, das RC-Glied, mit dem in
+kleines Netz aus Widerständen und Kapazitäten, das RC-Glied\index{rc-modell@RC-Modell}, mit dem in
 \cref{ch:rc_modelle} ganze Gebäude simuliert werden, und es endet mit der
 Numerik, die solche Netze in der Zeit integriert.
 
@@ -20,7 +20,7 @@ Numerik, die solche Netze in der Zeit integriert.
 
 Ändert sich die Temperatur in einer Schicht mit der Zeit, ist der Wärmestrom
 nicht mehr überall gleich: Was in ein Volumenelement hineinfließt und nicht
-wieder herauskommt, erwärmt es. Die Energiebilanz
+wieder herauskommt, erwärmt es. Die Energiebilanz\index{energiebilanz@Energiebilanz}
 $\rho c\,\partial_t\theta = -\partial_x q$ mit dem Fourier-Gesetz
 \eqref{eq:fourier} ergibt die \emph{Wärmeleitungsgleichung}
 \begin{equation}
@@ -28,7 +28,7 @@ $\rho c\,\partial_t\theta = -\partial_x q$ mit dem Fourier-Gesetz
   \qquad a = \frac{\lambda}{\rho c} .
   \label{eq:wlg}
 \end{equation}
-Die \emph{Temperaturleitfähigkeit} $a$ in \si{\square\metre\per\second} bestimmt,
+Die \emph{Temperaturleitfähigkeit\index{temperaturleitfaehigkeit@Temperaturleitfähigkeit}} $a$ in \si{\square\metre\per\second} bestimmt,
 wie schnell sich eine Temperaturänderung ausbreitet. Aus Dimensionsgründen
 braucht eine Störung für die Strecke $L$ eine Zeit der Größenordnung $L^2/a$:
 für \SI{17.5}{\centi\metre} Kalksandstein ($a \approx \SI{5.5e-7}{\square\metre\per\second}$)
@@ -55,7 +55,7 @@ Im Zeitbereich ist das eine gedämpfte Welle (\cref{fig:ch03_wave})
   \theta(x,t) = \hat\theta\,\ee^{-x/\delta}\cos\!\left(\omega t - \frac{x}{\delta}\right) .
   \label{eq:welle}
 \end{equation}
-Nach einer \emph{Eindringtiefe} $\delta$ ist die Amplitude auf $1/\ee$ gefallen,
+Nach einer \emph{Eindringtiefe\index{eindringtiefe@Eindringtiefe}} $\delta$ ist die Amplitude auf $1/\ee$ gefallen,
 und die Phase hinkt um einen Radianten nach, bei der Tagesperiode um
 \SI{3.8}{\hour}. Für Ziegel und Kalksandstein ist $\delta \approx
 \SIrange{11}{12}{\centi\metre}$; eine Wand von \SI{36.5}{\centi\metre} ist also gut
@@ -77,7 +77,7 @@ Verhältnis
   Y = \frac{\hat q}{\hat\theta} = \lambda k = b\,\sqrt{\ii\omega},
   \qquad b = \sqrt{\lambda\rho c},
 \end{equation}
-heißt \emph{thermische Admittanz}, $b$ die \emph{Wärmeeindringzahl}
+heißt \emph{thermische Admittanz\index{admittanz, thermische@Admittanz, thermische}}, $b$ die \emph{Wärmeeindringzahl\index{waermeeindringzahl@Wärmeeindringzahl}}
 \parencite{Baehr2019}. Die
 Admittanz eines halbunendlichen Körpers hat die Phase $\pi/4$: Der Wärmestrom
 eilt der Temperatur um ein Achtel der Periode voraus. Ein Material mit großem
@@ -113,14 +113,14 @@ Raumtemperatur fest, kommt von einer Außenschwankung die Wärmestromdichte
 $Y_{ie}\hat\theta_\mathrm{e}$ im Raum an, mit dem \emph{periodischen
 Wärmedurchgangskoeffizienten} $Y_{ie} = -1/M_{12}$. Für lange Perioden geht er in
 den U-Wert über; sein Betrag relativ zum U-Wert ist der \emph{Abminderungsfaktor}
-$f = \abs{Y_{ie}}/U$, seine Phase die \emph{Phasenverschiebung}
+$f = \abs{Y_{ie}}/U$, seine Phase die \emph{Phasenverschiebung\index{phasenverschiebung@Phasenverschiebung}}
 $\Delta t = -\arg(Y_{ie})\,P/2\pi$. Die \emph{wirksame Wärmekapazität}
-$\kappa_\mathrm{i} = (P/2\pi)\abs{(M_{11} - 1)/M_{12}}$ sagt, wie viel Speichermasse der
+$\kappa_\mathrm{i} = (P/2\pi)\abs{(M_{11} - 1)/M_{12}}$ sagt, wie viel Speichermasse\index{speichermasse@Speichermasse} der
 Raum von diesem Bauteil im Tagesrhythmus nutzen kann.
 
 \begin{example}{Außen- oder Innendämmung}
 Eine Wand aus \SI{17.5}{\centi\metre} Kalksandstein erhält \SI{16}{\centi\metre}
-Dämmung ($\lambda = 0{,}035$), einmal außen als Wärmedämmverbundsystem, einmal
+Dämmung\index{daemmung@Dämmung} ($\lambda = 0{,}035$), einmal außen als Wärmedämmverbundsystem, einmal
 innen hinter Gipskarton. Beide haben $U = \SI{0.20}{\watt\per\square\metre\per\kelvin}$
 und eine Phasenverschiebung von knapp neun Stunden. Ihre Wirkung auf den Raum ist
 aber grundverschieden: Mit der Dämmung außen ist
@@ -132,7 +132,7 @@ reagiert auf Sonne und Heizung wie ein Leichtbau.
 \end{example}
 
 Für sommerliche Dächer geben Planungshilfen meist das
-\emph{Temperaturamplitudenverhältnis} an, das Verhältnis der Amplituden der
+\emph{Temperaturamplitudenverhältnis\index{amplitudenverhaeltnis@Amplitudenverhältnis}} an, das Verhältnis der Amplituden der
 inneren und der äußeren Oberflächentemperatur. Bei gut gedämmten Dächern liegt
 es unter einem Prozent, und die Wärmeströme aus der Dachfläche sind dann klein
 gegen das, was ein unverschattetes Fenster hereinlässt
@@ -223,9 +223,9 @@ zerlegen lässt.
 \begin{asidebox}{Für die Sanierung}
 Wo die Dämmung sitzt, entscheidet über die Speichermasse, die der Raum nutzen kann: Mit
 Außendämmung puffert die alte Massivwand Sonne und Heizungsschwankungen, mit
-Innendämmung reagiert der Raum wie ein Leichtbau, heizt schnell auf und überhitzt
+Innendämmung\index{innendaemmung@Innendämmung} reagiert der Raum wie ein Leichtbau, heizt schnell auf und überhitzt
 schneller. Ein gut gedämmtes Haus ist träge; eine Nachtabsenkung spart dort wenig. Für
-Dachgeschosse zählen im Sommer Verschattung und Nachtlüftung mehr als die
+Dachgeschosse zählen im Sommer Verschattung und Nachtlüftung\index{nachtlueftung@Nachtlüftung} mehr als die
 Phasenverschiebung des Dämmstoffs (\cref{ch:sommer}).
 \end{asidebox}
 

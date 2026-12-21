@@ -194,6 +194,51 @@ DHW_DEMAND = 12.5
 #: Supply temperature for domestic hot water with a heat pump, degC.
 DHW_TEMPERATURE = 55.0
 
+# --- CO2 price on heating fuels (BEHG, EU ETS2) ------------------------------
+#: CO2 price in EUR per tonne under the national fuel emissions trading act
+#: (BEHG § 10): fixed prices 2021 to 2025, a corridor of 55 to 65 EUR/t in
+#: 2026 and, by the third act amending the BEHG (2026), also in 2027
+#: (midpoint used here). From 2028 heating and road fuels are in the EU ETS2,
+#: whose price is set by the market.
+CO2_PRICE_BEHG = {2021: 25.0, 2022: 30.0, 2023: 30.0, 2024: 45.0, 2025: 55.0,
+                  2026: 60.0, 2027: 60.0}
+#: Scenarios for the CO2 price from 2028 on, EUR/t, as (year, price) anchors,
+#: linear in between and constant after the last one. These are assumptions,
+#: not forecasts: "niedrig" keeps the BEHG level, which the price stability
+#: measures of the ETS2 aim at in its first years; "mittel" and "hoch"
+#: bracket the 100 to 300 EUR/t that studies find necessary for climate
+#: neutrality in buildings and transport around 2030 (MCC, CO2-Bepreisung zur
+#: Erreichung der Klimaneutralität im Verkehrs- und Gebäudesektor, 2023).
+CO2_PRICE_SCENARIOS = {"niedrig": [(2028, 60.0), (2045, 60.0)],
+                       "mittel": [(2028, 80.0), (2035, 150.0)],
+                       "hoch": [(2028, 120.0), (2032, 300.0)]}
+#: Fuel emission factors of the CO2 price in kg CO2 per kWh (net calorific
+#: value): natural gas 56.1 t/TJ, heating oil 74.1 t/TJ (EBeV 2030, Anlage 1,
+#: standard values), converted with 3.6 GJ/MWh.
+CO2_PRICE_FACTOR = {"gas": 0.0561*3.6, "oel": 0.0741*3.6}
+#: Value added tax on gas and heating oil for households.
+VAT = 0.19
+
+# --- Photovoltaics (DIN EN IEC 61724-1, DIN EN 50380) ----------------------
+#: Performance ratio of a new residential PV system without the temperature
+#: loss (inverter, wiring, soiling, mismatch); typical value, range 0.85-0.90.
+PV_PERFORMANCE_RATIO = 0.86
+#: Power temperature coefficient of crystalline silicon modules, 1/K, and
+#: nominal operating cell temperature, degC (typical data sheet values as
+#: declared under DIN EN 50380).
+PV_GAMMA = -0.0037
+PV_NOCT = 45.0
+
+# --- Embodied greenhouse gas emissions (ÖKOBAUDAT) ------------------------
+#: Global warming potential of building materials in kg CO2-equivalent per
+#: tonne, modules A1-A3 (production) plus C1-C4 (end of life), and per
+#: material key of materials.csv. Generic data sets of ÖKOBAUDAT 2023-I
+#: (DIN EN 15804+A2) as tabulated by IÖR, Building material-induced
+#: emissions (ioer-isbe.de): EPS 6461, mineral wool 1233, wood fibre
+#: insulation board 518 kg/t (biogenic carbon stored in A1-A3 and released
+#: in C3/C4). Wood fibre values belong to boards of about 160 kg/m^3.
+GWP_PER_TONNE = {"eps_035": 6461.0, "mineralwolle_035": 1233.0, "holzfaser_040": 518.0}
+
 # --- Closed shutters (DIN EN ISO 10077-1) -----------------------------------
 #: Additional thermal resistance Delta R = a R_sh + b in m^2 K/W of a closed
 #: external shutter by air permeability class 1 (very high) to 5 (tight), with

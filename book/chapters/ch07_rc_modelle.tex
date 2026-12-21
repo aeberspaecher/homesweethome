@@ -1,9 +1,9 @@
 \chapter{Gebäude als thermisches Netzwerk}\label{ch:rc_modelle}
 
-Die Heizlast von \cref{ch:heizlast} ist eine stationäre Rechnung für einen
+Die Heizlast\index{heizlast@Heizlast} von \cref{ch:heizlast} ist eine stationäre Rechnung für einen
 einzigen Zustand, die Bilanz von \cref{ch:energiebilanz} eine über einen Monat
 gemittelte. Viele Fragen liegen dazwischen: Wie schnell kühlt ein Haus aus, wenn
-die Heizung ausfällt? Wie viele Stunden im Jahr läuft die Wärmepumpe mit voller
+die Heizung ausfällt? Wie viele Stunden im Jahr läuft die Wärmepumpe\index{waermepumpe@Wärmepumpe} mit voller
 Leistung? Wie warm wird das Dachzimmer an einem Hitzetag (\cref{ch:sommer})? Dafür
 braucht man ein dynamisches Modell, das Stunde für Stunde rechnet und dabei die
 Speicherfähigkeit der Bauteile kennt. \Cref{ch:instationaer} hat gezeigt, wie
@@ -17,7 +17,7 @@ Temperatur und eine Wärmekapazität: die Luft eines Raums, die Möbel und
 Innenwände darin, die inneren Punkte der reduzierten Bauteile. Die \emph{Kanten}
 sind Wärmeleitwerte in \si{\watt\per\kelvin}: Wärmeübergang, Leitung durch eine
 Schicht, Luftaustausch. Einige Knoten haben eine vorgegebene Temperatur, die
-Randbedingungen: Außenluft, Erdreich, unbeheizte Räume. In jeden Knoten können
+Randbedingungen: Außenluft, Erdreich\index{erdreich@Erdreich}, unbeheizte Räume. In jeden Knoten können
 Wärmeströme eingespeist werden: Heizung, Sonne, Personen.
 
 Für die Temperaturen $\vec\theta$ aller freien Knoten gilt dann die
@@ -57,7 +57,7 @@ der \emph{Sonnenlufttemperatur}
 die mit dem Absorptionsgrad $\alpha \approx 0{,}6$ der Oberfläche die Sonne auf
 der Wand als scheinbar wärmere Luft verbucht. Bauteile an unbeheizte Räume
 sehen $\theta_u = \theta_\mathrm{ref} - b_u(\theta_\mathrm{ref} - \theta_\mathrm{sa})$,
-die Bodenplatte das Erdreich mit dem äquivalenten U-Wert der DIN~EN~ISO~13370 und
+die Bodenplatte das Erdreich mit dem äquivalenten U-Wert\index{u-wert@U-Wert} der DIN~EN~ISO~13370 und
 der Jahresmitteltemperatur. Fenster sind reine Leitwerte $(U + \Delta U)A$, ihre
 Sonne fällt mit $g A I$ direkt auf den Raum. Innenwände zwischen Räumen sind
 Leitwerte zwischen den Luftknoten.
@@ -83,7 +83,7 @@ dem das hier verwendete nachgebildet ist.
 
 Die Gleichung \eqref{eq:zustandsraum} ist steif: Die Luft eines Raums reagiert
 in Minuten, die innere Masse in Stunden, eine dicke Wand in Tagen. Ein
-explizites Verfahren müsste die kleinste Zeitkonstante auflösen. Das implizite
+explizites Verfahren müsste die kleinste Zeitkonstante\index{zeitkonstante@Zeitkonstante} auflösen. Das implizite
 Euler-Verfahren ist für jede Schrittweite stabil,
 \begin{equation}
   \Bigl(\frac{\mat C}{\Delta t} + \mat K\Bigr)\vec\theta^{\,n+1}
@@ -102,8 +102,8 @@ $\vec\theta_\mathrm{a} = \vec\theta_\mathrm{a}^{(0)} + \mat G\,\vec\Phi_\mathrm{
 mit der \emph{Einflussmatrix} $\mat G$, die man einmal vorab berechnet. Die
 nötigen Leistungen folgen dann aus einem kleinen Gleichungssystem für die
 Räume, die heizen müssen. Ebenso lässt sich ein Fenster öffnen
-(Nachtlüftung in \cref{ch:sommer}) mit einer Rang-1-Korrektur der Matrix, ohne
-sie neu zu zerlegen. Für eine echte Anlage mit Heizkörpern und Heizkurve ersetzt
+(Nachtlüftung\index{nachtlueftung@Nachtlüftung} in \cref{ch:sommer}) mit einer Rang-1-Korrektur der Matrix, ohne
+sie neu zu zerlegen. Für eine echte Anlage mit Heizkörpern und Heizkurve\index{heizkurve@Heizkurve} ersetzt
 man die ideale Regelung durch die Kennlinien von \cref{ch:waermeverteilung}.
 
 \section{Zeitkonstante und Auskühlen}\label{sec:zeitkonstante}
@@ -114,7 +114,7 @@ Eine einfache Kennzahl für das Speichervermögen ist die \emph{Zeitkonstante}
   \label{eq:tau}
 \end{equation}
 die wirksame Wärmekapazität geteilt durch den Wärmeverlust. Wäre das Haus ein
-einziges RC-Glied, würde es nach einem Heizungsausfall wie $\theta_e + (\theta_0
+einziges RC-Glied\index{rc-modell@RC-Modell}, würde es nach einem Heizungsausfall wie $\theta_e + (\theta_0
 - \theta_e)\,\ee^{-t/\tau}$ abkühlen. Für das Beispielhaus ergibt das Netzwerk
 $\tau = \SI{85}{\hour}$ im Bestand und \SI{235}{\hour} nach der Sanierung: Die
 Masse ist dieselbe, der Verlust nur noch ein Drittel.
@@ -142,7 +142,7 @@ Knoten, und $\tau$ ist die größte und wichtigste davon.
 \begin{hebelbox}{Thermostat und Nachtabsenkung}
 Ein Grad weniger in allen Räumen spart im Beispielhaus \SI{3440}{\kWh} im
 Jahr, fast \SI{10}{\percent}; Schlafzimmer mit 17 und \SI{18}{\celsius} sparen
-\SI{2990}{\kWh}. Eine Nachtabsenkung um \SI{4}{\kelvin} von 22 bis 6~Uhr
+\SI{2990}{\kWh}. Eine Nachtabsenkung\index{nachtabsenkung@Nachtabsenkung} um \SI{4}{\kelvin} von 22 bis 6~Uhr
 bringt im Bestand mit $\tau = \SI{85}{\hour}$ \SI{10}{\percent}, im gedämmten Haus nur
 \SI{7}{\percent}; die ideale Heizung der Simulation heizt morgens ohne
 Leistungsgrenze auf, das ist eine Obergrenze. Kühle Schlafzimmer haben kältere
@@ -152,14 +152,14 @@ Wände und vertragen weniger Feuchte (\cref{sec:schimmel}, \notebook{310}).
 \section{Die Jahresdauerlinie}\label{sec:dauerlinie}
 
 Sortiert man die stündlichen Heizleistungen eines Jahres der Größe nach,
-erhält man die \emph{Jahresdauerlinie} (\cref{fig:ch07_network} rechts). Ihre
+erhält man die \emph{Jahresdauerlinie\index{jahresdauerlinie@Jahresdauerlinie}} (\cref{fig:ch07_network} rechts). Ihre
 Fläche ist der Jahresbedarf, ihr linkes Ende die höchste auftretende Leistung.
 Im Bestand liegt dieses bei \SI{12.6}{\kilo\watt}, drei Viertel der Heizlast;
 nach der Sanierung bei \SI{3.7}{} von \SI{5.6}{\kilo\watt}. Mehr als die Hälfte
 der Heizlast wird im Bestand nur in 940 Stunden gebraucht, nach der Sanierung in
 320. Für die Auslegung einer Wärmepumpe ist das die entscheidende Information
 (\cref{sec:bivalenz}): Eine Maschine, die nur \SI{70}{\percent} der Heizlast
-schafft, deckt trotzdem fast den ganzen Jahresbedarf, und der Heizstab
+schafft, deckt trotzdem fast den ganzen Jahresbedarf, und der Heizstab\index{heizstab@Heizstab}
 übernimmt die wenigen kältesten Stunden.
 
 \section{Kalibrieren mit Messdaten}\label{sec:kalibrieren}
@@ -170,7 +170,7 @@ welche Räume sie heizen. Hat man Messdaten, kann man diese Parameter anpassen.
 Die einfachste Form braucht nur Zählerstände: Man trägt den wöchentlichen oder
 monatlichen Verbrauch gegen die mittlere Außentemperatur auf. Die Punkte liegen
 auf einer Geraden, deren Steigung $H/\eta$ ist und deren Nullstelle die
-Heizgrenze. Diese \emph{Energiesignatur} liefert die Heizlast, wie das Haus
+Heizgrenze. Diese \emph{Energiesignatur\index{energiesignatur@Energiesignatur}} liefert die Heizlast, wie das Haus
 bewohnt wird, und eine witterungsbereinigte Einsparung nach einer Maßnahme;
 im Beispielhaus liegt sie gut zehn Prozent unter der Normheizlast, weil die
 Bewohner nicht überall \SI{20}{\celsius} heizen (\notebook{330}). Mit stündlichen Daten aus einem smarten Thermostat oder einer

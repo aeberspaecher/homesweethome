@@ -5,13 +5,13 @@ Wärme liefert, verlässt das Gebäude durch Wände, Dach, Fenster und Boden und
 der Luft, die ausgetauscht wird. Dieses Kapitel behandelt den ersten Weg, den
 Wärmedurchgang durch ein ebenes Bauteil, im einfachsten Fall: stationär, also
 bei zeitlich konstanten Temperaturen, und eindimensional, also senkrecht zur
-Oberfläche. Das ist genau die Situation, für die der U-Wert definiert ist, die
+Oberfläche. Das ist genau die Situation, für die der U-Wert\index{u-wert@U-Wert} definiert ist, die
 wichtigste Kennzahl der Bauphysik.
 
 Trotz der Einfachheit steckt in diesem Fall schon fast alles, was man für die
 Bewertung einer Sanierung braucht: die Reihenschaltung von Widerständen, die
-Rolle der Oberflächen, der Temperaturverlauf, der über Schimmel und Tauwasser
-entscheidet, und die abnehmende Wirkung jedes weiteren Zentimeters Dämmung.
+Rolle der Oberflächen, der Temperaturverlauf, der über Schimmel\index{schimmel@Schimmel} und Tauwasser\index{tauwasser@Tauwasser}
+entscheidet, und die abnehmende Wirkung jedes weiteren Zentimeters Dämmung\index{daemmung@Dämmung}.
 Danach folgen die Fenster, die einzigen Bauteile mit solaren Gewinnen. Das Kapitel
 endet mit Bauteilen, die nicht aus homogenen Schichten bestehen,
 etwa einem Dach mit Sparren, und mit dem Näherungsverfahren der Norm, das schon
@@ -19,11 +19,11 @@ auf die zweidimensionalen Felder von \cref{ch:waermebruecken} vorausweist.
 
 \section{Drei Wege der Wärme}\label{sec:drei_wege}
 
-Wärme wird auf drei Arten transportiert. \emph{Wärmeleitung} ist der Transport
+Wärme wird auf drei Arten transportiert. \emph{Wärmeleitung\index{waermeleitung@Wärmeleitung}} ist der Transport
 durch die ungeordnete Bewegung von Molekülen, Elektronen und Gitterschwingungen
-in ruhender Materie; sie dominiert im Inneren fester Baustoffe. \emph{Konvektion}
+in ruhender Materie; sie dominiert im Inneren fester Baustoffe. \emph{Konvektion\index{konvektion@Konvektion}}
 ist Wärmetransport mit einem strömenden Medium, an Bauteiloberflächen die Luft,
-die sich an der warmen Wand erwärmt und aufsteigt. \emph{Wärmestrahlung} ist
+die sich an der warmen Wand erwärmt und aufsteigt. \emph{Wärmestrahlung\index{strahlung@Strahlung}} ist
 der Austausch langwelliger elektromagnetischer Strahlung zwischen Oberflächen,
 der auch durch Vakuum funktioniert; zwischen einer Wand und den übrigen
 Oberflächen eines Raumes trägt er etwa so viel bei wie die Konvektion
@@ -32,7 +32,7 @@ Oberflächen eines Raumes trägt er etwa so viel bei wie die Konvektion
 In porösen Dämmstoffen wirken alle drei Mechanismen zusammen: Leitung durch das
 Gerüst aus Fasern oder Zellwänden und durch das eingeschlossene Gas, Strahlung
 zwischen den Poren und, bei groben Poren, Konvektion. Die Norm fasst das zu einer
-einzigen \emph{äquivalenten Wärmeleitfähigkeit} $\lambda$ zusammen, die an Proben
+einzigen \emph{äquivalenten Wärmeleitfähigkeit\index{waermeleitfaehigkeit@Wärmeleitfähigkeit}} $\lambda$ zusammen, die an Proben
 gemessen und als Bemessungswert tabelliert wird \parencite{DIN_4108_4,DIN_EN_ISO_10456}.
 Für Dämmstoffe liegt sie bei \SIrange{0.02}{0.05}{\watt\per\metre\per\kelvin},
 nicht weit über der von ruhender Luft (\SI{0.025}{\watt\per\metre\per\kelvin}):
@@ -56,7 +56,7 @@ $\dd q/\dd x = 0$, die Wärmestromdichte ist also überall gleich, und mit
   \qquad R = \frac{d}{\lambda} .
   \label{eq:R_schicht}
 \end{equation}
-Der \emph{Wärmedurchlasswiderstand} $R$ in \si{\square\metre\kelvin\per\watt}
+Der \emph{Wärmedurchlasswiderstand\index{waermedurchlasswiderstand@Wärmedurchlasswiderstand}} $R$ in \si{\square\metre\kelvin\per\watt}
 spielt die Rolle eines elektrischen Widerstandes: Die Temperaturdifferenz
 entspricht der Spannung, die Wärmestromdichte dem Strom. Diese Analogie trägt
 weit, bis zu den RC-Netzwerken für ganze Gebäude in \cref{ch:rc_modelle}.
@@ -79,7 +79,7 @@ $4\sigma T_\mathrm{m}^3 \approx \SI{5.7}{\watt\per\square\metre\per\kelvin}$
 die freie Konvektion an einer senkrechten Innenwand setzt die Norm
 $h_\mathrm{c} = \SI{2.5}{\watt\per\square\metre\per\kelvin}$ an, außen bei
 \SI{4}{\metre\per\second} Wind $h_\mathrm{c} = \SI{20}{\watt\per\square\metre\per\kelvin}$.
-Die Kehrwerte sind die \emph{Wärmeübergangswiderstände} von DIN~EN~ISO~6946
+Die Kehrwerte sind die \emph{Wärmeübergangswiderstände\index{waermeuebergangswiderstand@Wärmeübergangswiderstand}} von DIN~EN~ISO~6946
 \parencite{DIN_EN_ISO_6946}:
 \begin{equation}
   \Rsi = \frac{1}{2{,}5 + 0{,}9\cdot5{,}7}\,\si{\square\metre\kelvin\per\watt}
@@ -157,13 +157,13 @@ Oberfläche ist nach \eqref{eq:theta_si} nur \SI{15.1}{\celsius} warm
 \end{example}
 
 Die geringe Oberflächentemperatur der Bestandswand ist nicht nur eine Frage
-der Behaglichkeit. Kühlt Raumluft von \SI{20}{\celsius} und \SI{50}{\percent}
-relativer Feuchte an einer Oberfläche ab, steigt dort ihre relative Feuchte; bei
+der Behaglichkeit\index{behaglichkeit@Behaglichkeit}. Kühlt Raumluft von \SI{20}{\celsius} und \SI{50}{\percent}
+relativer Feuchte an einer Oberfläche ab, steigt dort ihre relative Feuchte\index{relative feuchte@Relative Feuchte}; bei
 \SI{12.6}{\celsius} erreicht sie \SI{80}{\percent}, und das genügt Schimmelpilzen
 über einige Tage zum Wachsen. In Raumecken und hinter Möbeln ist der
 Wärmeübergang behindert, die Norm rechnet für diese Bewertung daher mit
 $\Rsi = \SI{0.25}{\square\metre\kelvin\per\watt}$ und fordert einen
-\emph{Temperaturfaktor}
+\emph{Temperaturfaktor\index{temperaturfaktor@Temperaturfaktor}}
 \begin{equation}
   \fRsi = \frac{\theta_\mathrm{si} - \theta_\mathrm{e}}{\theta_\mathrm{i} - \theta_\mathrm{e}}
   = 1 - U\Rsi \ge 0{,}70
@@ -208,7 +208,7 @@ $U \le \SI{0.24}{\watt\per\square\metre\per\kelvin}$ verlangt \parencite[Anlage~
 
 Aus der Leistung wird über das Jahr eine Energie: Summiert man die
 Temperaturdifferenz zwischen innen und außen über die Heizperiode, erhält man
-die \emph{Heizgradstunden} $G_t$, in Deutschland in der Größenordnung von
+die \emph{Heizgradstunden\index{heizgradstunden@Heizgradstunden}} $G_t$, in Deutschland in der Größenordnung von
 \SI{80}{\kilo\kelvin\hour} im Jahr. Ein Quadratmeter Bauteil verliert dann
 $U G_t$, die Bestandswand also rund \SI{120}{\kWh} im Jahr und die gedämmte
 \SI{17}{\kWh}. \Cref{ch:energiebilanz} macht diese Rechnung genauer.
@@ -221,7 +221,7 @@ eintragen kann.
 \end{computebox}
 
 \begin{hebelbox}{die Heizkörpernische}
-In Häusern der 1950er bis 1970er Jahre steht der Heizkörper oft in einer Nische, in
+In Häusern der 1950er bis 1970er Jahre steht der Heizkörper\index{heizkoerper@Heizkörper} oft in einer Nische, in
 der die Wand nur \SI{17.5}{\centi\metre} dick ist ($U = 1{,}96$ statt $1{,}38$). Hinter dem
 Heizkörper ist die Luft über die Heizzeit um \SI{35}{\celsius} warm. Bei
 \SI{3.5}{\celsius} mittlerer Außentemperatur und 5000 Heizstunden verliert die Nische
@@ -237,7 +237,7 @@ der erste Zentimeter holt mehr als zwei Drittel davon (\notebook{100}).
 Fenster haben die höchsten U-Werte der Hülle und lassen als einzige Bauteile
 Sonnenwärme herein. Ihr Wärmedurchgang setzt sich aus drei Teilen zusammen: der
 Verglasung mit $U_g$ in Scheibenmitte, dem Rahmen mit $U_f$ und dem Glasrand, an dem der
-Abstandhalter die Scheiben verbindet und eine Wärmebrücke mit dem längenbezogenen
+Abstandhalter die Scheiben verbindet und eine Wärmebrücke\index{waermebruecke@Wärmebrücke} mit dem längenbezogenen
 Koeffizienten $\psi_g$ bildet. DIN~EN~ISO~10077-1 gewichtet sie mit den Flächen und der
 sichtbaren Glasrandlänge $l_g$ \parencite{DIN_EN_ISO_10077_1},
 \begin{equation}
@@ -254,7 +254,7 @@ einhalten \parencite[Anlage~7]{GModG2026}.
 
 Für die Oberfläche gilt \eqref{eq:theta_si} mit $U_g$: Bei \SI{-5}{\celsius} außen hat
 Einfachglas innen nur etwa \SI{1}{\celsius} und beschlägt, Isolierglas der 1980er-Jahre
-\SI{11}{\celsius}, knapp über dem Taupunkt der Raumluft von \SI{9.3}{\celsius}, und
+\SI{11}{\celsius}, knapp über dem Taupunkt\index{taupunkt@Taupunkt} der Raumluft von \SI{9.3}{\celsius}, und
 Dreifachglas \SI{18}{\celsius}. Am Glasrand ist es einige Kelvin kälter, deshalb beschlagen
 alte Fenster zuerst unten am Rand.
 

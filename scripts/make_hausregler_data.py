@@ -5,7 +5,7 @@ browser: heat transfer coefficients per component group and ventilation from
 `homesweethome.heatload`, daily climate means of the synthetic test reference
 year and the solar irradiance on vertical windows from `homesweethome.climate`,
 and the heating energy from `homesweethome.simulation` as a reference to
-calibrate against. Run after changing the example buildings::
+calibrate against (`homesweethome.hausregler`). Run after changing the example buildings::
 
     python scripts/make_hausregler_data.py
 """
@@ -16,63 +16,15 @@ import numpy as np
 
 from homesweethome.building import example
 from homesweethome.climate import synthetic_year
-from homesweethome.constants import CO2_FACTOR, DHW_DEMAND, RHO_CP_AIR, HP_APPROACH, HP_EXERGETIC_EFFICIENCY
-from homesweethome.heatload import heat_load
-from homesweethome.simulation import simulate
+from homesweethome.constants import CO2_FACTOR, DHW_DEMAND, HP_APPROACH, HP_EXERGETIC_EFFICIENCY
+from homesweethome.hausregler import AZIMUTH, house_data
 
 ROOT = Path(__file__).resolve().parent.parent
-GROUPS = {"aussenwand": "wand", "aussenwand_dg": "wand", "kniestock": "wand",
-          "oberste_decke": "dach", "dachschraege": "dach", "kehlbalkendecke": "dach",
-          "bodenplatte": "boden", "kellerdecke": "boden", "fenster": "fenster",
-          "dachfenster": "fenster", "tuer": "tuer"}
-AZ = {"S": 180, "E": 90, "W": 270, "N": 0}
+AZ = AZIMUTH
 
 
 def house(name, label):
-    b = example(name)
-    hl = heat_load(b)
-    dT = 20.0 - b.location.theta_e
-    groups = {}
-    for key, phi in hl.by_construction().items():
-        g = GROUPS.get(key)
-        if g is None:                     # partitions: heat stays in the house
-            continue
-        groups.setdefault(g, {"H": 0.0, "UA": 0.0})
-        groups[g]["H"] += phi/dT
-    for r in b.rooms:
-        for e in r.elements:
-            g = GROUPS.get(e.construction.base or e.construction.name, GROUPS.get(e.construction.name))
-            if g is not None:
-                groups[g]["UA"] += e.construction.U*e.area
-    for g in groups.values():
-        g["U"] = g["H"]/g["UA"] if g["UA"] else 0.0       # effective U incl. b_u, ground, bridges
-    # base U-values for the sliders: area-weighted U of the group
-    areas = {g: 0.0 for g in groups}
-    windows = {k: 0.0 for k in AZ}
-    for r in b.rooms:
-        for e in r.elements:
-            g = GROUPS.get(e.construction.base or e.construction.name, GROUPS.get(e.construction.name))
-            if g is None:
-                continue
-            areas[g] += e.area
-            if g == "fenster":
-                windows[e.orientation[:1] if e.orientation else "S"] += e.area
-    H_V = hl.phi_V/dT
-    ref = simulate(b, klima)
-    return {
-        "label": label,
-        "area": b.heated_area,
-        "volume": b.heated_volume,
-        "theta_e": b.location.theta_e,
-        "phi_HL": hl.phi_HL,
-        "n50": b.n50,
-        "groups": {g: {"area": round(areas[g], 2), "U": round(v["UA"]/areas[g], 3),
-                       "H": round(float(v["H"]), 2)} for g, v in groups.items()},
-        "windows": {k: round(v, 2) for k, v in windows.items()},
-        "H_V": round(H_V, 2),
-        "n": round(H_V/(RHO_CP_AIR/3600*b.heated_volume), 3),     # mean air change of the design case
-        "Q_ref": round(float(ref.Q_h)),
-    }
+    return house_data(example(name), label)
 
 
 klima = synthetic_year(latitude=51, longitude=10)

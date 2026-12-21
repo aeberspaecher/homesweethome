@@ -48,6 +48,8 @@ Gebäude
    homesweethome.typology
    homesweethome.heatload
    homesweethome.uncertainty
+   homesweethome.embodied
+   homesweethome.hausregler
    homesweethome.simulation
    homesweethome.identification
    homesweethome.airtightness
@@ -68,6 +70,7 @@ Anlagentechnik
    homesweethome.hvac.heat_pump
    homesweethome.hvac.schematic
    homesweethome.ventilation
+   homesweethome.pv
    homesweethome.dhw
    homesweethome.hvac.examples
 

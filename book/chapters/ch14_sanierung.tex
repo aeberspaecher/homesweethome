@@ -4,7 +4,7 @@ Die vorigen Kapitel haben jedes Bauteil und jede Anlage einzeln betrachtet. Ein
 Hausbesitzer steht vor einer anderen Frage: Was mache ich zuerst, was später,
 und was gar nicht? Meist ist das Geld nicht für alles auf einmal da, und eine
 Sanierung über zehn oder zwanzig Jahre ist die Regel. Der \emph{individuelle
-Sanierungsfahrplan} (iSFP) der Energieberatung \parencite{iSFP} ordnet die
+Sanierungsfahrplan\index{sanierungsfahrplan@Sanierungsfahrplan}} (iSFP) der Energieberatung \parencite{iSFP} ordnet die
 Maßnahmen in eine Reihenfolge. Dieses Kapitel zeigt, wie man eine solche
 Reihenfolge mit den Werkzeugen des Buchs selbst bewertet, und wo die Rechnung an
 ihre Grenzen kommt.
@@ -12,12 +12,12 @@ ihre Grenzen kommt.
 \section{Vom Haus zum Modell}\label{sec:bestandsaufnahme}
 
 Am Anfang steht die Bestandsaufnahme: Grundriss und Raumhöhen, die Schichten
-von Wänden, Dach und Boden, die Fenster, die Heizkörper, der Erzeuger. Vieles
+von Wänden, Dach und Boden, die Fenster, die Heizkörper\index{heizkoerper@Heizkörper}, der Erzeuger. Vieles
 muss man schätzen. Für die Schichten helfen Baujahr und Bautypologie,
 eine Bohrung oder ein Blick in die Steckdose; für den Luftwechsel ein
 Blower-Door-Test, der auch die Leckagen zeigt; für die Heizkörper das Typenschild
 oder die Maße. Die Bibliothek beschreibt das Haus in einer YAML-Datei mit
-Räumen, Bauteilen, Nachbarschaften und Konstruktionen, aus der Heizlast
+Räumen, Bauteilen, Nachbarschaften und Konstruktionen, aus der Heizlast\index{heizlast@Heizlast}
 (\cref{ch:heizlast}) und Simulation (\cref{ch:rc_modelle}) dasselbe Modell
 bauen. Vor jeder Planung sollte man es an den Verbräuchen der letzten Jahre
 prüfen (\cref{sec:kalibrieren}); liegt das Modell um mehr als zwanzig Prozent
@@ -27,23 +27,23 @@ Teil des Hauses.
 \section{Maßnahmen und Zustände}\label{sec:massnahmen}
 
 Für das Beispielhaus stehen fünf Maßnahmen zur Wahl, mit Vollkosten ohne
-Förderung als Annahme:
+Förderung\index{foerderung@Förderung} als Annahme:
 \begin{itemize}
   \item neue Fenster mit Dreifachglas und neue Haustür, \num{30000}~Euro;
   \item \SI{24}{\centi\metre} Mineralwolle auf der obersten Geschossdecke,
     \num{5000}~Euro;
   \item ein Wärmedämmverbundsystem mit \SI{14}{\centi\metre} EPS, bei dem auch die
-    Luftdichtheit von $n_{50} = 6$ auf \SI{3}{\per\hour} steigt,
+    Luftdichtheit\index{luftdichtheit@Luftdichtheit} von $n_{50} = 6$ auf \SI{3}{\per\hour} steigt,
     \num{45000}~Euro;
   \item größere Heizkörper in allen Räumen, \num{6000}~Euro;
   \item eine Luft-Wasser-Wärmepumpe statt des Gaskessels, direkt am Heizkreis
     wie in \cref{fig:ch11_schema}, \num{30000}~Euro.
 \end{itemize}
 Fünf Maßnahmen ergeben $2^5 = 32$ Zustände des Hauses. Für jeden rechnet die
-Bibliothek die Heizlast, ein Jahr Simulation, die nötige Vorlauftemperatur im
-kritischen Raum (\cref{sec:vorlauf_kritisch}), mit Wärmepumpe die
-Jahresarbeitszahl aus dieser Vorlauftemperatur (\cref{sec:bivalenz}),
-Warmwasser, Endenergie, Effizienzklasse, CO$_2$ und Energiekosten
+Bibliothek die Heizlast, ein Jahr Simulation, die nötige Vorlauftemperatur\index{vorlauftemperatur@Vorlauftemperatur} im
+kritischen Raum (\cref{sec:vorlauf_kritisch}), mit Wärmepumpe\index{waermepumpe@Wärmepumpe} die
+Jahresarbeitszahl\index{jahresarbeitszahl@Jahresarbeitszahl} aus dieser Vorlauftemperatur (\cref{sec:bivalenz}),
+Warmwasser\index{trinkwarmwasser@Trinkwarmwasser}, Endenergie\index{endenergie@Endenergie}, Effizienzklasse, CO$_2$ und Energiekosten
 (\cref{sec:primaer}).
 
 \Cref{tab:fahrplan} zeigt die klassische Reihenfolge \enquote{erst die Hülle}.
@@ -104,10 +104,60 @@ Die Summen rechnen mit den vollen Kosten und ohne Förderung. Für die Frage, ob
 sich eine einzelne Maßnahme lohnt, zählen aber nur die energiebedingten
 Mehrkosten: Was ohnehin fällig ist, etwa Gerüst und Putz einer schadhaften
 Fassade oder ein neuer Kessel für einen defekten, zählt nicht gegen die
-Einsparung. Mit diesen \emph{Ohnehin-Kosten} und der Förderung nach der BEG
+Einsparung. Mit diesen \emph{Ohnehin-Kosten\index{ohnehin-kosten@Ohnehin-Kosten}} und der Förderung nach der BEG
 wird aus einer Fassade, die sich mit Vollkosten erst nach Jahrzehnten
 rechnet, eine Maßnahme, die sich in gut neun Jahren bezahlt macht
 (\notebook{610}).
+
+Die größte Unsicherheit der Rechnung ist der Preis des Gases, und an ihm vor
+allem der \emph{CO$_2$-Preis}. Bis 2027 legt ihn das Brennstoffemissionshandelsgesetz
+fest, zuletzt in einem Korridor von 55 bis 65~Euro je Tonne; ab 2028 gehören
+Heizöl und Erdgas zum europäischen Emissionshandel ETS2, dessen Preis der Markt
+bildet. Eine Tonne Preis kostet je Kilowattstunde Erdgas $\SI{0.202}{\kilo\gram}
+\times 1{,}19$ (Emissionsfaktor nach EBeV und Mehrwertsteuer), also
+\SI{2.4}{ct} bei 100~Euro je Tonne. Die Bibliothek kennt drei
+Annahmen (\cref{fig:ch14_co2}a): \emph{niedrig} bleibt bei 60~Euro,
+\emph{mittel} steigt bis 2035 auf 150~Euro, \emph{hoch} bis 2032 auf 300~Euro,
+die Größenordnung, die Studien für Klimaneutralität im Gebäudesektor für nötig
+halten \parencite{MCC2023}. Im sanierten Beispielhaus holt die Wärmepumpe den
+neuen Gaskessel nach zwölf, neun oder sieben Jahren ein; nach zwanzig Jahren
+liegt sie um \num{3900}, \num{8400} oder \num{16900}~Euro vorn
+(\cref{fig:ch14_co2}b). Den Ausschlag gibt nicht, \emph{ob} sie sich
+rechnet, sondern wie schnell.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch14_co2}
+  \caption{(a) CO$_2$-Preis auf Heizöl und Erdgas: festgelegt bis 2027, danach
+    drei Annahmen für den ETS2 (\texttt{economics.co2\_price}). (b) Saniertes
+    Beispielhaus über zwanzig Jahre ab 2027: Wärmepumpe nach KfW-Förderung gegen
+    einen neuen Gas-Brennwertkessel für \num{12000}~Euro, ohne Zins, Preise
+    sonst konstant (\notebook{610}).}
+  \label{fig:ch14_co2}
+\end{figure}
+
+Welche Maßnahme zuerst? Eine Antwort gibt die Treppe in
+\cref{fig:ch14_hebelkurve}. Jede Stufe ist eine Maßnahme: so breit, wie sie
+im Jahr Endenergie spart, so hoch, wie die eingesparte Kilowattstunde kostet
+(energiebedingte Kosten als Annuität, \SI{3}{\percent} Zins). Was unter der
+Linie des Gaspreises bleibt, spart mehr, als es kostet. Links stehen die
+kostenlosen Hebel und die selbst gedämmte Decke, dann die Fassade, die mit
+Abstand am meisten spart und, wenn der Putz ohnehin fällig ist, die
+Kilowattstunde für \SI{5}{ct} einspart. Neue Scheiben und Fenster liegen über
+dem Gaspreis: Sie lohnen sich als Ersatz, nicht als Sparmaßnahme.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch14_hebelkurve}
+  \caption{Kosten je eingesparter Kilowattstunde gegen die eingesparte
+    Endenergie, jede Maßnahme allein am Beispielhaus mit Gaskessel. Kosten
+    energiebedingt (Fassade ohne \num{20000}, Fenster ohne \num{21000}~Euro
+    Ohnehin-Kosten), Nutzungsdauern nach VDI 2067-1. Die Pumpe spart Strom und
+    lohnt sich gegen dessen Preis. Zusammen sparen die Maßnahmen weniger als die
+    Summe der Stufen, weil jede das Haus für die nächste verbessert
+    (\notebook{600}, \notebook{610}).}
+  \label{fig:ch14_hebelkurve}
+\end{figure}
 
 \begin{figure}[t]
   \centering
@@ -119,7 +169,7 @@ rechnet, eine Maßnahme, die sich in gut neun Jahren bezahlt macht
 \end{figure}
 
 \begin{hebelbox}{ein Sofortprogramm}
-Vor Gerüst und Wärmepumpe lassen sich kleine Hebel ziehen: ein Grad weniger, Rollläden
+Vor Gerüst und Wärmepumpe lassen sich kleine Hebel ziehen: ein Grad weniger, Rollläden\index{rollladen@Rollladen}
 nachts zu, Pumpe tauschen und abgleichen, die oberste Decke selbst dämmen und ein
 Lüfter im Bad. Zusammen kosten sie im Beispielhaus rund 2900~Euro und sparen
 \SI{7400}{\kWh} Endenergie im Jahr, knapp ein Fünftel des Verbrauchs und
@@ -138,8 +188,8 @@ kennt niemand; eine Rechnung mit zwei oder drei Preisszenarien zeigt, ob eine
 Entscheidung davon abhängt. Förderprogramme ändern sich jedes Jahr und können
 eine Reihenfolge umkehren. Kopplungen zwischen Maßnahmen gehen über die Physik
 hinaus: Das Gerüst für die Fassade ist auch das Gerüst für die Fenster, und
-neue Fenster in einer alten Wand sitzen nach einer späteren Dämmung an der
-falschen Stelle. Feuchte wird bei Innendämmung und bei dichteren Fenstern
+neue Fenster in einer alten Wand sitzen nach einer späteren Dämmung\index{daemmung@Dämmung} an der
+falschen Stelle. Feuchte wird bei Innendämmung\index{innendaemmung@Innendämmung} und bei dichteren Fenstern
 wichtig (\cref{ch:feuchte,ch:lueftung}), der Sommer bei großen neuen Fenstern
 (\cref{ch:sommer}). Und am Ende entscheiden Bewohner, ob die Ersparnis
 eintritt: Wer nach der Sanierung zwei Grad wärmer heizt, braucht gut ein Zehntel
@@ -165,10 +215,10 @@ der Förderung von BAFA und KfW.
   hoch müsste ein Zinssatz sein, damit sich das Vorziehen nicht lohnt?
 \item Warum ändert der Tausch der Heizkörper in \cref{tab:fahrplan} weder
   Endenergie noch Kosten, solange der Gaskessel bleibt? Was würde sich bei einem
-  Brennwertkessel mit Rücklauf unter \SI{50}{\celsius} ändern?
+  Brennwertkessel\index{brennwertkessel@Brennwertkessel} mit Rücklauf unter \SI{50}{\celsius} ändern?
 \item Rechnen Sie aus \cref{tab:fahrplan} nach, wie viele Tonnen CO$_2$ im Jahr jede
   Maßnahme je \num{10000}~Euro Investition spart. Welche ist die wirksamste?
 \item Eine Wärmepumpe wird vor der Fassade für die Heizlast nach der Sanierung
   (\SI{6.1}{\kilo\watt}) eingebaut und mit $0{,}8$ dimensioniert. Schätzen Sie mit
-  \cref{fig:ch11_wp} den Bivalenzpunkt im unsanierten Haus.
+  \cref{fig:ch11_wp} den Bivalenzpunkt\index{bivalenzpunkt@Bivalenzpunkt} im unsanierten Haus.
 \end{problems}

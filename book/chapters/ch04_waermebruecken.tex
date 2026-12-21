@@ -2,14 +2,14 @@
 
 \Cref{ch:waerme_im_bauteil} hat die Wärme geradeaus durch einen Stapel von
 Schichten geschickt. An vielen Stellen der Gebäudehülle stimmt das nicht. Ein
-Sparren in der Dämmung, eine Betondecke, die bis zur Fassade durchläuft, die
+Sparren in der Dämmung\index{daemmung@Dämmung}, eine Betondecke, die bis zur Fassade durchläuft, die
 Laibung eines Fensters und schon die bloße Außenecke einer Wand lenken den
-Wärmestrom seitwärts. Solche Stellen heißen \emph{Wärmebrücken}. Man
+Wärmestrom seitwärts. Solche Stellen heißen \emph{Wärmebrücken\index{waermebruecke@Wärmebrücke}}. Man
 unterscheidet materialbedingte (ein gut leitender Stoff durchdringt die
 Dämmung), geometrische (der Außenfläche steht eine kleinere Innenfläche
 gegenüber) und konstruktive Wärmebrücken, die meist beides sind. Sie haben
 zwei Folgen: einen zusätzlichen Wärmeverlust und eine örtlich kalte
-Innenoberfläche, an der sich Schimmel bilden kann. Dieses Kapitel beschreibt
+Innenoberfläche, an der sich Schimmel\index{schimmel@Schimmel} bilden kann. Dieses Kapitel beschreibt
 beide mit dem zweidimensionalen Temperaturfeld, das hier mit finiten
 Elementen berechnet wird.
 
@@ -39,7 +39,7 @@ $\tfrac12\int\lambda|\nabla\theta|^2\,\dd A + \tfrac12\oint(\theta -
 \theta_\mathrm{Luft})^2/R_s\,\dd s$, die im Bauteil und an den Oberflächen
 erzeugte Entropie (bis auf einen Faktor, bei kleinen Temperaturunterschieden)
 \parencite{Glansdorff1971}. Diese Variationsform ist der Ausgangspunkt
-der finiten Elemente und zugleich der Grund, warum die Grenzwerte $R'_\mathrm{T}$
+der finiten Elemente\index{finite elemente@Finite Elemente} und zugleich der Grund, warum die Grenzwerte $R'_\mathrm{T}$
 und $R''_\mathrm{T}$ von \cref{sec:inhomogen} den wahren Widerstand einschließen:
 Sie sind die Lösungen für zwei eingeschränkte Klassen von Feldern.
 
@@ -85,7 +85,7 @@ fast eindimensional ist; allgemeine Netzgeneratoren verfeinern dagegen örtlich.
 \end{figure}
 
 Lineare Elemente geben lineare Felder exakt wieder. Eine homogene Wand,
-zweidimensional gerechnet, trifft deshalb den U-Wert von \eqref{eq:uwert} auf
+zweidimensional gerechnet, trifft deshalb den U-Wert\index{u-wert@U-Wert} von \eqref{eq:uwert} auf
 die letzte Stelle, ein nützlicher erster Test. Für glatte Felder fällt der
 Fehler der Temperatur mit $h^2$, wenn $h$ die Elementgröße ist; an
 einspringenden Ecken ist das Feld singulär (der Gradient wächst wie $r^{-1/3}$
@@ -132,11 +132,11 @@ gut ein Promille (\notebook{200}).
   \label{fig:ch04_lattice}
 \end{figure}
 
-Mit demselben Netz lässt sich die Dampfdiffusion \eqref{eq:fick} lösen,
+Mit demselben Netz lässt sich die Dampfdiffusion\index{dampfdiffusion@Dampfdiffusion} \eqref{eq:fick} lösen,
 $\nabla\cdot(\delta_0/\mu\,\nabla p) = 0$, und aus beiden Feldern die relative
 Feuchte $\varphi = p/\psat(\theta)$ bestimmen (\cref{fig:ch04_rafter} unten). Wie
-beim Glaser-Verfahren wird kein Wasser verlagert; Werte über
-\SI{100}{\percent} markieren, wo Tauwasser ausfiele. Ohne Dampfbremse ist das
+beim Glaser-Verfahren\index{glaser-verfahren@Glaser-Verfahren} wird kein Wasser verlagert; Werte über
+\SI{100}{\percent} markieren, wo Tauwasser\index{tauwasser@Tauwasser} ausfiele. Ohne Dampfbremse ist das
 an der Innenseite der Holzfaserplatte im ganzen Gefach der Fall, nicht aber im
 Sparren, der selbst die Diffusion bremst.
 
@@ -162,7 +162,7 @@ entfällt, ist der Überschuss über die ungestörten Bauteile,
 \end{equation}
 mit den U-Werten der flankierenden Bauteile und ihren Längen $l_j$ im Modell.
 Die Längen, und damit $\psi$, hängen vom \emph{Bemaßungssystem} ab. Rechnet die
-Energiebilanz des Gebäudes mit Außenmaßen, wie in Deutschland üblich, zählt die
+Energiebilanz\index{energiebilanz@Energiebilanz} des Gebäudes mit Außenmaßen, wie in Deutschland üblich, zählt die
 Außenecke einer Wand in beiden Wänden mit, und $\psi_e$ wird negativ; mit
 Innenmaßen fehlt die Ecke, $\psi_i$ ist positiv. Für zwei gleiche Wände der
 Dicke $D$ gilt $\psi_e = \psi_i - 2UD$. Beide Werte sind richtig, solange
@@ -224,7 +224,7 @@ gedämmt; dann sinkt $\psi$ der Laibung auf wenige hundertstel \si{\watt\per\met
 und die kälteste Stelle liegt am Rahmen selbst. Eine durchlaufende Balkonplatte lässt
 sich nachträglich nur durch Abtrennen und eine neue, thermisch getrennte Konstruktion
 oder durch Einpacken entschärfen; Dämmelemente mit einer äquivalenten
-Wärmeleitfähigkeit von \SIrange{0.1}{0.3}{\watt\per\metre\per\kelvin} senken
+Wärmeleitfähigkeit\index{waermeleitfaehigkeit@Wärmeleitfähigkeit} von \SIrange{0.1}{0.3}{\watt\per\metre\per\kelvin} senken
 $\psi$ auf ein Fünftel bis ein Drittel.
 
 \begin{hebelbox}{die kalte Ecke}
@@ -262,7 +262,7 @@ und 2 der DIN~EN~ISO~10211, rechnet das
 Sparrenfeld mit Temperatur- und Feuchtefeld und die Außenecke mit $\psi$ und $\fRsi$,
 und enthält eine Vorlage für eigene Details aus Rechtecken. \Notebook{201} rechnet
 Außenecke, Deckenauflager, Balkonplatte und Fensterlaibung vor und nach der Dämmung,
-die Lage des Fensters in der Laibung und den Wärmebrückenzuschlag eines ganzen Hauses.
+die Lage des Fensters in der Laibung und den Wärmebrückenzuschlag\index{waermebrueckenzuschlag@Wärmebrückenzuschlag} eines ganzen Hauses.
 \end{computebox}
 
 \begin{asidebox}{Für die Sanierung}
@@ -283,6 +283,6 @@ Anschlüsse holen davon den größten Teil zurück.
   (Hinweis: Wie groß ist der Querwärmestrom im Vergleich zum Längsstrom?)
 \item Ein Einfamilienhaus hat \SI{400}{\square\metre} Hüllfläche mit einem mittleren
   U-Wert von \SI{0.25}{\watt\per\square\metre\per\kelvin}. Um wie viel ändert sich
-  der Transmissionswärmeverlust bei \SI{25}{\kelvin} Temperaturdifferenz zwischen
+  der Transmissionswärmeverlust\index{transmissionswaermeverlust@Transmissionswärmeverlust} bei \SI{25}{\kelvin} Temperaturdifferenz zwischen
   $\Delta U_\mathrm{WB} = 0{,}10$ und $0{,}03$?
 \end{problems}

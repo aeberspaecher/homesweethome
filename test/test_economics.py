@@ -50,3 +50,17 @@ def test_kfw458_rates_and_schedule():
     assert ec.kfw458_cost_cap(date="2026-12-20") == pytest.approx(28000)
     assert ec.kfw458_cost_cap(date="2030-08-01") == pytest.approx(22000)
     assert ec.kfw458_subsidy(40000) == pytest.approx(0.46*28000)
+
+
+def test_co2_price():
+    # BEHG fixed prices, corridor midpoint, linear scenario anchors
+    assert ec.co2_price(2024) == 45.0
+    assert ec.co2_price(2027) == 60.0
+    assert ec.co2_price(2028, "hoch") == 120.0
+    assert ec.co2_price(2030, "hoch") == pytest.approx(120 + 2/4*180)
+    assert ec.co2_price(2040, "mittel") == 150.0
+    assert ec.co2_price(2020) == 0.0
+    # gas: 56.1 t/TJ = 0.20196 kg/kWh; 100 EUR/t and 19 % VAT give 2.40 ct/kWh
+    assert ec.co2_surcharge("gas", 2032, "mittel") == pytest.approx(
+        ec.co2_price(2032, "mittel")*0.20196/1000*1.19)
+    assert ec.co2_surcharge("strom", 2032) == 0.0

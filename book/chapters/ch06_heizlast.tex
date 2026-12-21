@@ -1,20 +1,20 @@
 \chapter{Die Heizlast nach DIN EN 12831-1}\label{ch:heizlast}
 
-Die Energiebilanz von \cref{ch:energiebilanz} sagt, wie viel Wärme ein Haus im
+Die Energiebilanz\index{energiebilanz@Energiebilanz} von \cref{ch:energiebilanz} sagt, wie viel Wärme ein Haus im
 Jahr braucht. Für die Planung einer Heizung ist eine andere Frage wichtiger: Wie
 viel Leistung muss in jedem Raum am kältesten Tag ankommen? Von dieser Zahl, der
-\emph{Heizlast}, hängt alles ab, was im Keller steht und an den Wänden hängt. Ist
+\emph{Heizlast\index{heizlast@Heizlast}}, hängt alles ab, was im Keller steht und an den Wänden hängt. Ist
 der Kessel zu klein, wird es im Januar kalt; ist er zu groß, taktet er im
-Frühjahr und Herbst und arbeitet schlecht. Ist ein Heizkörper zu klein, muss die
-ganze Anlage mit höherer Vorlauftemperatur laufen (\cref{ch:waermeverteilung});
-für eine Wärmepumpe ist das teuer. Die Heizlast wird deshalb Raum für Raum
+Frühjahr und Herbst und arbeitet schlecht. Ist ein Heizkörper\index{heizkoerper@Heizkörper} zu klein, muss die
+ganze Anlage mit höherer Vorlauftemperatur\index{vorlauftemperatur@Vorlauftemperatur} laufen (\cref{ch:waermeverteilung});
+für eine Wärmepumpe\index{waermepumpe@Wärmepumpe} ist das teuer. Die Heizlast wird deshalb Raum für Raum
 berechnet, in Europa nach DIN~EN~12831-1 \parencite{DIN_EN_12831_1} mit den
 nationalen Ergänzungen der DIN/TS~12831-1 \parencite{DIN_TS_12831_1}.
 
 \section{Der Auslegungsfall}\label{sec:auslegungsfall}
 
 Die Norm rechnet stationär für einen Auslegungstag: außen die
-\emph{Norm-Außentemperatur} $\theta_e$, innen die Norm-Innentemperatur
+\emph{Norm-Außentemperatur\index{norm-aussentemperatur@Norm-Außentemperatur}} $\theta_e$, innen die Norm-Innentemperatur
 $\theta_\mathrm{int}$ des Raums, keine Sonne, keine inneren Gewinne. Die
 Norm-Außentemperatur ist das tiefste Zweitagesmittel, das in zwanzig Jahren
 zehnmal unterschritten wurde. Die DIN/TS~12831-1 gibt sie nach Postleitzahl an,
@@ -36,7 +36,7 @@ Transmission, Lüftung und Aufheizleistung.
 
 \section{Transmission}\label{sec:phi_t}
 
-Der Transmissionswärmeverlust eines Raums ist
+Der Transmissionswärmeverlust\index{transmissionswaermeverlust@Transmissionswärmeverlust} eines Raums ist
 \begin{equation}
   \Phi_{\mathrm{T},i} = \bigl(H_{\mathrm{T},ie} + H_{\mathrm{T},iue} + H_{\mathrm{T},ig}
     + H_{\mathrm{T},ij}\bigr)(\theta_{\mathrm{int},i} - \theta_e) ,
@@ -50,9 +50,9 @@ mit vier Wärmetransferkoeffizienten:
     $b_u$, der angibt, wie weit die Temperatur des unbeheizten Raums Richtung
     außen liegt (\num{0.5} für einen Keller mit Fenstern, \num{0.8} bis
     \num{0.9} für einen belüfteten Dachboden);
-  \item ins Erdreich $H_{\mathrm{T},ig} = f_{g1} f_{g2}\,G_w \sum_k A_k U_{\mathrm{equiv},k}$
-    mit dem äquivalenten U-Wert nach DIN~EN~ISO~13370 \parencite{DIN_EN_ISO_13370}, der
-    die Wärmeleitung im Boden enthält, dem Faktor $f_{g2} = (\theta_\mathrm{int} -
+  \item ins Erdreich\index{erdreich@Erdreich} $H_{\mathrm{T},ig} = f_{g1} f_{g2}\,G_w \sum_k A_k U_{\mathrm{equiv},k}$
+    mit dem äquivalenten U-Wert\index{u-wert@U-Wert} nach DIN~EN~ISO~13370 \parencite{DIN_EN_ISO_13370}, der
+    die Wärmeleitung\index{waermeleitung@Wärmeleitung} im Boden enthält, dem Faktor $f_{g2} = (\theta_\mathrm{int} -
     \theta_\mathrm{me})/(\theta_\mathrm{int} - \theta_e)$ für die Jahresmitteltemperatur
     $\theta_\mathrm{me}$ des Bodens und Zuschlägen für die Schwankung ($f_{g1} =
     1{,}45$) und für Grundwasser ($G_w$);
@@ -76,7 +76,7 @@ Bodenplatte in der Bilanz von \cref{sec:verluste} so wenig zählt.
 
 \section{Lüftung}\label{sec:phi_v}
 
-Der Lüftungswärmeverlust ist $\Phi_{\mathrm{V},i} = \rho c_p\,\dot V_i\,
+Der Lüftungswärmeverlust\index{lueftungswaermeverlust@Lüftungswärmeverlust} ist $\Phi_{\mathrm{V},i} = \rho c_p\,\dot V_i\,
 (\theta_{\mathrm{int},i} - \theta_e)$ mit dem größeren von zwei Volumenströmen:
 der Infiltration durch Undichtheiten,
 \begin{equation}
@@ -92,7 +92,7 @@ Infiltration, denn nicht alle Fassaden stehen gleichzeitig im Wind. Wie der
 Blower-Door-Test ausgewertet wird und welche Kräfte die Luft im Alltag durch die
 Hülle treiben, zeigt \notebook{320}.
 
-Eine Lüftungsanlage ersetzt $\dot V_\mathrm{min}$ durch den Zuluftstrom, dessen
+Eine Lüftungsanlage\index{lueftungsanlage@Lüftungsanlage} ersetzt $\dot V_\mathrm{min}$ durch den Zuluftstrom, dessen
 Temperatur hinter dem Wärmetauscher bei 75 bis \SI{90}{\percent}
 Rückwärmegrad nahe an der Raumtemperatur liegt (\cref{ch:lueftung}). Im
 Beispielhaus ist der Mindestvolumenstrom in allen Räumen größer als die
@@ -167,11 +167,11 @@ Transmissionsheizlast (\notebook{300}).
 
 \begin{asidebox}{Ein zweites Haus: Altbau mit ausgebautem Dach}
 Das Siedlungshaus von 1928 in \notebook{302} hat Vollziegelwände, Holzbalkendecken mit
-Schlackeschüttung im Fehlboden und zwei Zimmer unter Dachschrägen aus Strohlehm zwischen
+Schlackeschüttung im Fehlboden\index{fehlboden@Fehlboden} und zwei Zimmer unter Dachschrägen aus Strohlehm zwischen
 den Sparren. Je Quadratmeter braucht es mit \SI{125}{\watt\per\square\metre} so viel wie das
-Haus von 1965, aber fast ein Drittel der Verluste geht durch Giebel, Kniestock, Schräge
+Haus von 1965, aber fast ein Drittel der Verluste geht durch Giebel, Kniestock\index{kniestock@Kniestock}, Schräge
 und Kehlbalkendecke, und die Dachzimmer haben die höchste Heizlast je Quadratmeter im Haus.
-In der Schräge ist der Sparren keine Wärmebrücke: Holz leitet mit
+In der Schräge ist der Sparren keine Wärmebrücke\index{waermebruecke@Wärmebrücke}: Holz leitet mit
 \SI{0.13}{\watt\per\metre\per\kelvin} schlechter als der Strohlehm daneben mit $0{,}47$.
 \end{asidebox}
 
@@ -185,7 +185,29 @@ auch im Januar, und der Luftwechsel ist im Mittel kleiner als der Normwert. Im
 Bestand ist die Heizlast deshalb eine Obergrenze, und ein vorhandener Kessel
 ist oft doppelt so groß wie nötig. Wer einen Erzeuger tauscht, kann die
 tatsächlich benötigte Leistung auch aus dem Verbrauch schätzen: Jahresverbrauch
-mal Nutzungsgrad, geteilt durch rund \SI{2000}{} Vollbenutzungsstunden.
+mal Nutzungsgrad, geteilt durch rund \SI{2000}{} Vollbenutzungsstunden\index{vollbenutzungsstunden@Vollbenutzungsstunden}.
+
+Auch als Auslegungsgröße ist die Heizlast im Bestand keine scharfe Zahl. Die
+Leitfähigkeit des alten Mauerwerks, die U-Werte von Decke und Fenstern, die
+Luftdichtheit\index{luftdichtheit@Luftdichtheit} und der Wärmebrückenzuschlag\index{waermebrueckenzuschlag@Wärmebrückenzuschlag} sind nur in Spannen bekannt. Zieht
+man alle Eingaben zufällig aus plausiblen Spannen und rechnet jedes Mal die
+Heizlast nach dem Monte-Carlo-Verfahren \parencite{JCGM101}, liegt sie beim Beispielhaus mit
+\SI{90}{\percent} Wahrscheinlichkeit zwischen \SI{14.2}{} und
+\SI{18.8}{\kilo\watt} (\cref{fig:ch06_unsicherheit}a). Welche Messung lohnt,
+zeigt \cref{fig:ch06_unsicherheit}b: Eine Blower-Door-Messung ändert hier fast
+nichts, weil der Mindestluftwechsel die Lüftung bestimmt; ein Blick in die Wand,
+der den Ziegel und damit seine Leitfähigkeit auf \SI{5}{\percent} festlegt,
+halbiert die Spanne auf \SI{1.9}{\kilo\watt}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch06_unsicherheit}
+  \caption{Heizlast des Beispielhauses bei unsicheren Eingaben. (a) Verteilung
+    aus \num{1500} Ziehungen mit dem 90-\%-Bereich. (b) 90-\%-Bereich (Linien)
+    und mittlere Hälfte (Kasten) ohne Messung und nach einer Messung der
+    Luftdichtheit oder der Wand (\notebook{301}).}
+  \label{fig:ch06_unsicherheit}
+\end{figure}
 
 \begin{computebox}
 \Notebook{300} rechnet die Heizlast des Beispielhauses und jedes eigenen Hauses

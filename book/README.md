@@ -14,6 +14,7 @@ texlive-lang-german texlive-plain-generic cm-super biber latexmk`), für die Abb
 Python 3 mit dem Paket `homesweethome` aus diesem Repository
 (`pip install -e "..[plot]"`).
 
+    python scripts/make_index.py   # nach Änderungen an Kapiteln: Stichwörter aus index.yaml setzen
     make            # geänderte Abbildungen, dann das PDF
     make figures    # nur die Abbildungen
     make clean

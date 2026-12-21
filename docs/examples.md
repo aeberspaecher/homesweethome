@@ -168,9 +168,10 @@ Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydr
 
 ### Wärmepumpe
 
-Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudesimulation.
+Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudesimulation; mit Photovoltaik: Eigenverbrauch, Speicher, Zähler.
 
 - {doc}`410 Wärmepumpe im Bestand <notebooks/410_waermepumpe_im_bestand>`
+- {doc}`411 Wärmepumpe und PV <notebooks/411_waermepumpe_und_pv>`
 
 ### Lüftung
 
@@ -191,6 +192,7 @@ Bedarf aus Zapfungen, Verluste von Speicher und Zirkulation, Legionellen nach DV
 notebooks/400_heizkreis_heizkurve
 notebooks/401_hydraulik_pumpen
 notebooks/410_waermepumpe_im_bestand
+notebooks/411_waermepumpe_und_pv
 notebooks/420_lueftung_waermerueckgewinnung
 notebooks/430_trinkwarmwasser
 ```

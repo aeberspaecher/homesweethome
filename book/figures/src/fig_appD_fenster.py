@@ -29,7 +29,7 @@ for k, ((name, U, g), c) in enumerate(zip(fenster, farben)):
 ax.axhline(0, color="k", lw=0.6)
 ax.set_xticks(x, [n for n, _ in richtungen])
 ax.tick_params(axis="x", length=0)
-ax.set_ylabel(r"Gewinn $-$ Verlust [kWh/(m$^2$a)]")
+ax.set_ylabel(r"Gewinn $-$ Verlust [kWh/(m$^2$\,a)]")
 ax.text(3.45, 100, r"Gewinn", ha="right", fontsize=8, color=bs.GREEN)
 ax.text(3.45, -10, r"Verlust", ha="right", va="top", fontsize=8, color=bs.BRICK)
 ax.yaxis.grid(True, lw=0.3, alpha=0.5)

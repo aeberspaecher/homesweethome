@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from .economics import co2_surcharge
 from .constants import (CO2_FACTOR, DHW_DEMAND, DHW_TEMPERATURE, EFFICIENCY_CLASSES,
                         PRIMARY_ENERGY_FACTOR)
 from .heatload import heat_load
@@ -291,10 +292,15 @@ class Planner:
             out.append(self.evaluate(done))
         return out
 
-    def cost_over_time(self, order, years_between=2, horizon=20):
+    def cost_over_time(self, order, years_between=2, horizon=20, co2_scenario=None,
+                       start_year=2027):
         """Cumulative cost (investment + energy) over `horizon` years, EUR.
 
         Measure k of the order is done at the start of year k*years_between.
+        With `co2_scenario` ("niedrig", "mittel", "hoch") the CO2 price of
+        that scenario is added to gas and oil, year by year from `start_year`
+        (`homesweethome.economics.co2_surcharge`); the prices in `Prices` are
+        then taken without CO2 price.
         Returns (years, cumulative cost, cumulative CO2 in t).
         """
         steps = self.plan(order)
@@ -307,11 +313,15 @@ class Planner:
             invest = sum(self.measures[order[j]].cost for j in range(len(order))
                          if j*years_between == y)
             state = steps[done]
-            cost[y + 1] = cost[y] + invest + state.energy_cost
+            energy = state.energy_cost
+            if co2_scenario is not None:
+                fuel = state.final_energy - state.electricity
+                energy += fuel*co2_surcharge(state.carrier, start_year + y, co2_scenario)
+            cost[y + 1] = cost[y] + invest + energy
             co2[y + 1] = co2[y] + state.co2/1000.0
         return years, cost, co2
 
-    def compare_orders(self, names=None, years_between=2, horizon=20):
+    def compare_orders(self, names=None, years_between=2, horizon=20, co2_scenario=None):
         """All orders of the measures, sorted by the cumulative cost after `horizon` years.
 
         Returns a list of (order, total cost EUR, total CO2 t).
@@ -319,6 +329,6 @@ class Planner:
         names = list(self.measures) if names is None else list(names)
         rows = []
         for order in itertools.permutations(names):
-            _, c, e = self.cost_over_time(order, years_between, horizon)
+            _, c, e = self.cost_over_time(order, years_between, horizon, co2_scenario)
             rows.append((order, float(c[-1]), float(e[-1])))
         return sorted(rows, key=lambda r: r[1])

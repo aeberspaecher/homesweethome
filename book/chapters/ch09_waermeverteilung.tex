@@ -1,19 +1,19 @@
 \chapter{Wärmeverteilung: Vorlauf, Rücklauf, Heizflächen}\label{ch:waermeverteilung}
 
-Die Heizlast von \cref{ch:heizlast} sagt, wie viel Wärme jeder Raum braucht. Dieses
+Die Heizlast\index{heizlast@Heizlast} von \cref{ch:heizlast} sagt, wie viel Wärme jeder Raum braucht. Dieses
 Kapitel verfolgt den Weg dieser Wärme vom Erzeuger in den Raum: als heißes Wasser
-durch den Vorlauf zum Heizkörper, als abgekühltes Wasser durch den Rücklauf
+durch den Vorlauf\index{vorlauftemperatur@Vorlauftemperatur} zum Heizkörper\index{heizkoerper@Heizkörper}, als abgekühltes Wasser durch den Rücklauf
 zurück. Zwei Kennlinien bestimmen alles Weitere: die des Heizkörpers, die sagt,
-wie viel er bei einer Wassertemperatur abgibt, und die Heizkurve, die sagt,
+wie viel er bei einer Wassertemperatur abgibt, und die Heizkurve\index{heizkurve@Heizkurve}, die sagt,
 welche Wassertemperatur die Regelung bei welchem Wetter einstellt. Wer beide
 versteht, versteht auch, warum ein Haus mit kleinen Heizkörpern für eine
-Wärmepumpe schwierig ist und was man dagegen tun kann.
+Wärmepumpe\index{waermepumpe@Wärmepumpe} schwierig ist und was man dagegen tun kann.
 
 \section{Der Heizkreis}\label{sec:heizkreis}
 
 \Cref{fig:ch09_kreis} zeigt den einfachsten Heizkreis: Ein Kessel erwärmt das
 Wasser, eine Pumpe treibt es durch den Vorlauf, drei Heizkörper hängen parallel
-zwischen Vor- und Rücklauf (\emph{Zweirohrsystem}), jeder mit einem
+zwischen Vor- und Rücklauf (\emph{Zweirohrsystem\index{zweirohrsystem@Zweirohrsystem}}), jeder mit einem
 Thermostatventil. Die Wärme, die ein Heizkörper abgibt, muss das Wasser
 mitbringen,
 \begin{equation}
@@ -21,7 +21,7 @@ mitbringen,
   \label{eq:wasserwaerme}
 \end{equation}
 mit dem Volumenstrom $\dot V$, der Vorlauftemperatur $\theta_\mathrm{V}$ und der
-Rücklauftemperatur $\theta_\mathrm{R}$. Ihre Differenz heißt \emph{Spreizung}.
+Rücklauftemperatur $\theta_\mathrm{R}$. Ihre Differenz heißt \emph{Spreizung\index{spreizung@Spreizung}}.
 Mit $\rho c_p = \SI{1.16}{\Wh\per\litre\per\kelvin}$ trägt ein Liter
 Wasser je Kelvin Spreizung gut eine Wattstunde: \SI{1}{\kilo\watt} bei
 \SI{10}{\kelvin} Spreizung braucht \SI{86}{\litre\per\hour}.
@@ -46,7 +46,7 @@ sehen.
 
 \section{Die Heizkörperkennlinie}\label{sec:kennlinie}
 
-Ein Heizkörper gibt Wärme durch Konvektion und Strahlung ab, beide wachsen etwas
+Ein Heizkörper gibt Wärme durch Konvektion\index{konvektion@Konvektion} und Strahlung ab, beide wachsen etwas
 stärker als linear mit seiner Übertemperatur gegenüber dem Raum. DIN~EN~442
 \parencite{DIN_EN_442} fasst das in die Kennlinie
 \begin{equation}
@@ -59,7 +59,7 @@ stärker als linear mit seiner Übertemperatur gegenüber dem Raum. DIN~EN~442
 mit der Normwärmeleistung $\Phi_\mathrm{n}$ aus dem Katalog, gemessen bei 75/65/20
 ($\Delta\theta_\mathrm{n} = \SI{49.8}{\kelvin}$), und dem Exponenten $n \approx
 1{,}3$ für Plattenheizkörper, $1{,}1$ für Fußbodenheizungen. $\Delta\theta$ ist die
-\emph{logarithmische Übertemperatur}: Das Wasser kühlt im Heizkörper
+\emph{logarithmische Übertemperatur\index{uebertemperatur, logarithmische@Übertemperatur, logarithmische}}: Das Wasser kühlt im Heizkörper
 exponentiell ab, und das logarithmische Mittel ist der richtige Mittelwert, wie
 bei jedem Wärmetauscher.
 
@@ -68,7 +68,7 @@ Heizkörper noch \SI{80}{\percent} seiner Normleistung ab, bei 55/45 die Hälfte
 bei 45/38 ein Drittel und bei 35/28 ein Siebtel. Ein Haus, das bei 70/55
 ausgelegt war, braucht für 45/38 also zweieinhalbmal so große Heizflächen, oder
 eine Heizlast, die nach einer Sanierung auf zwei Fünftel gesunken ist. Darum
-belegt eine Fußbodenheizung bei \SI{35}{\celsius} den ganzen Boden.
+belegt eine Fußbodenheizung\index{fussbodenheizung@Fußbodenheizung} bei \SI{35}{\celsius} den ganzen Boden.
 
 Aus \eqref{eq:wasserwaerme} und \eqref{eq:heizkoerper} folgt auch, was ein
 größerer Volumenstrom bewirkt: wenig. Doppelt so viel Wasser hebt die mittlere
@@ -85,6 +85,36 @@ Abgleichs (\cref{sec:abgleich}).
     Rechts: Heizkurven für vier Auslegungen, Vorlauf durchgezogen, Rücklauf
     gestrichelt, bei \SI{-12}{\celsius} Norm-Außentemperatur (\notebook{400}).}
   \label{fig:ch09_kurven}
+\end{figure}
+
+\begin{asidebox}{Fußbodenheizung nachrüsten?}
+Eine Fußbodenheizung gibt je Quadratmeter $q = \SI{8.92}{} \cdot
+(\theta_\mathrm{F} - \theta_i)^{1{,}1}$ Watt ab, mit der mittleren
+Bodentemperatur $\theta_\mathrm{F}$ \parencite{DIN_EN_1264_2}. Damit der Boden
+angenehm bleibt, soll er höchstens \SI{9}{\kelvin} wärmer sein als der Raum,
+also \SI{29}{\celsius} im Wohnraum; das begrenzt $q$ auf \SI{100}{\watt\per\square\metre}.
+\Cref{fig:ch09_flaeche}a zeigt, was die Räume des Beispielhauses brauchen. Im
+Bestand reicht der Boden fast nirgends, im Bad nicht einmal zur Hälfte. Nach der
+Sanierung genügen in den meisten Räumen 40 bis \SI{50}{\watt\per\square\metre},
+und erst dann trägt eine Fußbodenheizung das Haus allein. Dass sie sich lohnt,
+zeigt die Wärmepumpe: Mit 35/30 statt 50/42 steigt ihre Jahresarbeitszahl\index{jahresarbeitszahl@Jahresarbeitszahl} im
+sanierten Haus von $3{,}2$ auf $3{,}9$, der Strom sinkt um ein Fünftel
+(\cref{fig:ch09_flaeche}b). Drei größere Heizkörper in den kritischen Räumen
+bringen ein Drittel davon für einen Bruchteil der Kosten; nachgerüstete
+Dünnschicht- oder Fräsysteme lohnen sich vor allem, wenn der Boden ohnehin neu
+gemacht wird (\notebook{410}).
+\end{asidebox}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch09_flaeche}
+  \caption{(a) Heizleistung je Quadratmeter Bodenfläche, die jeder Raum des
+    Beispielhauses bei \SI{-12}{\celsius} braucht, vor und nach der Sanierung,
+    und die Grenze einer Fußbodenheizung nach DIN EN 1264 (ohne Möbel gerechnet,
+    in Wirklichkeit ist ein Teil des Bodens belegt). (b) Jahresarbeitszahl einer
+    \SI{5}{\kilo\watt}-Luft-Wärmepumpe im sanierten Haus je nach Heizfläche und
+    Heizkurve.}
+  \label{fig:ch09_flaeche}
 \end{figure}
 
 \section{Die Heizkurve}\label{sec:heizkurve}
