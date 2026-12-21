@@ -6,11 +6,13 @@
   "101": "U-Wert messen",
   "110": "Tauwasser und Glaser-Verfahren",
   "111": "Feuchte über die Jahre",
+  "112": "Schimmel: Ursachen finden",
   "120": "Speichern und Dämpfen",
   "121": "Vom Schichtaufbau zum RC-Glied",
   "130": "Fenster",
   "200": "Wärmeleitung in 2D",
   "201": "Wärmebrücken-Details",
+  "202": "Wärmebild lesen",
   "300": "Heizlast nach DIN EN 12831-1",
   "301": "Unsicherheit der Heizlast",
   "302": "Altbau mit ausgebautem Dach",
@@ -27,7 +29,11 @@
   "411": "Wärmepumpe und PV",
   "420": "Lüftung und Wärmerückgewinnung",
   "430": "Trinkwarmwasser",
+  "440": "Heizungen im Vergleich",
   "500": "Klimadaten",
   "600": "Sanierungsfahrplan",
-  "610": "Wirtschaftlichkeit und Förderung"
+  "610": "Wirtschaftlichkeit und Förderung",
+  "611": "Graue Energie",
+  "620": "Dach sanieren",
+  "621": "Keller und Sockel"
 }

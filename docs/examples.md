@@ -52,10 +52,11 @@ U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor, U-Wert mess
 
 ### Feuchte
 
-Feuchte Luft, Dampfdiffusion, das Glaser-Verfahren nach DIN 4108-3 und die hygrothermische Simulation nach DIN EN 15026.
+Feuchte Luft, Dampfdiffusion, das Glaser-Verfahren nach DIN 4108-3 und die hygrothermische Simulation nach DIN EN 15026. Schimmel im Haus: Ursachen finden mit Temperaturfaktor, Lüftung und Möbelstellung.
 
 - {doc}`110 Tauwasser und Glaser-Verfahren <notebooks/110_tauwasser_glaser>`
 - {doc}`111 Feuchte über die Jahre <notebooks/111_feuchte_ueber_die_jahre>`
+- {doc}`112 Schimmel: Ursachen finden <notebooks/112_schimmel_ursachen_finden>`
 
 ### Instationäre Wärmeleitung
 
@@ -78,6 +79,7 @@ notebooks/100_schichtaufbau_u_wert
 notebooks/101_u_wert_messen
 notebooks/110_tauwasser_glaser
 notebooks/111_feuchte_ueber_die_jahre
+notebooks/112_schimmel_ursachen_finden
 notebooks/120_speichern_und_daempfen
 notebooks/121_schichtaufbau_zum_rc_glied
 notebooks/130_fenster
@@ -89,10 +91,11 @@ Wärmeleitung und Diffusion im Querschnitt mit finiten Elementen: Sparrenfeld, E
 
 ### Wärmebrücken
 
-2D-FEM, U-Wert inhomogener Bauteile, ψ-Wert und Temperaturfaktor f_Rsi (DIN EN ISO 10211, DIN 4108-2).
+2D-FEM, U-Wert inhomogener Bauteile, ψ-Wert und Temperaturfaktor f_Rsi (DIN EN ISO 10211, DIN 4108-2). Wärmebilder richtig lesen: Emissionsgrad, Wetter und was eine kalte Stelle bedeutet.
 
 - {doc}`200 Wärmeleitung in 2D <notebooks/200_waermeleitung_2d>`
 - {doc}`201 Wärmebrücken-Details <notebooks/201_waermebruecken_details>`
+- {doc}`202 Wärmebild lesen <notebooks/202_waermebild_lesen>`
 
 ```{toctree}
 :hidden:
@@ -100,6 +103,7 @@ Wärmeleitung und Diffusion im Querschnitt mit finiten Elementen: Sparrenfeld, E
 
 notebooks/200_waermeleitung_2d
 notebooks/201_waermebruecken_details
+notebooks/202_waermebild_lesen
 ```
 
 ## 3xx Räume und Gebäude
@@ -186,6 +190,12 @@ Bedarf aus Zapfungen, Verluste von Speicher und Zirkulation, Legionellen nach DV
 
 - {doc}`430 Trinkwarmwasser <notebooks/430_trinkwarmwasser>`
 
+### Heizungen im Vergleich
+
+Gaskessel, Wärmepumpe, Gas-Hybrid, Pellets und Fernwärme über 20 Jahre: Anschaffung, Förderung, Betrieb und CO₂, mit der Biotreppe des GModG.
+
+- {doc}`440 Heizungen im Vergleich <notebooks/440_heizungen_im_vergleich>`
+
 ```{toctree}
 :hidden:
 :caption: 4xx Anlagentechnik
@@ -197,6 +207,7 @@ notebooks/410_waermepumpe_im_bestand
 notebooks/411_waermepumpe_und_pv
 notebooks/420_lueftung_waermerueckgewinnung
 notebooks/430_trinkwarmwasser
+notebooks/440_heizungen_im_vergleich
 ```
 
 ## 5xx Klima, Daten und Sanierungsplanung
@@ -217,9 +228,17 @@ Maßnahmen, Reihenfolge und ihre Wirkung auf Heizlast, Vorlauftemperatur, Energi
 
 ### Wirtschaftlichkeit
 
-Ohnehin-Kosten, Annuität, Kosten der eingesparten Kilowattstunde, Kapitalwert, BEG-Förderung und der Vergleich Wärmepumpe gegen Gaskessel.
+Ohnehin-Kosten, Annuität, Kosten der eingesparten Kilowattstunde, Kapitalwert, BEG-Förderung und der Vergleich Wärmepumpe gegen Gaskessel. Graue Energie: wann Dämmung ihr CO₂ zurückholt.
 
 - {doc}`610 Wirtschaftlichkeit und Förderung <notebooks/610_wirtschaftlichkeit_foerderung>`
+- {doc}`611 Graue Energie <notebooks/611_graue_energie>`
+
+### Bauteile sanieren
+
+Dach und Keller des Siedlungshauses Schritt für Schritt: Aufbauten, Feuchte, Wärmebrücken am Sockel, Ersparnis und Kosten.
+
+- {doc}`620 Dach sanieren <notebooks/620_dach_sanieren>`
+- {doc}`621 Keller und Sockel <notebooks/621_keller_und_sockel>`
 
 ```{toctree}
 :hidden:
@@ -228,4 +247,7 @@ Ohnehin-Kosten, Annuität, Kosten der eingesparten Kilowattstunde, Kapitalwert, 
 notebooks/500_klimadaten
 notebooks/600_sanierungsfahrplan
 notebooks/610_wirtschaftlichkeit_foerderung
+notebooks/611_graue_energie
+notebooks/620_dach_sanieren
+notebooks/621_keller_und_sockel
 ```

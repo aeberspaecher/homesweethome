@@ -269,6 +269,14 @@ CO2_PRICE_SCENARIOS = {"niedrig": [(2028, 60.0), (2045, 60.0)],
 #: value): natural gas 56.1 t/TJ, heating oil 74.1 t/TJ (EBeV 2030, Anlage 1,
 #: standard values), converted with 3.6 GJ/MWh.
 CO2_PRICE_FACTOR = {"gas": 0.0561*3.6, "oel": 0.0741*3.6}
+#: Minimum share of biogenic fuel (biomethane, bio-oil, hydrogen) of gas and
+#: oil boilers installed after the GModG came into force (29.07.2026), as
+#: (from year, share); GModG § 43 (BGBl. 2026 I Nr. 226). Boilers installed
+#: before, and hybrid systems whose heat pump reaches 30 % (parallel) or
+#: 40 % (alternative operation) of the boiler's power, are exempt.
+GAS_BIO_SHARE = ((2029, 0.10), (2030, 0.15), (2035, 0.30), (2040, 0.60))
+#: Date from which new boilers fall under `GAS_BIO_SHARE`.
+GAS_BIO_SHARE_START = "2026-07-29"
 #: Ratio of gross to net calorific value of natural gas: gas bills count gross
 #: kWh, boiler efficiencies and emission factors here refer to the net value
 #: (rounded; about 1.11 for H and L gas, DIN V 18599-1).
