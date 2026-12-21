@@ -445,6 +445,14 @@ def _raster(result, view, n=72):
     return {"theta": rows, "view": _r(view, 4), "rects": rects}
 
 
+def _coldest(result):
+    """The point (x, y) of the inner surface where theta_si_min occurs (not the window itself)."""
+    f = result.field_mould
+    warm = max(b.theta for b in f.geometry.boundaries if b.R > 0)
+    n = np.unique(np.concatenate([f.edges[b.name].ravel() for b in f.geometry.boundaries if b.R > 0 and b.theta == warm]))
+    return _r(f.mesh.nodes[n[np.argmin(np.abs(f.theta[n] - result.theta_si_min))]], 4)
+
+
 def cold_corners(building, wall=None, balcony=False):
     """Mould risk at the junctions of an outside wall.
 
@@ -465,8 +473,10 @@ def cold_corners(building, wall=None, balcony=False):
     dict
         wall, label, U, walls (the walls to choose from) and details: name,
         theta_si (degC), f_rsi, psi (W/(m K), external dimensions), ok, rh_max (highest
-        room humidity without mould at -5 degC, fraction), advice and field
-        (temperatures on a grid, view and outlines in m).
+        room humidity without mould at -5 degC, fraction), advice and field: temperatures
+        on a grid, view and outlines, coldest (point of the inner surface), air (the
+        regions of air with "side" innen or außen) and tags (text, x, y, and vertical where
+        the text runs upwards); lengths in m, x and y as in `homesweethome.details`.
     """
     from . import details as dt
     from .moisture import max_room_humidity
@@ -486,21 +496,49 @@ def cold_corners(building, wall=None, balcony=False):
     Uf, Ug = min(Uf, 5.5), min(Ug, 5.5)
     D = a.thickness
     e = 0.45
-    todo = [("Außenecke", lambda: dt.outside_corner(a, L=max(1.5, D + 1.0)), (0, 0, D + e, D + e),
-             "Möbel und Vorhänge aus der Ecke rücken. Dauerhaft hilft Dämmung, außen ganz oder innen als Streifen."),
-            ("Fensterlaibung", lambda: dt.window_reveal(a, U_f=Uf, U_g=Ug), (0, -e, D, 0.35),
-             "Beim Fenstertausch die Laibung mitdämmen, zwei bis drei Zentimeter reichen oft."),
-            ("Geschossdecke (Beton)", lambda: dt.slab_edge(a), (-e, -e, D, e),
-             "Ein Dämmstreifen vor der Deckenstirn oder Außendämmung über die Decke hinweg.")]
+    p = 0.14        # strip of air shown beside a wall
+    warm, cold = "innen, 20 °C", "außen, −5 °C"
+
+    def air(side, *rect):
+        return {"side": side, "rect": _r(rect, 4)}
+
+    def tag(text, x, y, vertical=False):
+        return {"text": text, "x": _r(x, 4), "y": _r(y, 4), "vertical": vertical}
+
+    # name, solver, view, advice, regions of air, labels
+    todo = [("Außenecke", lambda: dt.outside_corner(a, L=max(1.5, D + 1.0)), (-p, -p, D + e, D + e),
+             "Möbel und Vorhänge aus der Ecke rücken. Dauerhaft hilft Dämmung, außen ganz oder innen als Streifen.",
+             [air("außen", -p, -p, D + e, D + e), air("innen", D, D, D + e, D + e)],
+             [tag(warm, D + e/2, D + e/2), tag(cold, (D + e - p)/2, -p/2), tag(cold, -p/2, (D + e)/2, True),
+              tag("Wand", D/2, D + e/2, True), tag("Wand", D + e/2, D/2)]),
+            ("Fensterlaibung", lambda: dt.window_reveal(a, U_f=Uf, U_g=Ug), (-p, -e, D + p, 0.35),
+             "Beim Fenstertausch die Laibung mitdämmen, zwei bis drei Zentimeter reichen oft.",
+             [air("innen", -p, -e, D/2, 0.35), air("außen", D/2, -e, D + p, 0.35)],
+             [tag(warm, -p/2, 0.0, True), tag(cold, D + p/2, 0.0, True), tag("Wand", D/2, -e/2)]),
+            ("Geschossdecke (Beton)", lambda: dt.slab_edge(a), (-e, -e, D + p, e),
+             "Ein Dämmstreifen vor der Deckenstirn oder Außendämmung über die Decke hinweg.",
+             [air("innen", -e, -e, 0, e), air("außen", D, -e, D + p, e)],
+             [tag(warm, -e/2, 0.27), tag(warm, -e/2, -0.27), tag(cold, D + p/2, 0.0, True),
+              tag("Decke", -e/2, 0.0), tag("Wand", D/2, 0.27)])]
     if balcony:
         todo.append(("Durchlaufende Balkonplatte", lambda: dt.balcony_slab(a), (-e, -e, D + e, e),
-                     "Balkonplatte einpacken oder abtrennen und davorstellen."))
+                     "Balkonplatte einpacken oder abtrennen und davorstellen.",
+                     [air("innen", -e, -e, 0, e), air("außen", D, -e, D + e, e)],
+                     [tag(warm, -e/2, 0.27), tag(warm, -e/2, -0.27), tag(cold, D + e/2, 0.27),
+                      tag(cold, D + e/2, -0.27), tag("Decke", -e/2, 0.0), tag("Balkon", D + e/2, 0.0),
+                      tag("Wand", D/2, 0.27)]))
     out = []
-    for name, f, view, advice in todo:
+    for name, f, view, advice, regions, tags in todo:
         r = f()
+        if name == "Fensterlaibung":
+            for q in r.field_mould.geometry.rects:
+                if q.name in ("Rahmen", "Verglasung"):
+                    # beside the slim window, on the inner side
+                    tags.append(tag("Rahmen" if q.name == "Rahmen" else "Glas", q.x0 - 0.07,
+                                    (q.y0 + min(q.y1, view[3]))/2))
         out.append({"name": name, "theta_si": _r(r.theta_si_min), "f_rsi": _r(r.f_rsi, 2), "psi": _r(r.psi, 2),
                     "ok": bool(r.mould_ok), "rh_max": _r(min(max_room_humidity(r.theta_si_min), 1.0), 2),
-                    "advice": advice, "field": _raster(r, view)})
+                    "advice": advice, "field": {**_raster(r, view), "coldest": _coldest(r), "air": regions, "tags": tags}})
     return {"wall": wall, "label": _label(wall), "U": _r(a.U, 2),
             "walls": [{"name": k, "label": _label(k)} for k in walls], "details": out}
 

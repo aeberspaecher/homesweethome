@@ -115,6 +115,15 @@ def test_cold_corners(quick, old_house):
         assert d["f_rsi"] < 1 - 0.25/(1/U + 0.12) + 0.01
         T = [t for row in d["field"]["theta"] for t in row if t is not None]
         assert min(T) >= -5.1 and max(T) <= 20.1
+        # room and outside air are both marked and named, and the coldest point is in the picture
+        assert {q["side"] for q in d["field"]["air"]} == {"innen", "außen"}
+        assert {"innen", "außen"} <= {t["text"].split(",")[0] for t in d["field"]["tags"]}
+        x0, y0, x1, y1 = d["field"]["view"]
+        for x, y in [d["field"]["coldest"], *((t["x"], t["y"]) for t in d["field"]["tags"])]:
+            assert x0 <= x <= x1 and y0 <= y <= y1
+    # the outside corner is coldest right in the corner of the room
+    D = old_house.constructions[r["wall"]].assembly.thickness
+    assert r["details"][0]["field"]["coldest"] == pytest.approx([D, D])
     with pytest.raises(ValueError, match="Aufbau"):
         pl.cold_corners(quick)
 

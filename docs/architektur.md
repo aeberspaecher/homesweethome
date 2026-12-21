@@ -317,7 +317,8 @@ fragt nur ab und zeichnet:
 
 Die Kosten der Maßnahmen (`planning.COSTS`) und die Streuungen der U-Werte
 (`planning.KNOWLEDGE`) sind Annahmen. Der Bericht sammelt die gerechneten Werkzeuge
-für den Druck. Das Hydraulikschema der Wärmepumpe zeichnet `scripts/make_hauslabor_schema.py`:
+für den Druck. Er soll ohne die Seite lesbar sein: Zu jedem Teil stehen Frage, Leseanleitung und
+Eingaben, die Maßnahmen mit Kosten und Förderung, am Ende die Begriffe. Das Hydraulikschema der Wärmepumpe zeichnet `scripts/make_hauslabor_schema.py`:
 
 ![Hydraulikschema der Wärmepumpe mit Heizkörpern und Fußbodenheizung](_extra/hauslabor/schema_wp.svg)
 
