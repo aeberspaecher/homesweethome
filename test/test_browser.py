@@ -57,5 +57,7 @@ def test_catalogue_lists_every_material_once():
     from homesweethome.materials import default_db
     c = json.loads(catalogue())
     keys = [m["key"] for m in c["materials"]]
-    assert len(keys) == len(set(keys)) == len(list(default_db()))
+    # every material of the database once, and still air for joists and air layers
+    assert len(keys) == len(set(keys)) == len(list(default_db())) + 1
+    assert keys[-1] == "luft"
     assert {g["key"] for g in c["glazings"]} >= {"zweifach", "dreifach"}

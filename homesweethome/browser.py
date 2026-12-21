@@ -162,12 +162,17 @@ def assembly_report(spec, kind=None, theta_i=20.0, theta_e=-5.0):
 
 def catalogue():
     """Materials, glazings, frames and spacers for the editors of the page, as JSON."""
+    from .assembly import AIR
     from .materials import default_db
     from .plotting import _colour
     from .windows import FRAMES, GLAZINGS, SPACERS
     mats = [{"key": m.key, "name": m.name, "category": m.category, "lambda": m.lambda_,
              "mu": m.mu, "sd": m.sd, "rho": m.rho, "colour": _colour(m), "source": m.source}
             for m in default_db()]
+    # still air: as an infill between joists, or as [luft, d] an air layer
+    mats.append({"key": AIR.key, "name": AIR.name, "category": AIR.category, "lambda": None,
+                 "mu": 1.0, "sd": None, "rho": AIR.rho, "colour": _colour(AIR),
+                 "source": "DIN EN ISO 6946 (Tabelle 8, Anhang D)"})
     return json.dumps(_clean({
         "materials": mats,
         "glazings": [{"key": k, "name": g.name, "U_g": g.U_g, "g": g.g} for k, g in GLAZINGS.items()],

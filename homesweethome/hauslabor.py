@@ -80,9 +80,10 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         label, area, volume, theta_e, phi_HL, n50, groups (area, mean U and
         heat transfer coefficient H in W/K per group), windows (area per
         orientation), H_V (W/K), n (1/h), Q_ref (kWh/a), years (`year_results`
-        per standard year), floors (schematic
-        plan per floor, see `floor_plans`), constructions (see
-        `constructions`) and heating (see `heating_data`).
+        per standard year), floors (plan per floor, see `floor_plans`),
+        constructions (see `constructions`), heatload (the room-by-room
+        calculation, see `heat_load_details`) and heating (see
+        `heating_data`).
     """
     b = building
     hl = heat_load(b)
@@ -125,6 +126,7 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         "years": years,
         "floors": floor_plans(b, hl),
         "constructions": constructions(b),
+        "heatload": heat_load_details(b, hl),
         "heating": heating_data(b, hl),
     }
 
@@ -176,6 +178,54 @@ def heating_data(building, hl=None):
     return {"rooms": rooms, "circuits": circuits}
 
 
+def heat_load_details(building, hl=None):
+    """The room-by-room heat load of DIN EN 12831-1 with everything the page
+    needs to recompute it for other room temperatures.
+
+    Every heat flow is linear in the room temperatures: an element carries
+    H (theta_i - theta_ref) with theta_ref the design outside temperature
+    ("e"), the annual mean outside temperature ("me", ground) or a
+    neighbour room; the ventilation 0.34 Wh/(m^3 K) max(V_inf, V_min)
+    (theta_i - theta_e); the building load counts half the infiltration.
+
+    Parameters
+    ----------
+    building : homesweethome.building.Building
+    hl : homesweethome.heatload.HeatLoad, optional
+
+    Returns
+    -------
+    dict
+        theta_e, theta_me, n50, delta_U_tb, rho_cp (0.34 Wh/(m^3 K)),
+        phi_HL, phi_T, phi_V (building, W) and rooms: name, floor, use,
+        heated, theta (design temperature, degC), theta_norm (the default
+        for its use), area, volume, n_min, openings (windows and doors to the
+        outside), e (shielding coefficient), V_inf, V_min (m^3/h), phi_RH, and
+        elements (name, construction, to, A, U, H in W/K, ref). Unheated rooms
+        are listed with their temperature and no elements.
+    """
+    from .constants import THETA_INT
+    hl = hl or heat_load(building)
+    loads = {r.name: r for r in hl.rooms}
+    rooms = []
+    for r in building.rooms:
+        d = {"name": r.name, "floor": r.floor, "use": r.use, "heated": bool(r.heated),
+             "theta": r.theta, "theta_norm": THETA_INT.get(r.use, 20.0),
+             "area": round(r.area, 3), "volume": round(r.volume, 3), "n_min": r.n_min,
+             "openings": r.exposed_openings()}
+        L = loads.get(r.name)
+        if L is not None:
+            d.update(V_inf=round(L.V_inf, 3), V_min=round(L.V_min, 3), phi_RH=round(L.phi_RH, 2),
+                     elements=[{"name": n, "construction": c, "to": to, "A": round(A, 3),
+                                "U": round(U, 4), "H": round(H, 4), "ref": ref}
+                               for n, c, to, A, U, H, ref in L.coefficients])
+        rooms.append(d)
+    return {"theta_e": hl.theta_e, "theta_me": building.location.theta_me, "n50": building.n50,
+            "delta_U_tb": building.delta_U_tb, "rho_cp": RHO_CP_AIR/3600,
+            "phi_HL": round(hl.phi_HL, 1), "phi_T": round(hl.phi_T, 1), "phi_V": round(hl.phi_V, 1),
+            "rooms": rooms}
+
+
 def year_results(building, climate, region="B"):
     """Hourly simulation of a building over one year, condensed to days.
 
@@ -200,6 +250,8 @@ def year_results(building, climate, region="B"):
         temperature and the admissible degree-hours of DIN 4108-2. The
         simulation keeps the heating set points and has no night ventilation
         or solar protection, so the degree-hours indicate, they prove nothing.
+        comfort: the hours in the comfort field of air temperature and
+        humidity (`comfort_hours`, area mean of the heated rooms).
     """
     r = simulate(building, climate)
     n = 365*24
@@ -222,7 +274,64 @@ def year_results(building, climate, region="B"):
                         "hours": int(r.overheating_hours(region)[heated][worst]),
                         "theta_limit": THETA_SUMMER[region], "region": region,
                         "limit": OVERHEATING_LIMIT["wohnen"]},
+        "comfort": comfort_hours(r.theta_air[:n, heated] @ (area/area.sum()), r.theta_e[:n],
+                                 np.asarray(climate.phi_e)[:n]),
     }
+
+
+#: Bins of the comfort histogram: air temperature (degC) and relative humidity.
+COMFORT_THETA_BINS = np.arange(14.0, 30.01, 0.5)
+COMFORT_RH_BINS = np.arange(0.10, 0.9001, 0.05)
+
+
+def comfort_hours(theta_i, theta_e, rh_e, humidity_class=2):
+    """Hours of a year in the comfort field of temperature and humidity.
+
+    The indoor humidity follows from the outside air with the humidity
+    class of DIN EN ISO 13788 (`comfort.indoor_humidity`, daily mean outside
+    temperature), the class from `comfort.comfort_field`.
+
+    Parameters
+    ----------
+    theta_i : array_like
+        Room air temperature per hour (e.g. the area mean of the heated
+        rooms), degC.
+    theta_e, rh_e : array_like
+        Outside temperature (degC) and relative humidity (fraction) per hour.
+    humidity_class : int
+        Humidity class of DIN EN ISO 13788 (2: dwellings, normal occupancy).
+
+    Returns
+    -------
+    dict
+        theta_bins, rh_bins (bin edges), hist (hours per bin, list of rows
+        by temperature), share and share_heating (fraction of all hours and
+        of the hours with a daily mean outside temperature below 15 degC in
+        "behaglich", "noch behaglich", "unbehaglich"), rh_mean_heating
+        (mean indoor humidity in those hours), humidity_class and field
+        (the corners of `constants.COMFORT_FIELD`, for drawing).
+    """
+    from .comfort import comfort_field, indoor_humidity
+    from .constants import COMFORT_FIELD
+    theta_i, theta_e, rh_e = (np.asarray(a, dtype=float) for a in (theta_i, theta_e, rh_e))
+    n = len(theta_i)//24*24
+    te_day = np.repeat(theta_e[:n].reshape(-1, 24).mean(axis=1), 24)
+    ti, rhe, te = theta_i[:n], rh_e[:n], theta_e[:n]
+    rh = indoor_humidity(ti, te, rhe, humidity_class, theta_e_mean=te_day)
+    zone = comfort_field(ti, rh)
+    heating = te_day < 15.0
+    share = lambda m: {z: round(float(np.mean(zone[m] == z)) if m.any() else 0.0, 4)
+                       for z in ("behaglich", "noch behaglich", "unbehaglich")}
+    hist, _, _ = np.histogram2d(np.clip(ti, COMFORT_THETA_BINS[0], COMFORT_THETA_BINS[-1] - 1e-9),
+                                np.clip(rh, COMFORT_RH_BINS[0], COMFORT_RH_BINS[-1] - 1e-9),
+                                bins=[COMFORT_THETA_BINS, COMFORT_RH_BINS])
+    return {"theta_bins": [round(float(v), 2) for v in COMFORT_THETA_BINS],
+            "rh_bins": [round(float(v), 3) for v in COMFORT_RH_BINS],
+            "hist": hist.astype(int).tolist(),
+            "share": share(np.ones(n, bool)), "share_heating": share(heating),
+            "rh_mean_heating": round(float(rh[heating].mean()), 3) if heating.any() else None,
+            "humidity_class": humidity_class,
+            "field": {k: [list(c) for c in v] for k, v in COMFORT_FIELD.items()}}
 
 
 def floor_plans(building, hl=None):
@@ -277,8 +386,9 @@ def floor_plans(building, hl=None):
 def _layer(layer, heat_flow="horizontal"):
     from .plotting import _colour
     parts = [] if layer.is_air else [
-        {"key": m.key, "name": m.name, "share": round(f, 4), "lambda": m.lambda_, "colour": _colour(m)}
-        for m, f in layer.parts]
+        {"key": m.key, "name": m.name, "share": round(f, 4),
+         "lambda": round(layer.part_lambda(k, heat_flow), 4), "colour": _colour(m)}
+        for k, (m, f) in enumerate(layer.parts)]
     d = {"name": layer.name, "d": round(layer.d, 4), "air": bool(layer.is_air), "parts": parts,
          "grid": layer.grid}
     if layer.is_air:

@@ -47,11 +47,42 @@ R_SI = {"up": 0.10, "horizontal": 0.13, "down": 0.17}
 #: Exterior surface resistance (in contact with outside air).
 R_SE = 0.04
 
+# --- Air layers and air voids (DIN EN ISO 6946:2018, 6.9 and annex D) -----
+#: Hemispherical emissivity of ordinary building surfaces (not low-e) and the
+#: radiative coefficient of a black body at 10 degC, h_ro = 4 sigma T^3, in
+#: W/(m^2 K). The emissivity factor of two such surfaces facing each other is
+#: E = 1/(1/eps + 1/eps - 1) = 0.82.
+EPS_SURFACE = 0.9
+H_RO = 5.1
+
 # --- Surface resistances for moisture checks, m^2 K/W ---------------------
 #: Interior surface resistance for mould and Glaser checks (DIN 4108-2/-3).
 R_SI_MOISTURE = 0.25
 #: Exterior surface resistance for mould and Glaser checks.
 R_SE_MOISTURE = 0.04
+
+# --- Indoor humidity classes (DIN EN ISO 13788:2013, annex A) --------------
+#: Excess of the indoor over the outdoor vapour concentration in kg/m^3 at
+#: monthly mean outside temperatures of 0 degC and below, by humidity class:
+#: 1 storage, 2 offices and dwellings with normal occupancy and ventilation,
+#: 3 buildings with unknown occupancy, 4 sports halls, kitchens, canteens,
+#: 5 special buildings (laundry, brewery, swimming pool). The excess falls
+#: linearly to zero at 20 degC.
+HUMIDITY_CLASS_DV = {1: 0.002, 2: 0.004, 3: 0.006, 4: 0.008, 5: 0.010}
+
+# --- Comfort field of air temperature and relative humidity -----------------
+#: Corners (air temperature in degC, relative humidity as a fraction) of the
+#: fields "behaglich" and "noch behaglich" after F. v. Leusden and H. Freymark,
+#: Darstellung der Raumbehaglichkeit für den praktischen Gebrauch,
+#: Gesundheits-Ingenieur 72 (1951), 271-273. Not a standard: the corners are
+#: read off the usual reproductions of the figure (as in the edar course
+#: material of HSLU, comfortTempHum.Rmd) and are good to about half a kelvin
+#: and a few percent.
+COMFORT_FIELD = {
+    "behaglich": ((19.0, 0.38), (17.5, 0.74), (22.5, 0.65), (24.0, 0.35)),
+    "noch behaglich": ((20.0, 0.20), (17.0, 0.40), (16.0, 0.75), (17.0, 0.85), (21.5, 0.80),
+                       (25.0, 0.60), (27.0, 0.30), (25.5, 0.20)),
+}
 
 # --- Mould criterion of DIN 4108-2 ----------------------------------------
 #: Minimum temperature factor f_Rsi at thermal bridges and on every surface.

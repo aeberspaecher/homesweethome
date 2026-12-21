@@ -151,6 +151,39 @@ Wer nur `emitters` angibt, bekommt den nötigen Vorlauf je Raum (`renovation.sup
 
 ![Hydraulikschema des Siedlungshauses 1928](figures/heizkreise.png)
 
+### Balkenlagen mit Luft
+
+Eine Balkenlage oder Sparren ohne Dämmung zwischen den Hölzern ist eine gemischte
+Schicht ohne `infill` (oder mit `infill: luft`):
+
+```yaml
+oberste_decke:
+  heat_flow: up
+  layers: [[kalkputz, 0.015], [schilfrohr, 0.02],
+           {d: 0.18, frame: nadelholz, frame_width: 0.08, spacing: 0.70},
+           [nadelholz, 0.024]]
+```
+
+Die Luft im Gefach zählt als kleiner, abgeteilter Luftraum nach DIN EN ISO 6946,
+Anhang D (Breite kleiner als zehnmal Dicke): Sie strahlt weniger als eine breite
+Luftschicht, ihr Widerstand ist etwas größer als der Tabellenwert. In der gemischten
+Schicht wirkt sie wie ein Stoff mit λ = d/R. `[luft, 0.04]` ist eine ruhende
+Luftschicht. Liegt die Luft hinter einer Deckung, die außen offen ist (Faserzement-
+oder Ziegeldeckung auf Lattung), ist sie nicht ruhend: Dann endet der Aufbau innen
+vor dieser Luft, und der Aufbau bekommt `outside: ventilated` (Deckung und Lattung
+zählen nicht, außen gilt R_se = R_si).
+
+### Nutzung (`use`) und Raumtemperatur
+
+`use` wählt für einen Raum die Norm-Innentemperatur und den Mindestluftwechsel
+(`constants.THETA_INT`, `constants.N_MIN`): `wohnen`, `schlafen`, `kind`,
+`arbeiten`, `kueche` (20 °C), `bad` (24 °C), `wc` (20 °C), `flur`, `abstell`
+(15 °C) und `keller` (10 °C); Küche, Bad und WC mit 1,5 /h, sonst 0,5 /h. Das sind
+die Raumarten der Tabellen zur DIN EN 12831 (Beiblatt 1, DIN/TS 12831-1), keine
+Nutzungsprofile wie in DIN V 18599. `theta` und `n_min` am Raum überschreiben die
+Vorgabe. Im Hauslabor lassen sich die Temperaturen unter „So rechnet die
+Heizlast“ für jeden Raum ändern.
+
 ### Wenn die Raumflächen nicht zum Geschoss passen
 
 Eine Geschossfläche, gegen die geprüft würde, gibt es im Format nicht. Jede Zahl

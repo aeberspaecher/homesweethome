@@ -55,6 +55,17 @@ the roof and on roof windows. Two keys help with such rooms::
           - {assembly: dachfenster, to: outside, orientation: S, tilt: 45}
           - {assembly: kehlbalkendecke, area: 5.0, to: unheated, b_u: 0.9, tilt: 0}
 
+**Air between joists.** A framed layer without ``infill`` (or with ``infill:
+luft``) has still air between the members, as in an open joist floor or under
+a covering of fibre cement slates on rafters without insulation::
+
+    - {d: 0.18, frame: nadelholz, frame_width: 0.08, spacing: 0.70}
+
+The air counts as a small air void of DIN EN ISO 6946, annex D (see
+`assembly.air_void_resistance`). A cavity that is open to the outside air
+(roof slates or tiles on battens) is not still air: there the layers end at
+the cavity and the assembly gets ``outside: ventilated``.
+
 ``volume`` replaces area times height in the ventilation loss and the air
 capacity; `sloped_room_volume` computes it from knee wall height, pitch and
 ceiling height. ``heat_flow`` on an element sets the direction of heat flow
@@ -403,15 +414,17 @@ def _construction(name, spec, db):
         for item in spec["layers"]:
             if isinstance(item, dict):
                 if "frame" in item:
-                    layers.append(Layer.framed(item["d"], db[item["frame"]], db[item["infill"]],
+                    infill = item.get("infill", "luft")
+                    layers.append(Layer.framed(item["d"], db[item["frame"]],
+                                               None if infill in ("luft", "air") else db[infill],
                                                item["frame_width"], item["spacing"]))
-                elif item.get("air"):
+                elif item.get("air") or item.get("material") in ("luft", "air"):
                     layers.append(Layer.air(item["d"]))
                 else:
                     layers.append(Layer(db[item["material"]], item["d"]))
             else:
                 key, d = item
-                layers.append(Layer(db[key], float(d)))
+                layers.append(Layer.air(float(d)) if key in ("luft", "air") else Layer(db[key], float(d)))
         a = Assembly(layers, heat_flow=spec.get("heat_flow", "horizontal"),
                      outside=spec.get("outside", "air"), name=spec.get("name", name))
         return Construction(name, a.U, assembly=a)

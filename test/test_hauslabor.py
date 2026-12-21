@@ -97,3 +97,42 @@ def test_year_results_add_up_and_order_by_climate():
     d = house_data(b)
     Q = [d["years"][k]["Q"] for k in ("kalt", "mittel", "warm")]
     assert Q[0] > Q[1] > Q[2] and d["Q_ref"] == Q[1]
+
+
+def _recompute(d, theta=None):
+    """The page's formulas: room loads from the exported coefficients."""
+    th = {r["name"]: r["theta"] for r in d["rooms"]}
+    th.update(theta or {})
+    ref = {"e": d["theta_e"], "me": d["theta_me"]}
+    rooms, building = {}, 0.0
+    for r in d["rooms"]:
+        if not r["heated"]:
+            continue
+        t = th[r["name"]]
+        phi_T = sum(e["H"]*(t - ref.get(e["ref"], th.get(e["ref"]))) for e in r["elements"])
+        phi_V = d["rho_cp"]*max(r["V_inf"], r["V_min"])*(t - d["theta_e"])
+        rooms[r["name"]] = phi_T + phi_V + r["phi_RH"]
+        building += sum(e["H"]*(t - ref[e["ref"]]) for e in r["elements"] if e["ref"] in ref) \
+            + d["rho_cp"]*max(0.5*r["V_inf"], r["V_min"])*(t - d["theta_e"]) + r["phi_RH"]
+    return rooms, building
+
+
+def test_heat_load_details_reproduce_the_heat_load():
+    import copy
+    for name in ("einfamilienhaus_1965", "siedlungshaus_1928"):
+        b = example(name)
+        d = house_data(b, simulate_reference=False)["heatload"]
+        hl = heat_load(b)
+        rooms, building = _recompute(d)
+        for r in hl.rooms:
+            assert rooms[r.name] == pytest.approx(r.phi_HL, abs=0.5)
+        assert building == pytest.approx(hl.phi_HL, abs=1.0)
+        # other room temperatures: the same as the library with these temperatures
+        b2 = copy.deepcopy(b)
+        first = b2.rooms[0].name
+        b2.room(first).theta = 23.0
+        rooms2, building2 = _recompute(d, {first: 23.0})
+        hl2 = heat_load(b2)
+        for r in hl2.rooms:
+            assert rooms2[r.name] == pytest.approx(r.phi_HL, abs=0.5)
+        assert building2 == pytest.approx(hl2.phi_HL, abs=1.0)
