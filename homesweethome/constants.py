@@ -368,3 +368,9 @@ EN15026_PHI_HIGH_LOAD = 0.05
 #: unheated attic under an uninsulated roof, cellar without windows or outside
 #: doors, cellar with windows or outside doors.
 B_U_GUIDE = {"dachraum": 0.9, "keller": 0.5, "keller_fenster": 0.8}
+
+#: In-situ measurement of the U-value (ISO 9869-1:2014, 6.3 and 7.2): shortest
+#: test duration in s, and the tolerance of the convergence checks of the
+#: average method (final value vs. 24 h earlier, first vs. last part).
+ISO9869_MIN_DURATION = 72*3600.0
+ISO9869_TOLERANCE = 0.05

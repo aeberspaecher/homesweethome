@@ -18,6 +18,13 @@
      "notebooks": [
       "001_mein_haus_erfassen"
      ]
+    },
+    {
+     "title": "Faustregeln nachgerechnet",
+     "intro": "Watt im Haus und dreizehn Faustregeln, jede mit Formel und Gültigkeitsgrenze, am Beispielhaus nachgerechnet.",
+     "notebooks": [
+      "002_faustregeln"
+     ]
     }
    ]
   },
@@ -28,9 +35,10 @@
    "chapters": [
     {
      "title": "Wärmedurchgang",
-     "intro": "U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor.",
+     "intro": "U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor, U-Wert messen nach ISO 9869-1.",
      "notebooks": [
-      "100_schichtaufbau_u_wert"
+      "100_schichtaufbau_u_wert",
+      "101_u_wert_messen"
      ]
     },
     {
@@ -83,7 +91,8 @@
      "intro": "Raumweise Heizlast nach dem Verfahren der DIN EN 12831-1, Sanierungsschritte, Wärmepumpe.",
      "notebooks": [
       "300_heizlast",
-      "301_unsicherheit_der_heizlast"
+      "301_unsicherheit_der_heizlast",
+      "302_altbau_mit_dachgeschoss"
      ]
     },
     {

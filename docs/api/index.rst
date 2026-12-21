@@ -22,6 +22,7 @@ Bauteile (1D)
    :toctree: generated
 
    homesweethome.assembly
+   homesweethome.measurement
    homesweethome.glaser
    homesweethome.hygrothermal
    homesweethome.transient

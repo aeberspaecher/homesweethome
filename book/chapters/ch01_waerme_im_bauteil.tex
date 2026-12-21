@@ -323,6 +323,25 @@ U-Wert gegenüber dem Gefach um \SI{28}{\percent}; eine Untersparrendämmung, di
 sie überdeckt, ist deshalb wirksamer, als ihre Dicke vermuten lässt.
 \end{example}
 
+\section{Messen statt rechnen}\label{sec:messen}
+
+Was in einer Altbauwand steckt, weiß oft niemand. Dann misst man den U-Wert vor Ort
+nach ISO~9869-1: Eine Wärmeflussplatte auf der Innenseite misst $q$, zwei Fühler die
+Oberflächentemperaturen. Über ganze Tage hebt sich die Wärme heraus, die die Wand
+speichert und wieder abgibt, und
+\begin{equation}
+  R = \frac{\sum(\theta_\mathrm{si} - \theta_\mathrm{se})}{\sum q}, \qquad
+  U = \frac{1}{\Rsi + R + \Rse}.
+  \label{eq:mittelwertmethode}
+\end{equation}
+Die Norm verlangt mindestens \SI{72}{\hour} und prüft, ob der Wert steht: Er darf sich in
+den letzten \SI{24}{\hour} um höchstens \SI{5}{\percent} ändern, und die ersten und die letzten
+zwei Drittel der Tage müssen auf \SI{5}{\percent} übereinstimmen. Eine schwere Ziegelwand
+braucht dafür eher zwei Wochen als drei Tage. Ohne Wärmeflussplatte schätzt man $q$ aus
+$(\theta_i - \theta_\mathrm{si})/\Rsi$; das ist billig, aber ein Fühlerfehler von
+\SI{0.3}{\kelvin} verschiebt das Ergebnis bei einer gedämmten Wand um mehr als ein Drittel.
+\notebook{101} misst eine simulierte Wand mit beiden Methoden und liest Logger-Dateien ein.
+
 \begin{asidebox}{Für die Sanierung}
 Die ersten Zentimeter Dämmung bringen am meisten: Vier Zentimeter senken die Verluste
 einer ungedämmten Ziegelwand um fast zwei Drittel. Jede Dämmung hebt zugleich die

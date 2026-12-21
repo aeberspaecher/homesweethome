@@ -24,12 +24,19 @@ Das eigene Haus aus Baujahr, Grundriss und Pauschalwerten der Bekanntmachung 202
 
 - {doc}`001 Mein Haus erfassen <notebooks/001_mein_haus_erfassen>`
 
+### Faustregeln nachgerechnet
+
+Watt im Haus und dreizehn Faustregeln, jede mit Formel und G체ltigkeitsgrenze, am Beispielhaus nachgerechnet.
+
+- {doc}`002 Faustregeln nachgerechnet <notebooks/002_faustregeln>`
+
 ```{toctree}
 :hidden:
 :caption: 0xx Einstieg
 
 notebooks/000_ihr_haus_in_zehn_minuten
 notebooks/001_mein_haus_erfassen
+notebooks/002_faustregeln
 ```
 
 ## 1xx Bauteile: W채rme und Feuchte in einer Dimension
@@ -38,9 +45,10 @@ Schichtaufbauten von Wand, Dach und Decke: U-Wert, Temperaturverlauf, Schimmelkr
 
 ### W채rmedurchgang
 
-U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor.
+U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor, U-Wert messen nach ISO 9869-1.
 
 - {doc}`100 Schichtaufbau und U-Wert <notebooks/100_schichtaufbau_u_wert>`
+- {doc}`101 U-Wert messen <notebooks/101_u_wert_messen>`
 
 ### Feuchte
 
@@ -67,6 +75,7 @@ U_w nach DIN EN ISO 10077-1, Oberfl채chentemperatur, solare Gewinne und Verschat
 :caption: 1xx Bauteile: W채rme und Feuchte in einer Dimension
 
 notebooks/100_schichtaufbau_u_wert
+notebooks/101_u_wert_messen
 notebooks/110_tauwasser_glaser
 notebooks/111_feuchte_ueber_die_jahre
 notebooks/120_speichern_und_daempfen
@@ -103,6 +112,7 @@ Raumweise Heizlast nach dem Verfahren der DIN EN 12831-1, Sanierungsschritte, W�
 
 - {doc}`300 Heizlast nach DIN EN 12831-1 <notebooks/300_heizlast>`
 - {doc}`301 Unsicherheit der Heizlast <notebooks/301_unsicherheit_der_heizlast>`
+- {doc}`302 Altbau mit ausgebautem Dach <notebooks/302_altbau_mit_dachgeschoss>`
 
 ### Dynamische Simulation
 
@@ -136,6 +146,7 @@ PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fen
 
 notebooks/300_heizlast
 notebooks/301_unsicherheit_der_heizlast
+notebooks/302_altbau_mit_dachgeschoss
 notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
 notebooks/320_luftdichtheit

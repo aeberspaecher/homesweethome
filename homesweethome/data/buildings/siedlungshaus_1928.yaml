@@ -1,0 +1,179 @@
+# Zweites Beispielhaus: freistehendes Siedlungshaus, Baujahr um 1928, Fenster
+# um 1985 getauscht, sonst weitgehend im Originalzustand. Zwei Vollgeschosse und
+# ein ausgebautes Dachgeschoss mit 1 m Kniestock unter einem Satteldach (45°,
+# First Ost-West), darüber ein kalter Spitzboden; unbeheizter Keller.
+# Außenmaß 9 m (Ost-West) x 8 m (Nord-Süd), Geschosshöhe 3,0 m. Außenwände in
+# Außenmaßen abzüglich Öffnungen, Raumflächen in Innenmaßen. Typische Bauweise
+# der Zeit (Vollziegel, Holzbalkendecken mit Schlackeschüttung, Strohlehm
+# zwischen den Sparren), kein reales Haus. Die Fehlböden sind vereinfacht: Die
+# Schüttung füllt das Balkenfeld ganz, Einschub und Luftraum fehlen.
+name: Siedlungshaus 1928 (Bestand)
+location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
+n50: 8.0
+shielding: moderate
+delta_U_tb: 0.10
+assemblies:
+  aussenwand:
+    name: Vollziegel 38 cm, verputzt
+    layers: [[kalkputz, 0.015], [vollziegel, 0.38], [kalkzementputz, 0.02]]
+  aussenwand_dg:
+    name: Giebelwand Vollziegel 25 cm, verputzt
+    layers: [[kalkputz, 0.015], [vollziegel, 0.25], [kalkzementputz, 0.02]]
+  kniestock:
+    name: Kniestock Vollziegel 25 cm, verputzt
+    layers: [[kalkputz, 0.015], [vollziegel, 0.25], [kalkzementputz, 0.02]]
+  innenwand:
+    name: Vollziegel 12 cm, verputzt
+    outside: unheated
+    layers: [[kalkputz, 0.015], [vollziegel, 0.12], [kalkputz, 0.015]]
+  fenster:
+    window: {width: 1.2, height: 1.4, glazing: zweifach_luft, frame: holz_alt, spacer: aluminium}
+  dachfenster:
+    window: {width: 0.78, height: 1.28, glazing: zweifach_luft, frame: holz_alt, spacer: aluminium}
+  tuer: {U: 3.0}
+  dachschraege:
+    name: Dachschräge, Strohlehm zwischen Sparren, Holzwolle-Leichtbauplatte, Putz
+    heat_flow: up
+    outside: ventilated
+    layers:
+      - [kalkputz, 0.015]
+      - [holzwolle_hwl, 0.025]
+      - {d: 0.14, frame: nadelholz, infill: strohlehm_1200, frame_width: 0.08, spacing: 0.80}
+  kehlbalkendecke:
+    name: Kehlbalkendecke zum Spitzboden mit Schlackeschüttung
+    heat_flow: up
+    layers:
+      - [kalkputz, 0.015]
+      - [schilfrohr, 0.01]
+      - {d: 0.18, frame: nadelholz, infill: schlacke, frame_width: 0.12, spacing: 0.80}
+      - [nadelholz, 0.024]
+  kellerdecke:
+    name: Holzbalkendecke über dem Keller mit Schlackeschüttung
+    heat_flow: down
+    layers:
+      - [nadelholz, 0.024]
+      - {d: 0.20, frame: nadelholz, infill: schlacke, frame_width: 0.14, spacing: 0.80}
+      - [schilfrohr, 0.01]
+      - [kalkputz, 0.015]
+rooms:
+  - name: Wohnen
+    use: wohnen
+    floor: EG
+    area: 18.0
+    height: 2.7
+    elements:
+      - {assembly: aussenwand, area: 10.14, to: outside, orientation: S}
+      - {assembly: fenster, area: 3.36, to: outside, orientation: S}
+      - {assembly: aussenwand, area: 11.82, to: outside, orientation: W}
+      - {assembly: fenster, area: 1.68, to: outside, orientation: W}
+      - {assembly: innenwand, area: 10.8, to: Flur EG}
+      - {assembly: kellerdecke, area: 18.0, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Essen
+    use: wohnen
+    floor: EG
+    area: 16.0
+    height: 2.7
+    elements:
+      - {assembly: aussenwand, area: 11.82, to: outside, orientation: S}
+      - {assembly: fenster, area: 1.68, to: outside, orientation: S}
+      - {assembly: aussenwand, area: 11.82, to: outside, orientation: E}
+      - {assembly: fenster, area: 1.68, to: outside, orientation: E}
+      - {assembly: kellerdecke, area: 16.0, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Küche
+    use: kueche
+    floor: EG
+    area: 12.0
+    height: 2.7
+    elements:
+      - {assembly: aussenwand, area: 11.82, to: outside, orientation: N}
+      - {assembly: fenster, area: 1.68, to: outside, orientation: N}
+      - {assembly: aussenwand, area: 10.5, to: outside, orientation: E}
+      - {assembly: innenwand, area: 8.64, to: Flur EG}
+      - {assembly: kellerdecke, area: 12.0, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Flur EG
+    use: flur
+    floor: EG
+    area: 10.0
+    height: 2.7
+    elements:
+      - {assembly: aussenwand, area: 10.9, to: outside, orientation: N}
+      - {assembly: fenster, area: 0.6, to: outside, orientation: N, name: treppenfenster}
+      - {assembly: tuer, area: 2.0, to: outside, orientation: N, name: haustuer, opening: true}
+      - {assembly: aussenwand, area: 10.5, to: outside, orientation: W}
+      - {assembly: innenwand, area: 10.8, to: Wohnen}
+      - {assembly: innenwand, area: 8.64, to: Küche}
+      - {assembly: kellerdecke, area: 10.0, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Schlafen
+    use: schlafen
+    floor: OG
+    area: 18.0
+    height: 2.7
+    elements:
+      - {assembly: aussenwand, area: 10.14, to: outside, orientation: S}
+      - {assembly: fenster, area: 3.36, to: outside, orientation: S}
+      - {assembly: aussenwand, area: 11.82, to: outside, orientation: W}
+      - {assembly: fenster, area: 1.68, to: outside, orientation: W}
+      - {assembly: innenwand, area: 10.8, to: Flur OG}
+  - name: Kind
+    use: kind
+    floor: OG
+    area: 16.0
+    height: 2.7
+    elements:
+      - {assembly: aussenwand, area: 11.82, to: outside, orientation: S}
+      - {assembly: fenster, area: 1.68, to: outside, orientation: S}
+      - {assembly: aussenwand, area: 11.82, to: outside, orientation: E}
+      - {assembly: fenster, area: 1.68, to: outside, orientation: E}
+      - {assembly: innenwand, area: 10.8, to: Bad}
+  - name: Bad
+    use: bad
+    floor: OG
+    area: 12.0
+    height: 2.7
+    elements:
+      - {assembly: aussenwand, area: 11.82, to: outside, orientation: N}
+      - {assembly: fenster, area: 1.68, to: outside, orientation: N}
+      - {assembly: aussenwand, area: 10.5, to: outside, orientation: E}
+      - {assembly: innenwand, area: 8.64, to: Flur OG}
+      - {assembly: innenwand, area: 10.8, to: Kind}
+  - name: Flur OG
+    use: flur
+    floor: OG
+    area: 10.0
+    height: 2.7
+    elements:
+      - {assembly: aussenwand, area: 12.9, to: outside, orientation: N}
+      - {assembly: fenster, area: 0.6, to: outside, orientation: N, name: treppenfenster}
+      - {assembly: aussenwand, area: 10.5, to: outside, orientation: W}
+      - {assembly: innenwand, area: 10.8, to: Schlafen}
+      - {assembly: innenwand, area: 8.64, to: Bad}
+  - name: Zimmer DG West
+    use: kind
+    floor: DG
+    area: 28.0
+    height: 2.5
+    volume: 65.3
+    elements:
+      - {assembly: dachschraege, area: 8.54, to: outside, orientation: S, tilt: 45}
+      - {assembly: dachfenster, area: 1.0, to: outside, orientation: S, tilt: 45}
+      - {assembly: dachschraege, area: 9.54, to: outside, orientation: N, tilt: 45}
+      - {assembly: kniestock, area: 4.5, to: outside, orientation: S}
+      - {assembly: kniestock, area: 4.5, to: outside, orientation: N}
+      - {assembly: aussenwand_dg, area: 16.07, to: outside, orientation: W}
+      - {assembly: fenster, area: 1.68, to: outside, orientation: W}
+      - {assembly: kehlbalkendecke, area: 22.5, to: unheated, b_u: 0.9, tilt: 0}
+  - name: Zimmer DG Ost
+    use: arbeiten
+    floor: DG
+    area: 28.0
+    height: 2.5
+    volume: 65.3
+    elements:
+      - {assembly: dachschraege, area: 8.54, to: outside, orientation: S, tilt: 45}
+      - {assembly: dachfenster, area: 1.0, to: outside, orientation: S, tilt: 45}
+      - {assembly: dachschraege, area: 9.54, to: outside, orientation: N, tilt: 45}
+      - {assembly: kniestock, area: 4.5, to: outside, orientation: S}
+      - {assembly: kniestock, area: 4.5, to: outside, orientation: N}
+      - {assembly: aussenwand_dg, area: 16.07, to: outside, orientation: E}
+      - {assembly: fenster, area: 1.68, to: outside, orientation: E}
+      - {assembly: kehlbalkendecke, area: 22.5, to: unheated, b_u: 0.9, tilt: 0}

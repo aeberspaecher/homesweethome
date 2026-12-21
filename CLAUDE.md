@@ -7,7 +7,7 @@
 - `notebooks/`: German notebooks, stored with outputs.
 - `book/`: the German LaTeX booklet, set up like the optics book
   (`aeberspaecher/optics-book`); see `book/README.md`.
-- `docs/architektur.md`: architecture, building model and roadmap.
+- `docs/architektur.md`: architecture, building format and module list.
 
 ## Refer to notebooks by number and name
 

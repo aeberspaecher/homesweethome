@@ -19,7 +19,7 @@ Das Repository hat drei Teile:
 
 **[Dokumentation](https://aeberspaecher.github.io/homesweethome/)** ·
 **[Notebooks](https://aeberspaecher.github.io/homesweethome/examples.html)** ·
-**[Architektur und Roadmap](docs/architektur.md)**
+**[Aufbau der Bibliothek](docs/architektur.md)**
 
 ## Installation
 
@@ -52,7 +52,9 @@ print(glaser(wand).summary())
 |---|---|
 | 000 | [Ihr Haus in zehn Minuten](notebooks/000_ihr_haus_in_zehn_minuten.ipynb) |
 | 001 | [Mein Haus erfassen](notebooks/001_mein_haus_erfassen.ipynb) |
+| 002 | [Faustregeln nachgerechnet](notebooks/002_faustregeln.ipynb) |
 | 100 | [Schichtaufbau und U-Wert](notebooks/100_schichtaufbau_u_wert.ipynb) |
+| 101 | [U-Wert messen](notebooks/101_u_wert_messen.ipynb) |
 | 110 | [Tauwasser und Glaser-Verfahren](notebooks/110_tauwasser_glaser.ipynb) |
 | 111 | [Feuchte über die Jahre](notebooks/111_feuchte_ueber_die_jahre.ipynb) |
 | 120 | [Speichern und Dämpfen](notebooks/120_speichern_und_daempfen.ipynb) |
@@ -62,6 +64,7 @@ print(glaser(wand).summary())
 | 201 | [Wärmebrücken-Details](notebooks/201_waermebruecken_details.ipynb) |
 | 300 | [Heizlast nach DIN EN 12831-1](notebooks/300_heizlast.ipynb) |
 | 301 | [Unsicherheit der Heizlast](notebooks/301_unsicherheit_der_heizlast.ipynb) |
+| 302 | [Altbau mit ausgebautem Dach](notebooks/302_altbau_mit_dachgeschoss.ipynb) |
 | 310 | [Gebäude als RC-Netzwerk](notebooks/310_gebaeude_rc_netzwerk.ipynb) |
 | 311 | [Sommerlicher Wärmeschutz](notebooks/311_sommerlicher_waermeschutz.ipynb) |
 | 320 | [Luftdichtheit](notebooks/320_luftdichtheit.ipynb) |

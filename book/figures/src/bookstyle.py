@@ -30,12 +30,20 @@ YELLOW = "#E69F00"
 GREY = "#7F7F7F"
 CYCLE = [BLUE, ORANGE, GREEN, PURPLE, SKY, YELLOW, GREY]
 
-# Layer colours of the assembly sketches, by material category.
+# Layer colours by material category (kept for old scripts; prefer
+# layer_colours, which gives every material of an assembly its own colour).
 LAYER = {
     "Putz und Mörtel": "#E8DCC8", "Estrich und Beton": "#C9C9C9", "Mauerwerk": "#E3A88A",
     "Holz und Holzwerkstoffe": "#D9B77E", "Platten": "#EDEDED", "Dämmstoffe": "#F6E58D",
     "Bahnen und Folien": "#5C7CA8", "Metalle und Glas": "#9DB4C0", "Luft": "#FFFFFF",
 }
+
+def layer_colours(assembly):
+    """One colour per layer, as in homesweethome.plotting (distinct per material)."""
+    from homesweethome.plotting import _assembly_colours, _colour
+    fills = _assembly_colours(assembly)
+    return [fills.get(layer.parts[0][0].name, _colour(layer.parts[0][0])) for layer in assembly.layers]
+
 
 PREAMBLE = r"""
 \usepackage[T1]{fontenc}

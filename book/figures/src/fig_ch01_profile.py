@@ -14,8 +14,8 @@ new = Assembly(old.layers + [Layer(db["eps_035"], 0.14), Layer(db["kunstharzputz
 fig, axes = plt.subplots(1, 2, figsize=(bs.FULL, 2.4), sharey=True)
 for ax, a, title in zip(axes, (old, new), ("(a) Bestand", "(b) mit 14\\,cm EPS")):
     xb = 100*a.boundaries()
-    for k, layer in enumerate(a.layers):
-        ax.axvspan(xb[k], xb[k + 1], color=bs.LAYER[layer.parts[0][0].category], lw=0)
+    for k, colour in enumerate(bs.layer_colours(a)):
+        ax.axvspan(xb[k], xb[k + 1], color=colour, lw=0)
     p = a.temperature_profile(20.0, -5.0)
     span = xb[-1]
     ax.plot(np.r_[-0.1*span, 100*p.x, 1.1*span], np.r_[20.0, p.theta, -5.0], color=bs.BRICK)
