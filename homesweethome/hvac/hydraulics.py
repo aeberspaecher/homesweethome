@@ -183,6 +183,10 @@ class Source:
 
 @dataclass
 class Branch:
+    """A branch of the network from node a to node b: elements in series (pipes,
+    valves, pumps), optionally an emitter in a room at theta_room or a heat
+    source that sets the outlet temperature."""
+
     name: str
     a: str
     b: str
@@ -208,6 +212,9 @@ class Branch:
 
 @dataclass
 class Mixer:
+    """Three-way mixing valve: mixes supply and bypass (return) water at node
+    out to theta_set; kvs is the flow coefficient of the valve."""
+
     name: str
     supply: str
     bypass: str

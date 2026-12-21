@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from homesweethome.building import Construction, construction, example, from_dict
+from homesweethome.building import construction, example, from_dict
 from homesweethome.heatload import heat_load, u_ground_slab
 
 
@@ -112,3 +112,16 @@ def test_unheated_needs_b_u():
     assert b.check()
     with pytest.raises(ValueError):
         heat_load(b)
+
+
+def test_check_flags_an_unheated_neighbour_room():
+    d = {
+        "location": {"theta_e": -10.0, "theta_me": 10.0},
+        "assemblies": {"iw": {"U": 2.0}},
+        "rooms": [
+            {"name": "A", "use": "wohnen", "area": 10.0, "elements": [{"assembly": "iw", "area": 10.0, "to": "K"}]},
+            {"name": "K", "use": "abstell", "heated": False, "area": 5.0,
+             "elements": [{"assembly": "iw", "area": 10.0, "to": "A"}]}],
+    }
+    issues = from_dict(d).check()
+    assert len(issues) == 1 and "'K' is not heated" in issues[0]

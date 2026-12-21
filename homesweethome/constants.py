@@ -476,6 +476,15 @@ RAIN_DAYS_MONTHLY = (17.0, 15.4, 15.2, 12.6, 14.2, 14.2, 15.2, 13.9, 13.2, 15.4,
 #: 2004, J. Wind Eng. Ind. Aerodyn. 92, 1079-1130).
 DRIVING_RAIN_COEFFICIENT = 0.07
 
+# --- Solar transmittance of windows of unknown make (DIN V 4108-6:2003-06, Tabelle 6) ---
+#: Total solar energy transmittance g of the glazing, by the U-value of the
+#: whole window: (smallest U_w of the class, g). Single glazing, uncoated
+#: double glazing, coated double glazing, triple glazing; table values rounded.
+WINDOW_G_BY_U = ((4.5, 0.85), (2.3, 0.76), (1.1, 0.60), (0.0, 0.50))
+#: Glazed share of a window when the frame is unknown (frame share 30 %, the
+#: factor F_F = 0.7 of DIN V 4108-6).
+WINDOW_GLAZED_SHARE = 0.7
+
 # --- Temperature correction factors for unheated spaces (DIN EN 12831:2003, Tabelle 5) ---
 #: Guide values b_u for the quick building model (`homesweethome.typology`):
 #: unheated attic under an uninsulated roof, cellar without windows or outside

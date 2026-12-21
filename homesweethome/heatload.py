@@ -112,6 +112,7 @@ class RoomLoad:
 
     @property
     def phi_HL(self):
+        """Design heat load of the room, W: transmission, ventilation and reheat."""
         return self.phi_T + self.phi_V + self.phi_RH
 
     @property
@@ -166,6 +167,7 @@ class HeatLoad:
                 for r in self.rooms]
 
     def summary(self):
+        """Table of the rooms and the building as text (German headings)."""
         lines = [f"{'Raum':16s} {'θ_int':>6s} {'A [m²]':>7s} {'Φ_T [W]':>8s} {'Φ_V [W]':>8s} "
                  f"{'Φ_HL [W]':>9s} {'W/m²':>6s}"]
         for name, th, A, pT, pV, pR, pHL, sp in self.table():

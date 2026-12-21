@@ -132,6 +132,7 @@ class StateResult:
 
     @property
     def efficiency_class(self):
+        """Efficiency class of the energy certificate (A+ ... H) of this state."""
         return efficiency_class(self.final_specific)
 
 

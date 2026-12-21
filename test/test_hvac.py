@@ -6,7 +6,7 @@ from homesweethome.hvac import Emitter, HeatingCurve, HeatPump, HydraulicNetwork
 from homesweethome.hvac.emitters import DT_N, log_mean_excess
 from homesweethome.hvac.examples import etagenanlage
 from homesweethome.hvac.heat_pump import cop_carnot
-from homesweethome.hvac.hydraulics import M3H, primary_fraction, separator_mixing
+from homesweethome.hvac.hydraulics import primary_fraction, separator_mixing
 
 G = 9.81
 

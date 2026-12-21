@@ -39,7 +39,7 @@ from matplotlib import patches
 from matplotlib.collections import LineCollection
 from matplotlib.transforms import Affine2D
 
-from .hydraulics import Pump, Valve
+from .hydraulics import Valve
 
 SUPPLY = "#C0392B"
 RETURN = "#2E5C8A"

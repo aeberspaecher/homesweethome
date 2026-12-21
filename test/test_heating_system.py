@@ -9,7 +9,7 @@ from homesweethome.constants import CP_WATER, RHO_WATER, VALVE_DP_MIN
 from homesweethome.hauslabor import heating_data
 from homesweethome.heatload import heat_load
 from homesweethome.hvac import Emitter, Pipe, balance
-from homesweethome.hvac.emitters import DT_N, log_mean_excess, radiator_catalogue
+from homesweethome.hvac.emitters import DT_N, radiator_catalogue
 from homesweethome.hvac.hydraulics import M3H
 from homesweethome.hvac.system import floor_overload, room_supply, system_from_dict
 from homesweethome.renovation import Measure, Planner, default_radiators, supply_by_room, supply_needed

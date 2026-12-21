@@ -4,7 +4,7 @@ import pytest
 
 from homesweethome.building import from_dict
 from homesweethome.heatload import heat_load
-from homesweethome.typology import AGE_CLASSES, age_class, components, default_u, quick_house
+from homesweethome.typology import AGE_CLASSES, age_class, components, default_u, default_window_g, quick_house
 
 
 def test_age_class_boundaries():
@@ -52,3 +52,12 @@ def test_quick_house_overrides_and_cellar():
     assert "ground" not in d
     b = from_dict(d)
     assert any(e.to == "unheated" and e.b_u == 0.5 for e in b.rooms[0].elements)
+
+
+def test_quick_house_windows_let_the_sun_in():
+    # uncoated double glazing (U_w = 2.7): g = 0.7*0.76 = 0.532, rounded 0.53
+    d = quick_house(1965, 10.0, 10.0)
+    assert d["assemblies"]["fenster"]["g"] == 0.53
+    # triple glazing: 0.7*0.5 = 0.35; an explicit g wins
+    assert default_window_g(0.8) == 0.35
+    assert quick_house(1965, 10.0, 10.0, window_g=0.2)["assemblies"]["fenster"]["g"] == 0.2

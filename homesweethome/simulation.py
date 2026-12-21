@@ -56,7 +56,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .constants import (ALPHA_SOLAR, F_G1, G_W, R_SI, RHO_CP_AIR, THETA_SUMMER,
+from .constants import (ALPHA_SOLAR, G_W, R_SI, RHO_CP_AIR, THETA_SUMMER,
                         OVERHEATING_LIMIT)
 from .heatload import u_ground_slab
 from .network import ThermalNetwork
