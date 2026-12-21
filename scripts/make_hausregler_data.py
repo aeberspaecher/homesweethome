@@ -16,9 +16,19 @@ import numpy as np
 
 from homesweethome.building import example
 from homesweethome.climate import synthetic_year
-from homesweethome.constants import CO2_FACTOR, DHW_DEMAND, HP_APPROACH, HP_EXERGETIC_EFFICIENCY
+from homesweethome import moisture
+from homesweethome.constants import (CO2_FACTOR, CO2_PRICE_BEHG, CO2_PRICE_FACTOR, CO2_PRICE_SCENARIOS,
+                                     DELTA_AIR, DHW_DEMAND, EFFICIENCY_CLASSES, F_RSI_MIN,
+                                     GLASER_CONDENSATION, GLASER_EVAPORATION, GLASER_MAX_CONDENSATE,
+                                     HP_APPROACH, HP_EXERGETIC_EFFICIENCY, MOULD_PHI_I, MOULD_THETA_E,
+                                     MOULD_THETA_I, PRIMARY_ENERGY_FACTOR, R_SE_MOISTURE,
+                                     R_SI_MOISTURE, VAT)
+from homesweethome.browser import catalogue
 from homesweethome.hausregler import AZIMUTH, house_data
 
+#: Pyodide release the page loads on demand (CPython for WebAssembly with NumPy,
+#: SciPy and PyYAML); see https://pyodide.org.
+PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/"
 ROOT = Path(__file__).resolve().parent.parent
 AZ = AZIMUTH
 
@@ -38,6 +48,20 @@ data = {
     "heat_pump": {"eta": HP_EXERGETIC_EFFICIENCY, "approach": HP_APPROACH},
     "co2": CO2_FACTOR,
     "dhw": DHW_DEMAND,
+    "catalogue": json.loads(catalogue()),
+    "moisture": {"P0": moisture._P0, "A_water": moisture._A_WATER, "B_water": moisture._B_WATER,
+                 "A_ice": moisture._A_ICE, "B_ice": moisture._B_ICE, "delta_air": DELTA_AIR,
+                 "condensation": GLASER_CONDENSATION, "evaporation": GLASER_EVAPORATION,
+                 "max_condensate": GLASER_MAX_CONDENSATE, "R_si": R_SI_MOISTURE, "R_se": R_SE_MOISTURE,
+                 "mould": {"theta_i": MOULD_THETA_I, "phi_i": MOULD_PHI_I, "theta_e": MOULD_THETA_E,
+                           "f_rsi_min": F_RSI_MIN,
+                           "theta_si_min": round(float(moisture.mould_surface_temperature(
+                               MOULD_THETA_I, MOULD_PHI_I)), 2)}},
+    "co2_price": {"behg": CO2_PRICE_BEHG, "scenarios": CO2_PRICE_SCENARIOS, "factor": CO2_PRICE_FACTOR,
+                  "vat": VAT},
+    "primary_energy": PRIMARY_ENERGY_FACTOR,
+    "classes": EFFICIENCY_CLASSES,
+    "pyodide": PYODIDE,
     "houses": {"einfamilienhaus_1965": house("einfamilienhaus_1965", "Einfamilienhaus 1965"),
                "siedlungshaus_1928": house("siedlungshaus_1928", "Siedlungshaus 1928")},
 }

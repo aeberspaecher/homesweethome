@@ -67,6 +67,36 @@ a{color:var(--cold)}
 .part li em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .part li small{color:var(--mute)}
 .part .add{color:var(--brick);font-weight:600;font-size:14px;margin-top:8px}
+.sec-alt{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.badge{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;border:1px solid var(--line)}
+.badge.ok{color:light-dark(#2d6a3e,#8fd3a2);border-color:light-dark(#9cc9a8,#3d6b4a)}
+.badge.bad{color:var(--brick);border-color:var(--brick)}
+.part .open{margin-top:10px;min-height:36px;font-size:14px;padding:4px 10px}
+.py-status{color:var(--cold);font-weight:600;font-size:14px;min-height:1.4em;margin:6px 0}
+.ws-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+.ws-top label,.cost label{display:block;font-weight:600;font-size:14px}
+.ws-top select,.ws-top input,.cost input,.cost select{width:100%;margin-top:4px}
+.ws-row{display:grid;grid-template-columns:18px minmax(0,2.2fr) 6.5em minmax(0,1.6fr) auto;gap:8px;align-items:center;margin:6px 0}
+@media(max-width:700px){.ws-row{grid-template-columns:18px minmax(0,1fr) 6em;}.ws-row .fr,.ws-row .mv{grid-column:2/-1}}
+.ws-row s{display:block;width:18px;height:36px;border-radius:3px;border:1px solid var(--line);text-decoration:none}
+.ws-row select,.ws-row input{width:100%;min-height:40px}
+.ws-row .fr{display:grid;grid-template-columns:minmax(0,1fr) 5em 5em;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.ws-row .mv{display:flex;gap:4px}
+.ws-row .mv button{min-height:40px;min-width:40px;padding:4px}
+.ws-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ws-res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:10px}
+@media(max-width:860px){.ws-res{grid-template-columns:minmax(0,1fr)}}
+#ws-temp,#ws-glaser{max-width:560px}
+.ws-res h3{font-size:16px;margin:0 0 6px}
+.verdict{font-size:15px;margin:8px 0 0;white-space:pre-line}
+.cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+table.var{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+table.var th,table.var td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+table.var th:first-child,table.var td:first-child{text-align:left;white-space:normal}
+.tbl{overflow-x:auto}
+textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.warn{color:var(--brick);font-size:14px;margin:6px 0;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -91,9 +121,9 @@ a{color:var(--cold)}
     <div><label for="haus-wahl">Haus</label><select id="haus-wahl"></select></div>
     <div><label for="heizung">Heizung</label><select id="heizung"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
   </div>
-  <div class="load"><input type="file" id="eigen-datei" accept=".json,application/json" hidden>
-    <button type="button" id="eigen-laden">Eigenes Haus laden</button>
-    <span class="hint" id="eigen-hint">JSON aus Notebook 001 (Mein Haus erfassen), <code>save_house</code>. Die Datei bleibt auf Ihrem Gerät.</span></div>
+  <div class="load"><input type="file" id="eigen-datei" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
+    <button type="button" id="eigen-laden">Gebäudedatei öffnen</button>
+    <span class="hint" id="eigen-hint">YAML oder JSON im Gebäudeformat der Bibliothek (wie die Beispielhäuser, siehe <a href="#editor">unten</a>) oder die Datei von <code>save_house</code>. Gerechnet wird in Ihrem Browser; die Datei verlässt Ihr Gerät nicht.</span></div>
   <div class="pre" id="presets"></div>
   <div id="sliders"></div>
   <label class="chk"><input type="checkbox" id="wrg"> Lüftungsanlage mit 80 % Wärmerückgewinnung</label>
@@ -115,10 +145,28 @@ a{color:var(--cold)}
   <p class="note" id="wp-note"></p>
 </div>
 </div>
-<div class="wrap"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über ein Testjahr für Mitteldeutschland mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p></div>
+<div class="wrap"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über ein Testjahr für Mitteldeutschland mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Kosten: Gaspreis plus die Änderung des CO₂-Preises gegenüber 2026 (BEHG, ab 2028 Szenario für den EU-ETS2), Strom ohne CO₂-Preis; Effizienzklasse nach GEG Anlage 10 auf die Wohnfläche bezogen. Gebäudedateien, Bauteilprüfung und Aufbau-Werkstatt rechnet die Bibliothek selbst, in Ihrem Browser mit <a href="https://pyodide.org">Pyodide</a>. Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p></div>
 </section>
 
-<section class="band" id="haus-info"><div class="wrap">
+<section class="band"><div class="wrap">
+  <h2>Kosten über die Jahre</h2>
+  <p class="lede">Bestand mit Gaskessel gegen die eingestellte Variante: Investition abzüglich Förderung, dann jedes Jahr die Energiekosten mit dem CO₂-Preis auf Gas nach BEHG und EU-ETS2-Szenario.</p>
+  <div class="cost">
+    <div><label for="k-inv">Investition, €</label><input type="number" id="k-inv" value="0" min="0" step="1000" inputmode="decimal"></div>
+    <div><label for="k-foe">Förderung, %</label><input type="number" id="k-foe" value="30" min="0" max="70" step="5" inputmode="decimal"></div>
+    <div><label for="k-szen">CO₂-Preis ab 2028</label><select id="k-szen"><option value="niedrig">niedrig</option><option value="mittel" selected>mittel</option><option value="hoch">hoch</option></select></div>
+    <div><label for="k-esc">Preissteigerung, %/a</label><input type="number" id="k-esc" value="2" min="-5" max="10" step="0.5" inputmode="decimal"></div>
+    <div><label for="k-jahre">Jahre</label><input type="number" id="k-jahre" value="20" min="5" max="30" step="1" inputmode="numeric"></div>
+  </div>
+  <svg id="kosten" style="max-width:820px" viewBox="0 0 640 260" role="img" aria-label="Kumulierte Kosten Bestand und Variante"></svg>
+  <p class="note" id="kosten-text"></p>
+  <h2 style="margin-top:28px">Varianten vergleichen</h2>
+  <div class="load"><input type="text" id="v-name" placeholder="Name der Variante" style="font:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink);flex:1 1 14em">
+    <button type="button" id="v-save">Einstellung speichern</button><button type="button" id="v-link">Link kopieren</button><span class="hint" id="v-hint"></span></div>
+  <div class="tbl"><table class="var" id="v-table"></table></div>
+</div></section>
+
+<section class="band sec-alt" id="haus-info"><div class="wrap">
   <h2>Grundrisse</h2>
   <p class="lede" id="plan-lede">Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster.</p>
   <div class="plans" id="plans"></div>
@@ -128,6 +176,35 @@ a{color:var(--cold)}
   <div class="parts" id="parts"></div>
   <p class="note">Schema, nicht maßstäblich: Raumgrößen nach Fläche, Lage nach den Himmelsrichtungen der Außenwände; die Hausbeschreibung kennt keine Grundrissgeometrie. Die nötige Dämmdicke ist d = λ (1/U<sub>neu</sub> − 1/U<sub>alt</sub>) ohne Wärmebrücken und Befestigung.</p>
 </div></section>
+<section class="band sec-alt" id="werkstatt"><div class="wrap">
+  <h2>Aufbau-Werkstatt</h2>
+  <p class="lede">Schichten tauschen, dicker machen, Dampfbremse einziehen: Die Bibliothek rechnet U-Wert (DIN EN ISO 6946), Tauwasser nach Glaser (DIN 4108-3) und Schimmelgefahr (DIN 4108-2) hier im Browser. Beim ersten Mal lädt die Seite dafür Python (einmalig etwa 30 MB).</p>
+  <div class="ws-top">
+    <label>Bauteil<select id="ws-c"></select></label>
+    <label>Wärmestrom<select id="ws-hf"><option value="horizontal">horizontal (Wand)</option><option value="up">nach oben (Dach, Decke)</option><option value="down">nach unten (Boden)</option></select></label>
+    <label>Außen<select id="ws-out"><option value="air">Außenluft</option><option value="ventilated">belüftete Ebene</option><option value="unheated">unbeheizter Raum</option><option value="ground">Erdreich</option></select></label>
+  </div>
+  <div id="ws-layers"></div>
+  <div class="ws-btns"><button type="button" id="ws-add">Schicht hinzufügen</button><button type="button" id="ws-addf">Balkenlage hinzufügen</button>
+    <button type="button" id="ws-reset">Zurücksetzen</button><button type="button" id="ws-apply">Ins Haus übernehmen</button></div>
+  <p class="py-status"></p>
+  <div class="figs" id="ws-figs"></div>
+  <div class="ws-res">
+    <div><h3>Temperatur bei 20 °C innen und −5 °C außen</h3><svg id="ws-temp" viewBox="0 0 520 260" role="img" aria-label="Temperaturverlauf"></svg></div>
+    <div><h3>Dampfdruck (Glaser, Tauperiode)</h3><svg id="ws-glaser" viewBox="0 0 520 260" role="img" aria-label="Glaser-Diagramm"></svg></div>
+  </div>
+  <p class="verdict" id="ws-verdict"></p>
+</div></section>
+
+<section class="band" id="editor"><div class="wrap">
+  <h2>Gebäudedatei bearbeiten</h2>
+  <p class="lede">Die ganze Hausbeschreibung im Format der Bibliothek (YAML oder JSON): Räume, Bauteile, Flächen, Standort. Ändern, rechnen, und das Haus erscheint oben mit Heizlast je Raum, Stundensimulation, Aufbauten und Feuchteprüfung. Vorlage: <select id="ed-bsp" style="min-height:36px"><option value="">Beispiel wählen …</option><option value="einfamilienhaus_1965">Einfamilienhaus 1965</option><option value="siedlungshaus_1928">Siedlungshaus 1928</option></select></p>
+  <textarea id="ed-text" spellcheck="false" aria-label="Gebäudebeschreibung"></textarea>
+  <div class="ws-btns"><button type="button" id="ed-run">Rechnen</button><button type="button" id="ed-dl">YAML herunterladen</button><button type="button" id="ed-json">Ergebnis als JSON speichern</button></div>
+  <p class="py-status"></p>
+  <p class="warn" id="ed-warn"></p>
+</div></section>
+
 </main>
 
 <script src="data.js"></script>
@@ -156,7 +233,7 @@ const EXTRA = [
    hint: "Für die Wärmepumpe: so warm muss das Heizwasser am kältesten Tag sein"},
 ];
 const H = DATA.houses, clim = DATA.climate;
-let s = {}, base = null, ref = null, drawnPlan = null;
+let s = {}, base = null, ref = null, drawnPlan = null, wsHouse = null, wsActive = false;
 
 // Own houses, exported with homesweethome.hausregler.save_house, kept in this browser only.
 function validHouse(h) {
@@ -193,7 +270,7 @@ const UNIT = Object.fromEntries([...GROUPS.map(g => [g.k, [" W/m²K", 2]]), ...E
 
 function defaults(key) {
   const h = H[key];
-  const st = {house: key, heat: $("heizung").value || "gas", wrg: false, ti: 20, vl: 70, n: h.n};
+  const st = {house: key, heat: $("heizung").value || "gas", wrg: false, ti: 20, vl: 70, n: h.n, over: {}};
   for (const g of GROUPS) st[g.k] = h.groups[g.k] ? h.groups[g.k].U : 0;
   return st;
 }
@@ -350,6 +427,328 @@ function drawPlans(h) {
   }).join("");
 }
 
+// ---- Python in the browser (Pyodide), loaded on first use -------------------
+let pyReady = null;
+function pyStatus(t) { for (const el of document.querySelectorAll(".py-status")) el.textContent = t; }
+const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+function python() {
+  if (pyReady) return pyReady;
+  const url = new URLSearchParams(location.search).get("pyodide") || DATA.pyodide;
+  pyReady = (async () => {
+    pyStatus("Lade Python (einmalig etwa 30 MB) …");
+    const {loadPyodide} = await import(url + "pyodide.mjs");
+    const py = await loadPyodide({indexURL: url});
+    pyStatus("Lade NumPy, SciPy und PyYAML …");
+    await py.loadPackage(["numpy", "scipy", "pyyaml"]);
+    pyStatus("Lade homesweethome …");
+    const res = await fetch("py/homesweethome.zip");
+    if (!res.ok) throw new Error("py/homesweethome.zip fehlt");
+    py.unpackArchive(await res.arrayBuffer(), "zip", {extractDir: "/home/pyodide/lib"});
+    py.runPython("import sys; sys.path.insert(0, '/home/pyodide/lib')");
+    const hb = py.pyimport("homesweethome.browser");
+    pyStatus("");
+    return hb;
+  })();
+  pyReady.catch(e => { pyReady = null; pyStatus("Python ließ sich nicht laden: " + e.message); });
+  return pyReady;
+}
+
+// ---- building files: YAML/JSON of the library, or the JSON of save_house -----
+function storeOwn(key, h) {
+  const own = ownHouses(); own[key] = h;
+  try { localStorage.setItem("hausregler-eigen", JSON.stringify(own)); } catch (err) {}
+}
+function showHouse(h) {
+  const key = addHouse(h);
+  storeOwn(key, h);
+  fillHouses();
+  drawnPlan = null;
+  selectHouse(key);
+  $("eigen-hint").textContent = `${H[key].label} geladen: ${fmt(H[key].area)} m², Heizlast ${fmt(H[key].phi_HL / 1000, 1)} kW.`
+    + (H[key].Q_ref ? "" : " Ohne Referenzsimulation: Heizwärme nicht kalibriert.");
+  return key;
+}
+let lastResult = null;
+async function analyseText(text) {
+  $("ed-warn").textContent = "";
+  let h = null;
+  try { h = JSON.parse(text); } catch (e) {}
+  if (h && h.format && validHouse(h)) { lastResult = h; return showHouse(h); }
+  const hb = await python();
+  pyStatus("Rechne Heizlast, Stundensimulation und Feuchte …");
+  await paint();
+  const out = JSON.parse(hb.analyse(text));
+  pyStatus("");
+  if (out.error) { $("ed-warn").textContent = "Fehler: " + out.error; $("eigen-hint").textContent = "Fehler: " + out.error; return null; }
+  if (out.warnings && out.warnings.length) $("ed-warn").textContent = "Hinweise:\n" + out.warnings.join("\n");
+  lastResult = out;
+  try { localStorage.setItem("hausregler-yaml", text); } catch (e) {}
+  return showHouse(out);
+}
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---- catalogue: materials, glazings, frames ----------------------------------
+const CAT = DATA.catalogue, MAT = Object.fromEntries(CAT.materials.map(m => [m.key, m]));
+const matOptions = (() => {
+  const by = {};
+  for (const m of CAT.materials) (by[m.category] = by[m.category] || []).push(m);
+  return Object.entries(by).map(([c, ms]) => `<optgroup label="${esc(c)}">${ms.map(m =>
+    `<option value="${esc(m.key)}">${esc(m.name)} (λ ${fmt(m.lambda, m.lambda < 0.1 ? 3 : 2)})</option>`).join("")}</optgroup>`).join("");
+})();
+// display layers (as in house_data) of a YAML spec, for the cards
+function specLayers(spec) {
+  return (spec.layers || []).map(l => {
+    const part = (k, share) => { const m = MAT[k] || {name: k, lambda: NaN, colour: "#ddd"}; return {key: k, name: m.name, share, lambda: m.lambda, colour: m.colour}; };
+    if (Array.isArray(l)) { const p = part(l[0], 1); return {name: p.name, d: +l[1], air: false, parts: [p]}; }
+    if (l.air) return {name: "Luftschicht", d: +l.d, air: true, parts: []};
+    if (l.frame) {
+      const f = l.frame_width / l.spacing, a = part(l.frame, f), b = part(l.infill, 1 - f);
+      return {name: `${a.name} / ${b.name}`, d: +l.d, air: false, parts: [a, b]};
+    }
+    const p = part(l.material, 1); return {name: p.name, d: +l.d, air: false, parts: [p]};
+  });
+}
+
+// ---- assembly workshop -------------------------------------------------------
+let ws = null, wsTimer = null, wsSeq = 0;
+const clone = x => JSON.parse(JSON.stringify(x));
+function wsConstructions() { return (H[s.house].constructions || []).filter(c => c.spec); }
+function wsOpen(name) {
+  const cs = wsConstructions();
+  const c = cs.find(x => x.name === name) || cs[0];
+  const over = s.over && c && s.over[c.name];
+  ws = c ? {name: c.name, group: c.group, kind: c.kind, spec: clone(over ? over.spec : c.spec), result: null}
+         : {name: null, spec: {heat_flow: "horizontal", outside: "air", layers: [["kalkputz", 0.015], ["vollziegel", 0.24]]}, result: null};
+  wsForm();
+  wsCompute();
+}
+function wsFill() {
+  $("ws-c").innerHTML = wsConstructions().map(c => `<option value="${esc(c.name)}">${esc(c.label || c.name)}</option>`).join("");
+}
+function wsForm() {
+  if (ws.name) $("ws-c").value = ws.name;
+  const sp = ws.spec, layered = !!sp.layers;
+  $("ws-hf").disabled = $("ws-out").disabled = !layered;
+  $("ws-add").hidden = $("ws-addf").hidden = !layered;
+  if (layered) { $("ws-hf").value = sp.heat_flow || "horizontal"; $("ws-out").value = sp.outside || "air"; }
+  if (sp.window) {
+    const w = sp.window;
+    $("ws-layers").innerHTML = `<div class="ws-top">
+      <label>Verglasung<select data-w="glazing">${CAT.glazings.map(g => `<option value="${g.key}">${esc(g.name)} (U<sub>g</sub> ${fmt(g.U_g, 1)})</option>`).join("")}</select></label>
+      <label>Rahmen<select data-w="frame">${CAT.frames.map(f => `<option value="${f.key}">${esc(f.name)} (U<sub>f</sub> ${fmt(f.U_f, 1)})</option>`).join("")}</select></label>
+      <label>Randverbund<select data-w="psi_g">${CAT.spacers.map(p => `<option value="${p.psi_g}">${esc(p.key.replace("_", " "))} (Ψ ${fmt(p.psi_g, 2)})</option>`).join("")}</select></label>
+      <label>Breite, m<input type="number" data-w="width" step="0.05" min="0.3" max="4" value="${w.width}"></label>
+      <label>Höhe, m<input type="number" data-w="height" step="0.05" min="0.3" max="3" value="${w.height}"></label></div>`;
+    for (const el of $("ws-layers").querySelectorAll("[data-w]")) {
+      el.value = String(w[el.dataset.w]);
+      el.addEventListener("input", () => { w[el.dataset.w] = el.tagName === "INPUT" || el.dataset.w === "psi_g" ? +el.value : el.value; wsCompute(); });
+    }
+    return;
+  }
+  if (!layered) {
+    $("ws-layers").innerHTML = `<div class="ws-top"><label>U-Wert, W/m²K<input type="number" id="ws-u" step="0.05" min="0.05" max="6" value="${sp.U}"></label></div>
+      <p class="note">Von diesem Bauteil ist nur der U-Wert bekannt. Für einen Aufbau mit Schichten wählen Sie „Schichten anlegen“.</p>
+      <button type="button" id="ws-mk">Schichten anlegen</button>`;
+    $("ws-u").addEventListener("input", e => { sp.U = e.target.valueAsNumber; wsCompute(); });
+    $("ws-mk").addEventListener("click", () => {
+      ws.spec = {heat_flow: ws.group === "dach" ? "up" : ws.group === "boden" ? "down" : "horizontal", outside: "air",
+                 layers: [["gipskarton", 0.0125], ["mineralwolle_035", 0.12]]};
+      wsForm(); wsCompute();
+    });
+    return;
+  }
+  $("ws-layers").innerHTML = sp.layers.map((l, i) => {
+    const frame = !Array.isArray(l) && l.frame, air = !Array.isArray(l) && l.air;
+    const key = Array.isArray(l) ? l[0] : frame ? l.infill : l.material, d = Array.isArray(l) ? l[1] : l.d;
+    const col = air ? "#ffffff" : (MAT[key] || {}).colour || "#ddd";
+    return `<div class="ws-row" data-i="${i}"><s style="background:${esc(col)}"></s>
+      ${air ? `<span>Ruhende Luftschicht</span>` : `<select data-k="mat" aria-label="Material Schicht ${i + 1}">${matOptions}</select>`}
+      <input type="number" data-k="d" value="${+(100 * d).toFixed(2)}" min="0.01" max="100" step="0.5" aria-label="Dicke in cm">
+      <div class="fr">${frame ? `<select data-k="frame" aria-label="Balken">${matOptions}</select><input type="number" data-k="fw" value="${+(100 * l.frame_width).toFixed(1)}" step="1" min="1" aria-label="Balkenbreite cm" title="Balkenbreite, cm"><input type="number" data-k="sp" value="${+(100 * l.spacing).toFixed(1)}" step="5" min="10" aria-label="Achsabstand cm" title="Achsabstand, cm">` : `<span>${i === 0 ? "innen" : i === sp.layers.length - 1 ? "außen" : ""}</span>`}</div>
+      <div class="mv"><button type="button" data-k="up" aria-label="nach innen">↑</button><button type="button" data-k="down" aria-label="nach außen">↓</button><button type="button" data-k="del" aria-label="Schicht entfernen">✕</button></div></div>`;
+  }).join("");
+  for (const row of $("ws-layers").querySelectorAll(".ws-row")) {
+    const i = +row.dataset.i, l = sp.layers[i];
+    const sel = row.querySelector('[data-k="mat"]'); if (sel) sel.value = Array.isArray(l) ? l[0] : l.frame ? l.infill : l.material;
+    const fr = row.querySelector('[data-k="frame"]'); if (fr) fr.value = l.frame;
+    row.addEventListener("input", e => {
+      const k = e.target.dataset.k, v = e.target.value;
+      if (k === "mat") { if (Array.isArray(l)) l[0] = v; else if (l.frame) l.infill = v; else l.material = v; row.querySelector("s").style.background = (MAT[v] || {}).colour; }
+      if (k === "frame") l.frame = v;
+      if (k === "d") { const d = +v / 100; if (!(d > 0)) return; if (Array.isArray(l)) l[1] = d; else l.d = d; }
+      if (k === "fw" && +v > 0) l.frame_width = +v / 100;
+      if (k === "sp" && +v > 0) l.spacing = +v / 100;
+      wsCompute();
+    });
+    row.addEventListener("click", e => {
+      const k = e.target.dataset && e.target.dataset.k;
+      if (k === "up" && i > 0) [sp.layers[i - 1], sp.layers[i]] = [sp.layers[i], sp.layers[i - 1]];
+      else if (k === "down" && i < sp.layers.length - 1) [sp.layers[i + 1], sp.layers[i]] = [sp.layers[i], sp.layers[i + 1]];
+      else if (k === "del" && sp.layers.length > 1) sp.layers.splice(i, 1);
+      else return;
+      wsForm(); wsCompute();
+    });
+  }
+}
+function wsCompute() {
+  clearTimeout(wsTimer);
+  wsTimer = setTimeout(async () => {
+    const seq = ++wsSeq;
+    let hb;
+    try { hb = await python(); } catch (e) { return; }
+    if (seq !== wsSeq) return;
+    const r = JSON.parse(hb.assembly_report(JSON.stringify(ws.spec), ws.kind || null));
+    ws.result = r;
+    wsDraw();
+  }, 250);
+}
+function wsDraw() {
+  const r = ws.result, c = wsConstructions().find(x => x.name === ws.name);
+  if (!r) return;
+  if (r.error) { $("ws-figs").innerHTML = ""; $("ws-verdict").textContent = "Fehler: " + r.error; $("ws-temp").innerHTML = $("ws-glaser").innerHTML = ""; return; }
+  const fig = (v, t, sub = "") => `<div class="fig"><b>${v}</b><span>${t}</span><small>${sub}</small></div>`;
+  const U0 = c ? c.U : null;
+  let figs = fig(fmt(r.U, 2), "U-Wert, W/m²K", U0 && Math.abs(r.U / U0 - 1) > 0.005 ? `Bestand ${fmt(U0, 2)}` : "");
+  if (r.thickness != null) figs += fig(fmt(100 * r.thickness, 1) + " cm", "Dicke") + fig(fmt(r.mass) + " kg/m²", "Flächenmasse")
+    + fig(fmt(r.sd, r.sd < 10 ? 2 : 0) + " m", "s<sub>d</sub> gesamt");
+  else if (r.U_g != null) figs += fig(fmt(r.U_g, 1), "U<sub>g</sub> Glas") + fig(fmt(r.U_f, 1), "U<sub>f</sub> Rahmen") + fig(fmt(r.g, 2), "g-Wert");
+  $("ws-figs").innerHTML = figs;
+  const m = r.moisture;
+  let v = "";
+  if (r.U_error != null && r.U_error > 0.005) v += `Inhomogener Aufbau: U nach dem Verfahren der oberen und unteren Grenze, Fehlerabschätzung ±${fmt(100 * r.U_error)} %. Feuchte im Gefach (${esc(m ? m.section : "")}).\n`;
+  if (m) {
+    v += m.glaser.summary.replace("->", "→") + "\n";
+    v += `Schimmel: Oberfläche innen ${fmt(m.mould.theta_si, 1)} °C, f_Rsi ${fmt(m.mould.f_rsi, 2)} `
+      + (m.mould.passed ? "(erfüllt DIN 4108-2)." : `(nötig ${fmt(m.mould.f_rsi_min, 2)} und ${fmt(m.mould.theta_si_min, 1)} °C: Schimmelgefahr).`);
+  } else if (r.layers) v += "Keine Glaser-Rechnung: Bauteil am Erdreich oder mit dampfdichter Schicht.";
+  $("ws-verdict").textContent = v;
+  drawTemp(r); drawGlaser(r);
+}
+function axes(W, Hh, x0, x1, y0, y1, xl, yl, L = 46, B = 34) {
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - 10), Y = y => 10 + (y1 - y) / (y1 - y0) * (Hh - 10 - B);
+  const ticks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const k = [1, 2, 5, 10].find(f => (b - a) / (f * st) <= n) * st; const out = []; for (let t = Math.ceil(a / k) * k; t <= b + 1e-9; t += k) out.push(+t.toFixed(10)); return out; };
+  let g = `<line x1="${L}" y1="${Hh - B}" x2="${W - 10}" y2="${Hh - B}" stroke="var(--mute)"/><line x1="${L}" y1="10" x2="${L}" y2="${Hh - B}" stroke="var(--mute)"/>`;
+  for (const t of ticks(x0, x1, 6)) g += `<text x="${X(t)}" y="${Hh - B + 16}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmt(t, t % 1 ? 1 : 0)}</text>`;
+  for (const t of ticks(y0, y1, 5)) g += `<line x1="${L}" x2="${W - 10}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmt(t, Math.abs(y1 - y0) < 8 ? 1 : 0)}</text>`;
+  g += `<text x="${(L + W) / 2}" y="${Hh - 4}" text-anchor="middle" font-size="12" fill="var(--mute)">${xl}</text><text x="4" y="10" font-size="12" fill="var(--mute)">${yl}</text>`;
+  return {X, Y, g};
+}
+const path = (xs, ys, X, Y) => xs.map((x, i) => `${i ? "L" : "M"}${X(x).toFixed(1)} ${Y(ys[i]).toFixed(1)}`).join("");
+function drawTemp(r) {
+  if (!r.profile) { $("ws-temp").innerHTML = ""; return; }
+  const xs = r.profile.x.map(x => 1000 * x), th = r.profile.theta, W = 520, Hh = 260;
+  const a = axes(W, Hh, 0, xs[xs.length - 1], Math.min(-5, ...th) - 1, 21, "Dicke in mm, innen → außen", "°C");
+  const lay = specLayers(ws.spec);
+  let x = 0, bands = "";
+  for (const l of lay) {
+    const col = l.air ? "#ffffff" : (l.parts.reduce((p, q) => (q.share > p.share ? q : p), {share: -1}).colour || "#ddd");
+    bands += `<rect x="${a.X(x)}" y="10" width="${a.X(x + 1000 * l.d) - a.X(x)}" height="${Hh - 44}" fill="${esc(col)}" opacity="0.45" stroke="var(--line)" stroke-width="0.5"/>`;
+    x += 1000 * l.d;
+  }
+  // dew point of the inside air (20 degC, 50 %)
+  const M = DATA.moisture, ps = t => M.P0 * Math.exp((t >= 0 ? M.A_water : M.A_ice) * t / ((t >= 0 ? M.B_water : M.B_ice) + t));
+  const pv = 0.5 * ps(20), td = M.B_water * Math.log(pv / M.P0) / (M.A_water - Math.log(pv / M.P0));
+  $("ws-temp").innerHTML = bands + a.g + `<line x1="${a.X(0)}" x2="${a.X(xs[xs.length - 1])}" y1="${a.Y(td)}" y2="${a.Y(td)}" stroke="var(--cold)" stroke-dasharray="5 4"/>
+    <text x="${a.X(xs[xs.length - 1]) - 4}" y="${a.Y(td) - 5}" text-anchor="end" font-size="12" fill="var(--cold)">Taupunkt der Raumluft ${fmt(td, 1)} °C</text>
+    <path d="${path(xs, th, a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="3"/>
+    <text x="${a.X(0) + 6}" y="${a.Y(th[0]) + 16}" font-size="13" font-weight="600" fill="var(--brick)">${fmt(th[0], 1)} °C</text>`;
+}
+function drawGlaser(r) {
+  const g = r.moisture && r.moisture.glaser;
+  if (!g || !g.sd) { $("ws-glaser").innerHTML = `<text x="10" y="40" font-size="14" fill="var(--mute)">Keine Glaser-Rechnung für dieses Bauteil.</text>`; return; }
+  const W = 520, Hh = 260, sdT = g.sd[g.sd.length - 1] || 1, ymax = Math.max(...g.p_sat, g.p_i) * 1.08;
+  const a = axes(W, Hh, 0, sdT, 0, ymax, "s_d in m (diffusionsäquivalente Luftschichtdicke)", "Pa", 50);
+  let bounds = "", acc = 0;
+  for (const sdl of g.sd_layers.slice(0, -1)) { acc += sdl; bounds += `<line x1="${a.X(acc)}" x2="${a.X(acc)}" y1="10" y2="${Hh - 34}" stroke="var(--line)" stroke-dasharray="3 3"/>`; }
+  const zones = (g.zones || []).map(z => {
+    const i0 = g.x.findIndex(x => x >= z.x_in - 1e-9), i1 = g.x.findIndex(x => x >= z.x_out - 1e-9);
+    const s0 = g.sd[i0], s1 = g.sd[Math.max(i0, i1)];
+    return `<rect x="${a.X(s0) - 3}" y="10" width="${Math.max(6, a.X(s1) - a.X(s0) + 6)}" height="${Hh - 44}" fill="var(--cold)" opacity="0.25"/>`;
+  }).join("");
+  $("ws-glaser").innerHTML = zones + bounds + a.g
+    + `<path d="${path(g.sd, g.p_sat, a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="2.5"/>`
+    + `<path d="${path(g.sd, g.p, a.X, a.Y)}" fill="none" stroke="var(--cold)" stroke-width="2.5"/>`
+    + `<text x="${W - 14}" y="24" text-anchor="end" font-size="12" fill="var(--brick)">Sättigungsdampfdruck</text>`
+    + `<text x="${W - 14}" y="40" text-anchor="end" font-size="12" fill="var(--cold)">Dampfdruck${g.condensation ? ", Tauwasser blau hinterlegt" : ""}</text>`;
+}
+function wsApply() {
+  if (!ws || !ws.name || !ws.result || ws.result.error) return;
+  const h = H[s.house];
+  s.over = {...(s.over || {}), [ws.name]: {U: ws.result.U, spec: clone(ws.spec)}};
+  const cs = (h.constructions || []).filter(c => c.group === ws.group);
+  const A = cs.reduce((a, c) => a + c.area, 0);
+  if (A > 0) s[ws.group] = cs.reduce((a, c) => a + (s.over[c.name] ? s.over[c.name].U : c.U) * c.area, 0) / A;
+  s.preset = null;
+  render();
+  $("ws-verdict").textContent += `\nÜbernommen: ${GROUPS.find(g => g.k === ws.group).name} jetzt U ${fmt(s[ws.group], 2)} im Mittel.`;
+}
+
+// ---- costs over the years ----------------------------------------------------
+function co2Price(y, sc) {
+  const P = DATA.co2_price, anchors = [...Object.entries(P.behg).map(([k, v]) => [+k, v]), ...P.scenarios[sc]].sort((a, b) => a[0] - b[0]);
+  if (y < anchors[0][0]) return 0;
+  for (let i = 1; i < anchors.length; i++) if (y <= anchors[i][0]) {
+    const [y0, p0] = anchors[i - 1], [y1, p1] = anchors[i];
+    return p0 + (p1 - p0) * (y - y0) / (y1 - y0);
+  }
+  return anchors[anchors.length - 1][1];
+}
+const surcharge = (y, sc) => co2Price(y, sc) * DATA.co2_price.factor.gas / 1000 * (1 + DATA.co2_price.vat);
+function effClass(q) { for (const [c, lim] of DATA.classes) if (q <= lim) return c; return "H"; }
+function drawCosts(e, e0) {
+  const inv = $("k-inv").valueAsNumber || 0, foe = ($("k-foe").valueAsNumber || 0) / 100, sc = $("k-szen").value;
+  const esc_ = ($("k-esc").valueAsNumber || 0) / 100, n = Math.min(30, Math.max(5, $("k-jahre").valueAsNumber || 20));
+  const gas = ($("p-gas").valueAsNumber || 11) / 100, strom = ($("p-strom").valueAsNumber || 27) / 100, y0 = 2027;
+  const yearCost = (en, heat, i) => {
+    const f = Math.pow(1 + esc_, i);
+    return heat === "gas" ? en.E * (gas * f + surcharge(y0 + i, sc) - surcharge(2026, sc)) : en.E * strom * f;
+  };
+  const cb = [0], cv = [inv * (1 - foe)];
+  for (let i = 0; i < n; i++) { cb.push(cb[i] + yearCost(e0, "gas", i)); cv.push(cv[i] + yearCost(e, s.heat, i)); }
+  const W = 640, Hh = 260, max = 1.12 * Math.max(...cb, ...cv, 1);
+  const a = axes(W, Hh, 0, n, 0, max / 1000, `Jahre ab ${y0}`, "Tsd. €", 50);
+  const xs = cb.map((_, i) => i);
+  let pay = cv.findIndex((v, i) => i > 0 && v <= cb[i]);
+  $("kosten").innerHTML = a.g + `<path d="${path(xs, cb.map(v => v / 1000), a.X, a.Y)}" fill="none" stroke="var(--mute)" stroke-width="3"/>
+    <path d="${path(xs, cv.map(v => v / 1000), a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="3"/>
+    <text x="${a.X(n) - 4}" y="${a.Y(cb[n] / 1000) - 6}" text-anchor="end" font-size="13" fill="var(--mute)">Bestand mit Gas ${fmt(cb[n] / 1000)} Tsd. €</text>
+    <text x="${a.X(n) - 4}" y="${a.Y(cv[n] / 1000) + 18}" text-anchor="end" font-size="13" font-weight="600" fill="var(--brick)">Variante ${fmt(cv[n] / 1000)} Tsd. €</text>
+    ${pay > 0 && inv > 0 ? `<line x1="${a.X(pay)}" x2="${a.X(pay)}" y1="10" y2="${Hh - 34}" stroke="var(--brick)" stroke-dasharray="4 3"/>` : ""}`;
+  const A = H[s.house].area, q = e.E / A, q0 = e0.E / A;
+  $("kosten-text").textContent = (inv > 0 ? (pay > 0 ? `Die Variante hat sich nach etwa ${pay} Jahren bezahlt gemacht. ` : `In ${n} Jahren holt die Variante die Investition nicht herein. `) : "Tragen Sie die Investition ein, um die Amortisation zu sehen. ")
+    + `Nach ${n} Jahren ${cv[n] < cb[n] ? "spart" : "kostet"} die Variante ${fmt(Math.abs(cb[n] - cv[n]) / 1000, 1)} Tsd. €${cv[n] < cb[n] ? "" : " mehr"}. `
+    + `CO₂-Preis ${y0}: ${fmt(co2Price(y0, sc))} €/t, ${y0 + n - 1}: ${fmt(co2Price(y0 + n - 1, sc))} €/t. `
+    + `Endenergie mit Warmwasser: Bestand ${fmt(q0)} kWh/m² (Klasse ${effClass(q0)}), Variante ${fmt(q)} kWh/m² (Klasse ${effClass(q)}), auf die Wohnfläche bezogen.`;
+}
+
+// ---- variants and links ------------------------------------------------------
+function variants() { try { return JSON.parse(localStorage.getItem("hausregler-varianten")) || {}; } catch (e) { return {}; } }
+function drawVariants() {
+  const all = variants(), list = all[s.house] || [];
+  const k = (H[s.house].Q_ref || ref.Q) / ref.Q;
+  const row = (name, st, i) => {
+    const m = model(st), e = energy(st, m, k);
+    return `<tr><td>${esc(name)}</td><td>${fmt(m.phi / 1000, 1)} kW</td><td>${fmt(e.Q / 1000, 1)} MWh</td><td>${fmt(e.E / H[s.house].area)} kWh/m² (${effClass(e.E / H[s.house].area)})</td>
+      <td>${fmt(e.eur)} €</td><td>${fmt(e.co2, 1)} t</td><td>${i == null ? "" : `<button type="button" data-v="load" data-i="${i}">Laden</button> <button type="button" data-v="del" data-i="${i}" aria-label="Variante löschen">✕</button>`}</td></tr>`;
+  };
+  $("v-table").innerHTML = `<tr><th>Variante</th><th>Heizlast</th><th>Heizwärme</th><th>Endenergie</th><th>Kosten/Jahr</th><th>CO₂/Jahr</th><th></th></tr>`
+    + row("Bestand", {...base, heat: "gas"}) + row("Aktuelle Einstellung", s) + list.map((v, i) => row(v.name, {...base, ...v.s}, i)).join("");
+}
+function saveVariant() {
+  const all = variants(), list = all[s.house] = all[s.house] || [];
+  const name = ($("v-name").value || "").trim().slice(0, 60) || `Variante ${list.length + 1}`;
+  list.push({name, s: clone(s)});
+  try { localStorage.setItem("hausregler-varianten", JSON.stringify(all)); } catch (e) {}
+  $("v-name").value = "";
+  drawVariants();
+}
+
 function windowClass(U) {
   return U >= 2.5 ? "wie alte 2-fach-Isolierverglasung" : U >= 1.5 ? "wie 2-fach-Wärmeschutzglas (1995–2010)"
     : U >= 1.0 ? "wie gutes 2-fach- oder einfaches 3-fach-Fenster" : "wie 3-fach-Wärmeschutzglas im gedämmten Rahmen";
@@ -357,21 +756,28 @@ function windowClass(U) {
 
 function drawParts(h, st) {
   const cs = (h.constructions || []).filter(c => c && num(c.U) && c.U > 0);
+  const over = st.over || {};
+  const Ueff = g => {      // mean U of a group with the constructions changed in the workshop
+    const gc = cs.filter(c => c.group === g), A = gc.reduce((a, c) => a + c.area, 0);
+    return A > 0 ? gc.reduce((a, c) => a + (over[c.name] ? over[c.name].U : c.U) * c.area, 0) / A : null;
+  };
   $("parts").innerHTML = cs.map(c => {
-    const grp = h.groups[c.group], Ug = grp && grp.U > 0 ? grp.U : c.U;
-    const Unew = num(st[c.group]) ? c.U * st[c.group] / Ug : c.U, changed = Math.abs(Unew / c.U - 1) > 0.005;
+    const ov = over[c.name], U0 = ov ? ov.U : c.U;
+    const card = (() => {
+    const grp = h.groups[c.group], Ug = Ueff(c.group) || (grp && grp.U > 0 ? grp.U : c.U);
+    const Unew = num(st[c.group]) ? U0 * st[c.group] / Ug : U0, changed = Math.abs(Unew / U0 - 1) > 0.005;
     const head = `<h3>${esc(c.label || c.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(c.area)} m²</span></h3>
-      <p class="u">U im Bestand <b>${fmt(c.U, 2)}</b> W/m²K${changed ? `, eingestellt <b>${fmt(Unew, 2)}</b>` : ""}</p>`;
+      <p class="u">U im Bestand <b>${fmt(c.U, 2)}</b> W/m²K${ov ? `, Werkstatt <b>${fmt(U0, 2)}</b>` : ""}${changed ? `, eingestellt <b>${fmt(Unew, 2)}</b>` : ""}</p>`;
     if (c.group === "fenster" || c.group === "tuer") {
       const info = c.glazing ? `<ul><li><s style="background:#cbe6ef"></s><em>U<sub>g</sub> ${fmt(c.U_g, 1)}</em><span>${esc(c.glazing)}<br><small>g = ${fmt(c.g, 2)}</small></span></li>
         <li><s style="background:#7a5a3a"></s><em>U<sub>f</sub> ${fmt(c.U_f, 1)}</em><span>${esc(c.frame)}</span></li></ul>` : "";
       const now = c.group === "fenster" ? `<p class="add">${changed ? "Eingestellt: " : "Bestand: "}${windowClass(Unew)}</p>` : "";
       return `<div class="part">${head}${info}${now}</div>`;
     }
-    const layers = (c.layers || []).filter(l => l && num(l.d) && l.d > 0);
+    const layers = ((ov && ov.spec.layers ? specLayers(ov.spec) : c.layers) || []).filter(l => l && num(l.d) && l.d > 0);
     if (!layers.length) return `<div class="part">${head}<p class="u">Von diesem Bauteil ist nur der U-Wert bekannt.</p>${
-      changed && Unew < c.U ? `<p class="add">+ ${fmt(100 * 0.035 * (1 / Unew - 1 / c.U), 0)} cm Dämmung WLS 035 nötig</p>` : ""}</div>`;
-    const dAdd = changed && Unew < c.U ? 0.035 * (1 / Unew - 1 / c.U) : 0;
+      changed && Unew < U0 ? `<p class="add">+ ${fmt(100 * 0.035 * (1 / Unew - 1 / U0), 0)} cm Dämmung WLS 035 nötig</p>` : ""}</div>`;
+    const dAdd = changed && Unew < U0 ? 0.035 * (1 / Unew - 1 / U0) : 0;
     const D = layers.reduce((a, l) => a + l.d, 0) + dAdd, W = 300, Hh = 54, kx = W / D;
     let x = 0, pat = "";
     const rects = layers.map((l, i) => {
@@ -399,7 +805,24 @@ function drawParts(h, st) {
         <text x="${W}" y="${Hh + 16}" font-size="12" text-anchor="end" fill="var(--mute)">außen · ${fmt(100 * D, 0)} cm</text></svg>
       <ul>${list}</ul>
       ${dAdd ? `<p class="add">+ ${fmt(100 * dAdd, 0)} cm Dämmung WLS 035 für U ${fmt(Unew, 2)}</p>` : changed ? `<p class="add">Eingestellt schlechter als der Bestand.</p>` : ""}</div>`;
+    })();
+    return card.slice(0, -6) + partFoot(c, ov) + "</div>";
   }).join("");
+}
+
+function partFoot(c, ov) {
+  const m = c.moisture;
+  let b = "";
+  if (ov) b += `<span class="badge">in der Werkstatt geändert</span>`;
+  else if (m) {
+    const g = m.glaser, mo = m.mould;
+    b += g.condensation
+      ? `<span class="badge ${g.passed ? "ok" : "bad"}">Tauwasser ${fmt(1000 * g.mass)} g/m² ${g.passed ? "(trocknet aus)" : "(DIN 4108-3 nicht erfüllt)"}</span>`
+      : `<span class="badge ok">kein Tauwasser</span>`;
+    b += `<span class="badge ${mo.passed ? "ok" : "bad"}">Oberfläche ${fmt(mo.theta_si, 1)} °C${mo.passed ? "" : ": Schimmelgefahr"}</span>`;
+  }
+  return (b ? `<div class="badges">${b}</div>` : "")
+    + (c.spec ? `<button type="button" class="open" data-ws="${esc(c.name)}">In der Werkstatt öffnen</button>` : "");
 }
 
 function render() {
@@ -434,6 +857,9 @@ function render() {
   drawMonths(m, k);
   if (s.house !== drawnPlan) { drawPlans(H[s.house]); drawnPlan = s.house; }
   drawParts(H[s.house], s);
+  drawCosts(e, energy({...base, heat: "gas"}, ref, k));
+  drawVariants();
+  if (wsHouse !== s.house) { wsHouse = s.house; wsFill(); if (wsActive) wsOpen(); }
   PRESETS.forEach((p, i) => $("pre-" + i).setAttribute("aria-pressed", String(s.preset === i)));
   try { localStorage.setItem("hausregler", JSON.stringify(s)); } catch (e) {}
   window.claude?.hot?.snapshot?.(() => s);
@@ -441,6 +867,7 @@ function render() {
 
 function start(saved) {
   let st = saved && saved.house && H[saved.house] ? saved : null;
+  if (!st && location.hash.startsWith("#s=")) { try { const x = JSON.parse(decodeURIComponent(location.hash.slice(3))); if (x && H[x.house]) st = x; } catch (e) {} }
   if (!st) { try { const x = JSON.parse(localStorage.getItem("hausregler")); if (x && H[x.house]) st = x; } catch (e) {} }
   const key = st ? st.house : "einfamilienhaus_1965";
   base = defaults(key); ref = model(base);
@@ -457,20 +884,10 @@ $("eigen-datei").addEventListener("change", async e => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f) return;
-  try {
-    const h = JSON.parse(await f.text());
-    if (!validHouse(h)) throw new Error("format");
-    const key = addHouse(h);
-    const own = ownHouses(); own[key] = h;
-    try { localStorage.setItem("hausregler-eigen", JSON.stringify(own)); } catch (err) {}
-    fillHouses();
-    drawnPlan = null;
-    selectHouse(key);
-    $("eigen-hint").textContent = `${H[key].label} geladen: ${fmt(H[key].area)} m², Heizlast ${fmt(H[key].phi_HL / 1000, 1)} kW.`
-      + (H[key].Q_ref ? "" : " Ohne Referenzsimulation: Heizwärme nicht kalibriert.");
-  } catch (err) {
-    $("eigen-hint").textContent = "Die Datei passt nicht. Erwartet wird die JSON-Datei von homesweethome.hausregler.save_house.";
-  }
+  const text = await f.text();
+  $("ed-text").value = /\.ya?ml$/i.test(f.name) || !text.trim().startsWith("{") || !/"format"/.test(text) ? text : $("ed-text").value;
+  try { await analyseText(text); }
+  catch (err) { $("eigen-hint").textContent = "Die Datei ließ sich nicht rechnen: " + err.message; }
 });
 $("haus-wahl").addEventListener("change", e => { const heat = s.heat; base = defaults(e.target.value); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); });
 for (const id of ["p-gas", "p-strom"]) $(id).addEventListener("input", render);
@@ -479,6 +896,53 @@ PRESETS.forEach((p, i) => $("pre-" + i).addEventListener("click", () => {
   if (i === 3) s.vl = 45;
   render();
 }));
+$("parts").addEventListener("click", e => {
+  const name = e.target.dataset && e.target.dataset.ws;
+  if (!name) return;
+  wsActive = true; wsOpen(name);
+  $("werkstatt").scrollIntoView({behavior: "smooth"});
+});
+$("ws-c").addEventListener("change", e => { wsActive = true; wsOpen(e.target.value); });
+$("ws-hf").addEventListener("change", e => { ws.spec.heat_flow = e.target.value; wsCompute(); });
+$("ws-out").addEventListener("change", e => { ws.spec.outside = e.target.value; wsCompute(); });
+$("ws-add").addEventListener("click", () => { ws.spec.layers.push(["mineralwolle_035", 0.10]); wsForm(); wsCompute(); });
+$("ws-addf").addEventListener("click", () => { ws.spec.layers.push({d: 0.16, frame: "nadelholz", infill: "holzfaser_038", frame_width: 0.06, spacing: 0.625}); wsForm(); wsCompute(); });
+$("ws-reset").addEventListener("click", () => { if (s.over && ws.name) { delete s.over[ws.name]; } wsActive = true; wsOpen(ws && ws.name); render(); });
+$("ws-apply").addEventListener("click", wsApply);
+$("werkstatt").addEventListener("focusin", () => { if (!wsActive) { wsActive = true; wsOpen($("ws-c").value); } }, {once: true});
+for (const id of ["k-inv", "k-foe", "k-szen", "k-esc", "k-jahre"]) $(id).addEventListener("input", render);
+$("v-save").addEventListener("click", saveVariant);
+$("v-table").addEventListener("click", e => {
+  const v = e.target.dataset && e.target.dataset.v, i = +(e.target.dataset && e.target.dataset.i);
+  if (!v) return;
+  const all = variants(), list = all[s.house] || [];
+  if (v === "load" && list[i]) { s = {...base, ...clone(list[i].s), preset: null}; render(); }
+  if (v === "del") { list.splice(i, 1); try { localStorage.setItem("hausregler-varianten", JSON.stringify(all)); } catch (err) {} drawVariants(); }
+});
+$("v-link").addEventListener("click", async () => {
+  if (H[s.house].own) { $("v-hint").textContent = "Eigene Häuser bleiben auf Ihrem Gerät; der Link geht nur für die Beispielhäuser."; return; }
+  const url = location.href.split("#")[0] + "#s=" + encodeURIComponent(JSON.stringify(s));
+  try { await navigator.clipboard.writeText(url); $("v-hint").textContent = "Link kopiert."; }
+  catch (e) { $("v-hint").textContent = url; }
+});
+$("ed-bsp").addEventListener("change", async e => {
+  if (!e.target.value) return;
+  const r = await fetch(`py/${e.target.value}.yaml`);
+  if (r.ok) $("ed-text").value = await r.text();
+  e.target.value = "";
+});
+$("ed-run").addEventListener("click", async () => {
+  if (!$("ed-text").value.trim()) { $("ed-warn").textContent = "Erst eine Beschreibung eingeben oder ein Beispiel wählen."; return; }
+  try { const key = await analyseText($("ed-text").value); if (key) window.scrollTo({top: 0, behavior: "smooth"}); }
+  catch (err) { $("ed-warn").textContent = "Fehler: " + err.message; }
+});
+$("ed-dl").addEventListener("click", () => download("haus.yaml", $("ed-text").value, "text/yaml"));
+$("ed-json").addEventListener("click", () => {
+  const h = lastResult || (H[s.house].own ? ownHouses()[s.house] : null);
+  if (!h) { $("ed-warn").textContent = "Erst ein Haus rechnen."; return; }
+  download("haus_hausregler.json", JSON.stringify(h), "application/json");
+});
+try { const t = localStorage.getItem("hausregler-yaml"); if (t) $("ed-text").value = t; } catch (e) {}
 const hot = window.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
