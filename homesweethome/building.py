@@ -152,6 +152,7 @@ class Construction:
 
     @property
     def kind(self):
+        """"window" for a transparent construction (window data or g), else "opaque"."""
         return "window" if self.window is not None or self.g is not None else "opaque"
 
 
@@ -197,6 +198,7 @@ class Element:
 
     @property
     def U(self):
+        """U-value of the element's construction, W/(m^2 K)."""
         return self.construction.U
 
 
@@ -315,6 +317,7 @@ class Building:
     heating: object = None
 
     def room(self, name):
+        """The room of that name; KeyError lists the rooms there are."""
         for r in self.rooms:
             if r.name == name:
                 return r
@@ -322,10 +325,12 @@ class Building:
 
     @property
     def heated_area(self):
+        """Floor area of the heated rooms, m^2."""
         return sum(r.area for r in self.rooms if r.heated)
 
     @property
     def heated_volume(self):
+        """Air volume of the heated rooms, m^3."""
         return sum(r.volume for r in self.rooms if r.heated)
 
     def envelope(self):
@@ -334,6 +339,7 @@ class Building:
                 if e.to in ("outside", "ground", "unheated")]
 
     def envelope_area(self):
+        """Area of the thermal envelope (outside, ground, unheated), m^2."""
         return sum(e.area for _, e in self.envelope())
 
     def graph(self):
@@ -380,7 +386,7 @@ class Building:
 
     def check(self):
         """List of problems: neighbours that are no room, elements to "unheated"
-        without b_u, areas that differ from the room's outline by more than 5 %,
+        without b_u, heated rooms next to unheated rooms of the file, areas that differ from the room's outline by more than 5 %,
         heated rooms without emitter (if others have some), emitters missing on the
         strands of the heating circuits or listed twice."""
         from .hvac.system import check_system
@@ -392,6 +398,10 @@ class Building:
                     issues.append(f"{r.name}: neighbour {e.to!r} is no room")
                 if e.to == "unheated" and e.b_u is None:
                     issues.append(f"{r.name}: element to 'unheated' without b_u")
+                if e.to in names and r.heated and not self.room(e.to).heated:
+                    issues.append(f"{r.name}: neighbour {e.to!r} is not heated; the heat load "
+                                  f"takes its theta ({self.room(e.to).theta:g} degC), better "
+                                  f"use to: unheated with b_u")
             A_o = r.outline_area
             if A_o is not None and abs(A_o - r.area) > 0.05*r.area:
                 issues.append(f"{r.name}: area {r.area:g} m^2 differs from its outline "

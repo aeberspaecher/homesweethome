@@ -41,7 +41,6 @@ detailed calculation of a real junction.
 
 from dataclasses import dataclass
 
-import numpy as np
 
 from .fem2d import Boundary, Geometry, Rect
 

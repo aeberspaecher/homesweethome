@@ -2,7 +2,7 @@ import numpy as np
 
 from homesweethome.building import example
 from homesweethome.heatload import heat_load
-from homesweethome.uncertainty import fixed, heat_load_samples, lognormal, rank_correlation, sample, uniform
+from homesweethome.uncertainty import fixed, heat_load_samples, lognormal, sample, uniform
 
 
 def test_sampler_moments():

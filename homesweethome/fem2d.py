@@ -447,7 +447,7 @@ def framed_geometry(assembly, theta_i=20.0, theta_e=-5.0, rsi=None, rse=None, pe
             else:                                 # air layer
                 rects.append(Rect(0, y, width, y + d, layer.name, d/layer.resistance(assembly.heat_flow), 1.0, "#E8F1F8"))
         else:
-            (frame, f), (infill, _) = layer.parts[0], layer.parts[1]
+            (frame, _), (infill, _) = layer.parts[0], layer.parts[1]
             w = layer.frame_width
             rects.append(Rect.of(infill, 0, y, width, y + d, mu=mu))
             for k in range(periods):

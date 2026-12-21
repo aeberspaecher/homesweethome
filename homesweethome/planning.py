@@ -111,10 +111,7 @@ def quick_building(p):
             raise ValueError("Die Dämmdicke darf nicht negativ sein.")
         u = default_u(key, year)
         U[role] = round(1.0/(1.0/u + d/0.035), 3) if d else u
-    # whole window: glazing g of the period times a glazed share of 0.7
-    g = 0.7*(0.85 if U["window"] >= 4.5 else 0.76 if U["window"] >= 2.3 else
-             0.60 if U["window"] >= 1.1 else 0.50)
-    return quick_house(year, U=U, window_g=round(g, 2), **p)
+    return quick_house(year, U=U, **p)     # g of the windows from their U-value
 
 
 # --- measures ---------------------------------------------------------------------------------

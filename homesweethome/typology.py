@@ -26,12 +26,13 @@ für Bau und Heimat: Bekanntmachung der Regeln zur Datenaufnahme und
 Datenverwendung im Wohngebäudebestand vom 8. Oktober 2020, BAnz AT
 04.12.2020 B1, Tabellen 2 und 3.
 DIN EN 12831:2003-08, Tabelle 5 (temperature correction factors b_u).
+DIN V 4108-6:2003-06, Tabelle 6 (g of glazing), F_F = 0.7 (frame share).
 """
 
 import csv
 from pathlib import Path
 
-from .constants import B_U_GUIDE
+from .constants import B_U_GUIDE, WINDOW_G_BY_U, WINDOW_GLAZED_SHARE
 
 _DATA = Path(__file__).parent/"data"/"u_pauschal.csv"
 
@@ -94,6 +95,32 @@ def default_u(component, year):
     return u
 
 
+def default_window_g(U_w):
+    """Solar energy transmittance of a whole window of unknown make.
+
+    The glazing is guessed from the U-value of the window (single, uncoated
+    double, coated double or triple glazing, `constants.WINDOW_G_BY_U`) and
+    its g taken times the glazed share 0.7.
+
+    Parameters
+    ----------
+    U_w : float
+        U-value of the window in W/(m2 K).
+
+    Returns
+    -------
+    float
+        g of the whole window, frame included.
+
+    Examples
+    --------
+    >>> default_window_g(2.7)        # old double glazing: 0.7*0.76
+    0.53
+    """
+    g = next(g for u, g in WINDOW_G_BY_U if U_w >= u)
+    return round(WINDOW_GLAZED_SHARE*g, 2)
+
+
 def quick_house(year, length, width, storeys=2, storey_height=2.9, clear_height=2.5,
                 wall="aw_hochlochziegel", window="fenster_holz", window_share=0.15,
                 roof="decke_holz", roof_kind="dachboden", floor="boden_beton",
@@ -139,8 +166,8 @@ def quick_house(year, length, width, storeys=2, storey_height=2.9, clear_height=
         "roof", "floor", "door"), for example from a known build-up.
     window_g : float, optional
         Solar energy transmittance of the whole window, frame included (about
-        0.5 for old double glazing, 0.35 for triple glazing). Without it the
-        simulation knows no sun through the windows.
+        0.5 for old double glazing, 0.35 for triple glazing). Default:
+        `default_window_g` from the U-value of the window.
 
     Returns
     -------
@@ -151,6 +178,8 @@ def quick_house(year, length, width, storeys=2, storey_height=2.9, clear_height=
     U = dict(U or {})
     u = {role: U.get(role, default_u(key, year)) for role, key in
          (("wall", wall), ("window", window), ("roof", roof), ("floor", floor), ("door", door))}
+    if window_g is None:
+        window_g = default_window_g(u["window"])
     a_in = living_share*(length - 2*wall_thickness)*(width - 2*wall_thickness)
     rooms = []
     for s in range(storeys):
@@ -190,7 +219,7 @@ def quick_house(year, length, width, storeys=2, storey_height=2.9, clear_height=
         "n50": n50, "shielding": "moderate", "delta_U_tb": delta_U_tb,
         "assemblies": {
             "aussenwand": {"U": u["wall"]},
-            "fenster": {"U": u["window"], **({} if window_g is None else {"g": window_g})},
+            "fenster": {"U": u["window"], "g": window_g},
             "tuer": {"U": u["door"]},
             "dach": {"U": u["roof"], **roof_heat},
             "boden": {"U": u["floor"]},

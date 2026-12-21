@@ -1,5 +1,4 @@
 import numpy as np
-import pytest
 
 from homesweethome.building import example, from_dict
 from homesweethome.climate import ClimateData, synthetic_year
