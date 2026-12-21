@@ -173,7 +173,25 @@ auf einer Geraden, deren Steigung $H/\eta$ ist und deren Nullstelle die
 Heizgrenze. Diese \emph{Energiesignatur\index{energiesignatur@Energiesignatur}} liefert die Heizlast, wie das Haus
 bewohnt wird, und eine witterungsbereinigte Einsparung nach einer Maßnahme;
 im Beispielhaus liegt sie gut zehn Prozent unter der Normheizlast, weil die
-Bewohner nicht überall \SI{20}{\celsius} heizen (\notebook{330}). Mit stündlichen Daten aus einem smarten Thermostat oder einer
+Bewohner nicht überall \SI{20}{\celsius} heizen (\notebook{330}).
+\Cref{fig:ch07_signatur} zeigt ein Jahr Wochenwerte: Unterhalb der Heizgrenze
+von gut \SI{13}{\celsius} steigt die Gasleistung um \SI{0,63}{\kilo\watt} je
+Kelvin Kälte, darüber bleibt nur der Sockel für das Warmwasser. Wer seine
+Zählerstände ein Winterhalbjahr lang jeden Sonntag aufschreibt, hat damit die
+wichtigste Kennzahl seines Hauses selbst gemessen.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch07_signatur}
+  \caption{Energiesignatur des Beispielhauses aus 52 Wochenablesungen des
+    Gaszählers (hier simuliert mit Alltagsnutzung, Nachtabsenkung,
+    Kesselnutzungsgrad \SI{90}{\percent} und \SI{8}{\percent} Rauschen).
+    Bei \SI{-12}{\celsius} liegt die Gerade gut zehn Prozent unter der durch
+    $\eta$ geteilten Normheizlast (\notebook{330}).}
+  \label{fig:ch07_signatur}
+\end{figure}
+
+Mit stündlichen Daten aus einem smarten Thermostat oder einer
 Wärmepumpe lassen sich auch $\tau$ und die Aufteilung auf mehrere Kapazitäten
 schätzen, etwa mit einem 2R2C- oder dem 5R1C-Modell und der Methode der
 kleinsten Quadrate \parencite{MadsenHolst1995,BacherMadsen2011}. Für das Beispielhaus
