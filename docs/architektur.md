@@ -177,12 +177,15 @@ zählen nicht, außen gilt R_se = R_si).
 
 `use` wählt für einen Raum die Norm-Innentemperatur und den Mindestluftwechsel
 (`constants.THETA_INT`, `constants.N_MIN`): `wohnen`, `schlafen`, `kind`,
-`arbeiten`, `kueche` (20 °C), `bad` (24 °C), `wc` (20 °C), `flur`, `abstell`
-(15 °C) und `keller` (10 °C); Küche, Bad und WC mit 1,5 /h, sonst 0,5 /h. Das sind
-die Raumarten der Tabellen zur DIN EN 12831 (Beiblatt 1, DIN/TS 12831-1), keine
-Nutzungsprofile wie in DIN V 18599. `theta` und `n_min` am Raum überschreiben die
-Vorgabe. Im Hauslabor lassen sich die Temperaturen unter „So rechnet die
-Heizlast“ für jeden Raum ändern.
+`arbeiten`, `kueche`, `wc` und `flur` (Flur und Treppe innerhalb der Wohnung)
+20 °C, `bad` 24 °C, `treppenhaus` (gemeinsames, beheiztes Treppenhaus außerhalb
+der Wohnungen) und `abstell` 15 °C, `keller` 10 °C; Küche, Bad und WC mit
+1,5 /h, sonst 0,5 /h. Das sind die Raumarten der Tabelle der nationalen
+Ergänzung DIN/TS 12831-1 (Tabelle 32), keine Nutzungsprofile wie in DIN V 18599;
+`abstell` und `keller` sind Praxiswerte. `theta` und `n_min` am Raum
+überschreiben die Vorgabe, etwa für einen Flur, der bewusst kühler bleibt. Im
+Hauslabor lassen sich die Temperaturen unter „So rechnet die Heizlast“ für jeden
+Raum ändern.
 
 ### Wenn die Raumflächen nicht zum Geschoss passen
 
