@@ -176,6 +176,7 @@ homesweethome/
 ├── lattice.py          2D-RC-Netz eines Sparrenfelds, Grenzfälle = ISO-6946-Grenzwerte [da]
 ├── details.py         Detailkatalog: Ecke, Deckenauflager, Balkon, Fensterlaibung   [da]
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph              [da]
+├── typology.py        Pauschal-U-Werte nach Baualter (BAnz AT 04.12.2020 B1), quick_house [da]
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370) [da]
 ├── uncertainty.py     Monte-Carlo-Unsicherheit der Heizlast, Rangkorrelation (JCGM 101)
 ├── identification.py  2R2C-Grey-Box-Modell des Hauses aus Messdaten (Madsen, Bacher)
@@ -195,6 +196,7 @@ data/ im Paket: materials.csv, buildings/*.yaml (Beispielhäuser)
 | Nr. | Name | Inhalt | Meilenstein |
 |---|---|---|---|
 | 000 | Ihr Haus in zehn Minuten | Einstieg für Bauherren: Heizlast, Verluste je Bauteil, Ersparnis je Maßnahme, Wegweiser | ✔ |
+| 001 | Mein Haus erfassen | Eigenes Haus aus Baujahr, Grundriss und Pauschalwerten; verfeinern, gegen den Verbrauch prüfen (Prebound), als YAML speichern | ✔ |
 | 100 | Schichtaufbau und U-Wert | Privat-Ubakus: U-Wert, Temperatur, Sparren | M1 ✔ |
 | 110 | Tauwasser und Glaser-Verfahren | Diffusion, Glaser, Innendämmung, Grenzen | M1 ✔ |
 | 111 | Feuchte über die Jahre | Sorption, Kapillarität, Saugversuch, Innendämmung im Vergleich | ✔ |

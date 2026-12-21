@@ -51,6 +51,7 @@ print(glaser(wand).summary())
 | Nr. | Name |
 |---|---|
 | 000 | [Ihr Haus in zehn Minuten](notebooks/000_ihr_haus_in_zehn_minuten.ipynb) |
+| 001 | [Mein Haus erfassen](notebooks/001_mein_haus_erfassen.ipynb) |
 | 100 | [Schichtaufbau und U-Wert](notebooks/100_schichtaufbau_u_wert.ipynb) |
 | 110 | [Tauwasser und Glaser-Verfahren](notebooks/110_tauwasser_glaser.ipynb) |
 | 111 | [Feuchte über die Jahre](notebooks/111_feuchte_ueber_die_jahre.ipynb) |

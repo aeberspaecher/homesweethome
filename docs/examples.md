@@ -18,11 +18,18 @@ Das Beispielhaus von 1965: Heizlast je Raum, Verluste je Bauteil, Ersparnis je M
 
 - {doc}`000 Ihr Haus in zehn Minuten <notebooks/000_ihr_haus_in_zehn_minuten>`
 
+### Mein Haus erfassen
+
+Das eigene Haus aus Baujahr, Grundriss und Pauschalwerten der Bekanntmachung 2020, verfeinert und gegen den Verbrauch geprüft.
+
+- {doc}`001 Mein Haus erfassen <notebooks/001_mein_haus_erfassen>`
+
 ```{toctree}
 :hidden:
 :caption: 0xx Einstieg
 
 notebooks/000_ihr_haus_in_zehn_minuten
+notebooks/001_mein_haus_erfassen
 ```
 
 ## 1xx Bauteile: Wärme und Feuchte in einer Dimension

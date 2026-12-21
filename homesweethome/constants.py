@@ -362,3 +362,9 @@ EN15026_THETA_I = ((10.0, 20.0), (20.0, 25.0))
 #: 60 % from 20 degC, linear between; high moisture load adds 0.05.
 EN15026_PHI_I = ((-10.0, 0.30), (20.0, 0.60))
 EN15026_PHI_HIGH_LOAD = 0.05
+
+# --- Temperature correction factors for unheated spaces (DIN EN 12831:2003, Tabelle 5) ---
+#: Guide values b_u for the quick building model (`homesweethome.typology`):
+#: unheated attic under an uninsulated roof, cellar without windows or outside
+#: doors, cellar with windows or outside doors.
+B_U_GUIDE = {"dachraum": 0.9, "keller": 0.5, "keller_fenster": 0.8}
