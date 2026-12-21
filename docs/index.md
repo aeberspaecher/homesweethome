@@ -11,7 +11,7 @@
 - {doc}`examples`: die Notebooks mit Erklärungen und Werkzeugen, zum Beispiel
   Notebook 100 (Schichtaufbau und U-Wert) als U-Wert-Rechner für den eigenen Aufbau.
 - {doc}`conventions`: Einheiten, Vorzeichen und Normbezüge.
-- {doc}`architektur`: Gebäudemodell, Modellebenen und Roadmap.
+- {doc}`architektur`: wie die Bibliothek aufgebaut ist, Gebäudeformat und Module.
 - {doc}`api/index`: alle Module, Klassen und Funktionen.
 
 Das Begleitbüchlein *Ein Rundgang durch die Bauphysik* liegt als

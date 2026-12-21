@@ -19,7 +19,7 @@ Das Repository hat drei Teile:
 
 **[Dokumentation](https://aeberspaecher.github.io/homesweethome/)** ·
 **[Notebooks](https://aeberspaecher.github.io/homesweethome/examples.html)** ·
-**[Architektur und Roadmap](docs/architektur.md)**
+**[Aufbau der Bibliothek](docs/architektur.md)**
 
 ## Installation
 
