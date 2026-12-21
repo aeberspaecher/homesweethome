@@ -144,12 +144,16 @@ RHO_CP_AIR = 0.34*3600.0
 #: D.5a / national annex): living and bedrooms 0.5, kitchens and bathrooms
 #: with window 1.5 (as defaults; DIN/TS 12831-1 gives volume flows by use).
 N_MIN = {"wohnen": 0.5, "schlafen": 0.5, "kind": 0.5, "arbeiten": 0.5, "kueche": 1.5,
-         "bad": 1.5, "wc": 1.5, "flur": 0.5, "abstell": 0.5, "keller": 0.5}
-#: Design room temperatures in degC by use (Beiblatt 1 zu DIN EN 12831;
-#: living rooms 20, bathrooms 24, halls 15). Defaults; override per room.
+         "bad": 1.5, "wc": 1.5, "flur": 0.5, "treppenhaus": 0.5, "abstell": 0.5, "keller": 0.5}
+#: Design room temperatures in degC by use (DIN/TS 12831-1:2020, table 32, as
+#: quoted in the literature, e.g. Markert, Praxis Heizlastberechnung): living
+#: rooms, kitchens, WCs and halls inside the dwelling 20, bathrooms 24, heated
+#: common stairwells outside the dwellings 15. "abstell" (heated store rooms)
+#: 15 and "keller" (heated cellar) 10 are practical values, not lines of the
+#: table. Defaults; override per room with theta.
 THETA_INT = {"wohnen": 20.0, "schlafen": 20.0, "kind": 20.0, "arbeiten": 20.0,
-             "kueche": 20.0, "bad": 24.0, "wc": 20.0, "flur": 15.0, "abstell": 15.0,
-             "keller": 10.0}
+             "kueche": 20.0, "bad": 24.0, "wc": 20.0, "flur": 20.0, "treppenhaus": 15.0,
+             "abstell": 15.0, "keller": 10.0}
 #: Shielding coefficient e of the infiltration formula V_inf = 2 V n50 e eps
 #: (DIN EN 12831:2003, table D.8), by shielding class, for rooms with one
 #: exposed opening and with more than one; rooms without openings: 0.
