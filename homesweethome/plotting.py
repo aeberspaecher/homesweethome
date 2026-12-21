@@ -32,6 +32,7 @@ CATEGORY_COLOURS = {
     "Bahnen und Folien": "#5C7CA8",
     "Metalle und Glas": "#9DB4C0",
     "Schüttungen": "#BDB7A8",
+    "Beläge und Deckungen": "#B07A5A",
     "Luft": "#FFFFFF",
 }
 
@@ -50,6 +51,7 @@ CATEGORY_HATCHES = {
     "Platten": "",
     "Dämmstoffe": "xx",
     "Schüttungen": "oo",
+    "Beläge und Deckungen": "",
     "Bahnen und Folien": "",
     "Metalle und Glas": "",
     "Luft": "",
@@ -90,6 +92,18 @@ MATERIAL_COLOURS = {
     "strohlehm_1200": "#B48A5E", "leichtlehm_800": "#D2B48C", "lehmstein_1600": "#9C6B45",
     "huettenstein": "#7D7A80", "holzwolle_hwl": "#CDB386", "faserzement": "#8E9AA3",
     "schilfrohr": "#C2B36E", "schlackenwolle": "#D8C26A", "torfoleum": "#6B4E3A",
+    # floor and roof coverings
+    "fliesen": "#D3DCE8", "parkett": "#8A5530", "linoleum": "#B7A77A", "pvc_belag": "#C7D1C0",
+    "teppich": "#9E6E8C", "dachziegel": "#A9452D", "betondachstein": "#7E8187",
+    "schiefer": "#3E4650", "gruendach_substrat": "#5F7A3A",
+    # additions to screeds, fills, insulation, plasters, masonry
+    "gussasphalt": "#4A4A4A", "schaumglasschotter": "#5A5F66", "blaehton": "#C25E36",
+    "perlite": "#F4F1EA", "mw_t_035": "#F2D86B", "schaumglas_041": "#6F7378",
+    "holzfaser_udp": "#8FA650", "pf_022": "#F0A8B0", "mineraldaemmplatte": "#E9F1F4",
+    "schafwolle_040": "#EFE6D0", "strohballen": "#E6C95A", "vip_008": "#C0C6D9",
+    "aerogel_matte": "#BFE0E8", "aerogel_putz": "#D8EEF0", "silikatputz": "#F5EFE3",
+    "klinker_2000": "#8E3B2A", "plz_007": "#F1D0BC", "hbl_lb_800": "#A99E86",
+    "epdm": "#151515", "alu_dampfsperre": "#9FB0C4", "zink": "#8C949C", "kupfer": "#B8733D",
     # membranes: blues and black
     "pe_folie": "#7FA6D1", "dampfbremse_2": "#3D6FA8", "dampfbremse_var": "#1F4E79",
     "unterdeckbahn": "#4C8C6A", "bitumenbahn": "#2B2B2B",
