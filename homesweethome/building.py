@@ -63,6 +63,22 @@ resistances by DIN EN ISO 6946. Without it, an assembly declared ``up`` or
 ``down`` counts as ``horizontal`` on elements tilted 60 degrees or more, as the
 standard says (heat flow within 30 degrees of the horizontal), so one roof
 build-up serves both the slope and a steep dormer cheek.
+
+**Room outlines.** The calculation needs no geometry, so a room of any shape
+(an L, a bay, slanted walls) is one room with its floor area and the areas of
+its wall pieces. ``outline`` optionally gives the shape of the floor as a
+polygon in m (internal dimensions, x to the east, y to the north, corners in
+order, either sense)::
+
+    rooms:
+      - name: Wohnen
+        outline: [[0, 0], [5, 0], [5, 4], [3, 4], [3, 6], [0, 6]]   # an L of 26 m^2
+        elements: [...]
+
+Without ``area`` the room takes the area of the outline (shoelace formula);
+with both, `Building.check` reports a difference of more than 5 %. When every
+room of a floor has an outline, the floor plans (`plotting.plot_floor_plans`,
+the Hauslabor) are drawn to scale from them; otherwise schematically.
 """
 
 from dataclasses import dataclass, field
@@ -160,6 +176,7 @@ class Room:
     floor: str = ""
     heated: bool = True
     air_volume: float = None
+    outline: tuple = None
 
     def __post_init__(self):
         if self.theta is None:
@@ -173,9 +190,38 @@ class Room:
         under a sloped roof), else area times height."""
         return self.air_volume if self.air_volume is not None else self.area*self.height
 
+    @property
+    def outline_area(self):
+        """Floor area of `outline` in m^2 (None without outline)."""
+        return None if self.outline is None else abs(polygon_area(self.outline))
+
     def exposed_openings(self):
         """Number of windows and doors to the outside (for infiltration)."""
         return sum(1 for e in self.elements if e.to == "outside" and e.is_opening)
+
+
+def polygon_area(points):
+    """Signed area of a polygon by the shoelace formula, m^2 (positive when
+    the corners run counter-clockwise).
+
+    >>> polygon_area([(0, 0), (5, 0), (5, 4), (3, 4), (3, 6), (0, 6)])
+    26.0
+    """
+    p = np.asarray(points, dtype=float)
+    x, y = p[:, 0], p[:, 1]
+    return float(0.5*(np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y)))
+
+
+def _outline(name, points):
+    try:
+        pts = tuple((float(x), float(y)) for x, y in points)
+    except (TypeError, ValueError):
+        raise ValueError(f"room {name}: outline must be a list of [x, y] corners") from None
+    if len(pts) > 1 and pts[0] == pts[-1]:
+        pts = pts[:-1]                       # closed by repeating the first corner
+    if len(pts) < 3 or abs(polygon_area(pts)) < 1e-9:
+        raise ValueError(f"room {name}: outline needs at least three corners and an area")
+    return pts
 
 
 def sloped_room_volume(length, depth, knee_height, pitch, ceiling_height=None):
@@ -293,7 +339,8 @@ class Building:
         return dc_replace(new, **changes)
 
     def check(self):
-        """List of problems: neighbours that are no room, partitions listed one-sided."""
+        """List of problems: neighbours that are no room, elements to "unheated"
+        without b_u, areas that differ from the room's outline by more than 5 %."""
         names = {r.name for r in self.rooms}
         issues = []
         for r in self.rooms:
@@ -302,6 +349,10 @@ class Building:
                     issues.append(f"{r.name}: neighbour {e.to!r} is no room")
                 if e.to == "unheated" and e.b_u is None:
                     issues.append(f"{r.name}: element to 'unheated' without b_u")
+            A_o = r.outline_area
+            if A_o is not None and abs(A_o - r.area) > 0.05*r.area:
+                issues.append(f"{r.name}: area {r.area:g} m^2 differs from its outline "
+                              f"({A_o:.1f} m^2)")
         return issues
 
 
@@ -373,6 +424,10 @@ def from_dict(data, db=None):
             elements.append(Element(c, float(area)*count, **ed))
         if "volume" in rd:
             rd["air_volume"] = float(rd.pop("volume"))
+        if rd.get("outline") is not None:
+            rd["outline"] = _outline(rd.get("name", "?"), rd["outline"])
+            if rd.get("area") is None:
+                rd["area"] = round(abs(polygon_area(rd["outline"])), 4)
         rooms.append(Room(elements=elements, **rd))
     keys = ("n50", "shielding", "delta_U_tb", "ground", "groundwater_shallow")
     return Building(data.get("name", ""), loc, rooms, constructions=cons,

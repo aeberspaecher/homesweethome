@@ -11,8 +11,9 @@ simulation (`homesweethome.simulation`) in the same year as the reference it
 is calibrated against. `year_results` condenses that simulation to days for
 the page's year chart (heating per day, room temperatures, overheating). Partitions are left out: their heat stays in the house.
 
-For the page's picture of the house, `house_data` also exports the schematic
-floor plans of `homesweethome.plotting.floor_layout` with the heat load of
+For the page's picture of the house, `house_data` also exports the
+floor plans of `homesweethome.plotting.floor_geometry` (to scale where the
+rooms have outlines, else schematic) with the heat load of
 every room, and the layers of every envelope construction (material, thickness,
 lambda and drawing colour of `homesweethome.plotting`), inside to outside.
 
@@ -177,7 +178,7 @@ def year_results(building, climate, region="B"):
 
 
 def floor_plans(building, hl=None):
-    """Schematic floor plans with the heat load of every room.
+    """Floor plans with the heat load of every room.
 
     Parameters
     ----------
@@ -188,27 +189,40 @@ def floor_plans(building, hl=None):
     Returns
     -------
     list of dict
-        One entry per floor in order of appearance: name, side (edge of the
-        square in m whose area is the floor area) and rooms, each with name,
-        area (m^2), theta (degC), heated, phi (heat load in W), rect
-        (x0, y0, x1, y1 in m, y to the north, from `plotting.floor_layout`)
-        and windows (side N/E/S/W and area in m^2 of every window to the outside).
+        One entry per floor in order of appearance: name, width and height of
+        the plan (m), scaled (True when drawn to scale from the room outlines,
+        else schematic, see `plotting.floor_geometry`), side (the larger of
+        width and height; for older pages) and rooms, each with name, area
+        (m^2), theta (degC), heated, phi (heat load in W), poly (corners, m,
+        y to the north), outer (per edge: outside wall), label (point for the
+        text) and clear (free width there, m), marks (one segment x0, y0, x1,
+        y1 per window), rect (bounding box x0, y0, x1, y1) and windows (side
+        N/E/S/W and area in m^2 of every window to the outside).
     """
-    from .plotting import _ORIENT_PARTS, floor_layout
+    from .plotting import _ORIENT_PARTS, floor_geometry
     hl = hl or heat_load(building)
     phi = {r.name: float(r.phi_T + r.phi_V + r.phi_RH) for r in hl.rooms}
     out = []
     for fl in dict.fromkeys(r.floor for r in building.rooms):
         rooms = [r for r in building.rooms if r.floor == fl]
-        lay, side = floor_layout(rooms)
-        out.append({"name": fl or "Geschoss", "side": round(float(side), 3), "rooms": [{
-            "name": r.name, "area": r.area, "theta": r.theta, "heated": r.heated,
-            "phi": round(phi.get(r.name, 0.0)),
-            "rect": [round(float(v), 3) for v in lay[r.name]],
-            "windows": [{"side": _ORIENT_PARTS.get(e.orientation, "S")[:1], "area": round(e.area, 2)}
-                        for e in r.elements
-                        if e.to == "outside" and e.construction.kind == "window" and e.orientation],
-        } for r in rooms]})
+        g = floor_geometry(rooms)
+        entries = []
+        for r in rooms:
+            gr = g["rooms"][r.name]
+            xs, ys = [p[0] for p in gr["poly"]], [p[1] for p in gr["poly"]]
+            entries.append({
+                "name": r.name, "area": r.area, "theta": r.theta, "heated": r.heated,
+                "phi": round(phi.get(r.name, 0.0)),
+                "poly": gr["poly"], "outer": gr["outer"], "label": gr["label"], "clear": gr["clear"],
+                "marks": gr["windows"],
+                "rect": [round(float(v), 3) for v in (min(xs), min(ys), max(xs), max(ys))],
+                "windows": [{"side": _ORIENT_PARTS.get(e.orientation, "S")[:1], "area": round(e.area, 2)}
+                            for e in r.elements
+                            if e.to == "outside" and e.construction.kind == "window" and e.orientation],
+            })
+        out.append({"name": fl or "Geschoss", "width": round(g["width"], 3), "height": round(g["height"], 3),
+                    "side": round(max(g["width"], g["height"]), 3), "scaled": g["scaled"],
+                    "rooms": entries})
     return out
 
 
