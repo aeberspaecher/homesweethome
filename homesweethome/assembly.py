@@ -44,7 +44,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .constants import R_SE, R_SI
+from .constants import EPS_SURFACE, H_RO, R_SE, R_SI
 from .materials import Material
 
 #: Still air, as a material for vapour diffusion (mu = 1) and heat capacity.
@@ -61,13 +61,49 @@ _AIR_R = {
 }
 
 
-def air_layer_resistance(d, heat_flow="horizontal"):
+def air_layer_resistance(d, heat_flow="horizontal", width=None):
     """Thermal resistance in m^2 K/W of a still air layer of thickness d (m).
 
     After DIN EN ISO 6946, Table 8, for surfaces of high emissivity. Beyond
-    0.3 m the value is kept constant.
+    0.3 m the value is kept constant. With `width` (m, across the heat flow)
+    less than ten times the thickness, the layer is a small or divided air
+    void, such as the air between joists or rafters, and `air_void_resistance`
+    applies.
     """
+    if width is not None and width < 10*d:
+        return air_void_resistance(d, width, heat_flow)
     return float(np.interp(d, _AIR_D, _AIR_R[heat_flow]))
+
+
+def air_void_resistance(d, b, heat_flow="horizontal", eps=EPS_SURFACE):
+    """Thermal resistance in m^2 K/W of a small or divided still air void.
+
+    DIN EN ISO 6946:2018, annex D: an air space of thickness d (in the
+    direction of heat flow) and width b (across it), for example the bay
+    between two joists, has
+
+        R_g = 1/(h_a + E h_ro (1 + sqrt(1 + d^2/b^2) - d/b)/2)
+
+    with the convective coefficient h_a = max(1.25, 0.025/d) for horizontal
+    heat flow, max(1.95, 0.025/d) upwards and max(0.12 d^-0.44, 0.025/d)
+    downwards, the emissivity factor E = 1/(1/eps + 1/eps - 1) and h_ro = 5.1
+    W/(m^2 K). The side walls of a narrow void see less of the far face, so
+    radiation carries less heat than across a wide layer and R_g is larger.
+    For b much larger than d the bracket tends to 2 and R_g to that of an
+    unbounded air layer.
+
+    >>> round(air_void_resistance(0.18, 0.62, "up"), 3)   # joists 8 cm on 70 cm
+    0.178
+    """
+    if heat_flow == "horizontal":
+        h_a = max(1.25, 0.025/d)
+    elif heat_flow == "up":
+        h_a = max(1.95, 0.025/d)
+    else:
+        h_a = max(0.12*d**-0.44, 0.025/d)
+    E = 1.0/(2.0/eps - 1.0)
+    r = d/b
+    return float(1.0/(h_a + E*H_RO*(1.0 + np.sqrt(1.0 + r*r) - r)/2.0))
 
 
 @dataclass(frozen=True)
@@ -107,6 +143,7 @@ class Layer:
     is_air: bool = False
     frame_width: float = None
     spacing: float = None
+    air_width: float = None
 
     def __post_init__(self):
         if self.parts is None:
@@ -134,32 +171,59 @@ class Layer:
         """Rafters or studs of width frame_width on centres spacing, with infill between.
 
         A convenience for `mixed`: the frame fraction is frame_width/spacing.
+        `infill` None (or the material `AIR`) means still air between the
+        members, for example an open joist floor or rafters without
+        insulation; its resistance is that of a small air void of thickness d
+        and width spacing - frame_width (DIN EN ISO 6946, annex D).
         """
+        if infill is None:
+            infill = AIR
         f = frame_width/spacing
         return cls(None, d, parts=((frame, f), (infill, 1.0 - f)), grid=grid, name=name,
                    frame_width=frame_width, spacing=spacing)
 
     @classmethod
-    def air(cls, d, name=None):
-        """Still (unventilated) air layer of thickness d."""
-        return cls(AIR, d, name=name or "Luftschicht", is_air=True)
+    def air(cls, d, name=None, width=None):
+        """Still (unventilated) air layer of thickness d; with `width` (m)
+        less than 10 d a small air void (DIN EN ISO 6946, annex D)."""
+        return cls(AIR, d, name=name or "Luftschicht", is_air=True, air_width=width)
 
     @property
     def homogeneous(self):
         """True if the layer has one material."""
         return len(self.parts) == 1
 
+    def is_air_part(self, part):
+        """True if part `part` is still air (an air layer, or air between joists)."""
+        return self.is_air or self.parts[part][0] is AIR
+
+    def _air_width(self):
+        if self.air_width is not None:
+            return self.air_width
+        if self.frame_width and self.spacing:
+            return self.spacing - self.frame_width
+        return None
+
     def resistance(self, heat_flow="horizontal", part=0):
-        """Thermal resistance d/lambda of one part in m^2 K/W."""
-        if self.is_air:
-            return air_layer_resistance(self.d, heat_flow)
+        """Thermal resistance of one part in m^2 K/W: d/lambda, or for still
+        air DIN EN ISO 6946 (an air void between joists by annex D)."""
+        if self.is_air_part(part):
+            return air_layer_resistance(self.d, heat_flow, self._air_width())
         return self.d/self.parts[part][0].lambda_
+
+    def part_lambda(self, part=0, heat_flow="horizontal"):
+        """Conductivity of one part in W/(m K); for still air the equivalent
+        d/R of DIN EN ISO 6946 (6.7.2: air in an inhomogeneous layer counts as
+        a material of this conductivity)."""
+        if self.is_air_part(part):
+            return self.d/self.resistance(heat_flow, part)
+        return self.parts[part][0].lambda_
 
     def lower_limit_resistance(self, heat_flow="horizontal"):
         """Resistance with the area weighted conductivity (isothermal planes)."""
         if self.is_air:
-            return air_layer_resistance(self.d, heat_flow)
-        lam = sum(f*m.lambda_ for m, f in self.parts)
+            return self.resistance(heat_flow)
+        lam = sum(f*self.part_lambda(k, heat_flow) for k, (m, f) in enumerate(self.parts))
         return self.d/lam
 
     def sd(self, part=0, mu="mean"):
@@ -180,7 +244,10 @@ class Layer:
     def section_layer(self, part):
         """The homogeneous layer made of one part."""
         m = self.parts[part][0]
-        return Layer(m, self.d, name=m.name, is_air=self.is_air)
+        if self.is_air_part(part):
+            return Layer(AIR, self.d, name=self.name if self.is_air else m.name, is_air=True,
+                         air_width=self._air_width())
+        return Layer(m, self.d, name=m.name)
 
 
 @dataclass

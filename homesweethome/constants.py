@@ -47,6 +47,14 @@ R_SI = {"up": 0.10, "horizontal": 0.13, "down": 0.17}
 #: Exterior surface resistance (in contact with outside air).
 R_SE = 0.04
 
+# --- Air layers and air voids (DIN EN ISO 6946:2018, 6.9 and annex D) -----
+#: Hemispherical emissivity of ordinary building surfaces (not low-e) and the
+#: radiative coefficient of a black body at 10 degC, h_ro = 4 sigma T^3, in
+#: W/(m^2 K). The emissivity factor of two such surfaces facing each other is
+#: E = 1/(1/eps + 1/eps - 1) = 0.82.
+EPS_SURFACE = 0.9
+H_RO = 5.1
+
 # --- Surface resistances for moisture checks, m^2 K/W ---------------------
 #: Interior surface resistance for mould and Glaser checks (DIN 4108-2/-3).
 R_SI_MOISTURE = 0.25

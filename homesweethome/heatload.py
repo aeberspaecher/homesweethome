@@ -104,6 +104,11 @@ class RoomLoad:
     phi_V: float
     phi_RH: float
     elements: list = field(default_factory=list)   # (element, construction, neighbour, Phi in W)
+    #: (element, construction, neighbour, A in m^2, U in W/(m^2 K), H in W/K, reference): the
+    #: element's heat flow is H (theta - theta_ref) with theta_ref the design outside temperature
+    #: ("e"; to outside, and to unheated spaces with b_u in H), the annual mean outside
+    #: temperature ("me"; ground, f_g1 and G_w in H) or the neighbour room's temperature.
+    coefficients: list = field(default_factory=list)
 
     @property
     def phi_HL(self):
@@ -204,16 +209,18 @@ def heat_load(building, theta_e=None, f_RH=0.0, delta_U_tb=None):
         th_i = r.theta
         dT = th_i - th_e
         H = {"ie": 0.0, "iue": 0.0, "ig": 0.0, "ij": 0.0}
-        parts = []
+        parts, coef = [], []
         for e in r.elements:
             if e.to == "outside":
                 h = e.area*(e.U + dU)
                 H["ie"] += h
+                coef.append((h, "e"))
             elif e.to == "unheated":
                 if e.b_u is None:
                     raise ValueError(f"{r.name}: element to 'unheated' needs b_u")
                 h = e.area*(e.U + dU)*e.b_u
                 H["iue"] += h
+                coef.append((h, "e"))
             elif e.to == "ground":
                 A_g = g.get("area", e.area)
                 P_g = e.perimeter or g.get("perimeter")
@@ -225,11 +232,15 @@ def heat_load(building, theta_e=None, f_RH=0.0, delta_U_tb=None):
                 f_g2 = (th_i - th_me)/dT
                 h = F_G1*f_g2*e.area*U_eq*G_W[bool(building.groundwater_shallow)]
                 H["ig"] += h
+                coef.append((F_G1*e.area*U_eq*G_W[bool(building.groundwater_shallow)], "me"))
             else:
                 th_j = building.room(e.to).theta
                 h = e.area*e.U*(th_i - th_j)/dT
                 H["ij"] += h
+                coef.append((e.area*e.U, e.to))
             parts.append((e.name or e.construction.name, e.construction.name, e.to, h*dT))
+            c, ref = coef[-1]
+            coef[-1] = (e.name or e.construction.name, e.construction.name, e.to, e.area, e.U, c, ref)
         phi_T = sum(H.values())*dT
         n_open = r.exposed_openings()
         e_shield = 0.0 if n_open == 0 else (e_one if n_open == 1 else e_many)
@@ -238,7 +249,7 @@ def heat_load(building, theta_e=None, f_RH=0.0, delta_U_tb=None):
         phi_V = RHO_CP_AIR*max(V_inf, V_min)/3600*dT
         phi_RH = f_RH*r.area
         rooms.append(RoomLoad(r.name, th_i, r.area, r.volume, H["ie"], H["iue"], H["ig"], H["ij"],
-                              phi_T, V_inf, V_min, phi_V, phi_RH, parts))
+                              phi_T, V_inf, V_min, phi_V, phi_RH, parts, coef))
         bphi_T += (H["ie"] + H["iue"] + H["ig"])*dT
         bphi_V += RHO_CP_AIR*max(0.5*V_inf, V_min)/3600*dT
         bphi_RH += phi_RH
