@@ -14,7 +14,8 @@
 - {doc}`architektur`: wie die Bibliothek aufgebaut ist, Gebäudeformat und Module.
 - {doc}`api/index`: alle Module, Klassen und Funktionen.
 - [Hausregler](https://aeberspaecher.github.io/homesweethome/hausregler/): die Beispielhäuser im Browser, mit Schiebereglern für
-  U-Werte, Lüftung, Raumtemperatur und Heizung.
+  U-Werte, Lüftung, Raumtemperatur und Heizung, dazu Grundrisse mit der Heizlast je Raum und
+  die Bauteilaufbauten mit ihren Materialien.
 
 Das Begleitbüchlein *Ein Rundgang durch die Bauphysik* liegt als
 [PDF im Repository](https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf).

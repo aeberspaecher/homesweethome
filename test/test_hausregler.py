@@ -29,3 +29,42 @@ def test_save_house_writes_json(tmp_path):
     back = json.loads(p.read_text(encoding="utf-8"))
     assert back["label"] == "Test" and back["format"] == "homesweethome-hausregler-1"
     assert back["Q_ref"] == d["Q_ref"] > 0
+
+
+def test_floor_plans_fill_each_floor_with_the_room_areas():
+    b = example("siedlungshaus_1928")
+    d = house_data(b, simulate_reference=False)
+    hl = heat_load(b)
+    assert [f["name"] for f in d["floors"]] == ["EG", "OG", "DG"]
+    for f in d["floors"]:
+        areas = [r["area"] for r in f["rooms"]]
+        assert f["side"]**2 == pytest.approx(sum(areas), rel=1e-3)
+        for r in f["rooms"]:
+            x0, y0, x1, y1 = r["rect"]
+            assert (x1 - x0)*(y1 - y0) == pytest.approx(r["area"], rel=2e-3)
+    # the room heat loads add up to the sum over the rooms of the heat load calculation
+    total = sum(r["phi"] for f in d["floors"] for r in f["rooms"])
+    assert total == pytest.approx(sum(r.phi_T + r.phi_V + r.phi_RH for r in hl.rooms), abs=len(b.rooms))
+    # every window to the outside is listed once
+    n = sum(1 for r in b.rooms for e in r.elements
+            if e.to == "outside" and e.construction.kind == "window" and e.orientation)
+    assert sum(len(r["windows"]) for f in d["floors"] for r in f["rooms"]) == n
+
+
+def test_constructions_list_the_layers_inside_to_outside():
+    b = example("siedlungshaus_1928")
+    cs = {c["name"]: c for c in house_data(b, simulate_reference=False)["constructions"]}
+    assert "innenwand" not in cs                       # partitions are left out
+    wall = cs["aussenwand"]
+    assert wall["group"] == "wand" and wall["label"] == "Außenwand"
+    assert [l["parts"][0]["key"] for l in wall["layers"]] == ["kalkputz", "vollziegel", "kalkzementputz"]
+    assert sum(l["d"] for l in wall["layers"]) == pytest.approx(0.415)
+    # inhomogeneous layer: beams and fill with their area shares
+    fill = cs["kellerdecke"]["layers"][1]
+    assert sum(p["share"] for p in fill["parts"]) == pytest.approx(1.0, abs=1e-3)
+    assert {p["key"] for p in fill["parts"]} == {"nadelholz", "schlacke"}
+    assert cs["fenster"]["U_g"] == 2.8 and "layers" not in cs["fenster"]
+    # areas per group agree with the group areas
+    d = house_data(b, simulate_reference=False)
+    for g, v in d["groups"].items():
+        assert sum(c["area"] for c in cs.values() if c["group"] == g) == pytest.approx(v["area"], abs=0.05)
