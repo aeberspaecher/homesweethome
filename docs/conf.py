@@ -10,6 +10,9 @@ during the build). They live in notebooks/ at the top of the repository and
 are copied into docs/notebooks/ on every build.
 """
 
+import base64
+import io
+import json
 import os
 import shutil
 import zipfile
@@ -25,17 +28,23 @@ shutil.rmtree(_nb_target, ignore_errors=True)
 shutil.copytree(ROOT/"notebooks", _nb_target,
                 ignore=shutil.ignore_patterns(".ipynb_checkpoints", "*.json"))
 
-# The Hauslabor runs the library in the browser (Pyodide): pack the package
-# and the example buildings next to the page (not in git, see .gitignore).
+# The Hauslabor runs the library in the browser (Pyodide): pack the package and
+# the example buildings into one script next to the page, py/bundle.js (not in
+# git, see .gitignore). The page loads it with a <script> tag, which also works
+# where fetch() and .zip files are not served (file://, Artifacts).
 _py_target = DOCS/"_extra"/"hauslabor"/"py"
 shutil.rmtree(_py_target, ignore_errors=True)
 _py_target.mkdir(parents=True)
-with zipfile.ZipFile(_py_target/"homesweethome.zip", "w", zipfile.ZIP_DEFLATED) as _z:
+_buf = io.BytesIO()
+with zipfile.ZipFile(_buf, "w", zipfile.ZIP_DEFLATED) as _z:
     for _f in sorted((ROOT/"homesweethome").rglob("*")):
         if _f.is_file() and "__pycache__" not in _f.parts:
             _z.write(_f, _f.relative_to(ROOT).as_posix())
-for _f in (ROOT/"homesweethome"/"data"/"buildings").glob("*.yaml"):
-    shutil.copy(_f, _py_target/_f.name)
+_bundle = {"zip": base64.b64encode(_buf.getvalue()).decode("ascii"),
+           "yaml": {_f.stem: _f.read_text(encoding="utf-8")
+                    for _f in sorted((ROOT/"homesweethome"/"data"/"buildings").glob("*.yaml"))}}
+(_py_target/"bundle.js").write_text("window.HSH_BUNDLE = " + json.dumps(_bundle, ensure_ascii=False)
+                                    + ";\n", encoding="utf-8")
 
 project = "homesweethome"
 author = "Alexander Eberspächer"

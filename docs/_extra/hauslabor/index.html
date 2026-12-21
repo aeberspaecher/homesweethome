@@ -448,7 +448,19 @@ function drawPlans(h) {
 }
 
 // ---- Python in the browser (Pyodide), loaded on first use -------------------
-let pyReady = null;
+let pyReady = null, bundleReady = null;
+// The package and the example buildings, as one script next to the page (py/bundle.js, written by
+// the docs build): a <script> tag also works where fetch() or .zip files are not served.
+function bundle() {
+  if (window.HSH_BUNDLE) return Promise.resolve(window.HSH_BUNDLE);
+  return bundleReady ||= new Promise((ok, fail) => {
+    const el = document.createElement("script");
+    el.src = "py/bundle.js";
+    el.onload = () => window.HSH_BUNDLE ? ok(window.HSH_BUNDLE) : fail(new Error("py/bundle.js ist leer"));
+    el.onerror = () => { bundleReady = null; el.remove(); fail(new Error("py/bundle.js fehlt (entsteht beim Bau der Doku)")); };
+    document.head.append(el);
+  });
+}
 function pyStatus(t) { for (const el of document.querySelectorAll(".py-status")) el.textContent = t; }
 const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 function python() {
@@ -461,9 +473,8 @@ function python() {
     pyStatus("Lade NumPy, SciPy und PyYAML …");
     await py.loadPackage(["numpy", "scipy", "pyyaml"]);
     pyStatus("Lade homesweethome …");
-    const res = await fetch("py/homesweethome.zip");
-    if (!res.ok) throw new Error("py/homesweethome.zip fehlt");
-    py.unpackArchive(await res.arrayBuffer(), "zip", {extractDir: "/home/pyodide/lib"});
+    const b = await bundle();
+    py.unpackArchive(Uint8Array.from(atob(b.zip), c => c.charCodeAt(0)), "zip", {extractDir: "/home/pyodide/lib"});
     py.runPython("import sys; sys.path.insert(0, '/home/pyodide/lib')");
     const hb = py.pyimport("homesweethome.browser");
     pyStatus("");
@@ -1005,8 +1016,8 @@ $("v-link").addEventListener("click", async () => {
 });
 $("ed-bsp").addEventListener("change", async e => {
   if (!e.target.value) return;
-  const r = await fetch(`py/${e.target.value}.yaml`);
-  if (r.ok) $("ed-text").value = await r.text();
+  try { $("ed-text").value = (await bundle()).yaml[e.target.value] ?? ""; }
+  catch (err) { $("ed-warn").textContent = err.message; }
   e.target.value = "";
 });
 $("ed-run").addEventListener("click", async () => {
