@@ -407,7 +407,7 @@ def summer(building, climate="mittel", shading="aussen_jalousie", night_ventilat
     week = slice(start, start + 168)
     return {"region": region, "theta_limit": THETA_SUMMER[region], "limit": OVERHEATING_LIMIT["wohnen"],
             "F_c": F, "rooms": [model.rooms[i].name for i in heated], "worst": model.rooms[worst].name,
-            "cases": [{"label": lab, "Kh": _r([k[i] for i in heated], 0)} for (lab, _), k in zip(runs, Kh)],
+            "cases": [{"label": lab, "Kh": _r([k[i] for i in heated], 0)} for (lab, _), k in zip(runs, Kh, strict=True)],
             "week": {"start": start, "theta_e": _r(te[week]), "before": _r(res[0].theta_op[week, worst]),
                      "after": _r(res[3].theta_op[week, worst])}}
 

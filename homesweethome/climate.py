@@ -484,7 +484,7 @@ def with_rain(climate, annual_rain=RAIN_ANNUAL_DE, seed=0):
         wet = days[np.argsort(-score, kind="stable")[:int(round(RAIN_DAYS_MONTHLY[m]))]]
         a = amount[wet] + 0.02                       # no rain day without measurable rain
         a *= monthly[m]/a.sum()
-        for day, p in zip(wet, a):
+        for day, p in zip(wet, a, strict=True):
             mean = (6.0 - 2.5*summer[day])*np.sqrt(p/a.mean())
             n = int(np.clip(np.floor(mean + extra[day]), 1, 24))
             # start: uniform over the day, in summer drawn towards the afternoon

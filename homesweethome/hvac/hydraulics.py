@@ -373,7 +373,7 @@ class HydraulicNetwork:
                           stacklevel=2)
         Q = x[:nb]
         p = np.r_[0.0, x[nb:]]
-        return dict(zip([b.name for b in self.branches], Q)), dict(zip(nodes, p))
+        return dict(zip([b.name for b in self.branches], Q, strict=True)), dict(zip(nodes, p, strict=True))
 
     # --- temperatures -----------------------------------------------------------------
     def solve_temperatures(self, Q, theta_start=20.0, tol=1e-8, max_sweeps=500):
@@ -392,14 +392,14 @@ class HydraulicNetwork:
             a, b = (br.a, br.b) if q > 0 else (br.b, br.a)
             oriented.append((br, a, b, abs(q)))
         indeg = {n: 0 for n in nodes}
-        for br, a, b, q in oriented:
+        for br, _a, b, _q in oriented:
             if br.source is None:
                 indeg[b] += 1
         order, ready = [], [n for n in nodes if indeg[n] == 0]
         while ready:
             n = ready.pop()
             order.append(n)
-            for br, a, b, q in oriented:
+            for br, a, b, _q in oriented:
                 if a == n and br.source is None:
                     indeg[b] -= 1
                     if indeg[b] == 0:

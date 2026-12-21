@@ -93,7 +93,7 @@ def test_year_results_add_up_and_order_by_climate():
     assert sum(y["monthly"]) == pytest.approx(y["Q"], abs=12)
     assert y["Q"] == round(simulate(b, standard_year("mittel")).Q_h)
     assert y["overheating"]["theta_limit"] == 26.0 and y["overheating"]["limit"] == 1200.0
-    assert all(hi >= m for hi, m in zip(y["theta_op_max_day"], y["theta_op_mean_day"]))
+    assert all(hi >= m for hi, m in zip(y["theta_op_max_day"], y["theta_op_mean_day"], strict=True))
     d = house_data(b)
     Q = [d["years"][k]["Q"] for k in ("kalt", "mittel", "warm")]
     assert Q[0] > Q[1] > Q[2] and d["Q_ref"] == Q[1]

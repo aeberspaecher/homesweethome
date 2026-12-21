@@ -263,7 +263,7 @@ def year_results(building, climate, region="B"):
     top = r.theta_op[:n, heated]
     area = r.area[heated]
     oh = r.overheating(region)[heated]
-    names = [nm for nm, h in zip(r.room_names, heated) if h]
+    names = [nm for nm, h in zip(r.room_names, heated, strict=True) if h]
     worst = int(np.argmax(oh))
     rd = lambda a, k=1: [round(float(v), k) for v in a]
     return {

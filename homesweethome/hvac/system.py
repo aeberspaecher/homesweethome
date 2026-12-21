@@ -327,11 +327,11 @@ def _path_losses(strand, flows):
     """Pressure loss (Pa) in the pipes of the strand to every tap and back, flows in m^3/s."""
     taps = strand.taps
     behind = np.cumsum(flows[::-1])[::-1]           # flow in the supply segment before tap k
-    supply = np.array([Pipe(t.length, t.d).dp(q) for t, q in zip(taps, behind)])
+    supply = np.array([Pipe(t.length, t.d).dp(q) for t, q in zip(taps, behind, strict=True)])
     if strand.layout == "zweirohr":
         return 2*np.cumsum(supply)
     before = np.cumsum(flows)                       # return collected up to tap k
-    back = np.array([p.dp(q) for p, q in zip(_tichelmann_return(taps), before[:-1])] + [0.0])
+    back = np.array([p.dp(q) for p, q in zip(_tichelmann_return(taps), before[:-1], strict=True)] + [0.0])
     home = Pipe(sum(t.length for t in taps), taps[0].d).dp(before[-1])
     return np.cumsum(supply) + np.cumsum(back[::-1])[::-1] + home
 
@@ -527,8 +527,8 @@ def balance(building, heat_load=None, theta_v=None, dp_valve=VALVE_DP_MIN):
                 Q.append(min(phi, phi_max)/(W*(tv - tr)))
                 info.append((e, room, phi, phi_max, tr))
             Q = np.array(Q)
-            dp = _path_losses(s, Q) + [_branch_pipe(s, i[0]).dp(q) for i, q in zip(info, Q)]
-            found += [(s, i, q, p) for i, q, p in zip(info, Q, dp)]
+            dp = _path_losses(s, Q) + [_branch_pipe(s, i[0]).dp(q) for i, q in zip(info, Q, strict=True)]
+            found += [(s, i, q, p) for i, q, p in zip(info, Q, dp, strict=True)]
         if not found:
             raise ValueError(f"circuit {c.name} has no emitters")
         total = sum(q for _, _, q, _ in found)

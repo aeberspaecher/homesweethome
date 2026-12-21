@@ -50,7 +50,12 @@ mit vier Wärmetransferkoeffizienten:
   \item durch unbeheizte Räume $H_{\mathrm{T},iue}$, dasselbe mal einem Faktor
     $b_u$, der angibt, wie weit die Temperatur des unbeheizten Raums Richtung
     außen liegt (\num{0.5} für einen Keller mit Fenstern, \num{0.8} bis
-    \num{0.9} für einen belüfteten Dachboden);
+    \num{0.9} für einen belüfteten Dachboden). Ist der unbeheizte Raum selbst
+    Teil des Modells, lässt sich seine Temperatur statt mit $b_u$ aus einer
+    Bilanz rechnen: Er stellt sich dort ein, wo die Wärme von den beheizten
+    Nachbarn gleich seinen Verlusten nach außen ist. Eine Abstellkammer mit
+    \SI{20}{\watt\per\kelvin} zum Wohnzimmer und \SI{7}{\watt\per\kelvin} nach
+    außen liegt bei \SI{-10}{\celsius} draußen bei \SI{12}{\celsius};
   \item ins Erdreich\index{erdreich@Erdreich} $H_{\mathrm{T},ig} = f_{g1} f_{g2}\,G_w \sum_k A_k U_{\mathrm{equiv},k}$
     mit dem äquivalenten U-Wert\index{u-wert@U-Wert} nach DIN~EN~ISO~13370 \parencite{DIN_EN_ISO_13370}, der
     die Wärmeleitung\index{waermeleitung@Wärmeleitung} im Boden enthält, dem Faktor $f_{g2} = (\theta_\mathrm{int} -
@@ -85,8 +90,10 @@ der Infiltration durch Undichtheiten,
 \end{equation}
 mit der Luftwechselrate $n_{50}$ bei \SI{50}{\pascal} Druckdifferenz aus einem
 Blower-Door-Test, dem Abschirmungskoeffizienten $e$ (\num{0.02} für einen Raum
-mit Fenstern an einer Seite in mittlerer Lage) und einem Höhenfaktor
-$\varepsilon$; und dem hygienischen Mindestvolumenstrom $\dot V_{\mathrm{min},i} =
+mit Fenstern an einer Seite in mittlerer Lage) und dem Höhenfaktor
+$\varepsilon$, der bis \SI{10}{\metre} über dem Gelände 1 ist, darüber
+\num{1.2} und über \SI{30}{\metre} \num{1.5}, weil Wind und Kamineffekt mit der
+Höhe zunehmen; und dem hygienischen Mindestvolumenstrom $\dot V_{\mathrm{min},i} =
 n_\mathrm{min} V_i$ mit $n_\mathrm{min} = 0{,}5\,\mathrm{h^{-1}}$ für Wohnräume,
 mehr für Küche und Bad. Für die Gebäudeheizlast zählt nur die halbe
 Infiltration, denn nicht alle Fassaden stehen gleichzeitig im Wind. Wie der

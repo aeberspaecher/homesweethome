@@ -166,7 +166,7 @@ def co2_price(year, scenario="mittel"):
     """
     year = np.asarray(year, float)
     anchors = sorted(CO2_PRICE_BEHG.items()) + list(CO2_PRICE_SCENARIOS[scenario])
-    ys, ps = zip(*anchors)
+    ys, ps = zip(*anchors, strict=True)
     out = np.interp(year, ys, ps, left=0.0)
     out = np.where(year < ys[0], 0.0, out)
     return float(out) if out.ndim == 0 else out

@@ -14,5 +14,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m pip install -e ".[test]"
-      - run: python -m pytest
+      - run: python -m pip install -e ".[test]" ruff
+      - name: Lint (pyflakes and bugbear)
+        run: ruff check homesweethome test
+      - name: Tests and doctests
+        run: python -m pytest

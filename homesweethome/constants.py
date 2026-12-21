@@ -158,6 +158,11 @@ THETA_INT = {"wohnen": 20.0, "schlafen": 20.0, "kind": 20.0, "arbeiten": 20.0,
 #: (DIN EN 12831:2003, table D.8), by shielding class, for rooms with one
 #: exposed opening and with more than one; rooms without openings: 0.
 SHIELDING = {"none": (0.03, 0.05), "moderate": (0.02, 0.03), "good": (0.01, 0.02)}
+#: Height correction factor eps of the infiltration formula by the height of
+#: the room centre above ground level, m (DIN EN 12831:2003, table D.9):
+#: up to 10 m 1.0, above 10 m up to 30 m 1.2, above 30 m 1.5. Pairs of
+#: (upper limit, eps).
+HEIGHT_FACTOR = ((10.0, 1.0), (30.0, 1.2), (float("inf"), 1.5))
 #: Ground: correction factor f_g1 for the annual variation of the outside
 #: temperature and G_w for groundwater less than 1 m below the slab
 #: (DIN EN 12831:2003, 7.1.3).

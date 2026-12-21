@@ -147,7 +147,7 @@ class ThermalNetwork:
         if q:
             rhs = rhs + BQ @ np.array(q, dtype=float).reshape(-1)
         T = spla.spsolve(K.tocsc(), rhs)
-        return dict(zip(self.nodes, np.atleast_1d(T)))
+        return dict(zip(self.nodes, np.atleast_1d(T), strict=True))
 
     def frequency_response(self, omega, boundary, fluxes=None):
         """Complex amplitudes of the node temperatures for harmonic inputs exp(i omega t).
@@ -161,7 +161,7 @@ class ThermalNetwork:
             rhs = rhs + BQ @ np.array(q, dtype=complex).reshape(-1)
         A = (sp.diags(1j*omega*C) + K).tocsc()
         T = spla.spsolve(A, rhs)
-        return dict(zip(self.nodes, np.atleast_1d(T)))
+        return dict(zip(self.nodes, np.atleast_1d(T), strict=True))
 
     def simulate(self, t, boundary, fluxes=None, T0=None, theta=0.5):
         """Integrate the network over the time points t.

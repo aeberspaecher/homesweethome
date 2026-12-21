@@ -168,7 +168,7 @@ def fit_rc2(theta_i, theta_e, phi_h, irradiance=None, dt=HOUR, start=None, f_i=0
     names = [n for n in _NAMES if use_sol or n != "A_sol"]
 
     def unpack(p):
-        kw = dict(zip(names, np.exp(p[:-1])))
+        kw = dict(zip(names, np.exp(p[:-1]), strict=True))
         kw.setdefault("A_sol", 0.0)
         return RC2(f_i=f_i, **kw), p[-1]
 

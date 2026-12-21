@@ -278,7 +278,7 @@ class ReducedElement:
     def matrix(self, period=DAY):
         """Transfer matrix of the element."""
         M = resistance_matrix(self.R[0])
-        for C, R in zip(self.C, self.R[1:]):
+        for C, R in zip(self.C, self.R[1:], strict=True):
             M = resistance_matrix(R) @ capacity_matrix(C, period) @ M
         return M
 
@@ -292,10 +292,10 @@ class ReducedElement:
     def add_to(self, network, inside, outside, prefix, area=1.0):
         """Insert the element between two nodes or boundaries of a network, scaled by area."""
         names = [f"{prefix}c{k}" for k in range(self.order)]
-        for name, C in zip(names, self.C):
+        for name, C in zip(names, self.C, strict=True):
             network.add_node(name, C*area)
         chain = [inside] + names + [outside]
-        for a, b, R in zip(chain[:-1], chain[1:], self.R):
+        for a, b, R in zip(chain[:-1], chain[1:], self.R, strict=True):
             network.add_resistance(a, b, R/area)
         return names
 

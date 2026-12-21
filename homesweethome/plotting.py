@@ -248,7 +248,7 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
         ax.add_patch(Rectangle((x, y), w, h, **kw))
 
     def line(ts, ss, **kw):
-        pts = [to_xy(t, s) for t, s in zip(ts, ss)]
+        pts = [to_xy(t, s) for t, s in zip(ts, ss, strict=True)]
         ax.plot([p[0] for p in pts], [p[1] for p in pts], **kw)
 
     def symbol(m, t0, dt, s0, ds):
@@ -266,7 +266,7 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
     colours = _assembly_colours(assembly)
     t = 0.0
     centres = []
-    for k, (layer, dt) in enumerate(zip(assembly.layers, drawn)):
+    for layer, dt in zip(assembly.layers, drawn, strict=True):
         pieces = []
         if layer.homogeneous:
             pieces.append((layer.parts[0][0], 0.0, span))
@@ -292,7 +292,7 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
     # numbers in circles; label list on the right
     r = 0.016*max(span, total)
     labels = []
-    for k, (tc, layer) in enumerate(centres):
+    for k, (_tc, layer) in enumerate(centres):
         if layer.homogeneous:
             text = f"{k + 1}  {layer.name} ({1000*layer.d:g} mm)"
         else:
@@ -310,7 +310,7 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
     n = len(centres)
     if vertical:
         # circles inside the layers (thin ones are named by the leader lines)
-        for k, ((tc, layer), dt) in enumerate(zip(centres, drawn)):
+        for k, ((tc, layer), dt) in enumerate(zip(centres, drawn, strict=True)):
             if dt < 2.4*r:
                 continue
             sc = span*(0.30 if k % 2 else 0.18)
@@ -318,7 +318,7 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
                 sc = spacing     # in the middle of the first bay
             circle(sc, tc, k)
         if legend:
-            for k, (tc, layer) in enumerate(centres):
+            for k, (tc, _layer) in enumerate(centres):
                 ty = total*(k + 0.5)/n
                 ax.annotate(labels[k], xy=(span, tc), xytext=(span*1.08, ty), fontsize=8,
                             va="center",
@@ -332,7 +332,7 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
         shift = max(0.0, xs[-1] - centres[-1][0])/2
         xs = [x - shift for x in xs]
         y = span + 3.0*r
-        for k, ((tc, layer), x) in enumerate(zip(centres, xs)):
+        for k, ((tc, _layer), x) in enumerate(zip(centres, xs, strict=True)):
             line([tc, tc, x], [span, span + 1.2*r, y - r], color="0.4", lw=0.5)
             circle(x, y, k)
         if legend:
@@ -345,7 +345,7 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
         off = -0.06*max(span, total)
         bounds = np.concatenate([[0.0], np.cumsum(drawn)])
         line([0, total], [off, off], color="0.3", lw=0.6)
-        for b, layer_d in zip(bounds, [None] + [1000*l.d for l in assembly.layers]):
+        for b, _layer_d in zip(bounds, [None] + [1000*l.d for l in assembly.layers], strict=True):
             line([b, b], [off - 0.012*span, off + 0.012*span], color="0.3", lw=0.6)
         for k, layer in enumerate(assembly.layers):
             if drawn[k] > 0.06*total:
@@ -619,7 +619,7 @@ def plot_shares(ax, assembly, quantity="R", section=None, mu="mean"):
     ax.barh(y, values, color=colours, edgecolor="0.3", lw=0.6, height=0.7)
     share = values/values.sum()
     vmax = values.max()
-    for k, (v, s) in enumerate(zip(values, share)):
+    for k, (v, s) in enumerate(zip(values, share, strict=True)):
         ax.text(v + 0.01*vmax, k, f"{fmt.format(v)}  ({100*s:.0f} %)", va="center", fontsize=8)
     ax.set_yticks(y)
     ax.set_yticklabels([n if len(n) <= 34 else n[:33] + "…" for n in names], fontsize=8)
@@ -934,7 +934,7 @@ def _window_marks(room, edges, outer):
         if s not in _DIRS:
             continue
         best, L_best = None, 0.0
-        for (a, b), o in zip(edges, outer):
+        for (a, b), o in zip(edges, outer, strict=True):
             u = b - a
             L = float(np.hypot(*u))
             if o and L > L_best and np.dot([u[1]/L, -u[0]/L], _DIRS[s]) > 0.7:
@@ -989,7 +989,7 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
 
     rooms = list(building.rooms)
     if values is not None and not isinstance(values, dict):
-        values = {r.name: v for r, v in zip(rooms, values)}
+        values = {r.name: v for r, v in zip(rooms, values, strict=True)}
     floors = floors or list(dict.fromkeys(r.floor for r in rooms))
     fig, axes = plt.subplots(1, len(floors), figsize=figsize or (5.2*len(floors) + 1.2, 5.0),
                              squeeze=False)
@@ -1001,7 +1001,7 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
                                  vmax if vmax is not None else v.max())
         cm = plt.get_cmap(cmap)
     any_scaled = False
-    for ax, fl in zip(axes, floors):
+    for ax, fl in zip(axes, floors, strict=True):
         rs = [r for r in rooms if r.floor == fl]
         g = floor_geometry(rs)
         any_scaled |= g["scaled"]
