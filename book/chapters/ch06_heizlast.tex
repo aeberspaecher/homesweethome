@@ -20,8 +20,9 @@ Norm-Außentemperatur ist das tiefste Zweitagesmittel, das in zwanzig Jahren
 zehnmal unterschritten wurde. Die DIN/TS~12831-1 gibt sie nach Postleitzahl an,
 von \SI{-10}{\celsius} am Rhein bis \SI{-18}{\celsius} im Bayerischen Wald;
 unser Beispielhaus steht bei \SI{-12}{\celsius}. Die Innentemperaturen sind
-\SI{20}{\celsius} für Wohn- und Schlafräume, \SI{24}{\celsius} für Bäder und
-\SI{15}{\celsius} für beheizte Nebenräume wie Flure.
+\SI{20}{\celsius} für Wohn- und Schlafräume, \SI{24}{\celsius} für Bäder; Flure innerhalb der Wohnung zählen mit
+\SI{20}{\celsius}, nur ein gemeinsames Treppenhaus außerhalb der Wohnungen mit
+\SI{15}{\celsius} (DIN/TS~12831-1, Tabelle~32).
 
 Dass Sonne und Gewinne fehlen, ist Absicht: Die Heizlast ist eine Leistung, die
 auch an einem trüben, kalten Morgen mit leerem Haus verfügbar sein muss. Dass
@@ -113,21 +114,21 @@ Simulation von \cref{ch:rc_modelle}.
 \section{Raum für Raum}\label{sec:raumweise}
 
 \Cref{fig:ch06_rooms} zeigt die Raumheizlasten des Beispielhauses. Zusammen sind
-es im Bestand \SI{16.3}{\kilo\watt}, davon \SI{13.9}{\kilo\watt} Transmission
-und \SI{2.4}{\kilo\watt} Lüftung, oder \SI{126}{\watt\per\square\metre}. Die
-spezifischen Werte der Räume streuen stark: \SI{93}{\watt\per\square\metre} im
-großen Wohnzimmer mit nur zwei Außenwänden, \SI{155}{} in den Eckzimmern des
-Obergeschosses unter der kalten Decke, \SI{239}{} im Bad wegen seiner
+es im Bestand \SI{16.7}{\kilo\watt}, davon \SI{14.2}{\kilo\watt} Transmission
+und \SI{2.5}{\kilo\watt} Lüftung, oder \SI{129}{\watt\per\square\metre}. Die
+spezifischen Werte der Räume streuen stark: \SI{89}{\watt\per\square\metre} im
+großen Wohnzimmer mit nur zwei Außenwänden, \SI{150}{} in den Eckzimmern des
+Obergeschosses unter der kalten Decke, \SI{232}{} im Bad wegen seiner
 \SI{24}{\celsius} und des hohen Mindestluftwechsels. Genau deshalb braucht man
 die raumweise Rechnung: Ein Heizkörper, der für den Hausdurchschnitt bemessen
 ist, ist im Bad zu klein. Der kritische Raum, der die Vorlauftemperatur des
 ganzen Hauses bestimmt, ist fast immer das Bad (\cref{sec:vorlauf_kritisch}).
 
-Nach der Sanierung sinkt die Heizlast auf \SI{5.6}{\kilo\watt}
-(\SI{44}{\watt\per\square\metre}). Die Transmission fällt auf ein Viertel, die
-Lüftung bleibt, und so ist sie nun fast die Hälfte. Die Flure mit
-\SI{15}{\celsius} haben sogar eine negative Transmission: Sie werden von den
-wärmeren Nachbarräumen geheizt. Wer jetzt noch weiter sparen will, muss an die
+Nach der Sanierung sinkt die Heizlast auf \SI{5.8}{\kilo\watt}
+(\SI{45}{\watt\per\square\metre}). Die Transmission fällt auf ein Viertel, die
+Lüftung bleibt, und so ist sie nun fast die Hälfte. Am wenigsten braucht der Flur
+im Obergeschoss: Er liegt innen, zwischen gleich warmen Zimmern und dem wärmeren
+Bad, und verliert nur noch an die Decke. Wer jetzt noch weiter sparen will, muss an die
 Lüftung.
 
 \begin{figure}[t]
@@ -144,31 +145,31 @@ Kind~1 liegt im Obergeschoss an einer Ecke, \SI{13}{\square\metre} groß und
 \SI{2.5}{\metre} hoch, mit zwei Außenwänden, zwei Fenstern und der Decke zum
 unbeheizten Dachboden. Die Außenwände tragen $H = \SI{38}{\watt\per\kelvin}$ bei,
 die Fenster \SI{9}{\watt\per\kelvin}, die Decke mit $b_u = 0{,}9$
-\SI{10}{\watt\per\kelvin}; die Innenwände zum kühleren Flur (+\SI{69}{\watt}) und
-zum wärmeren Bad (\SI{-73}{\watt}) heben sich fast auf. Mal \SI{32}{\kelvin} sind
-das $\Phi_\mathrm{T} = \SI{1.83}{\kilo\watt}$. Die Lüftung mit
+\SI{10}{\watt\per\kelvin}; die Innenwand zum gleich warmen Flur zählt nicht, die zum wärmeren
+Bad bringt \SI{73}{\watt} herein. Mal \SI{32}{\kelvin} und abzüglich des Bads sind
+das $\Phi_\mathrm{T} = \SI{1.77}{\kilo\watt}$. Die Lüftung mit
 $0{,}5\cdot\SI{32.5}{\cubic\metre}$ je Stunde kostet
 $0{,}34\cdot16{,}3\cdot32 = \SI{177}{\watt}$, mehr als die Infiltration mit
-\SI{11.7}{\cubic\metre\per\hour}. Für die Heizlast von \SI{2.0}{\kilo\watt} reicht
+\SI{11.7}{\cubic\metre\per\hour}. Für die Heizlast von \SI{1.9}{\kilo\watt} reicht
 bei 70/55 ein Flachheizkörper Typ~22 von \SI{60}{\centi\metre} Höhe und gut zwei
 Metern Länge; bei 45/38 bräuchte er fünf Meter (\cref{ch:waermeverteilung}).
 \end{example}
 
 \begin{hebelbox}{die oberste Geschossdecke}
 Die oberste Decke des Beispielhauses ($U = 0{,}90$) bekommt \SI{24}{\centi\metre}
-Mineralwolle und $U = 0{,}14$. Die Heizlast sinkt von \SI{16.3}{} auf
-\SI{15.2}{\kilo\watt}, die Heizwärme um \SI{2820}{\kWh} oder \SI{8}{\percent},
-das sind \SI{3130}{\kWh} Gas und rund 340~Euro im Jahr. Selbst verlegt für
-etwa 1500~Euro ist das Geld in viereinhalb Jahren zurück, von der Firma für 5000~Euro
+Mineralwolle und $U = 0{,}14$. Die Heizlast sinkt von \SI{16.7}{} auf
+\SI{15.5}{\kilo\watt}, die Heizwärme um \SI{2920}{\kWh} oder \SI{8}{\percent},
+das sind \SI{3240}{\kWh} Gas und rund 360~Euro im Jahr. Selbst verlegt für
+etwa 1500~Euro ist das Geld in gut vier Jahren zurück, von der Firma für 5000~Euro
 in vierzehn. Die Decke ist der billigste Hebel je eingesparter Kilowattstunde, aber nicht
-der größte: Die Außenwand trägt \SI{9.8}{} der \SI{13.9}{\kilo\watt}
+der größte: Die Außenwand trägt \SI{10.0}{} der \SI{14.2}{\kilo\watt}
 Transmissionsheizlast (\notebook{300}).
 \end{hebelbox}
 
 \begin{asidebox}{Ein zweites Haus: Altbau mit ausgebautem Dach}
 Das Siedlungshaus von 1928 in \notebook{302} hat Vollziegelwände, Holzbalkendecken mit
 Schlackeschüttung im Fehlboden\index{fehlboden@Fehlboden} und zwei Zimmer unter Dachschrägen aus Strohlehm zwischen
-den Sparren. Je Quadratmeter braucht es mit \SI{125}{\watt\per\square\metre} so viel wie das
+den Sparren. Je Quadratmeter braucht es mit \SI{128}{\watt\per\square\metre} so viel wie das
 Haus von 1965, aber fast ein Drittel der Verluste geht durch Giebel, Kniestock\index{kniestock@Kniestock}, Schräge
 und Kehlbalkendecke, und die Dachzimmer haben die höchste Heizlast je Quadratmeter im Haus.
 In der Schräge ist der Sparren keine Wärmebrücke\index{waermebruecke@Wärmebrücke}: Holz leitet mit
@@ -179,7 +180,7 @@ In der Schräge ist der Sparren keine Wärmebrücke\index{waermebruecke@Wärmebr
 
 Die Heizlast ist eine Auslegungsgröße, keine Prognose. Die Simulation des
 Beispielhauses mit stündlichem Wetter (\cref{ch:rc_modelle}) findet als höchste
-Stundenleistung \SI{12.6}{\kilo\watt}, nicht \SI{16.3}{}: Das synthetische
+Stundenleistung \SI{12.9}{\kilo\watt}, nicht \SI{16.7}{}: Das synthetische
 Klima wird nur \SI{-8}{\celsius} kalt, das Haus speichert, die Sonne scheint
 auch im Januar, und der Luftwechsel ist im Mittel kleiner als der Normwert. Im
 Bestand ist die Heizlast deshalb eine Obergrenze, und ein vorhandener Kessel
@@ -192,12 +193,12 @@ Leitfähigkeit des alten Mauerwerks, die U-Werte von Decke und Fenstern, die
 Luftdichtheit\index{luftdichtheit@Luftdichtheit} und der Wärmebrückenzuschlag\index{waermebrueckenzuschlag@Wärmebrückenzuschlag} sind nur in Spannen bekannt. Zieht
 man alle Eingaben zufällig aus plausiblen Spannen und rechnet jedes Mal die
 Heizlast nach dem Monte-Carlo-Verfahren \parencite{JCGM101}, liegt sie beim Beispielhaus mit
-\SI{90}{\percent} Wahrscheinlichkeit zwischen \SI{14.2}{} und
-\SI{18.8}{\kilo\watt} (\cref{fig:ch06_unsicherheit}a). Welche Messung lohnt,
+\SI{90}{\percent} Wahrscheinlichkeit zwischen \SI{14.5}{} und
+\SI{19.2}{\kilo\watt} (\cref{fig:ch06_unsicherheit}a). Welche Messung lohnt,
 zeigt \cref{fig:ch06_unsicherheit}b: Eine Blower-Door-Messung ändert hier fast
 nichts, weil der Mindestluftwechsel die Lüftung bestimmt; ein Blick in die Wand,
 der den Ziegel und damit seine Leitfähigkeit auf \SI{5}{\percent} festlegt,
-halbiert die Spanne auf \SI{1.9}{\kilo\watt}.
+mehr als halbiert die Spanne auf \SI{1.9}{\kilo\watt}.
 
 \begin{figure}[t]
   \centering

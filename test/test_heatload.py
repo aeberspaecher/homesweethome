@@ -48,6 +48,22 @@ def test_neighbour_rooms_exchange_symmetrically():
     assert hl.phi_T == 0.0
 
 
+def test_hall_inside_dwelling_warm_stairwell_cool():
+    # DIN/TS 12831-1, table 32: hall in the dwelling 20 degC, common stairwell 15 degC;
+    # 10 m2 of U = 2 between them carry 2*10*(20 - 15) = 100 W
+    d = {
+        "location": {"theta_e": -10.0, "theta_me": 10.0},
+        "assemblies": {"iw": {"U": 2.0}},
+        "rooms": [
+            {"name": "Flur", "use": "flur", "area": 10.0, "elements": [{"assembly": "iw", "area": 10.0, "to": "TH"}]},
+            {"name": "TH", "use": "treppenhaus", "area": 10.0,
+             "elements": [{"assembly": "iw", "area": 10.0, "to": "Flur"}]}],
+    }
+    flur, th = heat_load(from_dict(d)).rooms
+    assert (flur.theta, th.theta) == (20.0, 15.0)
+    assert np.isclose(flur.phi_T, 100.0) and np.isclose(th.phi_T, -100.0)
+
+
 def test_ground_slab_iso_13370_by_hand():
     # B' = 5 m, R_f = 0: d_t = 0.3 + 2*(0.17 + 0.04) = 0.72 m < B'
     U = u_ground_slab(100.0, 40.0, 0.0, wall_thickness=0.3)

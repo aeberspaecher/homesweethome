@@ -145,7 +145,9 @@ def test_example_house_two_circuits():
     assert set(net.nodes) <= set(layout["nodes"])
     # one generator temperature: the radiators of the rooms need less than their 70 degC
     tv, room = supply_needed(b, default_radiators(b))
-    assert room == "Bad" and tv < 70 and "Flur OG" not in supply_by_room(b)
+    # the child's room (65.6 degC) decides; the hall upstairs, mostly heated by its floor, needs least
+    sup = supply_by_room(b)
+    assert room == "Kind" and tv < 70 and sup["Flur OG"] == min(sup.values())
 
 
 def test_room_without_heat_load_gets_no_water():
@@ -161,7 +163,8 @@ def test_room_without_heat_load_gets_no_water():
 def test_lower_supply_makes_radiators_short():
     b = example("siedlungshaus_1928")
     r = balance(b, theta_v={"Heizkörper": 50.0})
-    assert all(x.short for x in r.rows if x.circuit == "Heizkörper")
+    # every radiator is too small at 50 degC, except the one beside the floor heating of the hall
+    assert all(x.short for x in r.rows if x.circuit == "Heizkörper" and x.room != "Flur OG")
     assert "zu klein" in r.table()
     assert b.heating.circuits[0].theta_v == 70.0           # the building keeps its own
 
@@ -199,4 +202,6 @@ def test_hauslabor_data():
     assert [c["mixed"] for c in d["circuits"]] == [False, True]
     assert d["circuits"][0]["rows"][0]["emitter"] == "Wohnen 1"
     flur = next(r for r in d["rooms"] if r["name"] == "Flur OG")
-    assert flur["emitters"][0]["mixed"] and flur["fixed"] >= flur["phi"]
+    # the floor heating of the mixed circuit carries what it can, the radiator the rest
+    assert flur["emitters"][0]["mixed"] and not flur["emitters"][1]["mixed"]
+    assert 0 < flur["fixed"] < flur["phi"]
