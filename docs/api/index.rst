@@ -50,6 +50,7 @@ Gebäude
    homesweethome.uncertainty
    homesweethome.embodied
    homesweethome.hausregler
+   homesweethome.browser
    homesweethome.simulation
    homesweethome.identification
    homesweethome.airtightness

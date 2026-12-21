@@ -15,7 +15,7 @@ every room, and the layers of every envelope construction (material, thickness,
 lambda and drawing colour of `homesweethome.plotting`), inside to outside.
 
 `house_data` gives that description as a dict; `save_house` writes it as a
-JSON file that the page loads with "Eigenes Haus laden". Nothing leaves the
+JSON file that the page loads with "Gebäudedatei öffnen". Nothing leaves the
 user's computer: the page reads the file locally.
 
 Examples
@@ -154,12 +154,95 @@ def floor_plans(building, hl=None):
     return out
 
 
-def _layer(layer):
+def _layer(layer, heat_flow="horizontal"):
     from .plotting import _colour
     parts = [] if layer.is_air else [
-        {"key": m.key, "name": m.name, "share": round(f, 3), "lambda": m.lambda_, "colour": _colour(m)}
+        {"key": m.key, "name": m.name, "share": round(f, 4), "lambda": m.lambda_, "colour": _colour(m)}
         for m, f in layer.parts]
-    return {"name": layer.name, "d": round(layer.d, 4), "air": bool(layer.is_air), "parts": parts}
+    d = {"name": layer.name, "d": round(layer.d, 4), "air": bool(layer.is_air), "parts": parts,
+         "grid": layer.grid}
+    if layer.is_air:
+        d["R"] = round(float(layer.resistance(heat_flow)), 4)
+    return d
+
+
+def _spec(c):
+    """The YAML spec of a construction (layers, window or U), for the page's editor."""
+    if c.window is not None:
+        from .windows import FRAMES, GLAZINGS
+        w = c.window
+        gl = next((k for k, v in GLAZINGS.items() if v == w.glazing), None)
+        fr = next((k for k, v in FRAMES.items() if v == w.frame), None)
+        spec = {"width": w.width, "height": w.height, "frame_width": w.frame_width,
+                "psi_g": w.psi_g, "mullions": w.mullions}
+        if gl and fr:
+            spec.update(glazing=gl, frame=fr)
+            return {"window": spec}
+        return {"U": round(c.U, 3)}
+    a = c.assembly
+    if a is None:
+        return {"U": round(c.U, 3)}
+    layers = []
+    for l in a.layers:
+        if l.is_air:
+            layers.append({"d": l.d, "air": True})
+        elif l.homogeneous:
+            layers.append([l.parts[0][0].key, l.d])
+        elif len(l.parts) == 2 and l.frame_width and l.spacing:
+            layers.append({"d": l.d, "frame": l.parts[0][0].key, "infill": l.parts[1][0].key,
+                           "frame_width": l.frame_width, "spacing": l.spacing})
+        else:                         # other mixed layers: area-weighted as the main part
+            layers.append([max(l.parts, key=lambda p: p[1])[0].key, l.d])
+    return {"name": a.name, "heat_flow": a.heat_flow, "outside": a.outside, "layers": layers}
+
+
+def moisture_checks(assembly, kind="wall", detail=False):
+    """Glaser method (DIN 4108-3) and mould check (DIN 4108-2) of an assembly.
+
+    For an inhomogeneous assembly the section with the largest area share
+    (usually the bay between rafters or studs) is checked. Assemblies on the
+    ground and assemblies with a vapour-tight layer of infinite mu are left
+    out (None): the Glaser climate does not apply to them.
+
+    Parameters
+    ----------
+    assembly : homesweethome.assembly.Assembly
+    kind : {"wall", "roof"}
+    detail : bool
+        Also return the curves of the Glaser diagram (x, s_d, theta, p,
+        p_sat) and the layer boundaries.
+
+    Returns
+    -------
+    dict or None
+        glaser (condensation, mass and evaporation in kg/m^2, passed, summary,
+        zones) and mould (theta_si, f_rsi, theta_si_min, passed), section
+        (label of the checked section).
+    """
+    import math
+    from .glaser import glaser, mould_check
+    if assembly.outside == "ground":
+        return None
+    secs = assembly.sections()
+    main = max(range(len(secs)), key=lambda i: secs[i][0])
+    hom = secs[main][2]
+    if any(math.isinf(v) for v in hom.sd_values()):
+        return None
+    g = glaser(hom, kind=kind, n_sub=12 if detail else 4)
+    chk = g.check()
+    m = mould_check(assembly, section=None if assembly.homogeneous else main)
+    out = {
+        "section": secs[main][1],
+        "glaser": {"condensation": chk["condensation"], "mass": round(chk["mass"], 4),
+                   "evaporation": round(chk["evaporation"], 4), "passed": bool(chk["passed"]),
+                   "max_condensate": chk["max_condensate"], "summary": g.summary(),
+                   "zones": [{"x_in": z.x_in, "x_out": z.x_out, "mass": z.mass} for z in g.zones]},
+        "mould": {k: (bool(v) if k == "passed" else round(float(v), 3)) for k, v in m.items()},
+    }
+    if detail:
+        out["glaser"].update(x=g.x, sd=g.sd, theta=g.theta, p=g.p, p_sat=g.p_sat, p_i=g.p_i, p_e=g.p_e,
+                             x_bounds=g.x_bounds, sd_layers=g.sd_layers)
+    return out
 
 
 def constructions(building):
@@ -171,10 +254,12 @@ def constructions(building):
         One entry per construction that borders outside, ground or an
         unheated space (partitions are left out): name, group (wand, dach,
         fenster, boden, tuer), label (display name), U (W/(m^2 K)), area (m^2) and either layers
-        (inside to outside, each with name, thickness d in m, air and parts
-        with material key, name, area share, lambda and drawing colour) or,
+        (inside to outside, each with name, thickness d in m, air, R of an
+        air layer, grid and parts with material key, name, area share,
+        lambda and drawing colour) with heat_flow, R_si, R_se and the Glaser
+        kind (wall or roof) and moisture (`moisture_checks`), or,
         for windows, glazing, frame, U_g, U_f and g. Plain U-values have
-        neither.
+        neither. Every entry has spec, the construction as in the YAML file.
     """
     out = {}
     for r in building.rooms:
@@ -187,11 +272,16 @@ def constructions(building):
             if key not in out:
                 d = {"name": key, "label": LABELS.get(key, key.replace("_", " ").capitalize()), "group": g, "U": round(c.U, 3), "area": 0.0}
                 if c.assembly is not None:
-                    d["layers"] = [_layer(l) for l in c.assembly.layers]
+                    a = c.assembly
+                    d["layers"] = [_layer(l, a.heat_flow) for l in a.layers]
+                    d.update(heat_flow=a.heat_flow, R_si=a.R_si, R_se=a.R_se,
+                             kind="roof" if g == "dach" else "wall")
+                    d["moisture"] = moisture_checks(a, d["kind"])
                 elif c.window is not None:
                     w = c.window
                     d.update(glazing=w.glazing.name, frame=w.frame.name, U_g=w.glazing.U_g,
                              U_f=w.frame.U_f, g=w.glazing.g)
+                d["spec"] = _spec(c)
                 out[key] = d
             out[key]["area"] += e.area
     order = ["wand", "dach", "boden", "fenster", "tuer"]
@@ -202,7 +292,7 @@ def constructions(building):
 
 
 def save_house(building, path, label=None, climate=None):
-    """Write `house_data` as a JSON file for "Eigenes Haus laden" on the Hausregler page."""
+    """Write `house_data` as a JSON file for "Gebäudedatei öffnen" on the Hausregler page."""
     d = house_data(building, label, climate)
     d["format"] = "homesweethome-hausregler-1"
     with open(path, "w", encoding="utf-8") as f:

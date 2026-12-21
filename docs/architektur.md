@@ -131,6 +131,17 @@ Testjahrs, die Stundensimulation als Kalibrierung, dazu die schematischen Grundr
 Heizlast je Raum und die Schichtaufbauten der Hüllbauteile) schreibt `scripts/make_hausregler_data.py`;
 nach Änderungen an den Beispielhäusern neu laufen lassen.
 
+Schieberegler, Kosten über die Jahre und Variantenvergleich rechnet die Seite selbst in
+JavaScript, sofort und ohne Python. Für alles, was die Bibliothek braucht, lädt sie bei Bedarf
+[Pyodide](https://pyodide.org) (CPython für WebAssembly mit NumPy, SciPy und PyYAML, etwa
+30 MB beim ersten Mal) und die Bibliothek selbst: `docs/conf.py` packt das Paket bei jedem
+Doku-Bau nach `_extra/hausregler/py/homesweethome.zip`, dazu die Beispielhäuser als YAML.
+Die Seite ruft dann `homesweethome.browser` auf: `analyse` rechnet eine Gebäudedatei (YAML
+oder JSON im Format von `building.from_dict`) mit Heizlast, Stundensimulation, Grundrissen,
+Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufbau der
+Aufbau-Werkstatt. So gibt es nur eine Implementierung der Bauphysik, und was im Browser
+erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutzers.
+
 Jeder Modul-Docstring nennt Norm, Literatur und Vereinfachungen; normative
 Konstanten stehen mit Quelle in `constants.py`. Abhängigkeiten sind nur NumPy und
 SciPy, matplotlib und PyYAML sind Extras.

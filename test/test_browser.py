@@ -1,0 +1,61 @@
+"""Tests of homesweethome.browser, the entry points of the Hausregler page."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from homesweethome.browser import analyse, assembly_report, catalogue
+
+DATA = Path(__file__).resolve().parent.parent/"homesweethome"/"data"/"buildings"
+
+
+def test_assembly_report_brick_wall_by_hand():
+    spec = {"layers": [["kalkputz", 0.015], ["vollziegel", 0.38], ["kalkzementputz", 0.02]]}
+    r = json.loads(assembly_report(json.dumps(spec)))
+    R_T = 0.13 + 0.015/0.87 + 0.38/0.81 + 0.02/1.0 + 0.04
+    assert r["U"] == pytest.approx(1/R_T)
+    assert r["thickness"] == pytest.approx(0.415)
+    # s_d = sum mu d with the mean mu: 10*0.015 + 7.5*0.38 + 25*0.02
+    assert r["sd"] == pytest.approx(0.15 + 2.85 + 0.5)
+    # profile from 20 to -5 degC with the inner surface at 20 - 25*0.13/R_T
+    assert r["profile"]["theta"][0] == pytest.approx(20 - 25*0.13/R_T)
+    m = r["moisture"]
+    assert m["glaser"]["condensation"] is False and len(m["glaser"]["x"]) == len(m["glaser"]["p"])
+
+
+def test_assembly_report_inhomogeneous_and_window():
+    spec = {"heat_flow": "up", "outside": "ventilated", "layers": [
+        ["gipskarton", 0.0125],
+        {"d": 0.2, "frame": "nadelholz", "infill": "mineralwolle_035", "frame_width": 0.06, "spacing": 0.625}]}
+    r = json.loads(assembly_report(json.dumps(spec)))
+    assert [round(s["fraction"], 3) for s in r["sections"]] == [0.096, 0.904]
+    assert r["main_section"] == 1 and r["U_error"] > 0
+    w = json.loads(assembly_report(json.dumps({"window": {"width": 1.2, "height": 1.4, "glazing": "dreifach",
+                                                          "frame": "kunststoff"}})))
+    assert w["U_g"] == 0.6 and w["U"] < 1.0
+
+
+def test_bad_input_gives_an_error_message():
+    assert "error" in json.loads(assembly_report(json.dumps({"layers": [["gibtsnicht", 0.1]]})))
+    assert "error" in json.loads(analyse("name: nur ein Name"))
+
+
+def test_analyse_yaml_like_house_data():
+    pytest.importorskip("yaml")
+    from homesweethome.building import load
+    from homesweethome.hausregler import house_data
+    text = (DATA/"siedlungshaus_1928.yaml").read_text(encoding="utf-8")
+    d = json.loads(analyse(text, simulate=False))
+    ref = house_data(load(DATA/"siedlungshaus_1928.yaml"), simulate_reference=False)
+    assert d["format"] == "homesweethome-hausregler-1" and d["warnings"] == []
+    assert d["phi_HL"] == pytest.approx(ref["phi_HL"])
+    assert [c["name"] for c in d["constructions"]] == [c["name"] for c in ref["constructions"]]
+
+
+def test_catalogue_lists_every_material_once():
+    from homesweethome.materials import default_db
+    c = json.loads(catalogue())
+    keys = [m["key"] for m in c["materials"]]
+    assert len(keys) == len(set(keys)) == len(list(default_db()))
+    assert {g["key"] for g in c["glazings"]} >= {"zweifach", "dreifach"}

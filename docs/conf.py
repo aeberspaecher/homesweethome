@@ -12,6 +12,7 @@ are copied into docs/notebooks/ on every build.
 
 import os
 import shutil
+import zipfile
 from importlib.metadata import version as _version
 from pathlib import Path
 
@@ -23,6 +24,18 @@ _nb_target = DOCS/"notebooks"
 shutil.rmtree(_nb_target, ignore_errors=True)
 shutil.copytree(ROOT/"notebooks", _nb_target,
                 ignore=shutil.ignore_patterns(".ipynb_checkpoints", "*.json"))
+
+# The Hausregler runs the library in the browser (Pyodide): pack the package
+# and the example buildings next to the page (not in git, see .gitignore).
+_py_target = DOCS/"_extra"/"hausregler"/"py"
+shutil.rmtree(_py_target, ignore_errors=True)
+_py_target.mkdir(parents=True)
+with zipfile.ZipFile(_py_target/"homesweethome.zip", "w", zipfile.ZIP_DEFLATED) as _z:
+    for _f in sorted((ROOT/"homesweethome").rglob("*")):
+        if _f.is_file() and "__pycache__" not in _f.parts:
+            _z.write(_f, _f.relative_to(ROOT).as_posix())
+for _f in (ROOT/"homesweethome"/"data"/"buildings").glob("*.yaml"):
+    shutil.copy(_f, _py_target/_f.name)
 
 project = "homesweethome"
 author = "Alexander Eberspächer"
