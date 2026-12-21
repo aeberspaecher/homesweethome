@@ -127,7 +127,8 @@ data/ im Paket: materials.csv, hygric.csv, u_pauschal.csv, buildings/*.yaml
 
 Der **Hausregler** (`docs/_extra/hausregler/`) ist eine statische Seite der Doku, die die
 Beispielhäuser im Browser rechnet. Ihre Daten (Leitwerte je Bauteilgruppe, Tagesmittel des
-Testjahrs, die Stundensimulation als Kalibrierung, dazu die schematischen Grundrisse mit der
+Testjahrs, die Stundensimulation in drei synthetischen Standardjahren (`climate.standard_year`:
+kühl, mittel, mild) als Kalibrierung und für das Jahresdiagramm, dazu die schematischen Grundrisse mit der
 Heizlast je Raum und die Schichtaufbauten der Hüllbauteile) schreibt `scripts/make_hausregler_data.py`;
 nach Änderungen an den Beispielhäusern neu laufen lassen.
 

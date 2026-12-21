@@ -68,3 +68,32 @@ def test_constructions_list_the_layers_inside_to_outside():
     d = house_data(b, simulate_reference=False)
     for g, v in d["groups"].items():
         assert sum(c["area"] for c in cs.values() if c["group"] == g) == pytest.approx(v["area"], abs=0.05)
+
+
+def test_standard_years_differ_only_in_climate():
+    import numpy as np
+    from homesweethome.climate import STANDARD_YEARS, standard_year
+    ys = {k: standard_year(k) for k in STANDARD_YEARS}
+    for k, c in ys.items():
+        assert c.theta_e.mean() == pytest.approx(STANDARD_YEARS[k]["theta_mean"])
+    # same weather sequence: the day-to-day anomalies of kalt and warm agree closely
+    a = ys["kalt"].theta_e - ys["kalt"].theta_e.mean()
+    b = ys["warm"].theta_e - ys["warm"].theta_e.mean()
+    assert np.corrcoef(a, b)[0, 1] > 0.98
+
+
+def test_year_results_add_up_and_order_by_climate():
+    from homesweethome.climate import standard_year
+    from homesweethome.hausregler import year_results
+    from homesweethome.simulation import simulate
+    b = example()
+    y = year_results(b, standard_year("mittel"), "B")
+    # the days add up to the year (rounding of 365 values to 0.1 kWh)
+    assert sum(y["heat_day"]) == pytest.approx(y["Q"], abs=0.05*365 + 1)
+    assert sum(y["monthly"]) == pytest.approx(y["Q"], abs=12)
+    assert y["Q"] == round(simulate(b, standard_year("mittel")).Q_h)
+    assert y["overheating"]["theta_limit"] == 26.0 and y["overheating"]["limit"] == 1200.0
+    assert all(hi >= m for hi, m in zip(y["theta_op_max_day"], y["theta_op_mean_day"]))
+    d = house_data(b)
+    Q = [d["years"][k]["Q"] for k in ("kalt", "mittel", "warm")]
+    assert Q[0] > Q[1] > Q[2] and d["Q_ref"] == Q[1]

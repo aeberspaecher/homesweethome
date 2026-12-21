@@ -14,7 +14,8 @@
 - {doc}`architektur`: wie die Bibliothek aufgebaut ist, Gebäudeformat und Module.
 - {doc}`api/index`: alle Module, Klassen und Funktionen.
 - [Hausregler](https://aeberspaecher.github.io/homesweethome/hausregler/): die Beispielhäuser im Browser, mit Schiebereglern für
-  U-Werte, Lüftung, Raumtemperatur und Heizung, dazu Grundrisse mit der Heizlast je Raum, die
+  U-Werte, Lüftung, Raumtemperatur und Heizung in drei Klimajahren (kühl, mittel, mild) mit der
+  Stundensimulation über das Jahr, dazu Grundrisse mit der Heizlast je Raum, die
   Bauteilaufbauten mit Tauwasser- und Schimmelprüfung, eine Aufbau-Werkstatt, Kosten über die
   Jahre und ein Variantenvergleich. Eigene Gebäudedateien (YAML oder JSON) rechnet die Seite mit
   der Bibliothek selbst im Browser.
