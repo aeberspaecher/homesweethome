@@ -87,6 +87,36 @@ Abgleichs (\cref{sec:abgleich}).
   \label{fig:ch09_kurven}
 \end{figure}
 
+\begin{asidebox}{Fußbodenheizung nachrüsten?}
+Eine Fußbodenheizung gibt je Quadratmeter $q = \SI{8.92}{} \cdot
+(\theta_\mathrm{F} - \theta_i)^{1{,}1}$ Watt ab, mit der mittleren
+Bodentemperatur $\theta_\mathrm{F}$ \parencite{DIN_EN_1264_2}. Damit der Boden
+angenehm bleibt, soll er höchstens \SI{9}{\kelvin} wärmer sein als der Raum,
+also \SI{29}{\celsius} im Wohnraum; das begrenzt $q$ auf \SI{100}{\watt\per\square\metre}.
+\Cref{fig:ch09_flaeche}a zeigt, was die Räume des Beispielhauses brauchen. Im
+Bestand reicht der Boden fast nirgends, im Bad nicht einmal zur Hälfte. Nach der
+Sanierung genügen in den meisten Räumen 40 bis \SI{50}{\watt\per\square\metre},
+und erst dann trägt eine Fußbodenheizung das Haus allein. Dass sie sich lohnt,
+zeigt die Wärmepumpe: Mit 35/30 statt 50/42 steigt ihre Jahresarbeitszahl\index{jahresarbeitszahl@Jahresarbeitszahl} im
+sanierten Haus von $3{,}2$ auf $3{,}9$, der Strom sinkt um ein Fünftel
+(\cref{fig:ch09_flaeche}b). Drei größere Heizkörper in den kritischen Räumen
+bringen ein Drittel davon für einen Bruchteil der Kosten; nachgerüstete
+Dünnschicht- oder Fräsysteme lohnen sich vor allem, wenn der Boden ohnehin neu
+gemacht wird (\notebook{410}).
+\end{asidebox}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch09_flaeche}
+  \caption{(a) Heizleistung je Quadratmeter Bodenfläche, die jeder Raum des
+    Beispielhauses bei \SI{-12}{\celsius} braucht, vor und nach der Sanierung,
+    und die Grenze einer Fußbodenheizung nach DIN EN 1264 (ohne Möbel gerechnet,
+    in Wirklichkeit ist ein Teil des Bodens belegt). (b) Jahresarbeitszahl einer
+    \SI{5}{\kilo\watt}-Luft-Wärmepumpe im sanierten Haus je nach Heizfläche und
+    Heizkurve.}
+  \label{fig:ch09_flaeche}
+\end{figure}
+
 \section{Die Heizkurve}\label{sec:heizkurve}
 
 Bei milderem Wetter braucht der Raum weniger, und das Wasser darf kühler sein. Eine

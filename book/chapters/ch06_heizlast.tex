@@ -187,6 +187,28 @@ ist oft doppelt so groß wie nötig. Wer einen Erzeuger tauscht, kann die
 tatsächlich benötigte Leistung auch aus dem Verbrauch schätzen: Jahresverbrauch
 mal Nutzungsgrad, geteilt durch rund \SI{2000}{} Vollbenutzungsstunden\index{vollbenutzungsstunden@Vollbenutzungsstunden}.
 
+Auch als Auslegungsgröße ist die Heizlast im Bestand keine scharfe Zahl. Die
+Leitfähigkeit des alten Mauerwerks, die U-Werte von Decke und Fenstern, die
+Luftdichtheit\index{luftdichtheit@Luftdichtheit} und der Wärmebrückenzuschlag\index{waermebrueckenzuschlag@Wärmebrückenzuschlag} sind nur in Spannen bekannt. Zieht
+man alle Eingaben zufällig aus plausiblen Spannen und rechnet jedes Mal die
+Heizlast nach dem Monte-Carlo-Verfahren \parencite{JCGM101}, liegt sie beim Beispielhaus mit
+\SI{90}{\percent} Wahrscheinlichkeit zwischen \SI{14.2}{} und
+\SI{18.8}{\kilo\watt} (\cref{fig:ch06_unsicherheit}a). Welche Messung lohnt,
+zeigt \cref{fig:ch06_unsicherheit}b: Eine Blower-Door-Messung ändert hier fast
+nichts, weil der Mindestluftwechsel die Lüftung bestimmt; ein Blick in die Wand,
+der den Ziegel und damit seine Leitfähigkeit auf \SI{5}{\percent} festlegt,
+halbiert die Spanne auf \SI{1.9}{\kilo\watt}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch06_unsicherheit}
+  \caption{Heizlast des Beispielhauses bei unsicheren Eingaben. (a) Verteilung
+    aus \num{1500} Ziehungen mit dem 90-\%-Bereich. (b) 90-\%-Bereich (Linien)
+    und mittlere Hälfte (Kasten) ohne Messung und nach einer Messung der
+    Luftdichtheit oder der Wand (\notebook{301}).}
+  \label{fig:ch06_unsicherheit}
+\end{figure}
+
 \begin{computebox}
 \Notebook{300} rechnet die Heizlast des Beispielhauses und jedes eigenen Hauses
 aus einer YAML-Beschreibung, Raum für Raum und nach Bauteilen, und zeigt die

@@ -59,6 +59,11 @@ in einem Satz:
   \item[Heizlast nach Baujahr.] Bis zur ersten Wärmeschutzverordnung 1977 liegen
     unsanierte Häuser bei rund \SI{120}{\watt\per\square\metre}, danach fällt
     der Wert mit jeder Verordnung (\cref{fig:baujahr}).
+  \item[Graue Energie.] Ein Dämmstoff verursacht in Herstellung und Entsorgung
+    einmal CO$_2$, je Tonne rund \SI{6.5}{\tonne} bei EPS, \SI{1.2}{\tonne} bei
+    Mineralwolle und \SI{0.5}{\tonne} bei Holzfaser (ÖKOBAUDAT). \SI{16}{\centi\metre}
+    auf der Altbauwand holen das mit Gasheizung in zwei bis acht Monaten zurück;
+    der 30.~Zentimeter EPS braucht dagegen 15~Jahre (\cref{fig:graue}).
 \end{description}
 
 \begin{figure}[t]
@@ -72,6 +77,18 @@ in einem Satz:
     $G_t = \SI{95}{\kilo\kelvin\hour}$; rechts in Euro bei Gas zu
     \SI{11}{ct\per\kWh} und \SI{90}{\percent} Kesselnutzungsgrad.}
   \label{fig:daemmung}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{appD_graue}
+  \caption{Graue Emissionen der Dämmung auf der Altbauwand von
+    \cref{fig:daemmung}, Gaskessel mit \SI{90}{\percent} und
+    \SI{0.24}{\kilo\gram} CO$_2$ je \si{\kWh}. (a) Monate, bis die ganze Schicht
+    ihr CO$_2$ aus Herstellung und Entsorgung (ÖKOBAUDAT 2023-I, Module A1--A3
+    und C1--C4) eingespart hat. (b) Jahre für jeden weiteren Zentimeter. Putz,
+    Kleber und Dübel nicht eingerechnet.}
+  \label{fig:graue}
 \end{figure}
 
 \begin{figure}[t]
@@ -126,6 +143,9 @@ in einem Satz:
     Unter $U \approx 1{,}2$ kein Schimmel auf der Fläche
       & $\fRsi = 1 - 0{,}25\,U \ge 0{,}7$
       & ungestörte Fläche, nicht an Wärmebrücken \\
+    Dämmung holt ihr CO$_2$ in Monaten zurück
+      & $\mathrm{GWP}\,\rho\,d$ gegen $\Delta U\,G_t\,e/\eta$
+      & übliche Dicken; der letzte Zentimeter braucht Jahre \\
     Wärmeschutzfenster nach Süden sind ein Gewinn
       & $g F_\mathrm{Glas} F_\mathrm{S} \sum I > U_w G_t$
       & Sonne wird genutzt, nicht verschattet \\

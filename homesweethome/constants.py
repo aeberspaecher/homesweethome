@@ -229,6 +229,16 @@ PV_PERFORMANCE_RATIO = 0.86
 PV_GAMMA = -0.0037
 PV_NOCT = 45.0
 
+# --- Embodied greenhouse gas emissions (ÖKOBAUDAT) ------------------------
+#: Global warming potential of building materials in kg CO2-equivalent per
+#: tonne, modules A1-A3 (production) plus C1-C4 (end of life), and per
+#: material key of materials.csv. Generic data sets of ÖKOBAUDAT 2023-I
+#: (DIN EN 15804+A2) as tabulated by IÖR, Building material-induced
+#: emissions (ioer-isbe.de): EPS 6461, mineral wool 1233, wood fibre
+#: insulation board 518 kg/t (biogenic carbon stored in A1-A3 and released
+#: in C3/C4). Wood fibre values belong to boards of about 160 kg/m^3.
+GWP_PER_TONNE = {"eps_035": 6461.0, "mineralwolle_035": 1233.0, "holzfaser_040": 518.0}
+
 # --- Closed shutters (DIN EN ISO 10077-1) -----------------------------------
 #: Additional thermal resistance Delta R = a R_sh + b in m^2 K/W of a closed
 #: external shutter by air permeability class 1 (very high) to 5 (tight), with
