@@ -82,9 +82,11 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         orientation), H_V (W/K), n (1/h), Q_ref (kWh/a), years (`year_results`
         per standard year), floors (plan per floor, see `floor_plans`),
         constructions (see `constructions`), heatload (the room-by-room
-        calculation, see `heat_load_details`) and heating (see
-        `heating_data`).
+        calculation, see `heat_load_details`), heating (see
+        `heating_data`) and measures (renovation measures to offer, see
+        `homesweethome.planning.default_measures`).
     """
+    from .planning import default_measures
     b = building
     hl = heat_load(b)
     dT = 20.0 - b.location.theta_e
@@ -128,6 +130,7 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         "constructions": constructions(b),
         "heatload": heat_load_details(b, hl),
         "heating": heating_data(b, hl),
+        "measures": default_measures(b),
     }
 
 
@@ -411,7 +414,7 @@ def _spec(c):
         return {"U": round(c.U, 3)}
     a = c.assembly
     if a is None:
-        return {"U": round(c.U, 3)}
+        return {"U": round(c.U, 3), **({} if c.g is None else {"g": c.g})}
     layers = []
     for l in a.layers:
         if l.is_air:

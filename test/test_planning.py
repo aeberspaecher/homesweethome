@@ -1,0 +1,189 @@
+"""Tests of homesweethome.planning, the questions behind the tools of the Hauslabor page."""
+
+import json
+
+import numpy as np
+import pytest
+
+from homesweethome import planning as pl
+from homesweethome.browser import analyse, quick_house, tool
+from homesweethome.building import construction, example, from_dict
+from homesweethome.heatload import heat_load
+from homesweethome.hvac.heating_curve import HeatingCurve, log_mean_excess
+from homesweethome.simulation import simulate
+
+QUICK = {"year": 1965, "length": 10.0, "width": 9.0}
+
+
+@pytest.fixture(scope="module")
+def quick():
+    return from_dict(pl.quick_building(QUICK))
+
+
+@pytest.fixture(scope="module")
+def old_house():
+    return example("siedlungshaus_1928")
+
+
+# --- quick house ------------------------------------------------------------------------------
+def test_later_insulation_adds_its_resistance():
+    plain, better = (pl.quick_building({**QUICK, "wall_insulation": d}) for d in (0.0, 0.14))
+    U0, U1 = (d["assemblies"]["aussenwand"]["U"] for d in (plain, better))
+    assert 1/U1 == pytest.approx(1/U0 + 0.14/0.035, rel=3e-3)
+
+
+def test_quick_building_rejects_windows_older_than_the_house():
+    with pytest.raises(ValueError, match="Fenster"):
+        pl.quick_building({**QUICK, "window_year": 1950})
+
+
+def test_window_known_by_U_and_g_lets_the_sun_in():
+    c = construction("fenster", {"U": 2.7, "g": 0.5})
+    assert c.kind == "window" and c.g_w == 0.5
+    assert construction("wand", {"U": 1.0}).kind == "opaque"
+    d = pl.quick_building(QUICK)
+    sun = from_dict(d)
+    del d["assemblies"]["fenster"]["g"]
+    dark = from_dict(d)
+    # same heat load (no sun in the norm), less heating over the year
+    assert heat_load(sun).phi_HL == pytest.approx(heat_load(dark).phi_HL)
+    c = pl._year("mittel")
+    assert simulate(sun, c).Q_h < 0.95*simulate(dark, c).Q_h
+
+
+# --- measures and roadmap -----------------------------------------------------------------------
+def test_insulate_plain_and_layered(quick, old_house):
+    c = quick.constructions["aussenwand"]
+    assert pl.insulate(c, 0.2).U == pytest.approx(0.2)
+    assert pl.insulate(c, 5.0) is c
+    wall = old_house.constructions["aussenwand"]
+    new = pl.insulate(wall, 0.2)
+    d = new.assembly.thickness - wall.assembly.thickness
+    assert d == pytest.approx(0.035*(1/0.2 - 1/wall.U), abs=1e-4)
+    with pytest.raises(ValueError):
+        pl.insulate(wall, 0.0)
+
+
+def test_measures_with_subsidy(quick):
+    specs = pl.default_measures(quick)
+    by = {s["key"]: s for s in specs}
+    assert by["fenster"]["on"] and by["wand"]["on"] and by["waermepumpe"]["on"]
+    wall = dict(by["wand"], cost=40000.0)
+    ms, notes = pl.make_measures(quick, [wall, dict(by["fenster"], on=False)], subsidy=True)
+    # BEG single measure without roadmap: 15 % of at most 30 000 EUR per dwelling
+    assert [m.name for m in ms] == ["Außenwände"]
+    assert notes["Außenwände"]["subsidy"] == pytest.approx(4500.0)
+    assert ms[0].cost == pytest.approx(35500.0)
+    assert notes["Außenwände"]["U"] == pytest.approx(0.2)
+    with pytest.raises(ValueError, match="kein Bauteil"):
+        pl.make_measures(quick, [{"key": "bauteil:gibtsnicht", "label": "x", "U_new": 0.2}])
+    with pytest.raises(ValueError, match="denselben Namen"):
+        pl.make_measures(quick, [wall, wall])
+
+
+def test_roadmap_steps_lower_the_heat_load_by_hand(quick):
+    wall = next(s for s in pl.default_measures(quick) if s["key"] == "wand")
+    hp = {"key": "waermepumpe", "label": "Wärmepumpe", "cost": 30000}
+    planner, notes = pl.make_planner(quick, [wall, hp])
+    r = pl.plan_result(planner, ["Außenwände", "Wärmepumpe"], notes)
+    s0, s1, s2 = r["steps"]
+    A = sum(e.area for _, e in quick.envelope() if e.construction.name == "aussenwand")
+    dU = quick.constructions["aussenwand"].U - 0.2
+    assert s0["phi_HL"] - s1["phi_HL"] == pytest.approx(A*dU*(20 - quick.location.theta_e), rel=0.01)
+    assert s2["phi_HL"] == s1["phi_HL"] and s2["spf"] > 2 and s1["spf"] is None
+    # nothing but energy in the unchanged house: the same costs grow every year
+    assert len(r["years"]) == len(r["cost"]) == 21 and np.all(np.diff(r["cost0"]) > 0)
+    o = pl.order_result(planner)
+    assert o["n"] == 2 and o["best"][0]["cost"] <= o["worst"]["cost"]
+
+
+# --- the single questions -----------------------------------------------------------------------
+def test_summer_shading_and_night_air_help(quick):
+    r = pl.summer(quick)
+    Kh = np.array([c["Kh"] for c in r["cases"]])
+    assert np.all(Kh[1:] <= Kh[0]) and np.all(Kh[3] <= Kh[1])
+    assert len(r["week"]["before"]) == 168 and r["worst"] in r["rooms"]
+
+
+def test_cold_corners(quick, old_house):
+    r = pl.cold_corners(old_house, balcony=True)
+    assert [d["name"] for d in r["details"]][0] == "Außenecke" and len(r["details"]) == 4
+    U = r["U"]
+    for d in r["details"]:
+        # definition of f_Rsi between 20 and -5 degC, and always colder than the plain wall
+        assert d["theta_si"] == pytest.approx(-5 + 25*d["f_rsi"], abs=0.2)
+        assert d["f_rsi"] < 1 - 0.25/(1/U + 0.12) + 0.01
+        T = [t for row in d["field"]["theta"] for t in row if t is not None]
+        assert min(T) >= -5.1 and max(T) <= 20.1
+    with pytest.raises(ValueError, match="Aufbau"):
+        pl.cold_corners(quick)
+
+
+def test_heat_load_range_shrinks_with_knowledge(quick):
+    r = pl.heat_load_range(quick, n=200)
+    assert r["p5"] < r["nominal"] < r["p95"] and sum(r["hist"]["counts"]) == 200
+    known = pl.heat_load_range(quick, {i["name"]: "gemessen" for i in r["inputs"]}, n=200)
+    assert known["p95"] - known["p5"] < 0.5*(r["p95"] - r["p5"])
+    assert r["inputs"][0]["name"] == "aussenwand"
+
+
+def test_consumption_check_finds_its_own_number(quick):
+    r = pl.consumption_check(quick, 30000)
+    assert r["measured"] == pytest.approx(30000/1.11, abs=1)
+    assert r["calculated"] == pytest.approx((r["Q_h"] + 12.5*quick.heated_area)/0.9, abs=2)
+    same = pl.consumption_check(quick, r["calculated"]/10.0, "oel_l")
+    assert same["factor"] == pytest.approx(1.0, abs=1e-3) and same["theta_shift"] == pytest.approx(0.0, abs=0.05)
+    with pytest.raises(ValueError, match="Einheit"):
+        pl.consumption_check(quick, 100)
+
+
+def test_heat_pump_check(quick):
+    r = pl.heat_pump_check(quick, kWp=8.0, L_W=55.0, distance=6.0, place="Wand")
+    # point source with directivity 4: L = L_W + 10 lg(Q/(4 pi r^2))
+    assert r["sound"]["level"] == pytest.approx(55 + 10*np.log10(4/(4*np.pi*36)), abs=0.06)
+    assert 0 < r["power"] <= 1.4*r["phi_HL"]/1000 + 0.5
+    p = r["pv"]
+    assert p["import"] + p["generation"] == pytest.approx(p["demand"] + p["export"], abs=3)
+    assert p["cost"] < p["cost_without"]
+    small = pl.heat_pump_check(quick, power=0.5*r["power"])
+    assert small["backup_share"] > r["backup_share"] and small["bivalence"] > r["bivalence"]
+
+
+def test_ventilation_check(quick):
+    r = pl.ventilation_check(quick, persons=3, n50=1.0, f_rsi=0.7)
+    # 0.07 n50 V through the joints
+    assert r["infiltration"] == pytest.approx(0.07*quick.heated_volume, abs=1)
+    assert r["needed"] and r["infiltration"] < r["flows"]["FL"]
+    assert r["heat"]["with"] == pytest.approx(0.2*r["heat"]["without"], abs=1)
+    m = r["months"]
+    assert all(a >= b for a, b in zip(m["infiltration"], m["NL"]))
+    assert not pl.ventilation_check(quick, n50=12.0)["needed"]
+
+
+# --- heating curve in closed form -------------------------------------------------------------
+def test_heating_curve_gives_the_log_mean_excess():
+    c = HeatingCurve(55.0, 45.0, -12.0, 20.0)
+    te = np.array([-12.0, -3.0, 5.0, 12.0, 30.0])
+    tv, tr = c.supply_return(te)
+    assert (tv[0], tr[0]) == pytest.approx((55.0, 45.0))
+    assert tv[-1] == tr[-1] == 20.0
+    design = log_mean_excess(55.0, 45.0, 20.0)
+    for a, b, t in zip(tv[:4], tr[:4], te):
+        assert log_mean_excess(a, b, 20.0) == pytest.approx(design*c.load(t)**(1/c.n))
+
+
+# --- through the entry points of the page -------------------------------------------------------
+def test_page_entry_points():
+    pytest.importorskip("yaml")
+    text = json.loads(quick_house(json.dumps({**QUICK, "name": "Test"})))["yaml"]
+    d = json.loads(analyse(text, simulate=False))
+    assert d["warnings"] == [] and d["source"]["name"] == "Test"
+    specs = d["measures"]
+    now = json.loads(tool("ventilation_check", text, json.dumps({"persons": 2})))
+    assert now["n50"] == from_dict(d["source"]).n50
+    tight = next(s for s in specs if s["key"] == "dichtheit") | {"on": True, "n50_new": 1.5}
+    after = json.loads(tool("ventilation_check", text, json.dumps({"persons": 2, "renovated": [tight]})))
+    assert after["n50"] == 1.5
+    assert "error" in json.loads(tool("gibtsnicht", text))
+    assert "error" in json.loads(tool("summer", "name: x"))
+    assert "error" in json.loads(quick_house(json.dumps({**QUICK, "wall": "gibtsnicht"})))

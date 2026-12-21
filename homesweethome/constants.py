@@ -260,6 +260,10 @@ CO2_PRICE_SCENARIOS = {"niedrig": [(2028, 60.0), (2045, 60.0)],
 #: value): natural gas 56.1 t/TJ, heating oil 74.1 t/TJ (EBeV 2030, Anlage 1,
 #: standard values), converted with 3.6 GJ/MWh.
 CO2_PRICE_FACTOR = {"gas": 0.0561*3.6, "oel": 0.0741*3.6}
+#: Ratio of gross to net calorific value of natural gas: gas bills count gross
+#: kWh, boiler efficiencies and emission factors here refer to the net value
+#: (rounded; about 1.11 for H and L gas, DIN V 18599-1).
+GAS_HS_HI = 1.11
 #: Value added tax on gas and heating oil for households.
 VAT = 0.19
 

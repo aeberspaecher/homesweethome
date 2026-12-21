@@ -16,7 +16,11 @@ Python objects:
   temperature profile, Glaser method of DIN 4108-3 and the mould check of
   DIN 4108-2.
 * `catalogue` lists what the page offers in its editors: materials, glazings,
-  frames and spacers.
+  frames and spacers, and the component types with default U-values.
+* `quick_house` turns a dozen numbers into a building file.
+* `tool` answers one of the planning questions of `homesweethome.planning`
+  (renovation roadmap, summer, thermal bridges, spread of the heat load,
+  consumption, heat pump, ventilation) for a building file.
 
 Everything runs on the user's device; nothing is sent anywhere.
 
@@ -31,6 +35,7 @@ Examples
 
 import json
 import math
+from functools import lru_cache
 
 from .building import construction, from_dict
 from .hauslabor import house_data, moisture_checks
@@ -81,7 +86,8 @@ def analyse(text, label=None, simulate=True):
     Returns
     -------
     str
-        JSON of `house_data` with "format" and "warnings" (`Building.check`).
+        JSON of `house_data` with "format", "warnings" (`Building.check`) and
+        "source" (the building file as JSON, for `tool`).
         If the file cannot be read, JSON with "error" only.
     """
     try:
@@ -97,6 +103,7 @@ def analyse(text, label=None, simulate=True):
         return json.dumps({"error": str(err)}, ensure_ascii=False)
     d["format"] = FORMAT
     d["warnings"] = b.check()
+    d["source"] = data
     return json.dumps(_clean(d), ensure_ascii=False)
 
 
@@ -160,11 +167,101 @@ def assembly_report(spec, kind=None, theta_i=20.0, theta_e=-5.0):
     return json.dumps(_clean(out), ensure_ascii=False)
 
 
+def quick_house(params):
+    """A building file (YAML) from a few numbers (JSON of `planning.quick_building`).
+
+    Returns
+    -------
+    str
+        JSON with "yaml", or with "error".
+    """
+    import yaml
+
+    from .planning import quick_building
+    try:
+        d = quick_building(json.loads(params))
+    except (KeyError, ValueError, TypeError) as err:
+        text = str(err)
+        if text.startswith("no default value for"):
+            text = "Für diese Bauart nennt die Tabelle in diesem Baujahr keinen U-Wert. Bitte eine andere wählen."
+        return json.dumps({"error": text}, ensure_ascii=False)
+    return json.dumps({"yaml": yaml.safe_dump(d, allow_unicode=True, sort_keys=False)}, ensure_ascii=False)
+
+
+@lru_cache(maxsize=4)
+def _building(text):
+    data = _parse(text)
+    if not isinstance(data, dict) or "rooms" not in data:
+        raise ValueError("Die Datei beschreibt kein Gebäude: es fehlt die Liste 'rooms'.")
+    return from_dict(data)
+
+
+@lru_cache(maxsize=2)
+def _planner(text, params):
+    from .planning import make_planner
+    p = json.loads(params)
+    return make_planner(_building(text), p.pop("measures"), **p)
+
+
+def tool(name, text, params="{}"):
+    """Answer a planning question for a building file.
+
+    Parameters
+    ----------
+    name : str
+        "summer", "cold_corners", "heat_load_range", "consumption_check",
+        "heat_pump_check" or "ventilation_check" (functions of
+        `homesweethome.planning`), or for the roadmap "plan_state" (evaluates one
+        state, so that the page can show the progress), "plan" and "orders".
+    text : str
+        The building as YAML or JSON.
+    params : str
+        JSON of the keywords of the function. For the six questions
+        "renovated" may give the specs of measures done before
+        (`planning.make_measures`). For the roadmap: "planner" (keywords of
+        `planning.make_planner`), "done" (names, for "plan_state"), "order"
+        (for "plan") and "horizon" (years_between, horizon, scenario).
+
+    Returns
+    -------
+    str
+        JSON of the result, or with "error".
+    """
+    from . import planning
+    try:
+        p = json.loads(params)
+        if name in ("plan_state", "plan", "orders"):
+            planner, notes = _planner(text, json.dumps(p["planner"], sort_keys=True))
+            if name == "plan_state":
+                planner.evaluate(p["done"])
+                r = {"done": p["done"]}
+            elif name == "plan":
+                r = planning.plan_result(planner, p["order"], notes, **p.get("horizon", {}))
+            else:
+                r = planning.order_result(planner, **p.get("horizon", {}))
+            return json.dumps(_clean(r), ensure_ascii=False)
+        if name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
+                        "heat_pump_check", "ventilation_check"):
+            raise ValueError(f"unknown tool {name!r}")
+        b, renovated = _building(text), p.pop("renovated", None)
+        if renovated:
+            planner, _ = _planner(text, json.dumps({"measures": renovated}, sort_keys=True))
+            b, radiators, _ = planner.state_building(list(planner.measures))
+            if name == "heat_pump_check":
+                p["radiators"] = radiators
+        return json.dumps(_clean(getattr(planning, name)(b, **p)), ensure_ascii=False)
+    except KeyError as err:
+        return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
+    except (ValueError, TypeError) as err:
+        return json.dumps({"error": str(err)}, ensure_ascii=False)
+
+
 def catalogue():
-    """Materials, glazings, frames and spacers for the editors of the page, as JSON."""
+    """Materials, glazings, frames, spacers and component types for the editors of the page, as JSON."""
     from .assembly import AIR
     from .materials import default_db
     from .plotting import _colour
+    from .typology import AGE_CLASSES, load_default_u
     from .windows import FRAMES, GLAZINGS, SPACERS
     mats = [{"key": m.key, "name": m.name, "category": m.category, "lambda": m.lambda_,
              "mu": m.mu, "sd": m.sd, "rho": m.rho, "colour": _colour(m), "source": m.source}
@@ -178,4 +275,6 @@ def catalogue():
         "glazings": [{"key": k, "name": g.name, "U_g": g.U_g, "g": g.g} for k, g in GLAZINGS.items()],
         "frames": [{"key": k, "name": f.name, "U_f": f.U_f} for k, f in FRAMES.items()],
         "spacers": [{"key": k, "psi_g": v} for k, v in SPACERS.items()],
+        "age_classes": [last for _, _, last in AGE_CLASSES],
+        "components": [{"key": k, **v} for k, v in load_default_u().items()],
     }), ensure_ascii=False)

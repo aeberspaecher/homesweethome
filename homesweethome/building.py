@@ -118,13 +118,23 @@ from .constants import N_MIN, THETA_INT
 
 @dataclass
 class Construction:
-    """A named construction: an Assembly, a Window or a plain U-value."""
+    """A named construction: an Assembly, a Window or a plain U-value.
+
+    `g` is the solar energy transmittance of the whole window (frame included)
+    of a window given only by its U-value; it makes the construction a window.
+    """
 
     name: str
     U: float
     assembly: object = None
     window: object = None
     base: str = None
+    g: float = None
+
+    @property
+    def g_w(self):
+        """Solar energy transmittance of the whole window, 0 for opaque constructions."""
+        return self.window.g_w if self.window is not None else (self.g or 0.0)
 
     def oriented(self, heat_flow):
         """This construction with another direction of heat flow (layered ones only).
@@ -142,7 +152,7 @@ class Construction:
 
     @property
     def kind(self):
-        return "window" if self.window is not None else "opaque"
+        return "window" if self.window is not None or self.g is not None else "opaque"
 
 
 @dataclass
@@ -390,7 +400,8 @@ class Building:
 
 
 def construction(name, spec, db=None):
-    """A Construction from a spec as in the YAML file ({U: ...}, {window: ...} or {layers: ...})."""
+    """A Construction from a spec as in the YAML file ({U: ...}, {U: ..., g: ...} for a
+    window, {window: ...} or {layers: ...})."""
     from .materials import default_db
     c = _construction(name, spec, db or default_db())
     return c
@@ -400,7 +411,7 @@ def _construction(name, spec, db):
     from .assembly import Assembly, Layer
     from .windows import FRAMES, GLAZINGS, SPACERS, Window
     if "U" in spec:
-        return Construction(name, float(spec["U"]))
+        return Construction(name, float(spec["U"]), g=float(spec["g"]) if "g" in spec else None)
     if "window" in spec:
         w = dict(spec["window"])
         glazing = GLAZINGS[w.pop("glazing", "zweifach")]

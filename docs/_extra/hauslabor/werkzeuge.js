@@ -1,0 +1,507 @@
+// Planning tools of the Hauslabor: quick house, renovation roadmap, summer, thermal bridges, spread of
+// the heat load, consumption, heat pump, ventilation and the printable report. The numbers come from
+// homesweethome.planning through homesweethome.browser.tool (Pyodide); this file only asks and draws.
+// index.html offers what is needed here as window.HL.
+(() => {
+"use strict";
+const {$, fmt, esc, path, python, paint, pyStatus, data: DATA} = window.HL;
+// room for the unit above the axis
+const axes = (W, Hh, x0, x1, y0, y1, xl, yl, L, B = 34) => window.HL.axes(W, Hh, x0, x1, y0, y1, xl, yl, L, B, yl ? 24 : 10);
+const MON = "JFMAMJJASOND".split("");
+const kwh = x => fmt(x) + " kWh";
+const val = id => $(id).value;
+const numOf = id => { const v = $(id).valueAsNumber; return isFinite(v) ? v : null; };
+const field = (id, label, inner, hint = "") => `<label for="${id}">${label}${inner}${hint ? `<small>${hint}</small>` : ""}</label>`;
+const number = (id, label, v, min, max, step, hint) => field(id, label, `<input type="number" id="${id}" value="${v}" min="${min}" max="${max}" step="${step}" inputmode="decimal">`, hint);
+const select = (id, label, opts, sel, hint) => field(id, label, `<select id="${id}">${opts.map(([k, t]) => `<option value="${esc(k)}"${k === sel ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`, hint);
+const check = (id, label, on) => `<label class="chk"><input type="checkbox" id="${id}"${on ? " checked" : ""}> ${label}</label>`;
+const fig = (v, t, sub = "") => `<div class="fig"><b>${v}</b><span>${t}</span><small>${sub}</small></div>`;
+const badge = (ok, t) => `<span class="badge ${ok ? "ok" : "bad"}">${t}</span>`;
+
+// ---- asking the library --------------------------------------------------------
+async function ask(name, params) {
+  const text = await window.HL.houseText();
+  const hb = await python();
+  await paint();
+  const r = JSON.parse(hb.tool(name, text, JSON.stringify(params)));
+  if (r.error) throw new Error(r.error);
+  return r;
+}
+
+const TOOLS = {};            // id -> {title, run, draw}
+let current = "plan", token = 0;
+const results = {};          // id -> true once its output is valid for the present house
+function out(id, html) { $("t-" + id + "-out").innerHTML = html; }
+async function run(id) {
+  const t = TOOLS[id], mine = token;
+  $("t-" + id + "-err").textContent = "";
+  pyStatus("Rechne: " + t.title + " …");
+  for (const b of document.querySelectorAll("#werkzeuge button.go")) b.disabled = true;
+  try {
+    const r = await t.run();
+    if (mine !== token) return false;
+    t.draw(r);
+    results[id] = true;
+    return true;
+  } catch (e) {
+    if (mine === token) { out(id, ""); results[id] = false; $("t-" + id + "-err").textContent = e.message; }
+    return false;
+  } finally {
+    pyStatus("");
+    for (const b of document.querySelectorAll("#werkzeuge button.go")) b.disabled = false;
+  }
+}
+
+// ---- quick house -----------------------------------------------------------------
+const COMP = DATA.catalogue.components, LAST = DATA.catalogue.age_classes;
+const ageClass = y => LAST.findIndex(l => l === null || y <= l);
+function compOptions(id, group, year, prefer) {
+  const k = ageClass(year), rows = COMP.filter(c => c.group === group && c.values[k] !== null), old = $(id).value;
+  $(id).innerHTML = rows.map(c => `<option value="${c.key}">${esc(c.name)} (U ${fmt(c.values[k], 2)})</option>`).join("");
+  const want = [old, ...prefer].find(p => rows.some(c => c.key === p));
+  if (want) $(id).value = want;
+}
+function quickOptions() {
+  const y = numOf("q-year") || 1965;
+  compOptions("q-wall", "aussenwand", y, y <= 1948 ? ["aw_vollziegel_dick"] : ["aw_hochlochziegel"]);
+  compOptions("q-window", "fenster", Math.max(y, numOf("q-wyear") || y), ["fenster_holz"]);
+  compOptions("q-roof", val("q-rkind") === "flachdach" ? "dach" : "oberste_decke", y, ["decke_holz", "dach_massiv"]);
+  compOptions("q-floor", val("q-fkind") === "keller" ? "kellerdecke" : "boden", y, y <= 1948 ? ["kd_holz", "boden_ziegel"] : ["kd_beton", "boden_beton"]);
+}
+$("quick-form").innerHTML = `<p class="note" style="margin-top:0">Ein Raum je Geschoss, U-Werte pauschal nach Baujahr (amtliche Regeln von 2020). Danach steht das Haus unten als Gebäudedatei und lässt sich verfeinern.</p>
+  <div class="ws-top">
+  ${field("q-name", "Name", `<input type="text" id="q-name" value="Mein Haus" maxlength="50">`)}
+  ${number("q-year", "Baujahr", 1965, 1700, 2030, 1)}
+  ${number("q-length", "Länge Süd- und Nordseite, m", 10, 3, 60, 0.1, "Außenmaß")}
+  ${number("q-width", "Tiefe Ost- und Westseite, m", 9, 3, 60, 0.1, "Außenmaß")}
+  ${number("q-storeys", "Beheizte Vollgeschosse", 2, 1, 6, 1)}
+  ${number("q-share", "Fensteranteil der Fassade, %", 13, 2, 80, 1)}
+  ${select("q-wall", "Außenwand", [])}
+  ${number("q-wins", "Später gedämmt, cm", 0, 0, 40, 1, "außen, 0 = nie")}
+  ${select("q-window", "Fenster", [])}
+  ${field("q-wyear", "Fenster von (Jahr)", `<input type="number" id="q-wyear" min="1700" max="2030" step="1" placeholder="wie Haus">`)}
+  ${select("q-rkind", "Oben", [["dachboden", "unbeheizter Dachboden"], ["flachdach", "Flachdach"]])}
+  ${select("q-roof", "Decke oder Dach", [])}
+  ${number("q-rins", "Oben später gedämmt, cm", 0, 0, 50, 1)}
+  ${select("q-fkind", "Unten", [["keller", "unbeheizter Keller"], ["erdreich", "Erdreich"]])}
+  ${select("q-floor", "Kellerdecke oder Boden", [])}
+  ${number("q-te", "Norm-Außentemperatur, °C", -12, -24, 0, 0.1, "je Ort, DIN/TS 12831-1")}
+  </div>
+  <p class="note">Ein ausgebautes Dachgeschoss mit Schrägen kennt diese Kurzform nicht. Dafür ist das Siedlungshaus 1928 im Editor unten die bessere Vorlage.</p>
+  <button type="button" id="q-go">Haus anlegen und rechnen</button><p class="py-status"></p><p class="warn" id="q-err"></p>`;
+quickOptions();
+for (const id of ["q-year", "q-wyear", "q-rkind", "q-fkind"]) $(id).addEventListener("change", quickOptions);
+$("q-go").addEventListener("click", async () => {
+  $("q-err").textContent = "";
+  $("q-go").disabled = true;
+  try {
+    for (const el of $("quick-form").querySelectorAll("input")) if (!el.checkValidity()) { el.reportValidity(); return; }
+    const p = {name: val("q-name").trim() || "Mein Haus", year: numOf("q-year"), length: numOf("q-length"), width: numOf("q-width"),
+      storeys: numOf("q-storeys"), window_share: numOf("q-share") / 100, wall: val("q-wall"), window: val("q-window"),
+      window_year: numOf("q-wyear"), wall_insulation: numOf("q-wins") / 100, roof_insulation: numOf("q-rins") / 100,
+      roof: val("q-roof"), roof_kind: val("q-rkind"), floor: val("q-floor"), floor_kind: val("q-fkind"), theta_e: numOf("q-te")};
+    const hb = await python();
+    const r = JSON.parse(hb.quick_house(JSON.stringify(p)));
+    if (r.error) throw new Error(r.error);
+    $("ed-text").value = r.yaml;
+    if (await window.HL.analyseText(r.yaml)) { $("quick-box").open = false; window.scrollTo({top: 0, behavior: "smooth"}); }
+  } catch (e) { $("q-err").textContent = e.message; }
+  finally { $("q-go").disabled = false; }
+});
+
+// ---- frame of the tools -------------------------------------------------------------
+function panel(id, title, lede, form, button = "Rechnen", extra = "") {
+  return `<div class="tool" id="t-${id}" role="tabpanel" aria-labelledby="tab-${id}" hidden><h3>${title}</h3><p class="lede">${lede}</p>${form}
+    <div class="ws-btns"><button type="button" class="go" data-run="${id}">${button}</button>${extra}</div>
+    <p class="warn" id="t-${id}-err" role="alert"></p><div id="t-${id}-out"></div></div>`;
+}
+const F_C = [["aussen_jalousie", "Raffstore außen (F_c 0,25)"], ["aussen_rollladen", "Rollladen außen (F_c 0,30)"],
+             ["aussen_markise", "Markise (F_c 0,40)"], ["innen_jalousie", "Jalousie innen (F_c 0,75)"]];
+const LIST = [["plan", "Sanierungsfahrplan"], ["summer", "Sommerhitze"], ["mould", "Schimmel an Ecken"], ["range", "Wie sicher ist die Heizlast?"],
+              ["use", "Verbrauch abgleichen"], ["hp", "Wärmepumpe und PV"], ["air", "Lüftung"], ["report", "Bericht"]];
+$("tabs").innerHTML = LIST.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="t-${k}" data-tab="${k}">${t}</button>`).join("");
+$("panels").innerHTML =
+  panel("plan", "Sanierungsfahrplan", "Maßnahmen anhaken, Kosten eintragen, in die Reihenfolge bringen. Jeder Schritt wird Raum für Raum gerechnet: Heizlast, nötiger Vorlauf, Verbrauch, Kosten und CO₂.",
+    `<div class="tbl"><table class="var" id="m-table"></table></div>
+     <p class="note" style="margin-top:6px">Kosten sind grobe Annahmen für die Vollkosten. Bitte Angebote eintragen.</p>
+     <div class="ws-top" style="margin-top:12px">${number("m-gap", "Jahre zwischen zwei Schritten", 2, 1, 10, 1)}${number("m-hor", "Betrachtete Jahre", 20, 5, 40, 1)}
+     ${check("m-sub", "Förderung einrechnen", true)}${check("m-isfp", "mit iSFP", false)}</div>`,
+    "Fahrplan rechnen", `<button type="button" class="go" id="m-orders">Beste Reihenfolge suchen</button>`) + `` +
+  panel("summer", "Sommerhitze", "Wie heiß werden die Zimmer, und was bringen Sonnenschutz und offene Fenster in der Nacht?",
+    `<div class="ws-top">${select("su-f", "Sonnenschutz", F_C)}${number("su-n", "Luftwechsel nachts, 1/h", 2, 0.5, 10, 0.5, "gekippt etwa 1 bis 2, Querlüften bis 5")}</div>`) +
+  panel("mould", "Schimmel an Ecke, Laibung und Decke", "Die Werkstatt prüft die ungestörte Wand. Kälter ist es an Ecken und Anschlüssen. Hier rechnet die Bibliothek sie als zweidimensionales Temperaturfeld bei 20 °C innen und −5 °C außen.",
+    `<div class="ws-top"><label for="mo-w">Außenwand<select id="mo-w"></select></label>${check("mo-b", "mit durchlaufender Balkonplatte", false)}</div>`) +
+  panel("range", "Wie sicher ist die Heizlast?", "Alte Bauteile kennt niemand genau. Wählen Sie, wie gut Sie jedes kennen: Die Rechnung würfelt 300-mal und zeigt die Spanne und welches Nachmessen sich lohnt.",
+    `<div class="ws-top" id="ra-in"></div>`) +
+  panel("use", "Verbrauch abgleichen", "Passt das Modell zu Ihrer Rechnung? Alte Häuser brauchen meist deutlich weniger als berechnet, weil nicht jeder Raum 20 °C hat.",
+    `<div class="ws-top">${number("us-q", "Verbrauch im Jahr", 30000, 1, 1000000, 1, "am besten das Mittel aus drei Jahren")}
+     ${select("us-u", "Einheit", [["gas_kwh", "kWh Gas laut Rechnung"], ["gas_m3", "m³ Gas"], ["oel_l", "Liter Heizöl"]])}${check("us-w", "Warmwasser ist dabei", true)}</div>`) +
+  panel("hp", "Wärmepumpe und Photovoltaik", "Welche Größe passt, wie oft hilft der Heizstab, was hört der Nachbar, und wie viel Strom kommt vom Dach?",
+    `<div class="ws-top">${field("hp-kw", "Leistung bei A2/W35, kW", `<input type="number" id="hp-kw" min="1" max="100" step="0.5" placeholder="Vorschlag">`, "leer: Vorschlag der Rechnung")}
+     ${number("hp-lw", "Schallleistung nachts, dB(A)", 55, 30, 80, 1, "Datenblatt")}${number("hp-r", "Abstand zum Nachbarfenster, m", 6, 1, 100, 0.5)}
+     ${select("hp-pl", "Aufstellung", [["frei", "frei"], ["Wand", "vor einer Wand"], ["Ecke", "in einer Ecke"]], "Wand")}
+     ${select("hp-ge", "Gebiet", [["reines Wohngebiet", "reines Wohngebiet"], ["allgemeines Wohngebiet", "allgemeines Wohngebiet"], ["Mischgebiet", "Mischgebiet"]], "allgemeines Wohngebiet")}
+     ${number("hp-pv", "Photovoltaik, kWp", 8, 0, 100, 0.5)}${number("hp-ti", "Dachneigung, °", 35, 0, 90, 5)}
+     ${select("hp-az", "Ausrichtung", [["90", "Ost"], ["135", "Südost"], ["180", "Süd"], ["225", "Südwest"], ["270", "West"]], "180")}
+     ${number("hp-ba", "Batterie, kWh", 0, 0, 100, 1)}${number("hp-hh", "Haushaltsstrom, kWh/Jahr", 3500, 0, 50000, 100)}
+     ${number("hp-p", "Strompreis, ct/kWh", 32, 1, 100, 0.5, "Annahme")}${number("hp-fi", "Einspeisung, ct/kWh", 8, 0, 50, 0.1, "Annahme")}</div>`) +
+  panel("air", "Lüftung nach dem Fenstertausch", "Neue Fenster machen das Haus dicht. Reichen die Fugen noch, damit es nicht schimmelt, oder braucht es ein Lüftungskonzept?",
+    `<div class="ws-top">${number("ai-p", "Personen", 3, 1, 20, 1)}${field("ai-m", "Feuchte am Tag, kg", `<input type="number" id="ai-m" min="0" max="60" step="0.5" placeholder="2 je Person">`, "Atmen, Kochen, Duschen, Wäsche")}
+     ${field("ai-n", "Luftdichtheit n<sub>50</sub>, 1/h", `<input type="number" id="ai-n" min="0.2" max="20" step="0.5">`, "dicht 1 bis 3, Altbau 5 bis 10")}</div>`) +
+  `<div class="tool" id="t-report" role="tabpanel" aria-labelledby="tab-report" hidden><h3>Druckbarer Bericht</h3>
+    <p class="lede">Haus, Grundrisse, Bauteile und alle gerechneten Werkzeuge auf wenigen Seiten. Im Druckdialog lässt sich der Bericht als PDF speichern.</p>
+    <div class="ws-top">${field("re-t", "Titel", `<input type="text" id="re-t" maxlength="80" placeholder="Name des Hauses">`)}${field("re-b", "Bearbeitet von", `<input type="text" id="re-b" maxlength="80">`)}</div>
+    ${field("re-n", "Anmerkungen", `<textarea id="re-n" style="min-height:90px;font:inherit;margin-top:4px"></textarea>`)}
+    <p class="note" id="re-list"></p>
+    <div class="ws-btns"><button type="button" class="go" id="re-all">Fehlendes rechnen</button><button type="button" class="go" id="re-print">Bericht drucken</button></div>
+    <p class="warn" id="t-report-err" role="alert"></p></div>`;
+
+function show(id) {
+  current = id;
+  for (const [k] of LIST) {
+    $("t-" + k).hidden = k !== id;
+    $("tab-" + k).setAttribute("aria-selected", String(k === id));
+    $("tab-" + k).tabIndex = k === id ? 0 : -1;
+  }
+  $("zu-box").hidden = id === "plan" || id === "use" || id === "report";
+  if (id === "report") reportList();
+}
+$("tabs").addEventListener("click", e => { const t = e.target.closest("[data-tab]"); if (t) show(t.dataset.tab); });
+$("tabs").addEventListener("keydown", e => {
+  const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+  if (!d) return;
+  const i = LIST.findIndex(([k]) => k === current), k = LIST[(i + d + LIST.length) % LIST.length][0];
+  show(k); $("tab-" + k).focus();
+});
+$("panels").addEventListener("click", e => { const b = e.target.closest("[data-run]"); if (b) run(b.dataset.run); });
+
+// state of the house for the tools: today, or after the ticked measures of the roadmap
+const renovated = () => val("zu") === "saniert" ? {renovated: measureSpecs()} : {};
+const climate = () => ({climate: window.HL.state().klima || "mittel"});
+const stateText = () => val("zu") === "saniert" ? "Haus nach den angehakten Maßnahmen" : "Haus heute";
+function invalidate(ids = LIST.map(([k]) => k)) {
+  token++;
+  for (const k of ids) if (TOOLS[k]) { results[k] = false; out(k, ""); $("t-" + k + "-err").textContent = ""; }
+}
+$("zu").addEventListener("change", () => invalidate(["summer", "mould", "range", "hp", "air"]));
+
+// ---- roadmap ---------------------------------------------------------------------------
+let ms = [];
+const measureSpecs = () => ms.filter(m => m.on);
+function drawMeasures() {
+  $("m-table").innerHTML = `<thead><tr><th>Maßnahme</th><th>Fläche</th><th>heute</th><th>Ziel</th><th>Kosten, €</th><th>Reihenfolge</th></tr></thead><tbody>` + ms.map((m, i) => {
+    const goal = m.glazing ? `<select data-m="glazing" data-i="${i}" aria-label="Verglasung">${[["dreifach", "3-fach-Glas"], ["zweifach", "2-fach-Glas"], ["dreifach_passiv", "Passivhausfenster"]].map(([k, t]) => `<option value="${k}"${k === m.glazing ? " selected" : ""}>${t}</option>`).join("")}</select>`
+      : m.U_new != null ? `U <input type="number" data-m="U_new" data-i="${i}" value="${m.U_new}" min="0.08" max="3" step="0.01" aria-label="Ziel-U-Wert ${esc(m.label)}">`
+      : m.n50_new != null ? `n<sub>50</sub> <input type="number" data-m="n50_new" data-i="${i}" value="${m.n50_new}" min="0.3" max="20" step="0.5" aria-label="Ziel n50">`
+      : m.theta_v != null ? `<input type="number" data-m="theta_v" data-i="${i}" value="${m.theta_v}" min="35" max="70" step="1" aria-label="Ziel Vorlauf"> °C Vorlauf` : "";
+    const now = m.U != null ? "U " + fmt(m.U, 2) : m.n50 != null ? `n<sub>50</sub> ${fmt(m.n50, 1)}` : "";
+    return `<tr${m.on ? "" : ' class="off"'}><td><label class="chk"><input type="checkbox" data-m="on" data-i="${i}"${m.on ? " checked" : ""}> ${esc(m.label)}</label></td>
+      <td>${m.area ? fmt(m.area) + " m²" : ""}</td><td>${now}</td><td>${goal}</td>
+      <td><input type="number" data-m="cost" data-i="${i}" value="${m.cost}" min="0" step="500" style="width:7em" aria-label="Kosten ${esc(m.label)}"></td>
+      <td><button type="button" class="mini" data-m="up" data-i="${i}" aria-label="${esc(m.label)} früher">↑</button> <button type="button" class="mini" data-m="down" data-i="${i}" aria-label="${esc(m.label)} später">↓</button></td></tr>`;
+  }).join("") + "</tbody>";
+}
+$("m-table").addEventListener("change", e => {
+  const k = e.target.dataset.m, m = ms[+e.target.dataset.i];
+  if (!k || !m) return;
+  if (k === "on") m.on = e.target.checked;
+  else if (k === "glazing") m.glazing = e.target.value;
+  else if (isFinite(e.target.valueAsNumber) && e.target.checkValidity()) m[k] = e.target.valueAsNumber;
+  drawMeasures(); measuresChanged();
+});
+$("m-table").addEventListener("click", e => {
+  const b = e.target.closest("button[data-m]");
+  if (!b) return;
+  const i = +b.dataset.i, j = b.dataset.m === "up" ? i - 1 : i + 1;
+  if (j < 0 || j >= ms.length) return;
+  [ms[i], ms[j]] = [ms[j], ms[i]];
+  drawMeasures(); invalidate(["plan"]);
+});
+function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "mould", "range", "hp", "air"] : ["plan"]); }
+for (const id of ["m-gap", "m-hor", "m-sub", "m-isfp"]) $(id).addEventListener("change", () => invalidate(["plan"]));
+
+const plannerParams = () => {
+  // sorted by key: the planner and its results are kept for every order of the same measures
+  const measures = [...measureSpecs()].sort((a, b) => a.key < b.key ? -1 : 1);
+  return {measures, climate: window.HL.state().klima || "mittel", gas: (numOf("p-gas") || 11) / 100, electricity: (numOf("p-strom") || 27) / 100,
+          subsidy: $("m-sub").checked, isfp: $("m-isfp").checked};
+};
+const horizon = () => ({years_between: numOf("m-gap") || 2, horizon: numOf("m-hor") || 20, scenario: val("k-szen")});
+async function evaluateStates(planner, states) {
+  for (let i = 0; i < states.length; i++) {
+    pyStatus(`Rechne Zustand ${i + 1} von ${states.length} …`);
+    await ask("plan_state", {planner, done: states[i]});
+  }
+}
+TOOLS.plan = {title: "Sanierungsfahrplan",
+  async run() {
+    const order = measureSpecs().map(m => m.label), planner = plannerParams(), hz = horizon();
+    if (!order.length) throw new Error("Bitte mindestens eine Maßnahme anhaken.");
+    await evaluateStates(planner, order.map((_, i) => order.slice(0, i + 1)));
+    return ask("plan", {planner, order, horizon: hz});
+  },
+  draw(r) {
+    const st = r.steps, n = st.length, last = st[n - 1], first = st[0], N = r.years.length - 1;
+    const W = 640, Hh = 270, max = 1.12 * Math.max(...r.cost, ...r.cost0) / 1000;
+    const a = axes(W, Hh, 0, N, 0, max, "Jahre ab 2027", "Tsd. €", 50);
+    const line = (ys, c) => `<path d="${path(r.years, ys.map(v => v / 1000), a.X, a.Y)}" fill="none" stroke="${c}" stroke-width="3"/>`;
+    const bars = (key, unit, k, d) => {
+      const m = Math.max(...st.map(s => s[key])) || 1;
+      return st.map((s, i) => `<div class="bar"><span>${i ? i + ". " : ""}${esc(s.measure)}</span><i style="width:${100 * s[key] / m}%"></i><em>${fmt(s[key] / k, d)} ${unit}</em></div>`).join("");
+    };
+    const rooms = first.rooms.filter(q => q.theta_v !== null);
+    const tvs = st.flatMap(s => s.rooms.map(q => q.theta_v).filter(v => v !== null)), lo = Math.min(...tvs, 35), hi = Math.max(...tvs);
+    const heat = t => { const f = (t - lo) / Math.max(hi - lo, 1), p = [251, 227, 214], q = [181, 69, 43]; return `background:rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * f))});color:${f > 0.6 ? "#fff" : "#1d1a17"}`; };
+    const invest = Object.values(r.notes).reduce((s, x) => s + x.cost, 0), grant = Object.values(r.notes).reduce((s, x) => s + x.subsidy, 0);
+    const diff = r.cost0[N] - r.cost[N], cross = r.years.find((y, i) => i > 0 && r.cost[i] <= r.cost0[i] && r.cost.slice(i).every((c, j) => c <= r.cost0[i + j]));
+    const how = s => { const x = r.notes[s.measure]; if (!x) return ""; const p = [];
+      if (x.d > 0.001) p.push(`rund ${fmt(100 * x.d)} cm Dämmung (WLS 035)`); if (x.U) p.push(`U ${fmt(x.U, 2)}`);
+      if (x.rooms) p.push(Object.keys(x.rooms).length ? Object.entries(x.rooms).map(([k, f]) => `${k} × ${fmt(f, 1)}`).join(", ") : "kein Raum braucht einen größeren"); return p.join(", "); };
+    out("plan", `<div class="figs">${fig(fmt(last.phi_HL / 1000, 1) + " kW", "Heizlast am Ende", "heute " + fmt(first.phi_HL / 1000, 1))}${fig(fmt(last.theta_v) + " °C", "nötiger Vorlauf", "heute " + fmt(first.theta_v))}
+      ${fig(fmt(last.cost) + " €", "Energie im Jahr", "heute " + fmt(first.cost))}${fig(fmt(last.co2, 1) + " t", "CO₂ im Jahr", "heute " + fmt(first.co2, 1))}</div>
+      <div class="tbl" style="margin-top:14px"><table class="var"><tr><th>Schritt</th><th style="text-align:left">Ausführung</th><th>Heizlast</th><th>Vorlauf</th><th>Heizwärme</th><th>JAZ</th><th>Endenergie</th><th>Kosten/Jahr</th><th>CO₂/Jahr</th></tr>
+      ${st.map((s, i) => `<tr><td>${i ? i + ". " : ""}${esc(s.measure)}</td><td style="text-align:left;white-space:normal">${esc(how(s))}</td><td>${fmt(s.phi_HL / 1000, 1)} kW</td><td>${fmt(s.theta_v)} °C</td><td>${fmt(s.Q_h / 1000, 1)} MWh</td>
+        <td>${s.spf ? fmt(s.spf, 2) : ""}</td><td>${fmt(s.final_specific)} kWh/m² (${s.class})</td><td>${fmt(s.cost)} €</td><td>${fmt(s.co2, 1)} t</td></tr>`).join("")}</table></div>
+      <div class="ws-res"><div><h4>Heizlast nach jedem Schritt</h4>${bars("phi_HL", "kW", 1000, 1)}</div>
+      <div><h4>Kosten über die Jahre</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Kumulierte Kosten mit und ohne Fahrplan">${a.g}${line(r.cost0, "var(--mute)")}${line(r.cost, "var(--brick)")}
+        <text x="60" y="26" font-size="13" fill="var(--mute)">ohne Maßnahmen, Gas: ${fmt(r.cost0[N] / 1000)} Tsd. €</text><text x="60" y="44" font-size="13" font-weight="600" fill="var(--brick)">Fahrplan mit Investition: ${fmt(r.cost[N] / 1000)} Tsd. €</text></svg></div></div>
+      <p class="verdict">${cross ? `Nach ${cross} Jahren ist der Fahrplan günstiger als nichts zu tun.` : `In ${N} Jahren holt der Fahrplan die Investition nicht ganz herein, es bleiben ${fmt(-diff / 1000, 1)} Tsd. €.`} Investition ${fmt(invest)} €${grant ? `, davon Förderung ${fmt(grant)} €` : ""}. Über ${N} Jahre ${fmt(r.co20[N] - r.co2[N])} t CO₂ weniger.</p>
+      <h4>Welchen Vorlauf jeder Raum braucht, °C</h4><div class="tbl"><table class="var heat"><tr><th>Raum</th>${st.map((s, i) => `<th>${i ? i + "." : "heute"}</th>`).join("")}</tr>
+      ${rooms.map(q => `<tr><td>${esc(q.name)}</td>${st.map(s => { const v = (s.rooms.find(x => x.name === q.name) || {}).theta_v; return v === null || v === undefined ? "<td></td>" : `<td style="${heat(v)}">${fmt(v)}</td>`; }).join("")}</tr>`).join("")}</table></div>
+      <p class="note">Der höchste Wert einer Spalte bestimmt den Vorlauf im ganzen Haus, Räume mit eigenem gemischtem Kreis fehlen. Ohne Heizkörper in der Gebäudedatei gelten solche, die heute für 70/55 °C passen. Die Wärmepumpe wird in jedem Zustand neu ausgelegt. Preise ohne Teuerung, CO₂-Preis nach dem Szenario oben. ${grant ? "Förderung: BEG-Einzelmaßnahmen 15 %, Heizung nach KfW 458 für Selbstnutzer mit altem fossilem Kessel, ohne Einkommensbonus, Richtlinien vom Juli 2026, Antrag im Dezember 2026. Ab Februar 2027 sinken die Heizungssätze halbjährlich, ein später Schritt bekommt also weniger. Ob die technischen Mindestanforderungen erfüllt sind, prüft die Seite nicht." : ""}</p><div id="m-best"></div>`);
+  }};
+$("m-orders").addEventListener("click", async () => {
+  const labels = measureSpecs().map(m => m.label);
+  $("t-plan-err").textContent = "";
+  if (labels.length < 2 || labels.length > 6) { $("t-plan-err").textContent = "Der Vergleich geht mit zwei bis sechs Maßnahmen."; return; }
+  const planner = plannerParams(), hz = horizon();
+  const mine = token, go = [...document.querySelectorAll("#werkzeuge button.go")];
+  go.forEach(b => { b.disabled = true; });
+  try {
+    await evaluateStates(planner, [...Array(1 << labels.length).keys()].map(k => labels.filter((_, i) => k >> i & 1)));
+    const r = await ask("orders", {planner, horizon: hz});
+    if (mine !== token) return;
+    const rank = r.best[0].order;
+    const slots = ms.map((m, i) => m.on ? i : -1).filter(i => i >= 0), chosen = rank.map(l => ms.find(m => m.on && m.label === l));
+    slots.forEach((i, k) => { ms[i] = chosen[k]; });
+    drawMeasures();
+    if (await run("plan")) $("m-best").innerHTML = `<h4>Reihenfolgen im Vergleich</h4><p class="verdict">Von ${fmt(r.n)} Reihenfolgen ist diese über ${numOf("m-hor")} Jahre die günstigste. Sie steht jetzt in der Tabelle.</p>
+      <div class="tbl"><table class="var"><tr><th>Reihenfolge</th><th>Kosten gesamt</th><th>CO₂ gesamt</th></tr>${[...r.best, r.worst].map((x, i) => `<tr><td>${i === r.best.length ? "ungünstigste: " : ""}${x.order.map(esc).join(", ")}</td><td>${fmt(x.cost / 1000, 1)} Tsd. €</td><td>${fmt(x.co2)} t</td></tr>`).join("")}</table></div>
+      <p class="note">Liegen die Summen nah beieinander, entscheidet besser, was ohnehin fällig ist und was zusammen gehört: Fenster vor oder mit der Fassade, ein Gerüst für Dach und Wand.</p>`;
+  } catch (e) { if (mine === token) $("t-plan-err").textContent = e.message; }
+  finally { pyStatus(""); go.forEach(b => { b.disabled = false; }); }
+});
+
+// ---- summer ------------------------------------------------------------------------------
+TOOLS.summer = {title: "Sommerhitze",
+  run: () => ask("summer", {...climate(), ...renovated(), shading: val("su-f"), night_ventilation: numOf("su-n") ?? 2}),
+  draw(r) {
+    const max = Math.max(r.limit * 1.1, ...r.cases.flatMap(c => c.Kh)), col = ["var(--brick)", "#d99a3d", "var(--cold)", "#4c8a5c"];
+    const rows = r.rooms.map((q, i) => ({q, v: r.cases.map(c => c.Kh[i])})).sort((x, y) => y.v[0] - x.v[0]);
+    const w = r.week, W = 640, Hh = 260, xs = w.theta_e.map((_, i) => i / 24);
+    const lo = Math.floor(Math.min(...w.theta_e, ...w.after) - 1), hi = Math.ceil(Math.max(...w.before, ...w.theta_e) + 1), a = axes(W, Hh, 0, 7, lo, hi, "Tage der heißesten Woche", "°C", 40);
+    const over = c => c.Kh.filter(v => v > r.limit).length;
+    out("summer", `<p class="verdict">${over(r.cases[0]) ? `${over(r.cases[0])} von ${r.rooms.length} Räumen liegen über dem Anforderungswert von ${fmt(r.limit)} Kelvinstunden. Mit Sonnenschutz und Nachtlüftung ${over(r.cases[3]) ? (over(r.cases[3]) === 1 ? "bleibt einer darüber" : `bleiben ${over(r.cases[3])} darüber`) : "keiner mehr"}.` : `Kein Raum überschreitet den Anforderungswert von ${fmt(r.limit)} Kelvinstunden.`} Am wärmsten: ${esc(r.worst)}.${(window.HL.house().constructions || []).some(c => c.group === "wand" && c.layers) ? "" : " Von den Wänden ist hier nur der U-Wert bekannt. Schwere Wände speichern Wärme und dämpfen die Hitze, die Rechnung liegt deshalb zu hoch."}</p>
+      <div class="ws-res"><div><h4>Übertemperatur im Jahr, Kelvinstunden über ${fmt(r.theta_limit)} °C</h4>
+      <p class="legend">${r.cases.map((c, i) => `<span><i style="background:${col[i]}"></i>${esc(c.label)}</span>`).join("")}</p>
+      ${rows.map(x => `<div class="multi"><span>${esc(x.q)}</span><div style="--lim:${100 * r.limit / max}%">${x.v.map((v, i) => `<i style="width:${100 * v / max}%;background:${col[i]}"></i>`).join("")}</div><em>${fmt(x.v[0])} → ${fmt(x.v[3])}</em></div>`).join("")}
+      <p class="note">Senkrechte Linie: ${fmt(r.limit)} Kh/a, DIN 4108-2 für Wohngebäude, Region ${r.region}.</p></div>
+      <div><h4>${esc(r.worst)} in der heißesten Woche</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Temperaturen in der heißesten Woche">${a.g}
+      <path d="${path(xs, w.theta_e, a.X, a.Y)}" fill="none" stroke="var(--mute)" stroke-width="1.5"/><path d="${path(xs, w.before, a.X, a.Y)}" fill="none" stroke="${col[0]}" stroke-width="2.5"/><path d="${path(xs, w.after, a.X, a.Y)}" fill="none" stroke="${col[3]}" stroke-width="2.5"/></svg>
+      <p class="legend"><span><i style="background:${col[0]}"></i>wie es ist</span><span><i style="background:${col[3]}"></i>mit beidem</span><span><i style="background:var(--mute)"></i>außen</span></p></div></div>
+      <p class="note">${stateText()}. Stundensimulation mit einem synthetischen Klimajahr. Der Sonnenschutz schließt ab 200 W/m² auf dem Fenster, die Fenster sind von 23 bis 6 Uhr offen, solange es drinnen über 23 °C und draußen kühler ist. Ein Hinweis, kein Nachweis nach DIN 4108-2. Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme.</p>`);
+  }};
+
+// ---- thermal bridges -----------------------------------------------------------------------
+function fieldSvg(d) {
+  const f = d.field, ny = f.theta.length, nx = f.theta[0].length, [x0, y0, x1, y1] = f.view, k = 300 / Math.max(x1 - x0, y1 - y0);
+  const cv = document.createElement("canvas"); cv.width = nx; cv.height = ny;
+  const g = cv.getContext("2d"), im = g.createImageData(nx, ny), stops = [[-5, 31, 78, 121], [4, 127, 176, 222], [12.6, 245, 240, 232], [16, 240, 180, 138], [20, 181, 69, 43]];
+  f.theta.forEach((row, j) => row.forEach((t, i) => {
+    if (t === null) return;
+    let s = 0; while (s < stops.length - 2 && t > stops[s + 1][0]) s++;
+    const a = stops[s], b = stops[s + 1], u = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))), o = 4 * (j * nx + i);
+    for (let c = 1; c < 4; c++) im.data[o + c - 1] = a[c] + (b[c] - a[c]) * u;
+    im.data[o + 3] = 255;
+  }));
+  g.putImageData(im, 0, 0);
+  const W = (x1 - x0) * k, Hh = (y1 - y0) * k, X = x => (x - x0) * k, Y = y => (y1 - y) * k;
+  // isotherm of the mould limit between neighbouring grid values
+  let iso = ""; const T = 12.6, cx = W / nx, cy = Hh / ny;
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const q = [f.theta[j][i], f.theta[j][i + 1], f.theta[j + 1][i + 1], f.theta[j + 1][i]];
+    if (q.some(v => v === null)) continue;
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], pts = [];
+    for (let e = 0; e < 4; e++) { const a = q[e], b = q[(e + 1) % 4]; if ((a < T) !== (b < T)) { const u = (T - a) / (b - a), p = c[e], r = c[(e + 1) % 4]; pts.push([(p[0] + (r[0] - p[0]) * u + 0.5) * cx, (p[1] + (r[1] - p[1]) * u + 0.5) * cy]); } }
+    if (pts.length >= 2) iso += `M${pts[0].map(v => v.toFixed(1)).join(" ")}L${pts[1].map(v => v.toFixed(1)).join(" ")}`;
+  }
+  return `<svg viewBox="-2 -2 ${W + 4} ${Hh + 4}" role="img" aria-label="Temperaturfeld ${esc(d.name)}"><image href="${cv.toDataURL()}" width="${W}" height="${Hh}" preserveAspectRatio="none"/>
+    ${f.rects.map(r => `<rect x="${X(r.rect[0])}" y="${Y(r.rect[3])}" width="${(r.rect[2] - r.rect[0]) * k}" height="${(r.rect[3] - r.rect[1]) * k}" fill="none" stroke="#1d1a17" stroke-width="0.7"><title>${esc(r.name)}</title></rect>`).join("")}
+    <path d="${iso}" stroke="#1d1a17" stroke-width="2" fill="none"/></svg>`;
+}
+TOOLS.mould = {title: "Schimmel an Ecken",
+  run: () => ask("cold_corners", {...renovated(), wall: val("mo-w") || null, balcony: $("mo-b").checked}),
+  draw(r) {
+    const bad = r.details.filter(d => !d.ok);
+    out("mould", `<p class="verdict">${bad.length ? `${bad.length} von ${r.details.length} Anschlüssen ${bad.length === 1 ? "ist" : "sind"} bei −5 °C kälter als 12,6 °C. Dort droht bei 50 % Raumfeuchte Schimmel.` : "Alle Anschlüsse bleiben über 12,6 °C und erfüllen DIN 4108-2."}</p>
+      <div class="parts">${r.details.map(d => `<div class="part"><h3>${esc(d.name)}</h3>${fieldSvg(d)}<div class="badges">${badge(d.ok, `${fmt(d.theta_si, 1)} °C an der kältesten Stelle`)}<span class="badge">f<sub>Rsi</sub> ${fmt(d.f_rsi, 2)}</span><span class="badge">ψ ${fmt(d.psi, 2)} W/mK</span></div>
+      <p class="u" style="margin-top:8px">${d.ok ? "" : `Ohne Umbau hilft trockene Luft: höchstens ${fmt(100 * d.rh_max)} % Raumfeuchte bei −5 °C draußen. ${esc(d.advice)}`}</p></div>`).join("")}</div>
+      <p class="note">${stateText()}, ${esc(r.label)} mit U ${fmt(r.U, 2)}. Blau ist kalt, rot warm, die schwarze Kurve ist die Grenze von 12,6 °C. Maßgebend ist, wo sie die Innenseite trifft. Typische Anschlüsse ohne Dämmung der Laibung und mit Betondecke, also Lehrmodelle mit der richtigen Größenordnung, kein Nachweis Ihres Anschlusses. Eine Holzbalkendecke ist günstiger als die Betondecke.</p>`);
+  }};
+
+// ---- spread of the heat load -----------------------------------------------------------------
+const KNOW = [["geschätzt", "geschätzt"], ["Aufbau bekannt", "Aufbau bekannt"], ["gemessen", "gemessen"]];
+function rangeInputs() {
+  const cs = (window.HL.house().constructions || []);
+  $("ra-in").innerHTML = cs.map((c, i) => select("ra-" + i, `${esc(c.label || c.name)} (U ${fmt(c.U, 2)})`, KNOW)).join("") + select("ra-n50", "Luftdichtheit n50", [["geschätzt", "geschätzt"], ["gemessen", "gemessen (Blower Door)"]]);
+  $("ra-in").onchange = () => invalidate(["range"]);
+}
+TOOLS.range = {title: "Spanne der Heizlast",
+  run() {
+    const know = {n50: val("ra-n50")};
+    (window.HL.house().constructions || []).forEach((c, i) => { know[c.name] = val("ra-" + i); });
+    return ask("heat_load_range", {...renovated(), knowledge: know});
+  },
+  draw(r) {
+    const W = 640, Hh = 250, e = r.hist.edges.map(v => v / 1000), m = Math.max(...r.hist.counts), a = axes(W, Hh, e[0], e[e.length - 1], 0, m * 1.15, "Heizlast in kW", "", 20);
+    a.g = a.g.replace(/<text[^>]*text-anchor="end"[^>]*>[^<]*<\/text>/g, "");
+    const width = r.p95 - r.p5, best = r.inputs.filter(x => x.knowledge !== "gemessen");
+    const x = (v, c, t, y) => `<line x1="${a.X(v / 1000)}" x2="${a.X(v / 1000)}" y1="${y}" y2="${Hh - 34}" stroke="${c}" stroke-width="2" stroke-dasharray="4 3"/><text x="${a.X(v / 1000) + 4}" y="${y + 10}" font-size="13" fill="${c}">${t}</text>`;
+    const gain = v => Math.max(0, width - v);
+    out("range", `<p class="verdict">Mit 90 % Sicherheit liegt die Heizlast zwischen <b>${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW</b>, gerechnet sind ${fmt(r.nominal / 1000, 1)} kW. ${best.length && gain(best[0].width) > 0.1 * width ? `Am meisten bringt es, „${esc(best[0].label)}“ genauer zu kennen: Dann schrumpft die Spanne von ${fmt(width / 1000, 1)} auf ${fmt(best[0].width / 1000, 1)} kW.` : "Kein einzelnes Nachmessen verkleinert die Spanne noch deutlich."}</p>
+      <div class="ws-res"><div><h4>Verteilung aus ${r.n} Rechnungen</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Verteilung der Heizlast">${a.g}${r.hist.counts.map((c, i) => `<rect x="${a.X(e[i]) + 1}" y="${a.Y(c)}" width="${Math.max(a.X(e[i + 1]) - a.X(e[i]) - 2, 1)}" height="${a.Y(0) - a.Y(c)}" fill="var(--brick)" opacity="0.75"/>`).join("")}${x(r.p5, "var(--cold)", "5 %", 12)}${x(r.nominal, "var(--ink)", "gerechnet", 12)}${x(r.p95, "var(--cold)", "95 %", 12)}</svg></div>
+      <div><h4>So viel kleiner wird die Spanne, wenn Sie nachmessen</h4>${best.map(q => `<div class="bar"><span>${esc(q.label)}</span><i style="width:${100 * gain(q.width) / width}%"></i><em>${fmt(gain(q.width) / 1000, 1)} kW</em></div>`).join("")}</div></div>
+      <p class="note">${stateText()}. Annahmen für die Streuung der U-Werte: geschätzt 20 %, Aufbau bekannt 10 %, gemessen 5 %. n<sub>50</sub> geschätzt 35 %, Wärmebrückenzuschlag zwischen dem halben und dem anderthalbfachen Wert. Bringt die Luftdichtheit nichts, dann überwiegt in der Norm der Mindestluftwechsel. U-Werte lassen sich in ein paar Winterwochen selbst messen, <a href="../notebooks/101_u_wert_messen.html">Notebook 101 (U-Wert messen)</a>.</p>`);
+  }};
+
+// ---- consumption --------------------------------------------------------------------------------
+let useFactor = null;
+TOOLS.use = {title: "Verbrauch abgleichen",
+  run: () => ask("consumption_check", {...climate(), amount: numOf("us-q"), unit: val("us-u"), hot_water: $("us-w").checked}),
+  draw(r) {
+    useFactor = r.factor;
+    const d = Math.round(100 * (r.ratio - 1)), max = Math.max(...r.curve.final) * 1.1 / 1000, W = 640, Hh = 250;
+    const a = axes(W, Hh, r.curve.shift[0], r.curve.shift[r.curve.shift.length - 1], 0, max, "Raumtemperatur gegen die Norm, K", "MWh im Jahr", 46), y = a.Y(r.measured / 1000);
+    const t = r.theta_shift;
+    const why = Math.abs(d) <= 10 ? "Das Modell passt gut zu Ihrem Verbrauch."
+      : d < 0 ? `Der Verbrauch liegt ${-d} % unter der Rechnung. Das ist bei Altbauten üblich (Prebound-Effekt): kühle Schlafzimmer, Nachtabsenkung, bessere Wände als angenommen. ${t !== null ? `Rechnerisch entspräche das Räumen, die im Mittel ${fmt(-t, 1)} K kühler sind als die Norm.` : "So kühl ist kaum ein Haus. Vermutlich sind auch U-Werte zu schlecht oder beheizte Flächen zu groß angesetzt."}`
+      : `Der Verbrauch liegt ${d} % über der Rechnung. Dann lohnt die Suche: vergessener Anbau, zu gute U-Werte, viel Warmwasser, wärmere Räume${t !== null ? ` (rechnerisch ${fmt(t, 1)} K)` : ""} oder ein schlecht eingestellter Kessel.`;
+    out("use", `<div class="figs">${fig(fmt(r.measured / 1000, 1) + " MWh", "gemessen (Heizwert)")}${fig(fmt(r.calculated / 1000, 1) + " MWh", "gerechnet")}${fig((d > 0 ? "+" : d < 0 ? "−" : "") + fmt(Math.abs(d)) + " %", "Abweichung")}</div>
+      <p class="verdict">${why}</p><svg style="max-width:640px" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Verbrauch über der Raumtemperatur">${a.g}<path d="${path(r.curve.shift, r.curve.final.map(v => v / 1000), a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="3"/>
+      <line x1="${a.X(r.curve.shift[0])}" x2="${W - 10}" y1="${y}" y2="${y}" stroke="var(--cold)" stroke-width="2" stroke-dasharray="6 4"/><text x="${a.X(r.curve.shift[0]) + 6}" y="${y - 6}" font-size="13" fill="var(--cold)">gemessen</text></svg>
+      <div class="ws-btns"><button type="button" id="us-apply">Kosten und Heizwärme oben daran anpassen</button></div>
+      <p class="note">Heizkessel mit 90 % Jahresnutzungsgrad, Warmwasser pauschal 12,5 kWh je m². 1 kWh auf der Gasrechnung sind 0,90 kWh Heizwert, 1 m³ Gas rund 10,3 kWh laut Rechnung, 1 Liter Öl rund 10 kWh. Das Klimajahr ist synthetisch, ein milder oder strenger Winter verschiebt den Vergleich leicht um 10 %. Der Fahrplan rechnet weiter mit dem Bedarf ohne Abgleich und zeigt deshalb bei sparsamen Bewohnern zu große Ersparnisse.</p>`);
+    $("us-apply").addEventListener("click", () => { window.HL.setFactor(useFactor); $("us-apply").textContent = "Angepasst"; });
+  }};
+
+// ---- heat pump and photovoltaics -------------------------------------------------------------------
+TOOLS.hp = {title: "Wärmepumpe und PV",
+  run: () => ask("heat_pump_check", {...climate(), ...renovated(), power: numOf("hp-kw"), L_W: numOf("hp-lw"), distance: numOf("hp-r"), place: val("hp-pl"), area_type: val("hp-ge"),
+    kWp: numOf("hp-pv") || 0, tilt: numOf("hp-ti") ?? 35, azimuth: +val("hp-az"), battery: numOf("hp-ba") || 0, household: numOf("hp-hh") || 0, price: (numOf("hp-p") ?? 32) / 100, feed_in: (numOf("hp-fi") ?? 8) / 100}),
+  draw(r) {
+    const l = r.line, W = 640, Hh = 260, ym = 1.15 * Math.max(...l.demand, r.power * 1.3), a = axes(W, Hh, l.theta_e[0], 15, 0, ym, "Außentemperatur, °C", "kW", 40);
+    const cut = l.capacity.map(v => Math.min(v, ym)), sz = r.sizes, b = axes(W, Hh, sz.kW[0], sz.kW[sz.kW.length - 1], 0, 4.5, "Leistung der Wärmepumpe bei A2/W35, kW", "", 40);
+    const s = r.sound, okS = s.level <= s.night, p = r.pv, mm = Math.max(...p.gen_month, ...p.load_month, 1), bw = (W - 50) / 12, my = v => 200 - v / mm * 180;
+    const dot = r.bivalence === null ? "" : (() => { const q = r.phi_HL / 1000 * (15 - r.bivalence) / (15 - l.theta_e[3]); return `<circle cx="${a.X(r.bivalence)}" cy="${a.Y(q)}" r="6" fill="var(--ink)"/><text x="${a.X(r.bivalence) + 10}" y="${a.Y(q) - 8}" font-size="13" fill="var(--ink)">Bivalenzpunkt ${fmt(r.bivalence, 1)} °C</text>`; })();
+    out("hp", `<div class="figs">${fig(fmt(r.power, 1) + " kW", numOf("hp-kw") ? "Ihre Leistung" : "Vorschlag Leistung", `Heizlast ${fmt(r.phi_HL / 1000, 1)} kW`)}${fig(fmt(r.spf_total, 2), "Jahresarbeitszahl", "mit Warmwasser")}${fig(fmt(100 * r.backup_share, 1) + " %", "der Wärme vom Heizstab")}${fig(fmt(r.theta_v) + " °C", "Vorlauf am kältesten Tag", "nötig in: " + esc(r.room))}</div>
+      <p class="verdict">${r.theta_v > 60 ? "Der Vorlauf ist für eine Wärmepumpe hoch. Größere Heizkörper im genannten Raum oder eine bessere Hülle senken ihn." : r.theta_v > 55 ? "Der Vorlauf liegt an der oberen Grenze. Jedes Kelvin weniger spart etwa 2 % Strom." : "Der Vorlauf passt gut zu einer Wärmepumpe."} Am Nachbarfenster kommen ${fmt(s.level)} dB(A) an, nachts erlaubt sind ${fmt(s.night)} (${esc(s.area_type)}). ${okS ? "Das reicht." : `Zu laut: nötig wären ${fmt(s.min_distance, 1)} m Abstand oder ein leiseres Gerät.`}</p>
+      <div class="ws-res"><div><h4>Bedarf und Leistung</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Wärmebedarf und Leistung der Wärmepumpe">${a.g}<path d="${path(l.theta_e, l.demand, a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="3"/><path d="${path(l.theta_e, cut, a.X, a.Y)}" fill="none" stroke="var(--cold)" stroke-width="3"/>${dot}</svg>
+      <p class="legend"><span><i style="background:var(--brick)"></i>Wärmebedarf des Hauses</span><span><i style="background:var(--cold)"></i>Leistung der Wärmepumpe</span></p></div>
+      <div><h4>Größe: zu klein kostet Heizstab, zu groß taktet</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Arbeitszahl über der Gerätegröße">${b.g}<path d="${path(sz.kW, sz.spf, b.X, b.Y)}" fill="none" stroke="var(--cold)" stroke-width="3"/><path d="${path(sz.kW, sz.backup.map(v => 10 * v), b.X, b.Y)}" fill="none" stroke="var(--brick)" stroke-width="3"/>
+      ${r.power >= sz.kW[0] && r.power <= sz.kW[sz.kW.length - 1] ? `<line x1="${b.X(r.power)}" x2="${b.X(r.power)}" y1="10" y2="${Hh - 34}" stroke="var(--ink)" stroke-dasharray="4 3"/>` : ""}</svg>
+      <p class="legend"><span><i style="background:var(--cold)"></i>Arbeitszahl beim Heizen</span><span><i style="background:var(--brick)"></i>Anteil Heizstab (1,0 bedeutet 10 %)</span></p></div>
+      <div><h4>Strom im Jahr</h4><svg viewBox="0 0 ${W} 226" role="img" aria-label="Strombedarf und Solarertrag je Monat">${MON.map((m, i) => { const x = 40 + i * bw; return `<rect x="${x + 2}" y="${my(p.load_month[i])}" width="${bw / 2 - 3}" height="${200 - my(p.load_month[i])}" fill="var(--cold)"/><rect x="${x + bw / 2}" y="${my(p.gen_month[i])}" width="${bw / 2 - 3}" height="${200 - my(p.gen_month[i])}" fill="#d99a3d"/><text x="${x + bw / 2}" y="218" text-anchor="middle" font-size="13" fill="var(--mute)">${m}</text>`; }).join("")}<text x="0" y="24" font-size="12" fill="var(--mute)">${fmt(mm)}</text><text x="0" y="200" font-size="12" fill="var(--mute)">kWh</text></svg>
+      <p class="legend"><span><i style="background:var(--cold)"></i>Bedarf ${kwh(p.demand)}</span><span><i style="background:#d99a3d"></i>Solarertrag ${kwh(p.generation)}</span></p></div>
+      <div><h4>So ist die Anlage gedacht</h4><img class="schema" src="schema_wp.svg" alt="Hydraulikschema: Wärmepumpe mit Heizkörpern und Fußbodenheizung, Rohre nach Wassertemperatur gefärbt"></div></div>
+      <p class="verdict">${p.generation ? `Die Photovoltaik deckt ${fmt(100 * p.autarky)} % des Strombedarfs, ${fmt(100 * p.self_consumption)} % ihres Ertrags bleiben im Haus. Die Stromrechnung mit Haushalt und Wärmepumpe sinkt von ${fmt(p.cost_without)} auf ${fmt(p.cost)} € im Jahr.` : `Haushalt und Wärmepumpe brauchen ${kwh(p.demand)} Strom, das kostet ${fmt(p.cost)} € im Jahr.`}</p>
+      <p class="note">${stateText()}. Luft-Wasser-Wärmepumpe mit Gütegrad 0,45, kleinste Stufe 30 % der Leistung, höchstens 60 °C Vorlauf, darüber heizt der Heizstab. Heizstrom ${kwh(r.W_heat)}, Warmwasser ${kwh(r.W_dhw)}. In ${fmt(100 * r.cycling_share)} % der Heizstunden taktet das Gerät. Schall als Punktquelle ohne Zuschlag für Töne und ohne andere Quellen, der Schallrechner der Länder ist strenger. Das Schema ist ein Beispiel und nicht aus Ihrer Datei erzeugt.</p>`);
+  }};
+
+// ---- ventilation -------------------------------------------------------------------------------------
+TOOLS.air = {title: "Lüftung",
+  run: () => ask("ventilation_check", {...climate(), ...renovated(), persons: numOf("ai-p"), moisture: numOf("ai-m"), n50: numOf("ai-n")}),
+  draw(r) {
+    const m = r.months, W = 640, Hh = 270, a = axes(W, Hh, 0, 12, 0, 100, "", "% Feuchte bei 20 °C", 40, 30), xs = MON.map((_, i) => i + 0.5);
+    a.g = a.g.replace(/<text x="[^"]*" y="[^"]*" text-anchor="middle"[^>]*>[^<]*<\/text>/g, "");
+    const line = (v, c, d = "") => `<path d="${path(xs, v.map(x => 100 * x), a.X, a.Y)}" fill="none" stroke="${c}" stroke-width="3" ${d}/>`;
+    const f = r.flows, max = Math.max(r.infiltration, f.IL), bar = (t, v, c) => `<div class="bar"><span>${t}</span><i style="width:${100 * v / max}%;background:${c}"></i><em>${fmt(v)} m³/h</em></div>`;
+    const cold = [10, 11, 0, 1, 2], wet = cold.filter(i => m.infiltration[i] > m.rh_limit[i]).length, wetN = cold.filter(i => m.RL[i] > m.rh_limit[i]).length;
+    out("air", `<p class="verdict">${r.needed ? `Die Fugen bringen im Mittel ${fmt(r.infiltration)} m³/h, für den Feuchteschutz nötig sind ${fmt(f.FL)}. <b>Das Haus braucht eine lüftungstechnische Maßnahme</b>, etwa Abluft in Bad und Küche mit Nachströmöffnungen.` : `Die Fugen bringen im Mittel ${fmt(r.infiltration)} m³/h, für den Feuchteschutz nötig sind ${fmt(f.FL)}. Rechnerisch reicht das.`} ${wet ? `Wer nie lüftet, liegt in ${wet} von 5 Wintermonaten über der Schimmelgrenze an der kältesten Ecke.` : "An der kältesten Ecke bleibt es im Winter auch ohne Fensterlüften trocken genug."}${wetN ? ` Selbst mit reduzierter Lüftung sind es ${wetN}: Dann ist die Wand das Problem, nicht das Lüften.` : ""}</p>
+      <div class="ws-res"><div><h4>Raumfeuchte und Schimmelgrenze</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Raumfeuchte je Monat">${a.g}${xs.map((x, i) => `<text x="${a.X(x)}" y="${Hh - 10}" text-anchor="middle" font-size="13" fill="var(--mute)">${MON[i]}</text>`).join("")}${line(m.rh_limit, "var(--ink)", 'stroke-dasharray="6 4"')}${line(m.infiltration, "var(--brick)")}${line(m.RL, "#d99a3d")}${line(m.NL, "var(--cold)")}</svg>
+      <p class="legend"><span><i style="background:var(--ink)"></i>Schimmelgrenze (f<sub>Rsi</sub> ${fmt(r.f_rsi, 2)})</span><span><i style="background:var(--brick)"></i>nur Fugen</span><span><i style="background:#d99a3d"></i>reduzierte Lüftung</span><span><i style="background:var(--cold)"></i>Nennlüftung</span></p></div>
+      <div><h4>Luftmengen nach DIN 1946-6</h4>${bar("Fugen", r.infiltration, "var(--brick)")}${bar("Feuchteschutz", f.FL, "var(--cold)")}${bar("reduziert", f.RL, "var(--cold)")}${bar("Nennlüftung", f.NL, "var(--cold)")}${bar("intensiv", f.IL, "var(--cold)")}
+      <p class="verdict">Nennlüftung kostet im Jahr ${kwh(r.heat.without)} Wärme. Eine Anlage mit ${fmt(100 * r.heat.recovery)} % Wärmerückgewinnung senkt das auf ${kwh(r.heat.with)} und braucht ${kwh(r.heat.fan)} Strom. Sind alle zu Hause, stellt sich ein CO₂-Gehalt von rund ${fmt(r.co2.NL)} ppm ein (bei reduzierter Lüftung ${fmt(r.co2.RL)}, Leitwert ${fmt(r.co2.guide)}).</p></div></div>
+      <p class="note">${stateText()}, n<sub>50</sub> ${fmt(r.n50, 1)}, ${fmt(r.moisture, 1)} kg Feuchte am Tag. Vereinfacht: Die Luft ist im ganzen Haus gemischt, die Fugen bringen übers Jahr n<sub>50</sub> × 0,07. An windstillen Tagen ist es weniger, im geschlossenen Schlafzimmer steht die Luft schlechter. Ein Lüftungskonzept ist nach DIN 1946-6 fällig, wenn im Einfamilienhaus mehr als ein Drittel der Fenster getauscht oder der Dachfläche abgedichtet wird.</p>`);
+  }};
+
+// ---- report ----------------------------------------------------------------------------------------------
+const reportable = LIST.map(([k]) => k).filter(k => k !== "report");
+const title = k => LIST.find(([x]) => x === k)[1];
+function reportList() {
+  const done = reportable.filter(k => results[k]), open = reportable.filter(k => !results[k]);
+  $("re-list").textContent = (done.length ? "Im Bericht: " + done.map(title).join(", ") + ". " : "Noch ist kein Werkzeug gerechnet, der Bericht enthält dann nur das Haus. ") + (open.length ? "Noch nicht gerechnet: " + open.map(title).join(", ") + "." : "");
+}
+$("re-all").addEventListener("click", async () => {
+  $("t-report-err").textContent = "";
+  const failed = [];
+  // the consumption needs a number from the bill: never computed with the placeholder
+  for (const k of reportable) if (!results[k] && k !== "use" && !(await run(k))) failed.push(title(k));
+  reportList();
+  const t = [];
+  if (failed.length) t.push("Nicht gerechnet: " + failed.join(", ") + ". Der Grund steht beim Werkzeug.");
+  if (!results.use) t.push("Den Verbrauch bitte selbst eintragen und abgleichen.");
+  $("t-report-err").textContent = t.join(" ");
+});
+function buildReport() {
+  const h = window.HL.house(), hl = h.heatload, clone = id => $(id).innerHTML;
+  const cons = (h.constructions || []).map(c => `<tr><td>${esc(c.label || c.name)}</td><td>${fmt(c.area)} m²</td><td>${fmt(c.U, 2)}</td><td style="text-align:left;white-space:normal">${c.layers ? c.layers.map(l => `${esc(l.air ? "Luft" : l.name || l.parts.map(p => p.name).join(" / "))} ${fmt(1000 * l.d)} mm`).join(", ") : esc(c.glazing ? `${c.glazing}, Rahmen ${c.frame}` : "nur U-Wert bekannt")}</td></tr>`).join("");
+  const body = document.createElement("div");
+  body.innerHTML = `<h1>${esc(val("re-t").trim() || h.label)}</h1><p class="lede">Hauslabor, ${new Date().toLocaleDateString("de-DE", {day: "numeric", month: "long", year: "numeric"})}${val("re-b").trim() ? ", bearbeitet von " + esc(val("re-b").trim()) : ""}</p>
+    ${val("re-n").trim() ? `<p class="verdict">${esc(val("re-n").trim())}</p>` : ""}
+    <section><h2>Das Haus heute</h2><div class="figs">${fig(fmt(h.area) + " m²", "beheizte Fläche")}${fig(fmt(h.phi_HL / 1000, 1) + " kW", `Heizlast bei ${fmt(h.theta_e)} °C`)}${h.Q_ref ? fig(fmt(h.Q_ref / 1000, 1) + " MWh", "Heizwärme im Jahr") : ""}${fig(fmt(h.n50, 1) + " 1/h", "Luftdichtheit n<sub>50</sub>")}</div></section>
+    ${$("plans").hidden ? "" : `<section><h2>Grundrisse mit Heizlast</h2><div class="plans">${clone("plans")}</div></section>`}
+    <section><h2>Bauteile</h2><table class="var"><tr><th>Bauteil</th><th>Fläche</th><th>U-Wert</th><th style="text-align:left">Aufbau, innen nach außen</th></tr>${cons}</table></section>
+    ${hl ? `<section><h2>Heizlast je Raum</h2><table class="var"><tr><th>Raum</th><th>Fläche</th><th>Temperatur</th><th>Heizlast</th></tr>${(h.floors || []).flatMap(f => f.rooms).filter(r => r.heated).map(r => `<tr><td>${esc(r.name)}</td><td>${fmt(r.area)} m²</td><td>${fmt(r.theta)} °C</td><td>${fmt(r.phi)} W</td></tr>`).join("")}</table></section>` : ""}
+    ${reportable.filter(k => results[k]).map(k => `<section class="new"><h2>${title(k)}</h2>${clone("t-" + k + "-out")}</section>`).join("")}
+    <p class="note">Erstellt mit dem Hauslabor von homesweethome. Zur Orientierung. Verbindliche Nachweise, Heizlast für die Förderung und Feuchteschutz bleiben Sache der Fachplanung.</p>`;
+  for (const el of body.querySelectorAll("button, .ws-btns")) el.remove();
+  for (const el of body.querySelectorAll("[id]")) el.removeAttribute("id");
+  $("bericht").replaceChildren(...body.childNodes);
+}
+$("re-print").addEventListener("click", async () => {
+  buildReport();
+  await Promise.all([...$("bericht").querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+  document.body.classList.add("druck");
+  const root = document.documentElement, old = root.dataset.theme;
+  root.dataset.theme = "light";
+  const done = () => { document.body.classList.remove("druck"); if (old) root.dataset.theme = old; else delete root.dataset.theme; };
+  window.addEventListener("afterprint", done, {once: true});
+  window.print();
+});
+
+// ---- changes of house and climate -----------------------------------------------------------------------------
+for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], mould: ["mo-w", "mo-b"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"],
+  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-p", "hp-fi"]}))
+  for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
+for (const id of ["p-gas", "p-strom", "k-szen"]) $(id).addEventListener("change", () => invalidate(["plan"]));
+let seen = null, seenClimate = null;
+window.HL.onRender = () => {
+  const st = window.HL.state(), h = window.HL.house();
+  if (seen === h && seenClimate === st.klima) return;
+  const house = seen !== h;
+  seen = h; seenClimate = st.klima;
+  invalidate();
+  if (!house) return;
+  ms = JSON.parse(JSON.stringify(h.measures || []));
+  drawMeasures(); rangeInputs();
+  const walls = (h.constructions || []).filter(c => c.group === "wand" && c.layers);
+  $("mo-w").innerHTML = walls.map(c => `<option value="${esc(c.name)}">${esc(c.label || c.name)}</option>`).join("") || `<option value="">kein Schichtaufbau bekannt</option>`;
+  $("ai-n").value = h.n50 ?? "";
+  $("zu").value = "heute";
+  const ok = window.HL.hasSource();
+  $("tools-missing").hidden = ok;
+  $("tools-body").hidden = !ok;
+};
+show("plan");
+window.HL.onRender();
+})();

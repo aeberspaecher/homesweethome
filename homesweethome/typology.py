@@ -99,7 +99,7 @@ def quick_house(year, length, width, storeys=2, storey_height=2.9, clear_height=
                 roof="decke_holz", roof_kind="dachboden", floor="boden_beton",
                 floor_kind="erdreich", door="tuer_holz", wall_thickness=0.35,
                 theta_e=-12.0, theta_me=9.5, n50=6.0, delta_U_tb=0.10, name=None,
-                latitude=51.0, longitude=10.0, U=None, living_share=0.85):
+                latitude=51.0, longitude=10.0, U=None, living_share=0.85, window_g=None):
     """A building description of a simple rectangular house from default U-values.
 
     Parameters
@@ -137,6 +137,10 @@ def quick_house(year, length, width, storeys=2, storey_height=2.9, clear_height=
     U : dict, optional
         U-values that replace the defaults, by role ("wall", "window",
         "roof", "floor", "door"), for example from a known build-up.
+    window_g : float, optional
+        Solar energy transmittance of the whole window, frame included (about
+        0.5 for old double glazing, 0.35 for triple glazing). Without it the
+        simulation knows no sun through the windows.
 
     Returns
     -------
@@ -186,7 +190,7 @@ def quick_house(year, length, width, storeys=2, storey_height=2.9, clear_height=
         "n50": n50, "shielding": "moderate", "delta_U_tb": delta_U_tb,
         "assemblies": {
             "aussenwand": {"U": u["wall"]},
-            "fenster": {"U": u["window"]},
+            "fenster": {"U": u["window"], **({} if window_g is None else {"g": window_g})},
             "tuer": {"U": u["door"]},
             "dach": {"U": u["roof"], **roof_heat},
             "boden": {"U": u["floor"]},

@@ -17,8 +17,10 @@
   U-Werte, Lüftung, Raumtemperatur und Heizung in drei Klimajahren (kühl, mittel, mild) mit der
   Stundensimulation über das Jahr, dazu Grundrisse mit der Heizlast je Raum, die
   Bauteilaufbauten mit Tauwasser- und Schimmelprüfung, eine Aufbau-Werkstatt, Kosten über die
-  Jahre und ein Variantenvergleich. Eigene Gebäudedateien (YAML oder JSON) rechnet die Seite mit
-  der Bibliothek selbst im Browser.
+  Jahre und ein Variantenvergleich. Ein eigenes Haus lässt sich aus einem Dutzend Angaben anlegen
+  oder als Gebäudedatei (YAML oder JSON) laden. Die Bibliothek rechnet dafür im Browser auch
+  Sanierungsfahrplan, Sommerhitze, Schimmel an Ecken, die Spanne der Heizlast, den Abgleich mit dem
+  Verbrauch, Wärmepumpe mit Photovoltaik und Schall sowie die Lüftung, und druckt daraus einen Bericht.
 
 Das Begleitbüchlein *Ein Rundgang durch die Bauphysik* liegt als
 [PDF im Repository](https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf).

@@ -54,7 +54,9 @@ rooms:
 ```
 
 Ein Aufbau ist entweder eine Schichtliste (Material und Dicke, von innen nach
-außen), ein Fenster aus Verglasung und Rahmen oder nur ein U-Wert. Ein Element
+außen), ein Fenster aus Verglasung und Rahmen oder nur ein U-Wert. Ein Fenster, von dem
+nur der U-Wert bekannt ist, bekommt mit `{U: 2.7, g: 0.5}` auch den g-Wert des ganzen
+Fensters. Ohne ihn rechnet die Simulation dort keinen Sonneneintrag. Ein Element
 grenzt an `outside`, `ground`, `unheated` (mit Faktor `b_u`) oder einen anderen
 Raum.
 
@@ -258,6 +260,7 @@ homesweethome/
 ├── identification.py  2R2C-Grey-Box-Modell des Hauses aus Messdaten (Madsen, Bacher)
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen
+├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser
 ├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026)
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv
@@ -293,6 +296,27 @@ oder JSON im Format von `building.from_dict`) mit Heizlast, Stundensimulation, G
 Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufbau der
 Aufbau-Werkstatt. So gibt es nur eine Implementierung der Bauphysik, und was im Browser
 erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutzers.
+
+Der Abschnitt „Planen“ (`werkzeuge.js`) stellt der Gebäudedatei Planungsfragen. Er ruft
+`browser.tool` auf, das die Funktionen von `homesweethome.planning` anbietet; die Datei selbst
+fragt nur ab und zeichnet:
+
+| Werkzeug | Funktion | Grundlage |
+|---|---|---|
+| Haus in zwei Minuten | `quick_building` | `typology`, U-Werte nach Baujahr |
+| Sanierungsfahrplan | `make_planner`, `plan_result`, `order_result` | `renovation`, `economics` |
+| Sommerhitze | `summer` | `simulation`, Übertemperaturgradstunden nach DIN 4108-2 |
+| Schimmel an Ecken | `cold_corners` | `details` (2D-FEM), f_Rsi |
+| Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |
+| Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
+| Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
+| Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
+
+Die Kosten der Maßnahmen (`planning.COSTS`) und die Streuungen der U-Werte
+(`planning.KNOWLEDGE`) sind Annahmen. Der Bericht sammelt die gerechneten Werkzeuge
+für den Druck. Das Hydraulikschema der Wärmepumpe zeichnet `scripts/make_hauslabor_schema.py`:
+
+![Hydraulikschema der Wärmepumpe mit Heizkörpern und Fußbodenheizung](_extra/hauslabor/schema_wp.svg)
 
 Jeder Modul-Docstring nennt Norm, Literatur und Vereinfachungen; normative
 Konstanten stehen mit Quelle in `constants.py`. Abhängigkeiten sind nur NumPy und
