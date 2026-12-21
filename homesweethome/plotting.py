@@ -85,7 +85,7 @@ MATERIAL_COLOURS = {
     "holzfaser_040": "#B9CC7A", "holzfaser_038": "#A9BE66", "zellulose_040": "#D3DDB0",
     "hanf_040": "#9FB58C", "kork_045": "#A1795A", "calciumsilikat": "#DCEFD9",
     # loose fills and old materials
-    "schlacke": "#6E6A66", "huettenbims": "#A39D8F", "sand_schuettung": "#E8D39B",
+    "schlacke": "#6E6A66", "huettenbims": "#A39D8F", "sand_schuettung": "#E8D39B", "kies": "#9E968A",
     "ziegelsplitt": "#B5583D", "bimskies": "#C9C1AE", "spreu": "#E3CF8A", "holzspaene": "#E8C07A",
     "strohlehm_1200": "#B48A5E", "leichtlehm_800": "#D2B48C", "lehmstein_1600": "#9C6B45",
     "huettenstein": "#7D7A80", "holzwolle_hwl": "#CDB386", "faserzement": "#8E9AA3",
