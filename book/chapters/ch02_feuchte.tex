@@ -38,6 +38,27 @@ für Raumluft mit \SI{20}{\celsius} und \SI{50}{\percent} ist
 $\theta_\mathrm{d} = \SI{9.3}{\celsius}$. Jede Fläche, die kälter ist, wird
 nass: das beschlagene Fenster, der Wasserfilm auf der kalten Wasserleitung.
 
+\Cref{fig:taupunkt}a zeigt den Weg der Raumluft zur Wand. Der Wassergehalt
+bleibt beim Abkühlen gleich (waagerechte Linie), die relative Feuchte steigt,
+weil die Sättigungskurve darunter abfällt. An der ungedämmten Wand bei
+\SI{-5}{\celsius} außen ist die Luft noch weit von der Sättigung entfernt; in
+der Ecke erreicht sie die Schimmelgrenze von \SI{80}{\percent}; hinter dem
+Schrank und am Einfachglas liegt die Oberfläche unter dem Taupunkt, und die Luft
+gibt Wasser ab. Wie kalt eine Oberfläche bei gegebenem U-Wert wird, zeigt
+\cref{fig:taupunkt}b; die Rechnung dazu folgt in \cref{sec:schimmel}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch02_taupunkt}
+  \caption{(a) Raumluft mit \SI{20}{\celsius} und \SI{50}{\percent} kühlt an
+    Oberflächen ab (rot), bei \SI{-5}{\celsius} außen: Bestandswand mit
+    $U = 1{,}38$, dieselbe Wand mit $\Rsi = 0{,}25$ in Ecken und hinter Möbeln
+    und mit $\Rsi = 1$ hinter einem Schrank dicht an der Wand (Annahme), dazu
+    Einfachglas mit $U = 5{,}8$. Gelb: Schimmelgefahr, blau: Tauwasser.
+    (b) Innere Oberflächentemperatur gegen den U-Wert bei \SI{-5}{\celsius} außen.}
+  \label{fig:taupunkt}
+\end{figure}
+
 \section{Schimmel und Temperaturfaktor}\label{sec:schimmel}
 
 Schimmelpilze brauchen kein flüssiges Wasser. Ihnen genügt eine Oberfläche, an
@@ -68,7 +89,7 @@ Luftwechsel oft, die Raumluftfeuchte steigt, und plötzlich schimmeln die Ecken,
 die vorher trocken waren.
 \end{asidebox}
 
-\begin{asidebox}{Kleiner Aufwand, guter Hebel: Möbel abrücken}
+\begin{hebelbox}{Möbel abrücken}
 Ein Schrank vor der Außenwand wirkt wie eine zusätzliche Schicht auf der
 Innenseite. Nimmt man hinter Möbeln mit Abstand $\Rsi \approx \SI{0.5}{}$ und hinter
 einem Schrank dicht an der Wand $\Rsi \approx \SI{1}{\square\metre\kelvin\per\watt}$ an
@@ -77,7 +98,7 @@ Bestandswand ($U = 1{,}38$) bei \SI{-5}{\celsius} außen von \SI{12.6}{} auf
 \SI{8.6}{} und \SI{4.3}{\celsius}. Die Raumluft darf dann statt \SI{50}{\percent} nur noch
 \SI{38}{} oder \SI{28}{\percent} relative Feuchte haben. Fünf bis zehn Zentimeter
 Abstand und ein Hygrometer kosten fast nichts (\notebook{110}).
-\end{asidebox}
+\end{hebelbox}
 
 \section{Dampfdiffusion und die \texorpdfstring{$\sd$}{sd}-Skala}\label{sec:diffusion}
 

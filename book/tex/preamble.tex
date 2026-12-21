@@ -89,6 +89,25 @@
   fonttitle=\bfseries, coltitle=black, colbacktitle=hausgrey,
   title={#1}}
 
+% Small measures with a big lever: an aside box that also enters the list
+% \listofhebel (after the table of contents).
+\makeatletter
+\newcommand{\listofhebel}{%
+  \chapter*{Kleine Maßnahmen mit großem Hebel}%
+  \addcontentsline{toc}{chapter}{Kleine Maßnahmen mit großem Hebel}%
+  \noindent Was wenig kostet und viel bringt, steht in Kästen mit grauem Titel, verteilt über
+  die Kapitel. Hier sind sie alle beisammen, mit der Nummer des Kapitels
+  vorn.\par\medskip
+  \@starttoc{hbl}}
+\newcommand*{\l@hebel}{\@dottedtocline{1}{0em}{2.3em}}
+\makeatother
+% Capitalise the first letter of a box title for the list.
+\def\hebelcap#1#2\relax{\MakeUppercase{#1}#2}
+\newenvironment{hebelbox}[1]{%
+  \addcontentsline{hbl}{hebel}{\protect\numberline{\thechapter}\protect\hebelcap#1\relax}%
+  \begin{asidebox}{Kleiner Aufwand, guter Hebel: #1}}%
+  {\end{asidebox}}
+
 % Worked examples
 \newcounter{example}[chapter]
 \renewcommand{\theexample}{\thechapter.\arabic{example}}
