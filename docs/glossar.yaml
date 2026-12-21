@@ -182,3 +182,15 @@
 - term: Wärmeflussplatte
   text: 'Flacher Sensor, der auf die Wand geklebt wird und den Wärmestrom in W/m² misst. Mit den Oberflächentemperaturen innen und außen ergibt sich nach einigen Tagen der U-Wert der Wand (ISO 9869-1).'
   notebook: 101
+- term: Eigenverbrauchsanteil
+  unit: '%'
+  text: 'Teil des Solarstroms, der im Haus verbraucht statt eingespeist wird. Steigt mit Wärmepumpe, Speicher und Lastverschiebung, sinkt mit der Größe der Anlage.'
+  notebook: 411
+- term: Autarkiegrad
+  unit: '%'
+  text: 'Teil des Strombedarfs, der vom eigenen Dach kommt. Mit Wärmepumpe meist deutlich unter 50 %, weil sie im Winter den meisten Strom braucht.'
+  notebook: 411
+- term: CO2-Preis
+  unit: '€/t'
+  text: 'Preis je Tonne $\mathrm{CO_2}$ auf Heizöl und Erdgas: bis 2027 nach dem Brennstoffemissionshandelsgesetz festgelegt, ab 2028 im europäischen Emissionshandel ETS2 vom Markt gebildet. 100 €/t verteuern Erdgas um 2,4 ct/kWh.'
+  notebook: 610

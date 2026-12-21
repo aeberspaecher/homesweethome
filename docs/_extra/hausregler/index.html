@@ -36,6 +36,8 @@ select,input[type=number],button{font:inherit;font-size:16px;color:var(--ink);ba
 button{cursor:pointer;font-weight:600}
 button[aria-pressed=true]{background:var(--brick);color:#fff;border-color:var(--brick)}
 :focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.load{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 12px}
+.load .hint{color:var(--mute);font-size:13px;flex:1 1 16em}
 .pre{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)!important}}
@@ -56,7 +58,7 @@ a{color:var(--cold)}
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
 <h1>Hausregler</h1>
-<p class="lede">Drehen Sie an Wand, Dach, Fenstern, Lüftung und Heizung eines der Beispielhäuser und sehen Sie sofort, wo die Wärme hinausgeht, was das im Jahr kostet und was eine Wärmepumpe daraus macht.</p>
+<p class="lede">Drehen Sie an Wand, Dach, Fenstern, Lüftung und Heizung eines der Beispielhäuser oder Ihres eigenen Hauses und sehen Sie sofort, wo die Wärme hinausgeht, was das im Jahr kostet und was eine Wärmepumpe daraus macht.</p>
 </div></header>
 
 <main>
@@ -75,6 +77,9 @@ a{color:var(--cold)}
     <div><label for="haus-wahl">Haus</label><select id="haus-wahl"></select></div>
     <div><label for="heizung">Heizung</label><select id="heizung"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
   </div>
+  <div class="load"><input type="file" id="eigen-datei" accept=".json,application/json" hidden>
+    <button type="button" id="eigen-laden">Eigenes Haus laden</button>
+    <span class="hint" id="eigen-hint">JSON aus Notebook 001 (Mein Haus erfassen), <code>save_house</code>. Die Datei bleibt auf Ihrem Gerät.</span></div>
   <div class="pre" id="presets"></div>
   <div id="sliders"></div>
   <label class="chk"><input type="checkbox" id="wrg"> Lüftungsanlage mit 80 % Wärmerückgewinnung</label>
@@ -128,7 +133,31 @@ const EXTRA = [
 const H = DATA.houses, clim = DATA.climate;
 let s = {}, base = null, ref = null;
 
-$("haus-wahl").innerHTML = Object.entries(H).map(([k, h]) => `<option value="${k}">${h.label}</option>`).join("");
+// Own houses, exported with homesweethome.hausregler.save_house, kept in this browser only.
+function validHouse(h) {
+  const num = x => typeof x === "number" && isFinite(x);
+  return h && typeof h === "object" && num(h.area) && h.area > 0 && num(h.volume) && num(h.theta_e)
+    && num(h.H_V) && num(h.n) && h.groups && typeof h.groups === "object"
+    && Object.values(h.groups).every(g => g && num(g.H) && num(g.U) && num(g.area))
+    && h.windows && ["S", "E", "W", "N"].every(o => num(h.windows[o] ?? 0));
+}
+function addHouse(h) {
+  const label = String(h.label || "Eigenes Haus").slice(0, 60);
+  const key = "eigen:" + label;
+  const groups = {};
+  for (const [k, g] of Object.entries(h.groups)) if (g.U > 0 && g.H > 0) groups[k] = {area: g.area, U: g.U, H: g.H};
+  H[key] = {label: label + " (eigenes)", area: h.area, volume: h.volume, theta_e: h.theta_e, phi_HL: h.phi_HL,
+            n50: h.n50, groups, windows: {S: 0, E: 0, W: 0, N: 0, ...h.windows}, H_V: h.H_V, n: h.n,
+            Q_ref: typeof h.Q_ref === "number" && h.Q_ref > 0 ? h.Q_ref : null, own: true};
+  return key;
+}
+function ownHouses() { try { return JSON.parse(localStorage.getItem("hausregler-eigen")) || {}; } catch (e) { return {}; } }
+for (const h of Object.values(ownHouses())) if (validHouse(h)) addHouse(h);
+function fillHouses() {
+  $("haus-wahl").innerHTML = Object.entries(H).map(([k, h]) => `<option value="${k}">${h.label.replace(/[<&]/g, "")}</option>`).join("");
+}
+
+fillHouses();
 $("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" id="pre-${i}" aria-pressed="false">${p.name}</button>`).join("");
 $("sliders").innerHTML = [...GROUPS.map(g => ({...g, unit: "W/m²K", d: 2, hint: ""})), ...EXTRA].map(g =>
   `<div class="row"><label for="s-${g.k}">${g.name}${g.unit === "W/m²K" ? " (U)" : ""}</label><output id="v-${g.k}"></output>
@@ -148,7 +177,7 @@ function model(st) {
   const parts = {};
   for (const g of GROUPS) {
     const b = h.groups[g.k];
-    parts[g.k] = b ? b.H * st[g.k] / b.U : 0;
+    parts[g.k] = b && b.U > 0 ? b.H * st[g.k] / b.U : 0;
   }
   const V = h.volume;
   parts.luft = 0.34 * V * (st.wrg ? st.n * 0.2 + 0.1 : st.n);
@@ -241,7 +270,7 @@ function render() {
   $("wrg").checked = s.wrg;
   $("heizung").value = s.heat;
   $("haus-wahl").value = s.house;
-  const m = model(s), k = H[s.house].Q_ref / ref.Q;
+  const m = model(s), k = (H[s.house].Q_ref || ref.Q) / ref.Q;
   const e = energy(s, m, k), e0 = energy(base, ref, k);
   const pct = (a, b) => b ? (a < b ? "−" : "+") + fmt(Math.abs(100 * (a / b - 1))) + " % zum Bestand" : "";
   const same = (a, b) => Math.abs(a / b - 1) < 0.005;
@@ -280,6 +309,26 @@ function start(saved) {
 for (const g of [...GROUPS, ...EXTRA]) $("s-" + g.k).addEventListener("input", e => { s[g.k] = e.target.valueAsNumber; s.preset = null; render(); });
 $("wrg").addEventListener("change", e => { s.wrg = e.target.checked; s.preset = null; render(); });
 $("heizung").addEventListener("change", e => { s.heat = e.target.value; base.heat = s.heat; render(); });
+function selectHouse(key) { const heat = s.heat; base = defaults(key); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); }
+$("eigen-laden").addEventListener("click", () => $("eigen-datei").click());
+$("eigen-datei").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const h = JSON.parse(await f.text());
+    if (!validHouse(h)) throw new Error("format");
+    const key = addHouse(h);
+    const own = ownHouses(); own[key] = h;
+    try { localStorage.setItem("hausregler-eigen", JSON.stringify(own)); } catch (err) {}
+    fillHouses();
+    selectHouse(key);
+    $("eigen-hint").textContent = `${H[key].label} geladen: ${fmt(H[key].area)} m², Heizlast ${fmt(H[key].phi_HL / 1000, 1)} kW.`
+      + (H[key].Q_ref ? "" : " Ohne Referenzsimulation: Heizwärme nicht kalibriert.");
+  } catch (err) {
+    $("eigen-hint").textContent = "Die Datei passt nicht. Erwartet wird die JSON-Datei von homesweethome.hausregler.save_house.";
+  }
+});
 $("haus-wahl").addEventListener("change", e => { const heat = s.heat; base = defaults(e.target.value); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); });
 for (const id of ["p-gas", "p-strom"]) $(id).addEventListener("input", render);
 PRESETS.forEach((p, i) => $("pre-" + i).addEventListener("click", () => {

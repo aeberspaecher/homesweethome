@@ -18,7 +18,7 @@ figures/pdf/%.pdf: figures/src/fig_%.py figures/src/bookstyle.py
 tex/notebooks.tex tex/notebook_table.tex: ../notebooks/names.json ../notebooks/toc.json scripts/make_notebook_names.py chapters/*.tex
 	$(PY) scripts/make_notebook_names.py
 
-bauphysik.pdf: book.tex tex/*.tex tex/*.sty frontmatter/*.tex chapters/*.tex bib/*.bib $(FIG_PDF) tex/notebooks.tex tex/notebook_table.tex
+bauphysik.pdf: book.tex index.yaml tex/*.tex tex/*.sty frontmatter/*.tex chapters/*.tex bib/*.bib $(FIG_PDF) tex/notebooks.tex tex/notebook_table.tex
 	TEXINPUTS=./tex//: latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=build book.tex
 	cp build/book.pdf bauphysik.pdf
 

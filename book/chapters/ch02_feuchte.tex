@@ -1,18 +1,18 @@
 \chapter{Feuchte im Bauteil}\label{ch:feuchte}
 
 Die meisten Bauschäden, die mit Wärmeschutz zu tun haben, sind Feuchteschäden:
-Schimmel in der Zimmerecke, faulende Sparren unter einer zu dichten Bahn,
+Schimmel\index{schimmel@Schimmel} in der Zimmerecke, faulende Sparren unter einer zu dichten Bahn,
 abplatzender Putz. Wasser gelangt auf drei Wegen in ein Bauteil: von außen als
 Regen, mit eingebautem Baustoff als Baufeuchte und von innen mit der Raumluft,
 die mehr Wasserdampf trägt als die Außenluft. Dieses Kapitel behandelt den
 dritten Weg, der vom Wärmeschutz nicht zu trennen ist: Wo es kalt wird, kann
 Wasserdampf kondensieren. Es beginnt mit der feuchten Luft und dem
-Schimmelkriterium an der Oberfläche, führt dann die Dampfdiffusion und das
-Glaser-Verfahren der DIN~4108-3 ein und endet mit dessen Grenzen.
+Schimmelkriterium an der Oberfläche, führt dann die Dampfdiffusion\index{dampfdiffusion@Dampfdiffusion} und das
+Glaser-Verfahren\index{glaser-verfahren@Glaser-Verfahren} der DIN~4108-3 ein und endet mit dessen Grenzen.
 
 \section{Feuchte Luft}\label{sec:feuchte_luft}
 
-Luft nimmt Wasserdampf bis zum \emph{Sättigungsdampfdruck} $\psat(\theta)$ auf,
+Luft nimmt Wasserdampf bis zum \emph{Sättigungsdampfdruck\index{saettigungsdampfdruck@Sättigungsdampfdruck}} $\psat(\theta)$ auf,
 der mit der Temperatur steil ansteigt. Die Magnus-Formel gibt ihn über Wasser
 auf wenige Promille genau,
 \begin{equation}
@@ -22,9 +22,9 @@ auf wenige Promille genau,
 \end{equation}
 unter null Grad über Eis mit den Konstanten $21{,}875$ und
 $\SI{265.5}{\celsius}$. Bei \SI{20}{\celsius} sind es \SI{2337}{\pascal}, bei
-\SI{-5}{\celsius} nur \SI{401}{\pascal} \parencite{DIN_4108_3}. Die \emph{relative Feuchte}
+\SI{-5}{\celsius} nur \SI{401}{\pascal} \parencite{DIN_4108_3}. Die \emph{relative Feuchte\index{relative feuchte@Relative Feuchte}}
 $\varphi = p/\psat(\theta)$ sagt, wie weit die Luft von der Sättigung entfernt
-ist; die \emph{absolute Feuchte} $\rho_v = p/(R_v T)$ mit
+ist; die \emph{absolute Feuchte\index{absolute feuchte@Absolute Feuchte}} $\rho_v = p/(R_v T)$ mit
 $R_v = \SI{461.5}{\joule\per\kilo\gram\per\kelvin}$, wie viel Wasser sie trägt.
 Raumluft mit \SI{20}{\celsius} und \SI{50}{\percent} hat einen Dampfdruck von
 \SI{1168}{\pascal} und enthält \SI{8.6}{\gram\per\cubic\metre} Wasser,
@@ -33,7 +33,7 @@ oder \SI{2.6}{\gram\per\cubic\metre}. Das Gefälle des Dampfdrucks von innen
 nach außen treibt den Wasserdampf durch die Außenbauteile.
 
 Kühlt Luft ab, bleibt ihr Dampfdruck gleich, bis die Temperatur den
-\emph{Taupunkt} $\theta_\mathrm{d}$ mit $\psat(\theta_\mathrm{d}) = p$ erreicht;
+\emph{Taupunkt\index{taupunkt@Taupunkt}} $\theta_\mathrm{d}$ mit $\psat(\theta_\mathrm{d}) = p$ erreicht;
 für Raumluft mit \SI{20}{\celsius} und \SI{50}{\percent} ist
 $\theta_\mathrm{d} = \SI{9.3}{\celsius}$. Jede Fläche, die kälter ist, wird
 nass: das beschlagene Fenster, der Wasserfilm auf der kalten Wasserleitung.
@@ -44,7 +44,7 @@ weil die Sättigungskurve darunter abfällt. An der ungedämmten Wand bei
 \SI{-5}{\celsius} außen ist die Luft noch weit von der Sättigung entfernt; in
 der Ecke erreicht sie die Schimmelgrenze von \SI{80}{\percent}; hinter dem
 Schrank und am Einfachglas liegt die Oberfläche unter dem Taupunkt, und die Luft
-gibt Wasser ab. Wie kalt eine Oberfläche bei gegebenem U-Wert wird, zeigt
+gibt Wasser ab. Wie kalt eine Oberfläche bei gegebenem U-Wert\index{u-wert@U-Wert} wird, zeigt
 \cref{fig:taupunkt}b; die Rechnung dazu folgt in \cref{sec:schimmel}.
 
 \begin{figure}[t]
@@ -66,7 +66,7 @@ der die Luft über einige Tage \SI{80}{\percent} relative Feuchte hat. Bei
 \SI{20}{\celsius} und \SI{50}{\percent} Raumluftfeuchte ist das ab einer
 Oberflächentemperatur von $\theta_\mathrm{si} = \SI{12.6}{\celsius}$ der Fall,
 denn $\psat(12{,}6\,\si{\celsius}) = 1168/0{,}8 = \SI{1460}{\pascal}$. Der
-Temperaturfaktor \eqref{eq:frsi} von \cref{sec:uwert} drückt das unabhängig
+Temperaturfaktor\index{temperaturfaktor@Temperaturfaktor} \eqref{eq:frsi} von \cref{sec:uwert} drückt das unabhängig
 von der Außentemperatur aus: $\fRsi \ge 0{,}70$ ist bei \SI{-5}{\celsius} außen
 gleichbedeutend mit $\theta_\mathrm{si} \ge \SI{12.6}{\celsius}$
 \parencite{DIN_4108_2}. Das erhöhte $\Rsi = \SI{0.25}{\square\metre\kelvin\per\watt}$
@@ -84,7 +84,7 @@ ab \parencite{Hens2017}. Ein Luftwechsel von $0{,}5$ pro Stunde in einer Wohnung
 \SI{250}{\cubic\metre} trägt bei \SI{-5}{\celsius} außen
 $0{,}5 \cdot 250 \cdot 24 \cdot (8{,}6 - 2{,}6)\,\si{\gram} \approx
 \SI{18}{\kilo\gram}$ am Tag hinaus, wenn die Raumluft bei \SI{50}{\percent}
-bleibt. Nach einer Fenstersanierung ohne Lüftungskonzept fehlt dieser
+bleibt. Nach einer Fenstersanierung ohne Lüftungskonzept\index{lueftungskonzept@Lüftungskonzept} fehlt dieser
 Luftwechsel oft, die Raumluftfeuchte steigt, und plötzlich schimmeln die Ecken,
 die vorher trocken waren.
 \end{asidebox}
@@ -155,7 +155,7 @@ Temperaturverlauf des Bauteils folgt (mit $\Rsi = 0{,}25$ und $\Rse = 0{,}04$),
 und die Gerade von $p_i$ nach $p_e$. Schneidet die Gerade die Kurve, ist der
 wirkliche Dampfdruck der \emph{gespannte Faden} von $p_i$ nach $p_e$, der unter
 der Kurve bleibt, mathematisch die untere konvexe Hülle von Kurve und
-Endpunkten. Wo der Faden die Kurve berührt, fällt Tauwasser aus, mit der Rate
+Endpunkten. Wo der Faden die Kurve berührt, fällt Tauwasser\index{tauwasser@Tauwasser} aus, mit der Rate
 \begin{equation}
   g_\mathrm{c} = \delta_0\left(\frac{p_i - p_{\mathrm{sat},c}}{s_{\mathrm{d},i}}
     - \frac{p_{\mathrm{sat},c} - p_e}{s_{\mathrm{d},e}}\right),
@@ -219,11 +219,11 @@ Tauwasserebene. Holzbauteile sollten auch ohne Tauwasser dauerhaft unter etwa
 Ein rechnerisch tauwasserfreies Holzbauteil kann trotzdem nass werden: durch
 eine Leckage in der Luftdichtung, durch Baufeuchte oder einen undichten
 Anschluss. DIN~68800-2 \parencite{DIN_68800_2} verlangt deshalb eine
-\emph{Trocknungsreserve}: Das Bauteil soll im Jahr mindestens
+\emph{Trocknungsreserve\index{trocknungsreserve@Trocknungsreserve}}: Das Bauteil soll im Jahr mindestens
 \SI{250}{\gram\per\square\metre} (Dächer) bzw.\ \SI{100}{\gram\per\square\metre}
 (Wände, Decken) mehr austrocknen können, als nach Glaser hineinkommt. Eine
 einfache Abschätzung setzt eine nasse Ebene an die kritische Stelle, meist die
-Außenseite der Dämmung, und rechnet die Verdunstung der Verdunstungsperiode
+Außenseite der Dämmung\index{daemmung@Dämmung}, und rechnet die Verdunstung der Verdunstungsperiode
 nach beiden Seiten, abzüglich des Tauwassers. Den Ausschlag gibt fast immer
 das $\sd$ der äußeren Schichten: Eine Holzfaserplatte außen gibt Reserven von
 mehreren Kilogramm, eine Bitumenbahn oder ein Blechdach lassen nur die
@@ -237,7 +237,7 @@ Programme wählen Ebene und Klima teils anders.)
 Das Glaser-Verfahren kennt nur Diffusion. Zwei andere Mechanismen sind oft
 wichtiger.
 
-\emph{Konvektion.} Durch eine Fuge von \SI{1}{\milli\metre} Breite und
+\emph{Konvektion\index{konvektion@Konvektion}.} Durch eine Fuge von \SI{1}{\milli\metre} Breite und
 \SI{1}{\metre} Länge strömt bei den Druckunterschieden, die Wind und
 thermischer Auftrieb erzeugen, warme Raumluft in das Bauteil. Sie trägt in
 einer Heizperiode eine Wassermenge hinein, die die Diffusion durch viele
@@ -246,7 +246,7 @@ Schicht. Die Dampfbremse ist deshalb fast immer zugleich die luftdichte Ebene,
 und ihre Anschlüsse an Wände, Fenster und Durchdringungen entscheiden über das
 Bauteil \parencite{DIN_4108_7,Hens2017}.
 
-\emph{Sorption und Kapillarität.} Poröse Baustoffe binden Wasser in ihren
+\emph{Sorption\index{sorption@Sorption} und Kapillarität\index{kapillaritaet@Kapillarität}.} Poröse Baustoffe binden Wasser in ihren
 Poren, abhängig von der relativen Feuchte (Sorptionsisotherme), und leiten
 flüssiges Wasser kapillar von nassen zu trockenen Stellen. Kapillaraktive
 Innendämmungen wie Calciumsilikat nutzen das: Sie nehmen das Tauwasser an der
@@ -270,12 +270,12 @@ und als Flüssigwasser, getrieben von der relativen Feuchte:
     \frac{\partial\varphi}{\partial x} + \delta_p\frac{\partial p}{\partial x}\Bigr) ,
   \label{eq:kuenzel}
 \end{equation}
-gekoppelt an die Wärmeleitung über die Verdunstungswärme. Für eine erste Rechnung reichen
+gekoppelt an die Wärmeleitung\index{waermeleitung@Wärmeleitung} über die Verdunstungswärme. Für eine erste Rechnung reichen
 drei Kennwerte je Baustoff: der Wassergehalt $w_{80}$ bei \SI{80}{\percent} Feuchte und
 die freie Sättigung $w_f$, die die Sorptionsisotherme festlegen, und der
 Wasseraufnahmekoeffizient $A$ aus dem Saugversuch, aus dem sich der Flüssigtransport
 $D_\varphi$ abschätzen lässt \parencite{KrusHolm1999}. Für eine Ziegelwand mit
-\SI{6}{\centi\metre} Innendämmung liefert das ein deutliches Bild (\notebook{111}): Hinter
+\SI{6}{\centi\metre} Innendämmung\index{innendaemmung@Innendämmung} liefert das ein deutliches Bild (\notebook{111}): Hinter
 Mineralwolle ohne Dampfbremse steigt die Feuchte jeden Winter über \SI{95}{\percent}, und
 die Wand wird von Jahr zu Jahr etwas nasser. Hinter Calciumsilikat
 \parencite{Tuominen2019} bleibt sie ohne jede Bremse bei \SI{84}{\percent}, so hoch wie

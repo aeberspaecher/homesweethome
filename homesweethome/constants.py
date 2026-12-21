@@ -219,6 +219,16 @@ CO2_PRICE_FACTOR = {"gas": 0.0561*3.6, "oel": 0.0741*3.6}
 #: Value added tax on gas and heating oil for households.
 VAT = 0.19
 
+# --- Photovoltaics (DIN EN IEC 61724-1, DIN EN 50380) ----------------------
+#: Performance ratio of a new residential PV system without the temperature
+#: loss (inverter, wiring, soiling, mismatch); typical value, range 0.85-0.90.
+PV_PERFORMANCE_RATIO = 0.86
+#: Power temperature coefficient of crystalline silicon modules, 1/K, and
+#: nominal operating cell temperature, degC (typical data sheet values as
+#: declared under DIN EN 50380).
+PV_GAMMA = -0.0037
+PV_NOCT = 45.0
+
 # --- Closed shutters (DIN EN ISO 10077-1) -----------------------------------
 #: Additional thermal resistance Delta R = a R_sh + b in m^2 K/W of a closed
 #: external shutter by air permeability class 1 (very high) to 5 (tight), with

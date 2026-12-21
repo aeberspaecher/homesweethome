@@ -7,11 +7,20 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 **Abminderungsfaktor Sonnenschutz** ($F_c$)
 : Faktor auf den g-Wert für Verschattung. Außenliegende Rollläden 0,3, innenliegende Jalousien 0,75. Notebook 130 (Fenster).
 
+**Autarkiegrad**, in %
+: Teil des Strombedarfs, der vom eigenen Dach kommt. Mit Wärmepumpe meist deutlich unter 50 %, weil sie im Winter den meisten Strom braucht. Notebook 411 (Wärmepumpe und PV).
+
 **Bivalenzpunkt**, in °C
 : Außentemperatur, unter der die Wärmepumpe allein nicht mehr reicht und der Heizstab zuheizt. Notebook 410 (Wärmepumpe im Bestand).
 
+**CO2-Preis**, in €/t
+: Preis je Tonne $\mathrm{CO_2}$ auf Heizöl und Erdgas: bis 2027 nach dem Brennstoffemissionshandelsgesetz festgelegt, ab 2028 im europäischen Emissionshandel ETS2 vom Markt gebildet. 100 €/t verteuern Erdgas um 2,4 ct/kWh. Notebook 610 (Wirtschaftlichkeit und Förderung).
+
 **Diffusionsäquivalente Luftschichtdicke** ($s_d$), in m
 : $s_d = \mu d$. Dicke einer ruhenden Luftschicht mit demselben Diffusionswiderstand. Dampfbremsen haben 2 bis 100 m, Folien über 100 m. Notebook 110 (Tauwasser und Glaser-Verfahren).
+
+**Eigenverbrauchsanteil**, in %
+: Teil des Solarstroms, der im Haus verbraucht statt eingespeist wird. Steigt mit Wärmepumpe, Speicher und Lastverschiebung, sinkt mit der Größe der Anlage. Notebook 411 (Wärmepumpe und PV).
 
 **Endenergie**, in kWh/a
 : Was am Zähler ankommt: Gas, Öl, Strom. Heizwärme plus Verluste von Anlage und Warmwasser. Notebook 600 (Sanierungsfahrplan).

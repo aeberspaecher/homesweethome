@@ -7,7 +7,7 @@ Gebäudeenergiegesetzes, nach der jede neue Heizung \SI{65}{\percent}
 erneuerbare Energie nutzen musste, durch einen Katalog zulässiger Heizungsarten
 ersetzt; neue Gas- und Ölkessel müssen einen steigenden Anteil Biobrennstoff
 nutzen, \SI{10}{\percent} ab 2029 bis \SI{60}{\percent} ab 2040. Wer langfristig
-rechnet, landet im Einfamilienhaus trotzdem meist bei einer Wärmepumpe. Beide Erzeuger reagieren auf dieselbe Größe, die Temperatur des
+rechnet, landet im Einfamilienhaus trotzdem meist bei einer Wärmepumpe\index{waermepumpe@Wärmepumpe}. Beide Erzeuger reagieren auf dieselbe Größe, die Temperatur des
 Heizwassers, und zwar in derselben Richtung: Je kälter, desto besser. Dieses
 Kapitel zeigt, warum, und wie man eine Wärmepumpe für ein bestehendes Haus
 auslegt.
@@ -16,20 +16,20 @@ auslegt.
 
 Eine Wärmepumpe ist ein Kältekreis, der rückwärts genutzt wird. Ein Kältemittel
 verdampft im Verdampfer bei niedriger Temperatur und nimmt dabei Wärme aus der
-Quelle auf, aus der Außenluft, dem Erdreich oder dem Grundwasser. Ein Verdichter
+Quelle auf, aus der Außenluft, dem Erdreich\index{erdreich@Erdreich} oder dem Grundwasser. Ein Verdichter
 hebt den Druck und damit die Kondensationstemperatur, und im Verflüssiger gibt
 das Kältemittel die aufgenommene Wärme samt der Verdichterarbeit an das
 Heizwasser ab. Nach dem zweiten Hauptsatz ist die bestmögliche
-Leistungszahl, das Verhältnis von Wärme zu Strom, die des Carnot-Prozesses,
+Leistungszahl\index{leistungszahl (cop)@Leistungszahl (COP)}, das Verhältnis von Wärme zu Strom, die des Carnot-Prozesses,
 \begin{equation}
   \varepsilon_\mathrm{C} = \frac{T_\mathrm{c}}{T_\mathrm{c} - T_\mathrm{e}} ,
   \label{eq:carnot}
 \end{equation}
 mit der Kondensationstemperatur $T_\mathrm{c}$ und der Verdampfungstemperatur
 $T_\mathrm{e}$ in Kelvin. Wirkliche Maschinen erreichen einen festen Bruchteil davon,
-den \emph{Gütegrad} $\eta \approx 0{,}45$ bis $0{,}55$. Weil die Wärmetauscher
+den \emph{Gütegrad\index{guetegrad@Gütegrad}} $\eta \approx 0{,}45$ bis $0{,}55$. Weil die Wärmetauscher
 selbst eine Temperaturdifferenz brauchen, liegt $T_\mathrm{c}$ einige Kelvin über dem
-Vorlauf und $T_\mathrm{e}$ einige unter der Quelle:
+Vorlauf\index{vorlauftemperatur@Vorlauftemperatur} und $T_\mathrm{e}$ einige unter der Quelle:
 \begin{equation}
   \mathrm{COP} = \eta\,\frac{T_\mathrm{V} + \Delta T}{(T_\mathrm{V} + \Delta T) - (T_\mathrm{Q} - \Delta T)} .
   \label{eq:cop}
@@ -43,7 +43,7 @@ $2{,}4$. Die Faustregel lautet: Jedes Kelvin weniger Vorlauf bringt
 
 Für ein bestimmtes Gerät passt man $\eta$ und $\Delta T$ an die Prüfpunkte seines
 Datenblatts nach DIN~EN~14511 an. Heutige Geräte erreichen dabei Gütegrade über
-$0{,}45$, und die Jahresarbeitszahl fällt höher aus als mit dem vorsichtigen
+$0{,}45$, und die Jahresarbeitszahl\index{jahresarbeitszahl@Jahresarbeitszahl} fällt höher aus als mit dem vorsichtigen
 Standardwert (\notebook{410}). Prüfstandswerte sind allerdings eine Obergrenze;
 Feldmessungen in Bestandsgebäuden liegen meist darunter \parencite{Guenther2020}.
 
@@ -62,11 +62,11 @@ Feldmessungen in Bestandsgebäuden liegen meist darunter \parencite{Guenther2020
 
 Die Heizleistung einer Luft-Wasser-Wärmepumpe sinkt mit der Außentemperatur, um
 etwa drei Prozent je Kelvin, gerade dann, wenn das Haus mehr braucht. Wo die
-fallende Leistung die steigende Last schneidet, liegt der \emph{Bivalenzpunkt}
-(\cref{fig:ch11_wp} rechts). Darunter deckt ein elektrischer Heizstab den Rest.
+fallende Leistung die steigende Last schneidet, liegt der \emph{Bivalenzpunkt\index{bivalenzpunkt@Bivalenzpunkt}}
+(\cref{fig:ch11_wp} rechts). Darunter deckt ein elektrischer Heizstab\index{heizstab@Heizstab} den Rest.
 Weil die kältesten Stunden selten sind (\cref{sec:dauerlinie}), ist der Anteil
 des Heizstabs an der Jahreswärme klein, auch wenn der Bivalenzpunkt bei
-\SI{-5}{\celsius} liegt. Eine Wärmepumpe, die die volle Heizlast deckt, ist
+\SI{-5}{\celsius} liegt. Eine Wärmepumpe, die die volle Heizlast\index{heizlast@Heizlast} deckt, ist
 dagegen an den meisten Tagen zu groß und taktet. Üblich ist eine Auslegung auf
 70 bis \SI{80}{\percent} der Heizlast.
 
@@ -74,7 +74,7 @@ Die maßgebliche Kennzahl ist die \emph{Jahresarbeitszahl}, die Wärme eines Jah
 geteilt durch den Strom einschließlich Heizstab. VDI~4650 Blatt~1
 \parencite{VDI_4650_1} berechnet sie aus Klassen der Außentemperatur, die
 Produktnorm DIN~EN~14825 \parencite{DIN_EN_14825} als saisonale Leistungszahl SCOP.
-Mit der stündlichen Simulation von \cref{ch:rc_modelle} und einer Heizkurve
+Mit der stündlichen Simulation von \cref{ch:rc_modelle} und einer Heizkurve\index{heizkurve@Heizkurve}
 (\cref{sec:heizkurve}) lässt sie sich Stunde für Stunde ausrechnen.
 \Cref{tab:jaz} zeigt das für das Beispielhaus, jeweils mit einer Wärmepumpe, deren
 Nennleistung \SI{80}{\percent} der Heizlast ist.
@@ -102,21 +102,21 @@ Nennleistung \SI{80}{\percent} der Heizlast ist.
 Die Tabelle enthält zwei Botschaften. Erstens entscheidet die Heizkurve, nicht die
 Hülle, über die Arbeitszahl: Das sanierte Haus mit 55/45 ist nicht besser als
 der Bestand mit 55/45. Die Hülle entscheidet über die Wärmemenge und darüber,
-welche Heizkurve die vorhandenen Heizkörper zulassen. Zweitens ist auch der
+welche Heizkurve die vorhandenen Heizkörper\index{heizkoerper@Heizkörper} zulassen. Zweitens ist auch der
 unsanierte Bestand mit $2{,}5$ kein Ausschlussgrund: Mit dem Strommix von
 \cref{sec:primaer} emittiert die Wärmepumpe dann
 $0{,}560/2{,}5 = \SI{0.22}{\kilo\gram}$ CO$_2$ je Kilowattstunde Wärme, der
-Brennwertkessel $0{,}240/0{,}9 = \SI{0.27}{\kilo\gram}$. Teuer wird es trotzdem,
+Brennwertkessel\index{brennwertkessel@Brennwertkessel} $0{,}240/0{,}9 = \SI{0.27}{\kilo\gram}$. Teuer wird es trotzdem,
 denn der Strom kostet das Zwei- bis Dreifache des Gases.
 
 \section{Die Wärmepumpe im Heizkreis}\label{sec:wp_hydraulik}
 
-Wärmepumpen arbeiten mit kleiner Spreizung, 5 bis \SI{7}{\kelvin}, und brauchen
+Wärmepumpen arbeiten mit kleiner Spreizung\index{spreizung@Spreizung}, 5 bis \SI{7}{\kelvin}, und brauchen
 deshalb mehr Wasser als ein Kessel. Sie vertragen keine Weiche, die den Vorlauf
 mit Rücklauf verdünnt (\cref{sec:weiche}), und schlecht ein Netz, in dem alle
 Thermostatventile geschlossen sind. \Cref{fig:ch11_schema} zeigt die einfachste gute
 Lösung: Die Wärmepumpe hängt direkt am Heizkreis, ein Überströmventil hält einen
-Mindestvolumenstrom, die Heizkörper und die Fußbodenheizung laufen mit derselben
+Mindestvolumenstrom, die Heizkörper und die Fußbodenheizung\index{fussbodenheizung@Fußbodenheizung} laufen mit derselben
 Vorlauftemperatur. Damit die Fußbodenheizung nicht zu warm wird, sind ihre
 Schleifen so bemessen, dass sie bei \SI{45}{\celsius} ihre Last decken; ein Mischer
 entfällt. Ein Pufferspeicher ist nur nötig, wenn die Wärmepumpe Sperrzeiten des
@@ -147,7 +147,7 @@ Heizstab treibt (\notebook{410}).
 \section{Brennwertkessel}\label{sec:brennwert}
 
 Bei der Verbrennung von Erdgas entsteht Wasserdampf. Kühlt man das Abgas unter
-seinen Taupunkt, etwa \SI{57}{\celsius}, kondensiert er und gibt seine
+seinen Taupunkt\index{taupunkt@Taupunkt}, etwa \SI{57}{\celsius}, kondensiert er und gibt seine
 Verdampfungswärme ab. Das Verhältnis von Brennwert zu Heizwert ist für Erdgas
 $1{,}11$, für Heizöl $1{,}06$: So viel mehr kann ein Brennwertkessel
 bestenfalls aus dem Brennstoff holen. Kondensieren kann das Abgas nur an einem
@@ -166,29 +166,58 @@ ständig Wärme. Dreißig Meter gedämmtes Rohr mit \SI{55}{\celsius} in einem
 \SI{1750}{\kWh}, ungedämmt fast das Dreifache. Läuft die Pumpe nur acht Stunden am
 Tag, morgens und abends, sind es noch \SI{580}{\kWh}: eine Zeitschaltuhr für
 20~Euro spart rund \SI{1200}{\kWh} Wärme. Im Einfamilienhaus ist das ohne
-weiteres zulässig; in Großanlagen darf die Zirkulation nach DVGW~W~551 höchstens acht Stunden
-am Tag ruhen. Mit der Wärmepumpe zählt das doppelt, weil Warmwasser ihre Arbeitszahl drückt
+weiteres zulässig; in Großanlagen darf die Zirkulation\index{zirkulation@Zirkulation} nach DVGW~W~551 höchstens acht Stunden
+am Tag ruhen. Mit der Wärmepumpe zählt das doppelt, weil Warmwasser\index{trinkwarmwasser@Trinkwarmwasser} ihre Arbeitszahl drückt
 (\notebook{430}).
 \end{hebelbox}
 
 \section{Solarthermie und Photovoltaik}\label{sec:solar}
 
-Eine solarthermische Anlage mit 4 bis \SI{6}{\square\metre} Kollektoren deckt
+Eine solarthermische\index{solarthermie@Solarthermie} Anlage mit 4 bis \SI{6}{\square\metre} Kollektoren deckt
 im Sommer das Warmwasser und spart über das Jahr \SIrange{50}{60}{\percent} der
 Energie dafür; zur Heizungsunterstützung braucht sie mehr Fläche und einen
 großen Speicher, und ihr Beitrag fällt in die Übergangszeit, in der der Bedarf
-klein ist. Mit einer Wärmepumpe konkurriert sie mit Photovoltaik: Ein Kilowatt
+klein ist. Mit einer Wärmepumpe konkurriert sie mit Photovoltaik\index{photovoltaik@Photovoltaik}: Ein Kilowatt
 Strom vom Dach wird mit dem COP zu drei Kilowatt Wärme, und eine PV-Anlage
 liefert im Jahr ein Mehrfaches dessen, was gleich große Kollektoren an
 nutzbarer Wärme bringen. Im Winter, wenn die Wärmepumpe am meisten Strom
 braucht, liefert PV allerdings nur ein Zehntel ihres Junibertrags; den größten
 Nutzen hat sie beim Warmwasser und in der Übergangszeit.
 
+\Cref{fig:ch11_pv}a zeigt das für das sanierte Beispielhaus mit einer
+\SI{5}{\kilo\watt}-Wärmepumpe und \SI{8}{kWp} auf dem Süddach. Über das Jahr
+erzeugt die Anlage mit \SI{8300}{\kWh} mehr, als Haus und Wärmepumpe brauchen
+(\SI{6800}{\kWh}); von Dezember bis Februar erzeugt sie aber nur ein Drittel
+dessen, was gebraucht wird. Stunde für Stunde gerechnet bleiben
+\SI{28}{\percent} des Solarstroms im Haus (\emph{Eigenverbrauchsanteil\index{eigenverbrauchsanteil@Eigenverbrauchsanteil}}), und er
+deckt \SI{35}{\percent} des Bedarfs (\emph{Autarkiegrad\index{autarkiegrad@Autarkiegrad}}). Ein Speicher mit
+\SI{10}{\kWh} hebt beide auf rund \SI{50}{} und \SI{61}{\percent}
+(\cref{fig:ch11_pv}b), verschiebt aber Sommerstrom in den Sommerabend, nicht in
+den Winter. Weil eingespeister Strom nur knapp \SI{8}{ct} bringt und gekaufter
+rund \SI{30}{ct} kostet, rechnet sich die Anlage über den Eigenverbrauch.
+Billiger als ein Speicher ist es, Last zu verschieben: Den Warmwasserspeicher
+mittags statt nachts zu laden, spart im Beispielhaus rund \SI{580}{\kWh}
+Netzstrom im Jahr. Ein eigener Zähler mit Wärmepumpentarif dagegen trennt die
+Wärmepumpe vom Solarstrom; ob er sich dann noch lohnt, hängt an den Preisen des
+Netzbetreibers (\notebook{411}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch11_pv}
+  \caption{Photovoltaik und Wärmepumpe im sanierten Beispielhaus. (a) Erzeugung
+    einer \SI{8}{kWp}-Anlage (Süd, \SI{30}{\degree}) und Strombedarf je Monat,
+    Haushalt \SI{3500}{\kWh} im Jahr. (b) Eigenverbrauchsanteil und
+    Autarkiegrad gegen die Größe der Anlage, stündlich gerechnet
+    (\notebook{411}).}
+  \label{fig:ch11_pv}
+\end{figure}
+
 \begin{computebox}
 \Notebook{410} rechnet COP, Leistung und Bivalenzpunkt, passt das Modell an ein
 Datenblatt an, rechnet die Jahresarbeitszahl aus
 der Simulation für verschiedene Heizkurven und Heizkörper, und zeigt die
-Wärmepumpe im hydraulischen Schema.
+Wärmepumpe im hydraulischen Schema. \Notebook{411} rechnet stündlich mit einer
+PV-Anlage: Ertrag, Eigenverbrauch, Speicher, Lastverschiebung und Zähler.
 \end{computebox}
 
 \begin{problems}

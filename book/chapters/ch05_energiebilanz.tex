@@ -9,19 +9,19 @@ stundengenaue Simulation folgt in \cref{ch:rc_modelle}; sie dient hier schon als
 Vergleich. Als Beispiel begleitet uns durch die Teile~III bis~V ein
 Einfamilienhaus von 1965 mit \SI{129}{\square\metre} Wohnfläche,
 \SI{322}{\cubic\metre} beheiztem Volumen, ungedämmtem Hochlochziegel,
-Zweischeibenfenstern und einer Bodenplatte ohne Dämmung.
+Zweischeibenfenstern und einer Bodenplatte ohne Dämmung\index{daemmung@Dämmung}.
 
 \section{Leistung und Energie}\label{sec:kw_kwh}
 
 Zwei Größen werden im Alltag ständig verwechselt. Die \emph{Leistung} $\Phi$ in
 Watt ist ein Energiestrom, die \emph{Energie} $Q$ in Kilowattstunden ist sein
-Zeitintegral, $Q = \int\Phi\,\dd t$. Die Heizlast von \cref{ch:heizlast} ist eine
-Leistung: Sie bestimmt, wie groß Kessel und Heizkörper sein müssen. Der
+Zeitintegral, $Q = \int\Phi\,\dd t$. Die Heizlast\index{heizlast@Heizlast} von \cref{ch:heizlast} ist eine
+Leistung: Sie bestimmt, wie groß Kessel und Heizkörper\index{heizkoerper@Heizkörper} sein müssen. Der
 Heizwärmebedarf ist eine Energie: Er bestimmt die Rechnung. Ein Haus mit
 \SI{10}{\kilo\watt} Heizlast braucht keineswegs $\SI{10}{\kilo\watt}\times
 \SI{8760}{\hour}$, denn die Heizlast gilt nur am kältesten Tag; im Jahresmittel
 liegt die Leistung bei einem Fünftel bis einem Viertel davon. Das Verhältnis
-$Q/\Phi_\mathrm{HL}$ heißt \emph{Vollbenutzungsstunden}; in Deutschland sind
+$Q/\Phi_\mathrm{HL}$ heißt \emph{Vollbenutzungsstunden\index{vollbenutzungsstunden@Vollbenutzungsstunden}}; in Deutschland sind
 es für Heizungen typischerweise \num{1600} bis \SI{2200}{\hour}.
 
 Bezogen wird der Jahresbedarf auf eine Fläche, damit Häuser verschiedener
@@ -44,10 +44,10 @@ Für die Transmission summiert man über alle Bauteile der Hülle,
   H_\mathrm{T} = \sum_k b_k A_k\,(U_k + \Delta U_\mathrm{WB}) ,
   \label{eq:HT}
 \end{equation}
-mit den U-Werten aus \cref{ch:waerme_im_bauteil}, dem Wärmebrückenzuschlag aus
+mit den U-Werten aus \cref{ch:waerme_im_bauteil}, dem Wärmebrückenzuschlag\index{waermebrueckenzuschlag@Wärmebrückenzuschlag} aus
 \cref{sec:wb_gebaeude} und dem Temperaturkorrekturfaktor $b_k$: eins für Bauteile
 an Außenluft, kleiner für Bauteile an unbeheizte Räume (Keller, Dachboden) oder
-an das Erdreich, das im Winter wärmer ist als die Luft. Für die Lüftung gilt
+an das Erdreich\index{erdreich@Erdreich}, das im Winter wärmer ist als die Luft. Für die Lüftung gilt
 \begin{equation}
   H_\mathrm{V} = \rho c_p\,n\,V = 0{,}34\,\tfrac{\mathrm{Wh}}{\mathrm{m^3 K}}\;n\,V ,
   \label{eq:HV}
@@ -55,7 +55,7 @@ an das Erdreich, das im Winter wärmer ist als die Luft. Für die Lüftung gilt
 mit dem Luftwechsel $n$ in \si{\per\hour} und dem Luftvolumen $V$. Ein
 Luftwechsel von $0{,}5$ je Stunde, das hygienische Minimum für Wohnungen, kostet in
 unserem Haus $0{,}34\cdot0{,}5\cdot322 = \SI{55}{\watt\per\kelvin}$. Eine
-Lüftungsanlage mit Wärmerückgewinnung senkt das um ihren Rückwärmegrad
+Lüftungsanlage\index{lueftungsanlage@Lüftungsanlage} mit Wärmerückgewinnung\index{waermerueckgewinnung@Wärmerückgewinnung} senkt das um ihren Rückwärmegrad
 (\cref{ch:lueftung}).
 
 Für das Beispielhaus ergibt die Rechnung $H = H_\mathrm{T} + H_\mathrm{V} \approx
@@ -70,7 +70,7 @@ wichtigste Information für eine Sanierung (\cref{ch:sanierung}).
 Im alten Holzfenster ($U_w = 2{,}71$) lässt sich oft nur die Scheibe tauschen: Mit
 2-fach-Wärmeschutzglas und warmer Kante sinkt $U_w$ auf $1{,}47$, und das Beispielhaus
 braucht \SI{1500}{\kWh} Heizwärme weniger im Jahr, drei Viertel dessen, was
-neue 3-fach-Fenster bringen (\SI{1990}{\kWh}). Ein geschlossener Rollladen
+neue 3-fach-Fenster bringen (\SI{1990}{\kWh}). Ein geschlossener Rollladen\index{rollladen@Rollladen}
 wirkt wie ein zusätzlicher Widerstand $\Delta R = a R_\mathrm{sh} + b$ nach
 DIN~EN~ISO~10077-1, für einen Kunststoffpanzer in Führungsschienen
 \SI{0.165}{\square\metre\kelvin\per\watt}; das alte Fenster hat dann $U_{ws} = 1{,}87$.
@@ -98,8 +98,8 @@ Gewinne zählen nur, solange sie Heizwärme ersetzen. An einem sonnigen
 Märztag heizt die Sonne das Wohnzimmer über die Solltemperatur hinaus, und die
 überschüssige Wärme wird weggelüftet. Die Monatsbilanz der DIN~V~18599
 \parencite{DIN_V_18599} und der DIN~EN~ISO~13790 \parencite{DIN_EN_ISO_13790}
-berücksichtigt das mit einem \emph{Ausnutzungsgrad} $\eta$, der vom Verhältnis
-$\gamma = Q_\mathrm{gain}/Q_\mathrm{loss}$ und von der Zeitkonstante $\tau$ des
+berücksichtigt das mit einem \emph{Ausnutzungsgrad\index{ausnutzungsgrad@Ausnutzungsgrad}} $\eta$, der vom Verhältnis
+$\gamma = Q_\mathrm{gain}/Q_\mathrm{loss}$ und von der Zeitkonstante\index{zeitkonstante@Zeitkonstante} $\tau$ des
 Gebäudes (\cref{sec:zeitkonstante}) abhängt:
 \begin{equation}
   Q_\mathrm{h} = Q_\mathrm{T} + Q_\mathrm{V} - \eta\,(Q_\mathrm{S} + Q_\mathrm{I}),
@@ -114,7 +114,7 @@ Sonne als ein leichtes, weil es die Wärme des Tages in die Nacht trägt.
 \section{Gradtagzahlen und Jahresbilanz}\label{sec:gradtage}
 
 Integriert man die Verluste über das Jahr, braucht man nur das Zeitintegral der
-Temperaturdifferenz. Die \emph{Gradtagzahl} $G_{20/15}$ summiert
+Temperaturdifferenz. Die \emph{Gradtagzahl\index{gradtagzahl@Gradtagzahl}} $G_{20/15}$ summiert
 $(\SI{20}{\celsius} - \bar\theta_e)$ über alle Tage, deren Mitteltemperatur
 $\bar\theta_e$ unter der Heizgrenze von \SI{15}{\celsius} liegt. Für das
 Klima dieses Buchs (\cref{ch:klimadaten}) sind es \SI{3825}{\kelvin\day} an 275
@@ -166,17 +166,17 @@ Wärmeerzeuger braucht Hilfsenergie für Pumpe und Regelung. Die Kette lautet
   m_\mathrm{CO_2} = f_\mathrm{CO_2}\,Q_\mathrm{E} ,
   \label{eq:energiekette}
 \end{equation}
-mit dem Trinkwarmwasser $Q_\mathrm{w}$ (pauschal
+mit dem Trinkwarmwasser\index{trinkwarmwasser@Trinkwarmwasser} $Q_\mathrm{w}$ (pauschal
 \SI{12.5}{\kWh\per\square\metre} im Jahr nach DIN~V~4701-10
 \parencite{DIN_V_4701_10}; wie viel es mit Speicher- und Zirkulationsverlusten
 wirklich ist, rechnet \notebook{430}), den Verteilverlusten, dem Nutzungsgrad
-$\eta_\mathrm{Erz}$ des Erzeugers (\num{0.90} für einen Brennwertkessel im
-Bestand, die Jahresarbeitszahl von 3 bis 4 für eine Wärmepumpe) und den Faktoren der
+$\eta_\mathrm{Erz}$ des Erzeugers (\num{0.90} für einen Brennwertkessel\index{brennwertkessel@Brennwertkessel} im
+Bestand, die Jahresarbeitszahl\index{jahresarbeitszahl@Jahresarbeitszahl} von 3 bis 4 für eine Wärmepumpe\index{waermepumpe@Wärmepumpe}) und den Faktoren der
 Anlagen~4 und~9 des GModG: $f_\mathrm{P} = 1{,}1$ und $f_\mathrm{CO_2} =
 \SI{0.240}{\kilo\gram\per\kWh}$ für Erdgas, $1{,}8$ und
 \SI{0.560}{\kilo\gram\per\kWh} für Strom aus dem Netz.
 
-Die \emph{Endenergie} $Q_\mathrm{E}$ ist, was der Zähler misst und die Rechnung
+Die \emph{Endenergie\index{endenergie@Endenergie}} $Q_\mathrm{E}$ ist, was der Zähler misst und die Rechnung
 zeigt. Nach ihr richtet sich die Effizienzklasse des Energieausweises
 (\cref{tab:effizienzklassen}). Das Beispielhaus braucht im Bestand
 \SI{314}{\kWh\per\square\metre} Erdgas und liegt damit in Klasse~H, der
