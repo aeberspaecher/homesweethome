@@ -25,7 +25,8 @@ Bauteil-Ebene, ψ-Werte aus der Detail-Ebene, beide fließen in das Gebäude.
 
 Ein Gebäude ist eine YAML-Datei (oder ein Python-Dictionary gleicher Struktur),
 gelesen mit `homesweethome.building.load` bzw. `from_dict`. Das Beispielhaus
-liegt in `homesweethome/data/buildings/einfamilienhaus_1965.yaml`; ein eigenes
+liegt in `homesweethome/data/buildings/einfamilienhaus_1965.yaml`, ein Altbau von 1928 mit
+ausgebautem Dach in `siedlungshaus_1928.yaml` (Notebook 302 (Altbau mit ausgebautem Dach)); ein eigenes
 Haus legt `homesweethome.typology.quick_house` aus Baujahr und Grundriss an
 (Notebook 001 (Mein Haus erfassen)). Ein Ausschnitt:
 
@@ -133,8 +134,9 @@ SciPy, matplotlib und PyYAML sind Extras.
   Nachweise (GEG, Heizlast für die Förderung, Feuchteschutz) bleiben Fachplanung
   mit zugelassener Software.
 - Materialwerte sind typische Bemessungswerte; für Nachweise gelten die Werte
-  aus Leistungserklärung oder Zulassung. Hygrische Kennwerte gibt es erst für
-  wenige Materialien.
+  aus Leistungserklärung oder Zulassung. Für alte Baustoffe (Schüttungen, Lehm, Holzwolle-
+  und Faserzementplatten) stammen die Werte aus den alten Ausgaben der DIN 4108 und
+  streuen stark. Hygrische Kennwerte gibt es erst für wenige Materialien.
 - Das hygrothermische Modell folgt Künzel und ist gegen Analytik und die
   Prüffälle getestet, ersetzt aber kein validiertes WUFI oder Delphin.
 - Ein Luftknoten je Raum: keine Schichtung, keine Luftströmung zwischen Räumen,

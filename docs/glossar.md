@@ -19,6 +19,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 **Energiesignatur**
 : Heizleistung oder Verbrauch über der Außentemperatur, als Gerade mit Knick an der Heizgrenze. Aus Zählerdaten lassen sich so Wärmeverlust und Heizlast schätzen. Notebook 330 (Energiesignatur aus dem Verbrauch).
 
+**Fehlboden**
+: Schüttung zwischen den Balken alter Holzbalkendecken, auf einem Einschub aus Brettern: Schlacke, Lehm, Sand oder Bauschutt. Sie dämpft Schall, dämmt aber kaum; Schlacke leitet die Wärme etwa fünfmal so gut wie Mineralwolle. Notebook 302 (Altbau mit ausgebautem Dach).
+
 **Fenster-U-Werte** ($U_w,\ U_g,\ U_f,\ \psi_g$)
 : Fenster ($w$, window) aus Verglasung ($g$), Rahmen ($f$, frame) und Glasrand ($\psi_g$) nach DIN EN ISO 10077-1. Notebook 130 (Fenster).
 
@@ -57,6 +60,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 
 **Kapitalwert**, in €
 : Summe aller abgezinsten Ein- und Auszahlungen einer Maßnahme über die Nutzungsdauer. Positiv heißt wirtschaftlich. Notebook 610 (Wirtschaftlichkeit und Förderung).
+
+**Kniestock**
+: Niedrige Wand im Dachgeschoss zwischen Decke und Dachschräge, auch Drempel. Sie gehört zur Außenhülle und ist in Altbauten oft dünner als die Wände darunter. Notebook 302 (Altbau mit ausgebautem Dach).
 
 **Legionellenschutz**
 : Trinkwarmwasser muss am Speicheraustritt mindestens 60 °C und im Rücklauf der Zirkulation mindestens 55 °C haben (DVGW W 551), bei großen Anlagen. Notebook 430 (Trinkwarmwasser).

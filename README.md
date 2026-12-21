@@ -63,6 +63,7 @@ print(glaser(wand).summary())
 | 201 | [Wärmebrücken-Details](notebooks/201_waermebruecken_details.ipynb) |
 | 300 | [Heizlast nach DIN EN 12831-1](notebooks/300_heizlast.ipynb) |
 | 301 | [Unsicherheit der Heizlast](notebooks/301_unsicherheit_der_heizlast.ipynb) |
+| 302 | [Altbau mit ausgebautem Dach](notebooks/302_altbau_mit_dachgeschoss.ipynb) |
 | 310 | [Gebäude als RC-Netzwerk](notebooks/310_gebaeude_rc_netzwerk.ipynb) |
 | 311 | [Sommerlicher Wärmeschutz](notebooks/311_sommerlicher_waermeschutz.ipynb) |
 | 320 | [Luftdichtheit](notebooks/320_luftdichtheit.ipynb) |

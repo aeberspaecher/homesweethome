@@ -31,6 +31,7 @@ CATEGORY_COLOURS = {
     "Dämmstoffe": "#F6E58D",
     "Bahnen und Folien": "#5C7CA8",
     "Metalle und Glas": "#9DB4C0",
+    "Schüttungen": "#BDB7A8",
     "Luft": "#FFFFFF",
 }
 
@@ -48,6 +49,7 @@ CATEGORY_HATCHES = {
     "Holz und Holzwerkstoffe": "||",
     "Platten": "",
     "Dämmstoffe": "xx",
+    "Schüttungen": "oo",
     "Bahnen und Folien": "",
     "Metalle und Glas": "",
     "Luft": "",
@@ -82,6 +84,12 @@ MATERIAL_COLOURS = {
     "xps_035": "#F3B7CF", "pir_024": "#F7C9A1",
     "holzfaser_040": "#B9CC7A", "holzfaser_038": "#A9BE66", "zellulose_040": "#D3DDB0",
     "hanf_040": "#9FB58C", "kork_045": "#A1795A", "calciumsilikat": "#DCEFD9",
+    # loose fills and old materials
+    "schlacke": "#6E6A66", "huettenbims": "#A39D8F", "sand_schuettung": "#E8D39B",
+    "ziegelsplitt": "#B5583D", "bimskies": "#C9C1AE", "spreu": "#E3CF8A", "holzspaene": "#E8C07A",
+    "strohlehm_1200": "#B48A5E", "leichtlehm_800": "#D2B48C", "lehmstein_1600": "#9C6B45",
+    "huettenstein": "#7D7A80", "holzwolle_hwl": "#CDB386", "faserzement": "#8E9AA3",
+    "schilfrohr": "#C2B36E", "schlackenwolle": "#D8C26A", "torfoleum": "#6B4E3A",
     # membranes: blues and black
     "pe_folie": "#7FA6D1", "dampfbremse_2": "#3D6FA8", "dampfbremse_var": "#1F4E79",
     "unterdeckbahn": "#4C8C6A", "bitumenbahn": "#2B2B2B",
