@@ -45,9 +45,10 @@ Schichtaufbauten von Wand, Dach und Decke: U-Wert, Temperaturverlauf, Schimmelkr
 
 ### Wärmedurchgang
 
-U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor.
+U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor, U-Wert messen nach ISO 9869-1.
 
 - {doc}`100 Schichtaufbau und U-Wert <notebooks/100_schichtaufbau_u_wert>`
+- {doc}`101 U-Wert messen <notebooks/101_u_wert_messen>`
 
 ### Feuchte
 
@@ -74,6 +75,7 @@ U_w nach DIN EN ISO 10077-1, Oberflächentemperatur, solare Gewinne und Verschat
 :caption: 1xx Bauteile: Wärme und Feuchte in einer Dimension
 
 notebooks/100_schichtaufbau_u_wert
+notebooks/101_u_wert_messen
 notebooks/110_tauwasser_glaser
 notebooks/111_feuchte_ueber_die_jahre
 notebooks/120_speichern_und_daempfen

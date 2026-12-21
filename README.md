@@ -54,6 +54,7 @@ print(glaser(wand).summary())
 | 001 | [Mein Haus erfassen](notebooks/001_mein_haus_erfassen.ipynb) |
 | 002 | [Faustregeln nachgerechnet](notebooks/002_faustregeln.ipynb) |
 | 100 | [Schichtaufbau und U-Wert](notebooks/100_schichtaufbau_u_wert.ipynb) |
+| 101 | [U-Wert messen](notebooks/101_u_wert_messen.ipynb) |
 | 110 | [Tauwasser und Glaser-Verfahren](notebooks/110_tauwasser_glaser.ipynb) |
 | 111 | [Feuchte über die Jahre](notebooks/111_feuchte_ueber_die_jahre.ipynb) |
 | 120 | [Speichern und Dämpfen](notebooks/120_speichern_und_daempfen.ipynb) |

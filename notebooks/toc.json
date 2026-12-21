@@ -35,9 +35,10 @@
    "chapters": [
     {
      "title": "Wärmedurchgang",
-     "intro": "U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor.",
+     "intro": "U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor, U-Wert messen nach ISO 9869-1.",
      "notebooks": [
-      "100_schichtaufbau_u_wert"
+      "100_schichtaufbau_u_wert",
+      "101_u_wert_messen"
      ]
     },
     {

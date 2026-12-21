@@ -89,6 +89,7 @@ homesweethome/
 ├── moisture.py         feuchte Luft: p_sat, Taupunkt, absolute Feuchte             
 ├── materials.py        Material, MaterialDB, CSV-Import; data/materials.csv        
 ├── assembly.py         Schichtaufbau, U-Wert (ISO 6946, inhomogene Schichten)      
+├── measurement.py     U-Wert messen (ISO 9869-1, Thermometer-Methode), Logger-CSV lesen
 ├── glaser.py           Glaser (DIN 4108-3:2018/2001), Feuchteprofil, Trocknungsreserve
 ├── hygrothermal.py     Wärme und Feuchte instationär (Künzel, DIN EN 15026), Innenklima Anhang C
 ├── plotting.py         Schnittbild, Temperatur, Glaser, Feuchte, report(), R- und s_d-Anteile,

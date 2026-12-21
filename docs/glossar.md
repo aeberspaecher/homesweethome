@@ -127,6 +127,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 **Wärmedurchlasswiderstand** ($R$), in m²K/W
 : Widerstand einer Schicht gegen den Wärmestrom, $R = d/\lambda$. Widerstände hintereinanderliegender Schichten addieren sich. Notebook 100 (Schichtaufbau und U-Wert).
 
+**Wärmeflussplatte**
+: Flacher Sensor, der auf die Wand geklebt wird und den Wärmestrom in W/m² misst. Mit den Oberflächentemperaturen innen und außen ergibt sich nach einigen Tagen der U-Wert der Wand (ISO 9869-1). Notebook 101 (U-Wert messen).
+
 **Wärmeleitfähigkeit** ($\lambda$), in W/(mK)
 : Materialkennwert für die Wärmeleitung. Dämmstoffe liegen bei 0,03 bis 0,05, Ziegel bei 0,2 bis 0,8, Beton bei 2,3. Notebook 100 (Schichtaufbau und U-Wert).
 

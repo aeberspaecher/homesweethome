@@ -179,3 +179,6 @@
 - term: Kniestock
   text: 'Niedrige Wand im Dachgeschoss zwischen Decke und Dachschräge, auch Drempel. Sie gehört zur Außenhülle und ist in Altbauten oft dünner als die Wände darunter.'
   notebook: 302
+- term: Wärmeflussplatte
+  text: 'Flacher Sensor, der auf die Wand geklebt wird und den Wärmestrom in W/m² misst. Mit den Oberflächentemperaturen innen und außen ergibt sich nach einigen Tagen der U-Wert der Wand (ISO 9869-1).'
+  notebook: 101
