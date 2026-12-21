@@ -13,6 +13,8 @@
 - {doc}`conventions`: Einheiten, Vorzeichen und Normbezüge.
 - {doc}`architektur`: wie die Bibliothek aufgebaut ist, Gebäudeformat und Module.
 - {doc}`api/index`: alle Module, Klassen und Funktionen.
+- [Hausregler](https://aeberspaecher.github.io/homesweethome/hausregler/): die Beispielhäuser im Browser, mit Schiebereglern für
+  U-Werte, Lüftung, Raumtemperatur und Heizung.
 
 Das Begleitbüchlein *Ein Rundgang durch die Bauphysik* liegt als
 [PDF im Repository](https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf).

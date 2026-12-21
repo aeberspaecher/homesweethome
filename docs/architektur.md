@@ -124,6 +124,11 @@ homesweethome/
 data/ im Paket: materials.csv, hygric.csv, u_pauschal.csv, buildings/*.yaml
 ```
 
+Der **Hausregler** (`docs/_extra/hausregler/`) ist eine statische Seite der Doku, die die
+Beispielhäuser im Browser rechnet. Ihre Daten (Leitwerte je Bauteilgruppe, Tagesmittel des
+Testjahrs, die Stundensimulation als Kalibrierung) schreibt `scripts/make_hausregler_data.py`;
+nach Änderungen an den Beispielhäusern neu laufen lassen.
+
 Jeder Modul-Docstring nennt Norm, Literatur und Vereinfachungen; normative
 Konstanten stehen mit Quelle in `constants.py`. Abhängigkeiten sind nur NumPy und
 SciPy, matplotlib und PyYAML sind Extras.

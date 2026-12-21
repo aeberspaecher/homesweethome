@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hausregler</title>
+<meta name="claude:search" content="Interaktiver Wärmebedarfsrechner für zwei Beispielhäuser: Schieberegler für U-Werte von Wand, Dach, Fenster und Boden, Luftwechsel, Raumtemperatur und Heizung. Ein Hausschnitt zeigt, wo die Wärme verloren geht; dazu Heizlast, Heizwärme, Kosten, CO2 und Monatsbalken. Auch Sanierungsrechner oder Heizlast-Spielzeug genannt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#17120f);--ink:light-dark(#1d1a17,#f2ece6);--mute:light-dark(#6b625a,#b3a89d);--line:light-dark(#e4dbd1,#3a302a);--brick:light-dark(#b5452b,#e0765a);--cold:light-dark(#1f4e79,#7fb0de);--panel:light-dark(#ffffff,#211a16);--sky:light-dark(#dcebf5,#1c2a36);--ground:light-dark(#d9cbb6,#3a3026)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 6px}
+h2{font-weight:800;font-size:24px;line-height:1.1;margin:0 0 12px}
+.lede{color:var(--mute);margin:0 0 18px;max-width:68ch}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:520px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fig b{display:block;font-size:clamp(24px,3vw,32px);font-weight:800;line-height:1.1}
+.fig span{color:var(--mute);font-size:14px}
+.fig small{display:block;font-size:13px;color:var(--brick);font-weight:600}
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin:10px 0}
+.row label{font-weight:600;font-size:15px}
+.row output{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.row input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--brick)}
+.row .hint{grid-column:1/-1;color:var(--mute);font-size:13px;margin-top:-4px}
+select,input[type=number],button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px}
+button{cursor:pointer;font-weight:600}
+button[aria-pressed=true]{background:var(--brick);color:#fff;border-color:var(--brick)}
+:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)!important}}
+.two label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.two select,.two input{width:100%}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--brick)}
+.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.low{grid-template-columns:minmax(0,1fr)}}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.bar i{display:block;height:18px;background:var(--brick);border-radius:3px}
+.bar i.v{background:var(--cold)}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:13px;margin-top:14px;max-width:80ch}
+a{color:var(--cold)}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<h1>Hausregler</h1>
+<p class="lede">Drehen Sie an Wand, Dach, Fenstern, Lüftung und Heizung eines der Beispielhäuser und sehen Sie sofort, wo die Wärme hinausgeht, was das im Jahr kostet und was eine Wärmepumpe daraus macht.</p>
+</div></header>
+
+<main>
+<section class="band" style="padding-top:8px"><div class="wrap top">
+<div>
+  <svg id="haus" viewBox="0 0 640 420" role="img" aria-label="Hausschnitt mit Wärmeverlusten je Bauteil"></svg>
+  <div class="figs">
+    <div class="fig"><b id="o-hl">–</b><span>Heizlast bei Normkälte</span><small id="d-hl"></small></div>
+    <div class="fig"><b id="o-qh">–</b><span>Heizwärme im Jahr</span><small id="d-qh"></small></div>
+    <div class="fig"><b id="o-eur">–</b><span>Energiekosten im Jahr</span><small id="d-eur"></small></div>
+    <div class="fig"><b id="o-co2">–</b><span>CO₂ im Jahr</span><small id="d-co2"></small></div>
+  </div>
+</div>
+<div class="ctl">
+  <div class="two" style="margin-bottom:12px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+    <div><label for="haus-wahl">Haus</label><select id="haus-wahl"></select></div>
+    <div><label for="heizung">Heizung</label><select id="heizung"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
+  </div>
+  <div class="pre" id="presets"></div>
+  <div id="sliders"></div>
+  <label class="chk"><input type="checkbox" id="wrg"> Lüftungsanlage mit 80 % Wärmerückgewinnung</label>
+  <div class="two" style="margin-top:8px">
+    <div><label for="p-gas">Gas, ct/kWh</label><input type="number" id="p-gas" value="11" min="1" max="60" step="0.5" inputmode="decimal"></div>
+    <div><label for="p-strom">WP-Strom, ct/kWh</label><input type="number" id="p-strom" value="27" min="1" max="80" step="0.5" inputmode="decimal"></div>
+  </div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel);border-top:1px solid var(--line)"><div class="wrap low">
+<div>
+  <h2 id="t-bars">Wohin die Wärme geht</h2>
+  <div id="bars"></div>
+</div>
+<div>
+  <h2>Heizwärme je Monat</h2>
+  <svg id="monate" viewBox="0 0 520 220" role="img" aria-label="Heizwärme je Monat"></svg>
+  <p class="note" id="wp-note"></p>
+</div>
+</div>
+<div class="wrap"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über ein Testjahr für Mitteldeutschland mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p></div>
+</section>
+</main>
+
+<script src="data.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 0) => x.toLocaleString("de-DE", {minimumFractionDigits: d, maximumFractionDigits: d});
+const GROUPS = [
+  {k: "wand", name: "Außenwände", min: 0.1, max: 2.0, step: 0.01},
+  {k: "dach", name: "Dach und oberste Decke", min: 0.1, max: 1.5, step: 0.01},
+  {k: "fenster", name: "Fenster", min: 0.6, max: 5.0, step: 0.05},
+  {k: "boden", name: "Boden und Kellerdecke", min: 0.15, max: 1.5, step: 0.01},
+  {k: "tuer", name: "Haustür", min: 0.8, max: 3.5, step: 0.1},
+];
+const PRESETS = [
+  {name: "Bestand", set: h => ({})},
+  {name: "Neue Fenster", set: h => ({fenster: 0.9})},
+  {name: "Dach gedämmt", set: h => ({dach: 0.14})},
+  {name: "Rundum saniert", set: h => ({wand: 0.2, dach: 0.14, fenster: 0.8, boden: 0.3, tuer: 1.3, n: 0.5, wrg: true, ti: 20})},
+];
+const EXTRA = [
+  {k: "n", name: "Luftwechsel", unit: "/h", min: 0.3, max: 1.2, step: 0.05, d: 2,
+   hint: "Frische Luft je Stunde, als Anteil des Luftvolumens"},
+  {k: "ti", name: "Raumtemperatur", unit: "°C", min: 17, max: 23, step: 0.5, d: 1},
+  {k: "vl", name: "Vorlauf bei Normkälte", unit: "°C", min: 35, max: 75, step: 1, d: 0,
+   hint: "Für die Wärmepumpe: so warm muss das Heizwasser am kältesten Tag sein"},
+];
+const H = DATA.houses, clim = DATA.climate;
+let s = {}, base = null, ref = null;
+
+$("haus-wahl").innerHTML = Object.entries(H).map(([k, h]) => `<option value="${k}">${h.label}</option>`).join("");
+$("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" id="pre-${i}" aria-pressed="false">${p.name}</button>`).join("");
+$("sliders").innerHTML = [...GROUPS.map(g => ({...g, unit: "W/m²K", d: 2, hint: ""})), ...EXTRA].map(g =>
+  `<div class="row"><label for="s-${g.k}">${g.name}${g.unit === "W/m²K" ? " (U)" : ""}</label><output id="v-${g.k}"></output>
+   <input type="range" id="s-${g.k}" min="${g.min}" max="${g.max}" step="${g.step}">${g.hint ? `<div class="hint">${g.hint}</div>` : ""}</div>`).join("");
+const UNIT = Object.fromEntries([...GROUPS.map(g => [g.k, [" W/m²K", 2]]), ...EXTRA.map(g => [g.k, [g.unit === "°C" ? " °C" : g.unit, g.d]])]);
+
+function defaults(key) {
+  const h = H[key];
+  const st = {house: key, heat: $("heizung").value || "gas", wrg: false, ti: 20, vl: 70, n: h.n};
+  for (const g of GROUPS) st[g.k] = h.groups[g.k] ? h.groups[g.k].U : 0;
+  return st;
+}
+function gValue(U) { return U >= 2.5 ? 0.75 : U >= 1.0 ? 0.6 : 0.5; }
+
+function model(st) {
+  const h = H[st.house];
+  const parts = {};
+  for (const g of GROUPS) {
+    const b = h.groups[g.k];
+    parts[g.k] = b ? b.H * st[g.k] / b.U : 0;
+  }
+  const V = h.volume;
+  parts.luft = 0.34 * V * (st.wrg ? st.n * 0.2 + 0.1 : st.n);
+  const Htot = Object.values(parts).reduce((a, b) => a + b, 0);
+  const dT = st.ti - h.theta_e;
+  const g = gValue(st.fenster) * 0.7 * 0.9;
+  const Pint = 3 * h.area;
+  const qd = clim.theta_e.map((te, i) => {
+    const sol = ["S", "E", "W", "N"].reduce((a, o) => a + g * h.windows[o] * clim.solar[o][i], 0);
+    return Math.max(0, Htot * (st.ti - te) - Pint - sol) * 24 / 1000;   // kWh per day
+  });
+  return {h, parts, Htot, phi: Htot * dT, qd, Q: qd.reduce((a, b) => a + b, 0)};
+}
+
+function energy(st, m, k) {
+  const Q = m.Q * k, Qw = DATA.dhw * m.h.area;
+  const gas = $("p-gas").valueAsNumber / 100 || 0.11, strom = $("p-strom").valueAsNumber / 100 || 0.27;
+  if (st.heat === "gas") {
+    const E = (Q + Qw) / 0.9;
+    return {Q, E, eur: E * gas, co2: E * DATA.co2.gas / 1000, jaz: null};
+  }
+  const hp = DATA.heat_pump, dTd = st.ti - m.h.theta_e;
+  const cop = (tvl, te) => hp.eta * (tvl + hp.approach + 273.15) / Math.max(tvl + hp.approach - (te - hp.approach), 1);
+  let el = 0;
+  clim.theta_e.forEach((te, i) => {
+    const q = m.qd[i] * k;
+    if (q <= 0) return;
+    const x = Math.max(0, (st.ti - te) / dTd);
+    const tvl = st.ti + (st.vl - st.ti) * Math.pow(x, 1 / 1.3);
+    el += q / cop(tvl, te);
+  });
+  const elw = clim.theta_e.reduce((a, te) => a + Qw / 365 / cop(50, te), 0);
+  const E = el + elw;
+  return {Q, E, eur: E * strom, co2: E * DATA.co2.strom / 1000, jaz: (Q + Qw) / E};
+}
+
+function drawHouse(m) {
+  const p = m.parts, max = Math.max(...Object.values(p).map(v => v * (s.ti - m.h.theta_e)));
+  const w = k => 2 + 16 * p[k] * (s.ti - m.h.theta_e) / max;
+  const kw = k => fmt(p[k] * (s.ti - m.h.theta_e) / 1000, 1) + " kW";
+  const arrow = (x1, y1, x2, y2, k, lx, ly, anchor) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--brick)" stroke-width="${w(k)}" stroke-linecap="round" marker-end="url(#ah)"/>
+     <text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="19" font-weight="600" fill="var(--ink)">${kw(k)}</text>`;
+  $("haus").innerHTML = `
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--brick)"/></marker>
+  <linearGradient id="in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4c9a8"/><stop offset="1" stop-color="#f0b48a"/></linearGradient></defs>
+  <rect x="0" y="0" width="640" height="360" fill="var(--sky)"/>
+  <rect x="0" y="360" width="640" height="60" fill="var(--ground)"/>
+  <rect x="200" y="330" width="240" height="60" fill="var(--ground)" stroke="var(--mute)" stroke-width="2"/>
+  <text x="320" y="368" text-anchor="middle" font-size="15" fill="var(--mute)">Keller oder Erdreich</text>
+  <polygon points="190,180 320,70 450,180" fill="#8c3b22"/>
+  <polygon points="206,180 320,84 434,180" fill="url(#in)"/>
+  <rect x="200" y="180" width="240" height="150" fill="url(#in)" stroke="#8c3b22" stroke-width="${3 + 10 * s.wand}"/>
+  <line x1="200" y1="255" x2="440" y2="255" stroke="#c98b4b" stroke-width="4"/>
+  <rect x="225" y="205" width="40" height="34" fill="#cbe6ef" stroke="#7a5a3a" stroke-width="${2 + s.fenster * 1.4}"/>
+  <rect x="375" y="205" width="40" height="34" fill="#cbe6ef" stroke="#7a5a3a" stroke-width="${2 + s.fenster * 1.4}"/>
+  <rect x="225" y="280" width="40" height="34" fill="#cbe6ef" stroke="#7a5a3a" stroke-width="${2 + s.fenster * 1.4}"/>
+  <rect x="300" y="282" width="36" height="48" fill="#7a5a3a"/>
+  <text x="320" y="150" text-anchor="middle" font-size="22" font-weight="800" fill="#5a2a18">${fmt(s.ti, 1)} °C</text>
+  <text x="560" y="40" text-anchor="middle" font-size="18" font-weight="800" fill="var(--cold)">${fmt(m.h.theta_e, 0)} °C</text>
+  ${arrow(255, 115, 175, 50, "dach", 160, 46, "end")}
+  ${arrow(200, 230, 120, 230, "wand", 110, 222, "end")}
+  ${arrow(440, 300, 520, 300, "fenster", 528, 292, "start")}
+  ${arrow(320, 330, 320, 400, "boden", 336, 412, "start")}
+  ${arrow(410, 110, 500, 60, "luft", 506, 70, "start")}
+  <text x="506" y="88" font-size="16" fill="var(--mute)">Lüftung</text>
+  <text x="110" y="244" text-anchor="end" font-size="16" fill="var(--mute)">Wände</text>
+  <text x="528" y="312" font-size="16" fill="var(--mute)">Fenster</text>
+  <text x="160" y="62" text-anchor="end" font-size="16" fill="var(--mute)">Dach</text>`;
+}
+
+function drawMonths(m, k) {
+  const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], names = "JFMAMJJASOND";
+  let i = 0;
+  const mon = days.map(d => { let q = 0; for (let j = 0; j < d; j++) q += m.qd[i++] * k; return q; });
+  const max = Math.max(...mon, 1), W = 520, Hh = 190, bw = W / 12;
+  $("monate").innerHTML = mon.map((q, j) => {
+    const h = q / max * (Hh - 28);
+    return `<rect x="${j * bw + 4}" y="${Hh - h}" width="${bw - 8}" height="${h}" fill="var(--brick)" rx="2"/>
+      <text x="${j * bw + bw / 2}" y="${Hh + 18}" text-anchor="middle" font-size="13" fill="var(--mute)">${names[j]}</text>
+      ${q > max * 0.12 ? `<text x="${j * bw + bw / 2}" y="${Hh - h - 5}" text-anchor="middle" font-size="12" fill="var(--ink)">${fmt(q / 1000, 1)}</text>` : ""}`;
+  }).join("") + `<text x="0" y="12" font-size="13" fill="var(--mute)">MWh</text>`;
+}
+
+function render() {
+  for (const g of [...GROUPS, ...EXTRA]) {
+    $("s-" + g.k).value = s[g.k];
+    $("v-" + g.k).textContent = fmt(s[g.k], UNIT[g.k][1]) + UNIT[g.k][0];
+  }
+  $("wrg").checked = s.wrg;
+  $("heizung").value = s.heat;
+  $("haus-wahl").value = s.house;
+  const m = model(s), k = H[s.house].Q_ref / ref.Q;
+  const e = energy(s, m, k), e0 = energy(base, ref, k);
+  const pct = (a, b) => b ? (a < b ? "−" : "+") + fmt(Math.abs(100 * (a / b - 1))) + " % zum Bestand" : "";
+  const same = (a, b) => Math.abs(a / b - 1) < 0.005;
+  $("o-hl").textContent = fmt(m.phi / 1000, 1) + " kW";
+  $("d-hl").textContent = same(m.phi, ref.phi) ? fmt(m.phi / H[s.house].area) + " W/m²" : pct(m.phi, ref.phi);
+  $("o-qh").textContent = fmt(e.Q / 1000, 1) + " MWh";
+  $("d-qh").textContent = same(e.Q, e0.Q) ? fmt(e.Q / H[s.house].area) + " kWh/m²" : pct(e.Q, e0.Q);
+  $("o-eur").textContent = fmt(e.eur) + " €";
+  $("d-eur").textContent = same(e.eur, e0.eur) ? (s.heat === "gas" ? "Gas mit Warmwasser" : "Strom mit Warmwasser") : pct(e.eur, e0.eur);
+  $("o-co2").textContent = fmt(e.co2, 1) + " t";
+  $("d-co2").textContent = same(e.co2, e0.co2) ? "" : pct(e.co2, e0.co2);
+  const labels = {wand: "Außenwände", dach: "Dach", fenster: "Fenster", boden: "Boden", tuer: "Haustür", luft: "Lüftung"};
+  const dT = s.ti - H[s.house].theta_e, max = Math.max(...Object.values(m.parts)) * dT;
+  $("bars").innerHTML = Object.entries(m.parts).sort((a, b) => b[1] - a[1]).map(([kk, v]) =>
+    `<div class="bar"><span>${labels[kk]}</span><i class="${kk === "luft" ? "v" : ""}" style="width:${100 * v * dT / max}%"></i><em>${fmt(v * dT / 1000, 1)} kW</em></div>`).join("");
+  $("t-bars").textContent = `Wohin die Wärme geht, bei ${fmt(H[s.house].theta_e)} °C`;
+  $("wp-note").textContent = s.heat === "wp"
+    ? `Jahresarbeitszahl der Wärmepumpe: ${fmt(e.jaz, 2)}. Jedes Kelvin weniger Vorlauf hebt sie. Gas wäre gleich teuer bei einer Jahresarbeitszahl von ${fmt(0.9 * ($("p-strom").valueAsNumber || 27) / ($("p-gas").valueAsNumber || 11), 2)}.`
+    : "Mit der Wärmepumpe (oben wählen) rechnet die Seite die Jahresarbeitszahl aus Vorlauf und Außentemperatur.";
+  drawHouse(m);
+  drawMonths(m, k);
+  PRESETS.forEach((p, i) => $("pre-" + i).setAttribute("aria-pressed", String(s.preset === i)));
+  try { localStorage.setItem("hausregler", JSON.stringify(s)); } catch (e) {}
+  window.claude?.hot?.snapshot?.(() => s);
+}
+
+function start(saved) {
+  let st = saved && saved.house && H[saved.house] ? saved : null;
+  if (!st) { try { const x = JSON.parse(localStorage.getItem("hausregler")); if (x && H[x.house]) st = x; } catch (e) {} }
+  const key = st ? st.house : "einfamilienhaus_1965";
+  base = defaults(key); ref = model(base);
+  s = st ? {...base, ...st} : {...base, preset: 0};
+  render();
+}
+
+for (const g of [...GROUPS, ...EXTRA]) $("s-" + g.k).addEventListener("input", e => { s[g.k] = e.target.valueAsNumber; s.preset = null; render(); });
+$("wrg").addEventListener("change", e => { s.wrg = e.target.checked; s.preset = null; render(); });
+$("heizung").addEventListener("change", e => { s.heat = e.target.value; base.heat = s.heat; render(); });
+$("haus-wahl").addEventListener("change", e => { const heat = s.heat; base = defaults(e.target.value); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); });
+for (const id of ["p-gas", "p-strom"]) $(id).addEventListener("input", render);
+PRESETS.forEach((p, i) => $("pre-" + i).addEventListener("click", () => {
+  s = {...base, heat: s.heat, vl: s.vl, ...p.set(H[s.house]), preset: i};
+  if (i === 3) s.vl = 45;
+  render();
+}));
+const hot = window.claude?.hot;
+hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
+}
+</script>
+</body>
+</html>

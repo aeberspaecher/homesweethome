@@ -70,6 +70,8 @@ myst_heading_anchors = 3
 suppress_warnings = ["myst.header"]
 
 html_theme = "furo"
+# Static pages copied as they are, e.g. the Hausregler (docs/_extra/hausregler/).
+html_extra_path = ["_extra"]
 html_title = f"homesweethome {release}"
 html_theme_options = {
     "source_repository": "https://github.com/aeberspaecher/homesweethome",
