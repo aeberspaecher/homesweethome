@@ -361,6 +361,55 @@ def synthetic_year(latitude=51.0, longitude=10.0, theta_mean=9.5, amplitude_year
                        name=name or "synthetisches Jahr")
 
 
+#: Parameters of three illustrative standard years for Germany, for
+#: `standard_year`: a cool year of the uplands, a year of the German mean and a
+#: mild year of the Upper Rhine valley. The annual means are rounded
+#: orientation values: about 7.5 degC in cool low mountain ranges, 9.3 degC for
+#: Germany (DWD, reference period 1991-2020) and about 11 degC on the Upper
+#: Rhine. They are synthetic years (see `synthetic_year`), not the DWD test
+#: reference years, which `read_try` reads. "region" is the summer climate
+#: region of DIN 4108-2 (table 9) whose limit fits the year.
+STANDARD_YEARS = {
+    "kalt": {"name": "kühles Jahr (Mittelgebirge)", "theta_mean": 7.5, "amplitude_year": 9.5,
+             "cloudiness": 0.65, "latitude": 50.5, "longitude": 11.5, "coldest_day": 22, "region": "A"},
+    "mittel": {"name": "mittleres Jahr (Deutschland)", "theta_mean": 9.3, "amplitude_year": 9.0,
+               "cloudiness": 0.6, "latitude": 51.0, "longitude": 10.0, "coldest_day": 20, "region": "B"},
+    "warm": {"name": "mildes Jahr (Oberrhein)", "theta_mean": 11.0, "amplitude_year": 9.0,
+             "cloudiness": 0.52, "latitude": 48.0, "longitude": 7.8, "coldest_day": 18, "region": "C"},
+}
+
+
+def standard_year(kind="mittel", seed=0):
+    """One of three illustrative standard years for Germany (`STANDARD_YEARS`).
+
+    The three years share the weather sequence (same `seed`), so that they
+    differ only in climate, not in chance: cold spells come on the same days.
+    The annual mean of the outside temperature is exactly `theta_mean`.
+
+    Parameters
+    ----------
+    kind : {"kalt", "mittel", "warm"}
+    seed : int
+        Seed of the random weather.
+
+    Returns
+    -------
+    ClimateData
+
+    Examples
+    --------
+    >>> round(float(standard_year("warm").theta_e.mean()) - float(standard_year("kalt").theta_e.mean()), 1)
+    3.5
+    """
+    from dataclasses import replace
+    p = dict(STANDARD_YEARS[kind])
+    name = p.pop("name")
+    p.pop("region")
+    c = synthetic_year(seed=seed, name=name, **p)
+    # the daily cycle and the weather shift the mean a little: set it exactly
+    return replace(c, theta_e=c.theta_e + (p["theta_mean"] - float(c.theta_e.mean())))
+
+
 def period_means(hours, values, period=168):
     """Means of an hourly series over consecutive periods (default: weeks).
 

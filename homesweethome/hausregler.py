@@ -4,10 +4,12 @@ The Hausregler (``docs/_extra/hausregler/``) is a simplified model that runs
 in the browser: one heat transfer coefficient per component group (walls,
 roof, windows, floor, door) and the ventilation from the heat load
 calculation of `homesweethome.heatload` (DIN EN 12831-1, with b_u, ground
-and thermal bridge surcharge), a daily balance over the synthetic test
-reference year with the sun through the windows, and the heating energy of
-the hourly simulation (`homesweethome.simulation`) as the reference it is
-calibrated against. Partitions are left out: their heat stays in the house.
+and thermal bridge surcharge), a daily balance over one of three synthetic
+standard years (`homesweethome.climate.standard_year`: kalt, mittel, warm)
+with the sun through the windows, and the heating energy of the hourly
+simulation (`homesweethome.simulation`) in the same year as the reference it
+is calibrated against. `year_results` condenses that simulation to days for
+the page's year chart (heating per day, room temperatures, overheating). Partitions are left out: their heat stays in the house.
 
 For the page's picture of the house, `house_data` also exports the schematic
 floor plans of `homesweethome.plotting.floor_layout` with the heat load of
@@ -28,7 +30,10 @@ Examples
 
 import json
 
-from .climate import synthetic_year
+import numpy as np
+
+from .climate import STANDARD_YEARS, standard_year
+from .constants import OVERHEATING_LIMIT, THETA_SUMMER
 from .constants import RHO_CP_AIR
 from .heatload import heat_load
 from .simulation import simulate
@@ -59,19 +64,22 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
     building : homesweethome.building.Building
     label : str, optional
         Name shown on the page; default the building's name.
-    climate : homesweethome.climate.Climate, optional
-        Climate of the reference simulation; default the synthetic test year
-        for Mitteldeutschland, which the page uses too.
+    climate : homesweethome.climate.ClimateData, optional
+        Climate of the reference simulation Q_ref; default the standard year
+        "mittel" (`climate.standard_year`), which the page uses too.
     simulate_reference : bool
-        Run the hourly simulation for Q_ref (a few seconds). Without it,
-        Q_ref is None and the page uses its own daily balance uncalibrated.
+        Run the hourly simulation in the three standard years "kalt",
+        "mittel" and "warm" (`year_results`, a few seconds). Without it,
+        Q_ref and years are None and the page uses its own daily balance
+        uncalibrated.
 
     Returns
     -------
     dict
         label, area, volume, theta_e, phi_HL, n50, groups (area, mean U and
         heat transfer coefficient H in W/K per group), windows (area per
-        orientation), H_V (W/K), n (1/h), Q_ref (kWh/a), floors (schematic
+        orientation), H_V (W/K), n (1/h), Q_ref (kWh/a), years (`year_results`
+        per standard year), floors (schematic
         plan per floor, see `floor_plans`) and constructions (see
         `constructions`).
     """
@@ -96,10 +104,10 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
             if g == "fenster":
                 windows[e.orientation[:1] if e.orientation else "S"] += e.area
     H_V = hl.phi_V/dT
-    q_ref = None
+    q_ref = years = None
     if simulate_reference:
-        climate = climate or synthetic_year(latitude=51, longitude=10)
-        q_ref = round(float(simulate(b, climate).Q_h))
+        years = {k: year_results(b, standard_year(k), STANDARD_YEARS[k]["region"]) for k in STANDARD_YEARS}
+        q_ref = round(float(simulate(b, climate).Q_h)) if climate is not None else years["mittel"]["Q"]
     return {
         "label": label or getattr(b, "name", None) or "Eigenes Haus",
         "area": b.heated_area,
@@ -113,8 +121,58 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         "H_V": round(H_V, 2),
         "n": round(H_V/(RHO_CP_AIR/3600*b.heated_volume), 3),
         "Q_ref": q_ref,
+        "years": years,
         "floors": floor_plans(b, hl),
         "constructions": constructions(b),
+    }
+
+
+def year_results(building, climate, region="B"):
+    """Hourly simulation of a building over one year, condensed to days.
+
+    Parameters
+    ----------
+    building : homesweethome.building.Building
+    climate : homesweethome.climate.ClimateData
+        One year of hourly data (8760 hours).
+    region : {"A", "B", "C"}
+        Summer climate region of DIN 4108-2 for the overheating degree-hours.
+
+    Returns
+    -------
+    dict
+        Q (heating energy, kWh/a), peak (largest hourly heating power, W),
+        monthly (kWh per month), heat_day (kWh per day), theta_e_min_day and
+        theta_e_max_day (outside, degC), theta_op_max_day (highest operative
+        temperature of the heated rooms, degC), theta_op_mean_day (area
+        weighted mean over the heated rooms, degC),
+        and overheating: the room with the most degree-hours above the limit
+        of the region, its degree-hours (K h/a) and hours, the limit
+        temperature and the admissible degree-hours of DIN 4108-2. The
+        simulation keeps the heating set points and has no night ventilation
+        or solar protection, so the degree-hours indicate, they prove nothing.
+    """
+    r = simulate(building, climate)
+    n = 365*24
+    heated = np.array([room.heated for room in r.model.rooms])
+    day = lambda a, f: f(np.asarray(a)[:n].reshape(365, 24), axis=1)
+    top = r.theta_op[:n, heated]
+    area = r.area[heated]
+    oh = r.overheating(region)[heated]
+    names = [nm for nm, h in zip(r.room_names, heated) if h]
+    worst = int(np.argmax(oh))
+    rd = lambda a, k=1: [round(float(v), k) for v in a]
+    return {
+        "Q": round(float(r.Q_h)), "peak": round(r.peak_heating),
+        "monthly": rd(r.monthly(r.phi_heat.sum(axis=1))/1000.0, 0),
+        "heat_day": rd(day(r.phi_heat.sum(axis=1), np.sum)/1000.0),
+        "theta_e_min_day": rd(day(r.theta_e, np.min)), "theta_e_max_day": rd(day(r.theta_e, np.max)),
+        "theta_op_max_day": rd(day(top.max(axis=1), np.max)),
+        "theta_op_mean_day": rd(day(top @ (area/area.sum()), np.mean)),
+        "overheating": {"room": names[worst], "Kh": round(float(oh[worst])),
+                        "hours": int(r.overheating_hours(region)[heated][worst]),
+                        "theta_limit": THETA_SUMMER[region], "region": region,
+                        "limit": OVERHEATING_LIMIT["wohnen"]},
     }
 
 

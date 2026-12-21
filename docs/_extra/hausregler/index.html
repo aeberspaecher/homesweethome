@@ -120,6 +120,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
   <div class="two" style="margin-bottom:12px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
     <div><label for="haus-wahl">Haus</label><select id="haus-wahl"></select></div>
     <div><label for="heizung">Heizung</label><select id="heizung"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
+    <div style="grid-column:1/-1"><label for="klima">Klimajahr</label><select id="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select></div>
   </div>
   <div class="load"><input type="file" id="eigen-datei" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
     <button type="button" id="eigen-laden">Gebäudedatei öffnen</button>
@@ -145,8 +146,18 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
   <p class="note" id="wp-note"></p>
 </div>
 </div>
-<div class="wrap"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über ein Testjahr für Mitteldeutschland mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Kosten: Gaspreis plus die Änderung des CO₂-Preises gegenüber 2026 (BEHG, ab 2028 Szenario für den EU-ETS2), Strom ohne CO₂-Preis; Effizienzklasse nach GEG Anlage 10 auf die Wohnfläche bezogen. Gebäudedateien, Bauteilprüfung und Aufbau-Werkstatt rechnet die Bibliothek selbst, in Ihrem Browser mit <a href="https://pyodide.org">Pyodide</a>. Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p></div>
+<div class="wrap" style="margin-top:22px"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über das gewählte Klimajahr mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand im selben Jahr. Die drei Klimajahre sind synthetisch (climate.standard_year), keine Testreferenzjahre des DWD. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Kosten: Gaspreis plus die Änderung des CO₂-Preises gegenüber 2026 (BEHG, ab 2028 Szenario für den EU-ETS2), Strom ohne CO₂-Preis; Effizienzklasse nach GEG Anlage 10 auf die Wohnfläche bezogen. Gebäudedateien, Bauteilprüfung und Aufbau-Werkstatt rechnet die Bibliothek selbst, in Ihrem Browser mit <a href="https://pyodide.org">Pyodide</a>. Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p></div>
 </section>
+
+<section class="band"><div class="wrap">
+  <h2 id="j-title">Das Jahr in Stunden</h2>
+  <p class="lede">Die Stundensimulation der Bibliothek für das Haus im Bestand: Heizwärme je Tag (grau), dazu die eingestellte Variante aus der Tagesbilanz (rot). Darunter die Temperaturen: außen der Bereich von Tagesminimum bis -maximum, innen das Mittel der beheizten Räume und der wärmste Raum.</p>
+  <svg id="j-heat" viewBox="0 0 960 230" role="img" aria-label="Heizwärme je Tag über das Jahr"></svg>
+  <p class="note" style="margin:14px 0 0;max-width:none"><b style="color:var(--brick)">—</b> wärmster Raum, Tageshöchstwert &nbsp; <b>—</b> Mittel der beheizten Räume &nbsp; <b style="color:var(--cold)">▬</b> außen, Tagesminimum bis -maximum</p>
+  <svg id="j-temp" viewBox="0 0 960 250" role="img" aria-label="Temperaturen über das Jahr"></svg>
+  <p class="note" id="j-text"></p>
+  <div class="tbl"><table class="var" id="j-table"></table></div>
+</div></section>
 
 <section class="band"><div class="wrap">
   <h2>Kosten über die Jahre</h2>
@@ -232,7 +243,7 @@ const EXTRA = [
   {k: "vl", name: "Vorlauf bei Normkälte", unit: "°C", min: 35, max: 75, step: 1, d: 0,
    hint: "Für die Wärmepumpe: so warm muss das Heizwasser am kältesten Tag sein"},
 ];
-const H = DATA.houses, clim = DATA.climate;
+const H = DATA.houses;
 let s = {}, base = null, ref = null, drawnPlan = null, wsHouse = null, wsActive = false;
 
 // Own houses, exported with homesweethome.hausregler.save_house, kept in this browser only.
@@ -251,6 +262,7 @@ function addHouse(h) {
   H[key] = {label: label + " (eigenes)", area: h.area, volume: h.volume, theta_e: h.theta_e, phi_HL: h.phi_HL,
             n50: h.n50, groups, windows: {S: 0, E: 0, W: 0, N: 0, ...h.windows}, H_V: h.H_V, n: h.n,
             Q_ref: typeof h.Q_ref === "number" && h.Q_ref > 0 ? h.Q_ref : null, own: true,
+            years: h.years && typeof h.years === "object" && Object.values(h.years).every(y => y && Array.isArray(y.heat_day) && y.overheating) ? h.years : null,
             floors: Array.isArray(h.floors) ? h.floors : null,
             constructions: Array.isArray(h.constructions) ? h.constructions : null};
   return key;
@@ -270,7 +282,7 @@ const UNIT = Object.fromEntries([...GROUPS.map(g => [g.k, [" W/m²K", 2]]), ...E
 
 function defaults(key) {
   const h = H[key];
-  const st = {house: key, heat: $("heizung").value || "gas", wrg: false, ti: 20, vl: 70, n: h.n, over: {}};
+  const st = {house: key, heat: $("heizung").value || "gas", klima: $("klima").value || "mittel", wrg: false, ti: 20, vl: 70, n: h.n, over: {}};
   for (const g of GROUPS) st[g.k] = h.groups[g.k] ? h.groups[g.k].U : 0;
   return st;
 }
@@ -289,6 +301,7 @@ function model(st) {
   const dT = st.ti - h.theta_e;
   const g = gValue(st.fenster) * 0.7 * 0.9;
   const Pint = 3 * h.area;
+  const clim = DATA.climates[st.klima || "mittel"];
   const qd = clim.theta_e.map((te, i) => {
     const sol = ["S", "E", "W", "N"].reduce((a, o) => a + g * h.windows[o] * clim.solar[o][i], 0);
     return Math.max(0, Htot * (st.ti - te) - Pint - sol) * 24 / 1000;   // kWh per day
@@ -303,7 +316,7 @@ function energy(st, m, k) {
     const E = (Q + Qw) / 0.9;
     return {Q, E, eur: E * gas, co2: E * DATA.co2.gas / 1000, jaz: null};
   }
-  const hp = DATA.heat_pump, dTd = st.ti - m.h.theta_e;
+  const hp = DATA.heat_pump, dTd = st.ti - m.h.theta_e, clim = DATA.climates[st.klima || "mittel"];
   const cop = (tvl, te) => hp.eta * (tvl + hp.approach + 273.15) / Math.max(tvl + hp.approach - (te - hp.approach), 1);
   let el = 0;
   clim.theta_e.forEach((te, i) => {
@@ -475,7 +488,7 @@ async function analyseText(text) {
   try { h = JSON.parse(text); } catch (e) {}
   if (h && h.format && validHouse(h)) { lastResult = h; return showHouse(h); }
   const hb = await python();
-  pyStatus("Rechne Heizlast, Stundensimulation und Feuchte …");
+  pyStatus("Rechne Heizlast, Feuchte und die Stundensimulation in drei Klimajahren (etwa 10 s) …");
   await paint();
   const out = JSON.parse(hb.analyse(text));
   pyStatus("");
@@ -731,9 +744,9 @@ function drawCosts(e, e0) {
 function variants() { try { return JSON.parse(localStorage.getItem("hausregler-varianten")) || {}; } catch (e) { return {}; } }
 function drawVariants() {
   const all = variants(), list = all[s.house] || [];
-  const k = (H[s.house].Q_ref || ref.Q) / ref.Q;
+  const k = calib(s);
   const row = (name, st, i) => {
-    const m = model(st), e = energy(st, m, k);
+    const m = model(st), e = energy(st, m, calib(st));
     return `<tr><td>${esc(name)}</td><td>${fmt(m.phi / 1000, 1)} kW</td><td>${fmt(e.Q / 1000, 1)} MWh</td><td>${fmt(e.E / H[s.house].area)} kWh/m² (${effClass(e.E / H[s.house].area)})</td>
       <td>${fmt(e.eur)} €</td><td>${fmt(e.co2, 1)} t</td><td>${i == null ? "" : `<button type="button" data-v="load" data-i="${i}">Laden</button> <button type="button" data-v="del" data-i="${i}" aria-label="Variante löschen">✕</button>`}</td></tr>`;
   };
@@ -747,6 +760,61 @@ function saveVariant() {
   try { localStorage.setItem("hausregler-varianten", JSON.stringify(all)); } catch (e) {}
   $("v-name").value = "";
   drawVariants();
+}
+
+// ---- the year: hourly simulation per standard year, condensed to days --------
+function calib(st) {
+  const h = H[st.house], kl = st.klima || "mittel";
+  const q = h.years && h.years[kl] ? h.years[kl].Q : kl === "mittel" ? h.Q_ref : null;
+  const r0 = model({...base, klima: kl, over: {}});
+  return (q || r0.Q) / r0.Q;
+}
+function drawYear(m, k) {
+  const h = H[s.house], kl = s.klima || "mittel", y = h.years && h.years[kl], C = DATA.climates[kl];
+  $("j-title").textContent = `Das Jahr in Stunden: ${C.name}`;
+  const W = 960, months = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], names = "Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez".split(" ");
+  const cur = m.qd.map(q => q * k);
+  const monthTicks = (a, Hh) => { let d = 0; return months.map((n, i) => { const x = a.X(d + n / 2); d += n;
+    return `<text x="${x}" y="${Hh - 18}" text-anchor="middle" font-size="12" fill="var(--mute)">${names[i]}</text>`; }).join(""); };
+  const days = [...Array(365).keys()];
+  // heating per day
+  const hd = y ? y.heat_day : null, max = Math.max(...(hd || [1]), ...cur, 1) * 1.08;
+  let a = axes(W, 230, 0, 365, 0, max, "", "kWh/Tag", 50, 30);
+  a.g = a.g.replace(/<text x="[^"]*" y="[^"]*" text-anchor="middle" font-size="12" fill="var\(--mute\)">[0-9.,]+<\/text>/g, "");
+  const bw = a.X(1) - a.X(0);
+  $("j-heat").innerHTML = a.g + monthTicks(a, 230 + 14)
+    + (hd ? hd.map((q, i) => q > 0 ? `<rect x="${a.X(i)}" y="${a.Y(q)}" width="${Math.max(bw - 0.4, 0.6)}" height="${a.Y(0) - a.Y(q)}" fill="var(--mute)" opacity="0.45"/>` : "").join("") : "")
+    + `<path d="${path(days, cur, a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="1.6"/>`;
+  // temperatures
+  if (!y) {
+    $("j-temp").innerHTML = `<text x="10" y="40" font-size="15" fill="var(--mute)">Für dieses Haus fehlt die Stundensimulation: Datei mit der aktuellen Bibliothek neu rechnen.</text>`;
+    $("j-text").textContent = ""; $("j-table").innerHTML = ""; return;
+  }
+  const lo = Math.min(...y.theta_e_min_day), hi = Math.max(...y.theta_op_max_day, ...y.theta_e_max_day);
+  a = axes(W, 250, 0, 365, Math.floor(lo / 5) * 5, Math.ceil((hi + 1) / 5) * 5, "", "°C", 50, 30);
+  a.g = a.g.replace(/<text x="[^"]*" y="[^"]*" text-anchor="middle" font-size="12" fill="var\(--mute\)">[0-9.,]+<\/text>/g, "");
+  const band = `M${days.map(i => `${a.X(i + 0.5).toFixed(1)} ${a.Y(y.theta_e_max_day[i]).toFixed(1)}`).join("L")}L${days.slice().reverse().map(i => `${a.X(i + 0.5).toFixed(1)} ${a.Y(y.theta_e_min_day[i]).toFixed(1)}`).join("L")}Z`;
+  const o = y.overheating;
+  $("j-temp").innerHTML = a.g + monthTicks(a, 250 + 14)
+    + `<path d="${band}" fill="var(--cold)" opacity="0.22"/>`
+    + `<line x1="${a.X(0)}" x2="${a.X(365)}" y1="${a.Y(o.theta_limit)}" y2="${a.Y(o.theta_limit)}" stroke="var(--brick)" stroke-dasharray="5 4"/>`
+    + `<text x="${a.X(4)}" y="${a.Y(o.theta_limit) - 5}" font-size="12" fill="var(--brick)">${fmt(o.theta_limit)} °C (DIN 4108-2, Region ${o.region})</text>`
+    + `<path d="${path(days.map(i => i + 0.5), y.theta_op_mean_day, a.X, a.Y)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`
+    + `<path d="${path(days.map(i => i + 0.5), y.theta_op_max_day, a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="1.5"/>`
+    ;
+  $("j-text").textContent = `Bestand, ${C.name} (Jahresmittel ${fmt(C.theta_mean, 1)} °C): Heizwärme ${fmt(y.Q / 1000, 1)} MWh, `
+    + `höchste Heizleistung ${fmt(y.peak / 1000, 1)} kW. Sommer: ${o.room} liegt ${fmt(o.hours)} Stunden über ${fmt(o.theta_limit)} °C, `
+    + `${fmt(o.Kh)} Kh/a Übertemperatur-Gradstunden (DIN 4108-2 erlaubt ${fmt(o.limit)} für Wohngebäude). `
+    + `Das ist ein Hinweis, kein Nachweis: Die Simulation hat keine Nachtlüftung und keinen Sonnenschutz und nicht die Randbedingungen der Norm. `
+    + `Die drei Jahre sind synthetisch (gleiches Wetter, anderes Klima), keine Testreferenzjahre des DWD.`;
+  const row = (key) => {
+    const yy = h.years[key], c = DATA.climates[key], st = {...s, klima: key};
+    const mm = model(st), e = energy(st, mm, calib(st));
+    return `<tr${key === kl ? ' style="font-weight:700"' : ""}><td>${esc(c.name)}</td><td>${fmt(c.theta_mean, 1)} °C</td><td>${fmt(yy.Q / 1000, 1)} MWh</td>
+      <td>${fmt(yy.peak / 1000, 1)} kW</td><td>${fmt(yy.overheating.Kh)} Kh/a</td><td>${fmt(e.Q / 1000, 1)} MWh</td><td>${fmt(e.eur)} €</td></tr>`;
+  };
+  $("j-table").innerHTML = `<tr><th>Klimajahr</th><th>Mittel außen</th><th>Heizwärme Bestand</th><th>Spitze Bestand</th><th>Übertemperatur Bestand</th><th>Heizwärme eingestellt</th><th>Kosten eingestellt</th></tr>`
+    + Object.keys(DATA.climates).map(row).join("");
 }
 
 function windowClass(U) {
@@ -832,8 +900,9 @@ function render() {
   }
   $("wrg").checked = s.wrg;
   $("heizung").value = s.heat;
+  $("klima").value = s.klima || "mittel";
   $("haus-wahl").value = s.house;
-  const m = model(s), k = (H[s.house].Q_ref || ref.Q) / ref.Q;
+  const m = model(s), k = calib(s);
   const e = energy(s, m, k), e0 = energy(base, ref, k);
   const pct = (a, b) => b ? (a < b ? "−" : "+") + fmt(Math.abs(100 * (a / b - 1))) + " % zum Bestand" : "";
   const same = (a, b) => Math.abs(a / b - 1) < 0.005;
@@ -858,6 +927,7 @@ function render() {
   if (s.house !== drawnPlan) { drawPlans(H[s.house]); drawnPlan = s.house; }
   drawParts(H[s.house], s);
   drawCosts(e, energy({...base, heat: "gas"}, ref, k));
+  drawYear(m, k);
   drawVariants();
   if (wsHouse !== s.house) { wsHouse = s.house; wsFill(); if (wsActive) wsOpen(); }
   PRESETS.forEach((p, i) => $("pre-" + i).setAttribute("aria-pressed", String(s.preset === i)));
@@ -878,6 +948,7 @@ function start(saved) {
 for (const g of [...GROUPS, ...EXTRA]) $("s-" + g.k).addEventListener("input", e => { s[g.k] = e.target.valueAsNumber; s.preset = null; render(); });
 $("wrg").addEventListener("change", e => { s.wrg = e.target.checked; s.preset = null; render(); });
 $("heizung").addEventListener("change", e => { s.heat = e.target.value; base.heat = s.heat; render(); });
+$("klima").addEventListener("change", e => { s.klima = base.klima = e.target.value; ref = model(base); render(); });
 function selectHouse(key) { const heat = s.heat; base = defaults(key); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); }
 $("eigen-laden").addEventListener("click", () => $("eigen-datei").click());
 $("eigen-datei").addEventListener("change", async e => {

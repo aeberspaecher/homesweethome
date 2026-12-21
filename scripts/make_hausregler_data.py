@@ -2,10 +2,11 @@
 
 The page is a simplified model of the example buildings that runs in the
 browser: heat transfer coefficients per component group and ventilation from
-`homesweethome.heatload`, daily climate means of the synthetic test reference
-year and the solar irradiance on vertical windows from `homesweethome.climate`,
-and the heating energy from `homesweethome.simulation` as a reference to
-calibrate against (`homesweethome.hausregler`). Run after changing the example buildings::
+`homesweethome.heatload`, daily climate means of the three standard years
+(`homesweethome.climate.standard_year`: kalt, mittel, warm) with the solar
+irradiance on vertical windows, and the hourly simulation of
+`homesweethome.simulation` in each year as a reference to calibrate against
+(`homesweethome.hausregler`). Run after changing the example buildings::
 
     python scripts/make_hausregler_data.py
 """
@@ -15,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from homesweethome.building import example
-from homesweethome.climate import synthetic_year
+from homesweethome.climate import STANDARD_YEARS, standard_year
 from homesweethome import moisture
 from homesweethome.constants import (CO2_FACTOR, CO2_PRICE_BEHG, CO2_PRICE_FACTOR, CO2_PRICE_SCENARIOS,
                                      DELTA_AIR, DHW_DEMAND, EFFICIENCY_CLASSES, F_RSI_MIN,
@@ -37,14 +38,22 @@ def house(name, label):
     return house_data(example(name), label)
 
 
-klima = synthetic_year(latitude=51, longitude=10)
 days = 365
-te = klima.theta_e[:24*days].reshape(days, 24).mean(axis=1)
-sol = {k: (klima.on_surface(90, az)[:24*days].reshape(days, 24).mean(axis=1)) for k, az in AZ.items()}
+
+
+def daily(klima):
+    """Daily means of the outside temperature and of the irradiance on vertical windows."""
+    te = klima.theta_e[:24*days].reshape(days, 24).mean(axis=1)
+    sol = {k: (klima.on_surface(90, az)[:24*days].reshape(days, 24).mean(axis=1)) for k, az in AZ.items()}
+    return {"theta_e": np.round(te, 2).tolist(), "solar": {k: np.round(v, 1).tolist() for k, v in sol.items()}}
+
+
+climates = {k: {"name": STANDARD_YEARS[k]["name"], "region": STANDARD_YEARS[k]["region"],
+                "theta_mean": STANDARD_YEARS[k]["theta_mean"], **daily(standard_year(k))}
+            for k in STANDARD_YEARS}
 data = {
     "source": "homesweethome, scripts/make_hausregler_data.py",
-    "climate": {"theta_e": np.round(te, 2).tolist(),
-                "solar": {k: np.round(v, 1).tolist() for k, v in sol.items()}},
+    "climates": climates,
     "heat_pump": {"eta": HP_EXERGETIC_EFFICIENCY, "approach": HP_APPROACH},
     "co2": CO2_FACTOR,
     "dhw": DHW_DEMAND,
