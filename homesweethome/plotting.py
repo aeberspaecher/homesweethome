@@ -814,6 +814,143 @@ def floor_layout(rooms):
     return out, side
 
 
+_DIRS = {"N": (0.0, 1.0), "E": (1.0, 0.0), "S": (0.0, -1.0), "W": (-1.0, 0.0)}
+
+
+def floor_geometry(rooms):
+    """Plan of one floor: a polygon per room, outside edges and window marks.
+
+    When every room has an ``outline``, the plan is drawn to scale from the
+    outlines (shifted so that the lowest corner lies at x = 0, y = 0);
+    otherwise it is the schematic plan of `floor_layout`, one rectangle per
+    room in a square of the floor area.
+
+    Parameters
+    ----------
+    rooms : list of Room
+        The rooms of one floor.
+
+    Returns
+    -------
+    dict
+        ``width`` and ``height`` of the plan (m), ``scaled`` (True when drawn
+        from the outlines) and ``rooms``: per room name a dict with ``poly``
+        (corners counter-clockwise, m), ``outer`` (per edge, from corner i to
+        i+1: True for an outside wall, i.e. no other room lies within 0.6 m
+        across it), ``label`` (the point inside the room farthest from its
+        walls), ``clear`` (twice that distance, m: the room's narrowest width
+        around the label) and ``windows`` (one segment (x0, y0, x1, y1) per
+        window element to the outside, on the longest outside edge that faces
+        the window's compass side).
+    """
+    from .building import polygon_area
+    scaled = bool(rooms) and all(r.outline is not None for r in rooms)
+    polys = {}
+    if scaled:
+        for r in rooms:
+            p = np.array(r.outline, dtype=float)
+            polys[r.name] = p if polygon_area(p) > 0 else p[::-1]
+        allp = np.vstack(list(polys.values()))
+        lo = allp.min(axis=0)
+        polys = {k: p - lo for k, p in polys.items()}
+        width, height = (allp.max(axis=0) - lo).tolist()
+    else:
+        lay, side = floor_layout(rooms)
+        for r in rooms:
+            x0, y0, x1, y1 = lay[r.name]
+            polys[r.name] = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], dtype=float)
+        width = height = float(side)
+    gap = 0.6 if scaled else 1e-6*max(width, 1.0)
+    edges = {k: [(p[i], p[(i + 1) % len(p)]) for i in range(len(p))] for k, p in polys.items()}
+    out = {}
+    for r in rooms:
+        outer = []
+        for a, b in edges[r.name]:
+            outer.append(not any(_edges_face(a, b, c, d, gap)
+                                 for k, es in edges.items() if k != r.name for c, d in es))
+        label, clear = _label_point(polys[r.name])
+        out[r.name] = {"poly": polys[r.name].round(4).tolist(), "outer": outer,
+                       "label": [round(label[0], 4), round(label[1], 4)], "clear": round(clear, 4),
+                       "windows": _window_marks(r, edges[r.name], outer)}
+    return {"width": float(width), "height": float(height), "scaled": scaled, "rooms": out}
+
+
+def _edges_face(a, b, c, d, gap):
+    """Edge a-b and edge c-d run in opposite directions, parallel, at most `gap`
+    apart and overlap along their length: a partition between two rooms."""
+    u = b - a
+    L = np.hypot(*u)
+    v = d - c
+    if L < 1e-9 or np.hypot(*v) < 1e-9:
+        return False
+    t = u/L
+    if np.dot(t, v)/np.hypot(*v) > -0.99:          # not antiparallel
+        return False
+    n = np.array([t[1], -t[0]])                     # outward normal (corners counter-clockwise)
+    dist = np.dot(c - a, n)
+    if not -1e-6*max(L, 1.0) <= dist <= gap:
+        return False
+    s0, s1 = sorted((np.dot(c - a, t), np.dot(d - a, t)))
+    return min(s1, L) - max(s0, 0.0) > 0.1*min(L, s1 - s0)
+
+
+def _label_point(p, n=24):
+    """Point inside polygon p farthest from its edges (on an n x n grid) and
+    twice that distance."""
+    lo, hi = p.min(axis=0), p.max(axis=0)
+    gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], n + 2)[1:-1], np.linspace(lo[1], hi[1], n + 2)[1:-1])
+    pts = np.column_stack([gx.ravel(), gy.ravel()])
+    inside = _inside(pts, p)
+    if not inside.any():
+        c = p.mean(axis=0)
+        return (float(c[0]), float(c[1])), 0.0
+    pts = pts[inside]
+    a, b = p, np.roll(p, -1, axis=0)
+    ab = b - a
+    t = np.clip(((pts[:, None, :] - a)*ab).sum(-1)/np.maximum((ab*ab).sum(-1), 1e-12), 0, 1)
+    dist = np.hypot(*(pts[:, None, :] - (a + t[..., None]*ab)).transpose(2, 0, 1)).min(axis=1)
+    k = int(np.argmax(dist))
+    return (float(pts[k, 0]), float(pts[k, 1])), float(2*dist[k])
+
+
+def _inside(pts, p):
+    """Points inside polygon p (even-odd ray casting; numpy only, as the Hauslabor
+    runs this in the browser without matplotlib)."""
+    x, y = pts[:, 0][:, None], pts[:, 1][:, None]
+    a, b = p, np.roll(p, -1, axis=0)
+    cross = (a[:, 1] > y) != (b[:, 1] > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        xc = a[:, 0] + (y - a[:, 1])*(b[:, 0] - a[:, 0])/(b[:, 1] - a[:, 1])
+    return (cross & (x < xc)).sum(axis=1) % 2 == 1
+
+
+def _window_marks(room, edges, outer):
+    by_side = {}
+    for e in room.elements:
+        if e.to == "outside" and e.construction.kind == "window" and e.orientation:
+            by_side.setdefault(_ORIENT_PARTS.get(e.orientation, "")[:1], []).append(e)
+    marks = []
+    for s, els in by_side.items():
+        if s not in _DIRS:
+            continue
+        best, L_best = None, 0.0
+        for (a, b), o in zip(edges, outer):
+            u = b - a
+            L = float(np.hypot(*u))
+            if o and L > L_best and np.dot([u[1]/L, -u[0]/L], _DIRS[s]) > 0.7:
+                best, L_best = (a, b), L
+        if best is None:
+            continue
+        a, b = best
+        t = (b - a)/L_best
+        for k, e in enumerate(els):
+            wid = min(e.area/1.3, 0.8*L_best/len(els))
+            m = (k + 0.5)*L_best/len(els)
+            p0, p1 = a + (m - wid/2)*t, a + (m + wid/2)*t
+            marks.append([round(float(v), 4) for v in (*p0, *p1)])
+    return marks
+
+
 def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds", vmin=None,
                      vmax=None, figsize=None, floors=None, windows=True):
     """Schematic plans of all floors, rooms coloured by a value per room.
@@ -841,13 +978,14 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
 
     Notes
     -----
-    The layout comes from `floor_layout`: thick lines are outside walls,
+    The layout comes from `floor_geometry`: to scale from the room
+    outlines where a floor has them, else schematic; thick lines are outside walls,
     blue marks are windows (one per window element, its width from area
     over a height of 1.3 m), the arrow points north.
     """
     import matplotlib.pyplot as plt
     from matplotlib import colors as mcolors
-    from matplotlib.patches import FancyArrow, Rectangle
+    from matplotlib.patches import FancyArrow, Polygon
 
     rooms = list(building.rooms)
     if values is not None and not isinstance(values, dict):
@@ -862,40 +1000,51 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
         norm = mcolors.Normalize(vmin if vmin is not None else min(0.0, v.min()),
                                  vmax if vmax is not None else v.max())
         cm = plt.get_cmap(cmap)
+    any_scaled = False
     for ax, fl in zip(axes, floors):
         rs = [r for r in rooms if r.floor == fl]
-        lay, side = floor_layout(rs)
+        g = floor_geometry(rs)
+        any_scaled |= g["scaled"]
+        W, H = g["width"], g["height"]
+        size = max(W, H)
         for r in rs:
-            x0, y0, x1, y1 = lay[r.name]
+            gr = g["rooms"][r.name]
+            poly = np.array(gr["poly"])
             if values and r.name in values:
                 fc = cm(0.12 + 0.88*norm(values[r.name]))
                 txt = fmt.format(values[r.name])
             else:
                 fc, txt = ("#F4F1EA" if r.heated else "#DDDDDD"), ""
-            ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor=fc, edgecolor="0.25",
-                                   lw=1.0))
+            ax.add_patch(Polygon(poly, closed=True, facecolor=fc, edgecolor="0.25", lw=1.0))
+            for i, o in enumerate(gr["outer"]):
+                if o:
+                    q = poly[[i, (i + 1) % len(poly)]]
+                    ax.plot(q[:, 0], q[:, 1], color="0.1", lw=3.5, solid_capstyle="projecting")
             dark = values and r.name in values and norm(values[r.name]) > 0.6
             col = "white" if dark else "0.1"
-            narrow = (x1 - x0) < 1.6
+            cx, cy = gr["label"]
+            room_w = np.ptp(poly[:, 0])
+            narrow = gr["clear"] < 1.6 or room_w < 1.6
             info = f"{r.name}\n{r.area:.0f} m², {r.theta:.0f} °C"
             if narrow:      # small rooms (WC): name and value only, turned upright
                 info = r.name + (f": {txt}" if txt else "")
-                ax.text(0.5*(x0 + x1), 0.5*(y0 + y1), info, ha="center", va="center",
-                        fontsize=7, color=col, rotation=90)
+                ax.text(cx, cy, info, ha="center", va="center", fontsize=7, color=col,
+                        rotation=90 if room_w < np.ptp(poly[:, 1]) else 0)
             else:
-                ax.text(0.5*(x0 + x1), 0.5*(y0 + y1) + 0.12*min(y1 - y0, 3), info,
-                        ha="center", va="center", fontsize=8, color=col)
+                h = min(gr["clear"], 3)
+                ax.text(cx, cy + 0.12*h, info, ha="center", va="center", fontsize=8, color=col)
             if txt and not narrow:
-                ax.text(0.5*(x0 + x1), 0.5*(y0 + y1) - 0.28*min(y1 - y0, 3), txt, ha="center",
-                        va="center", fontsize=10, fontweight="bold", color=col)
+                ax.text(cx, cy - 0.28*min(gr["clear"], 3), txt, ha="center", va="center",
+                        fontsize=10, fontweight="bold", color=col)
             if windows:
-                _plot_windows(ax, r, (x0, y0, x1, y1), side)
-        ax.add_patch(Rectangle((0, 0), side, side, facecolor="none", edgecolor="0.1", lw=3.5))
-        ax.add_patch(FancyArrow(side + 0.06*side, 0.78*side, 0, 0.14*side, width=0.012*side,
-                                head_width=0.05*side, head_length=0.05*side, color="0.2"))
-        ax.text(side + 0.06*side, 0.75*side, "N", ha="center", va="top", fontsize=9)
-        ax.set_xlim(-0.04*side, 1.12*side)
-        ax.set_ylim(-0.04*side, 1.04*side)
+                for x0, y0, x1, y1 in gr["windows"]:
+                    ax.plot([x0, x1], [y0, y1], color="#5BA3D0", lw=5, solid_capstyle="butt", zorder=5)
+                    ax.plot([x0, x1], [y0, y1], color="white", lw=1, solid_capstyle="butt", zorder=6)
+        ax.add_patch(FancyArrow(W + 0.06*size, H - 0.22*size, 0, 0.14*size, width=0.012*size,
+                                head_width=0.05*size, head_length=0.05*size, color="0.2"))
+        ax.text(W + 0.06*size, H - 0.25*size, "N", ha="center", va="top", fontsize=9)
+        ax.set_xlim(-0.04*size, W + 0.12*size)
+        ax.set_ylim(-0.04*size, H + 0.04*size)
         ax.set_aspect("equal")
         ax.axis("off")
         ax.set_title(fl or "Geschoss", fontsize=11)
@@ -905,29 +1054,9 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
         sm.set_cmap(mcolors.LinearSegmentedColormap.from_list(
             "rooms", cm(np.linspace(0.12, 1.0, 256))))
         fig.colorbar(sm, ax=list(axes), label=label, shrink=0.8, pad=0.02)
-    fig.text(0.01, 0.01, "Schema, nicht maßstäblich: Raumgrößen nach Fläche, Lage nach den "
-             "Himmelsrichtungen der Außenwände", fontsize=7, color="0.4")
+    if not all(floor_geometry([r for r in rooms if r.floor == fl])["scaled"] for fl in floors):
+        fig.text(0.01, 0.01, "Schema, nicht maßstäblich: Raumgrößen nach Fläche, Lage nach den "
+                 "Himmelsrichtungen der Außenwände" + (" (Geschosse mit Umriss maßstäblich)"
+                                                      if any_scaled else ""),
+                 fontsize=7, color="0.4")
     return fig
-
-
-def _plot_windows(ax, room, rect, side):
-    x0, y0, x1, y1 = rect
-    tol = 1e-6*side
-    edges = {"S": (abs(y0) < tol, (x0, x1), y0, "h"), "N": (abs(y1 - side) < tol, (x0, x1), y1, "h"),
-             "W": (abs(x0) < tol, (y0, y1), x0, "v"), "E": (abs(x1 - side) < tol, (y0, y1), x1, "v")}
-    by_side = {}
-    for e in room.elements:
-        if e.to == "outside" and e.construction.kind == "window" and e.orientation:
-            s = _ORIENT_PARTS.get(e.orientation, "")[:1]
-            by_side.setdefault(s, []).append(e)
-    for s, els in by_side.items():
-        if s not in edges or not edges[s][0]:
-            continue
-        _, (a, b), c, d = edges[s]
-        n = len(els)
-        for k, e in enumerate(els):
-            wid = min(e.area/1.3, 0.8*(b - a)/n)
-            m = a + (k + 0.5)*(b - a)/n
-            xs, ys = ([m - wid/2, m + wid/2], [c, c]) if d == "h" else ([c, c], [m - wid/2, m + wid/2])
-            ax.plot(xs, ys, color="#5BA3D0", lw=5, solid_capstyle="butt", zorder=5)
-            ax.plot(xs, ys, color="white", lw=1, solid_capstyle="butt", zorder=6)

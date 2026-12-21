@@ -393,57 +393,77 @@ const heat = t => {          // 0..1 -> light to brick red
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
 };
 
+// Files written before room outlines existed have only rect and side per floor: add
+// poly, outer, label, clear and the window marks the way the old page drew them.
+function planCompat(f) {
+  if (f.rooms.every(r => Array.isArray(r.poly))) return f;
+  const S = f.side, tol = 1e-3 * S;
+  const rooms = f.rooms.filter(r => Array.isArray(r.rect) && r.rect.every(num)).map(r => {
+    const [x0, y0, x1, y1] = r.rect, marks = [], by = {};
+    for (const wnd of r.windows || []) (by[wnd.side] = by[wnd.side] || []).push(wnd.area);
+    for (const [sd, as] of Object.entries(by)) {
+      const e = {S: [Math.abs(y0) < tol, x0, x1, y0, "h"], N: [Math.abs(y1 - S) < tol, x0, x1, y1, "h"],
+                 W: [Math.abs(x0) < tol, y0, y1, x0, "v"], E: [Math.abs(x1 - S) < tol, y0, y1, x1, "v"]}[sd];
+      if (!e || !e[0]) continue;
+      const [, lo, hi, c, dir] = e, n = as.length;
+      as.forEach((A, i) => {
+        const wd = Math.min(A / 1.3, 0.8 * (hi - lo) / n), m = lo + (i + 0.5) * (hi - lo) / n;
+        marks.push(dir === "h" ? [m - wd / 2, c, m + wd / 2, c] : [c, m - wd / 2, c, m + wd / 2]);
+      });
+    }
+    return {...r, poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]],
+            outer: [Math.abs(y0) < tol, Math.abs(x1 - S) < tol, Math.abs(y1 - S) < tol, Math.abs(x0) < tol],
+            label: [(x0 + x1) / 2, (y0 + y1) / 2], clear: Math.min(x1 - x0, y1 - y0), marks};
+  });
+  return {...f, width: S, height: S, scaled: false, rooms};
+}
 function drawPlans(h) {
-  const fl = (h.floors || []).filter(f => f && num(f.side) && Array.isArray(f.rooms));
+  const fl = (h.floors || []).filter(f => f && (num(f.side) || num(f.width)) && Array.isArray(f.rooms)).map(planCompat);
   $("haus-info").hidden = !fl.length && !(h.constructions || []).length;
   $("plans").hidden = !fl.length;
+  const schema = fl.some(f => !f.scaled);
   $("plan-lede").textContent = fl.length ? "Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster."
+      + (schema ? " Ohne Raumumrisse (outline) ist der Grundriss ein Schema: Größe nach Fläche, Lage nach den Außenwänden." : " Maßstäblich nach den Raumumrissen.")
     : "Diese Datei enthält keine Grundrisse. Exportieren Sie das Haus mit der aktuellen Bibliothek neu (save_house).";
   const spec = fl.flatMap(f => f.rooms.filter(r => r.heated && r.area > 0 && num(r.phi)).map(r => r.phi / r.area));
   const lo = Math.min(...spec, 0), hi = Math.max(...spec, 1);
   $("scale-lo").textContent = fmt(lo) + " W/m²";
   $("scale-hi").textContent = fmt(hi) + " W/m²";
   $("plans").innerHTML = fl.map(f => {
-    const S = f.side, k = 300 / S, Y = y => (S - y) * k;
-    const rooms = f.rooms.filter(r => Array.isArray(r.rect) && r.rect.every(num)).map(r => {
-      const [x0, y0, x1, y1] = r.rect, w = (x1 - x0) * k, hgt = (y1 - y0) * k;
+    const W = f.width ?? f.side, Hm = f.height ?? f.side, k = 300 / Math.max(W, Hm, 1e-9);
+    const X = x => x * k, Y = y => (Hm - y) * k;
+    const ok = r => Array.isArray(r.poly) && r.poly.length > 2 && r.poly.every(p => num(p[0]) && num(p[1]));
+    const rs = f.rooms.filter(ok);
+    const rooms = rs.map(r => {
       const q = r.heated && r.area > 0 ? r.phi / r.area : null;
       const t = q == null ? null : (q - lo) / Math.max(hi - lo, 1e-9);
       const fill = t == null ? "#dddddd" : heat(0.08 + 0.92 * t), ink = t != null && t > 0.6 ? "#fff" : "#1d1a17";
-      const cx = x0 * k + w / 2, cy = Y(y1) + hgt / 2, small = w < 70 || hgt < 52;
+      const pts = r.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ");
+      const xs = r.poly.map(p => p[0]), ys = r.poly.map(p => p[1]);
+      const w = (Math.max(...xs) - Math.min(...xs)) * k, hgt = (Math.max(...ys) - Math.min(...ys)) * k;
+      const [lx, ly] = Array.isArray(r.label) ? r.label : [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+      const cx = X(lx), cy = Y(ly), cl = (num(r.clear) ? r.clear : Math.min(w, hgt) / k) * k;
+      const small = cl < 52 || w < 70;
       const txt = small
         ? `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="${ink}" ${w < hgt ? `transform="rotate(-90 ${cx} ${cy})"` : ""}>${esc(r.name)}${q != null ? ": " + fmt(q) : ""}</text>`
         : `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">${esc(r.name)}</text>
            <text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="12" fill="${ink}">${fmt(r.area)} m², ${fmt(r.theta)} °C</text>
            ${q != null ? `<text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="14" font-weight="800" fill="${ink}">${fmt(q)} W/m²</text>` : ""}`;
-      return `<rect x="${x0 * k}" y="${Y(y1)}" width="${w}" height="${hgt}" fill="${fill}" stroke="#3d3a36" stroke-width="1"><title>${esc(r.name)}: ${fmt(r.phi)} W Heizlast</title></rect>${txt}`;
+      return `<polygon points="${pts}" fill="${fill}" stroke="#3d3a36" stroke-width="1"><title>${esc(r.name)}: ${fmt(r.phi)} W Heizlast</title></polygon>${txt}`;
     }).join("");
-    const windows = f.rooms.filter(r => Array.isArray(r.rect) && r.rect.every(num)).map(r => {
-      const [x0, y0, x1, y1] = r.rect;
-      // windows on the outside edges of the plan
-      const tol = 1e-3 * S, by = {};
-      for (const wnd of r.windows || []) (by[wnd.side] = by[wnd.side] || []).push(wnd.area);
-      const marks = Object.entries(by).map(([sd, as]) => {
-        const e = {S: [Math.abs(y0) < tol, x0, x1, 0, "h"], N: [Math.abs(y1 - S) < tol, x0, x1, S, "h"],
-                   W: [Math.abs(x0) < tol, y0, y1, 0, "v"], E: [Math.abs(x1 - S) < tol, y0, y1, S, "v"]}[sd];
-        if (!e || !e[0]) return "";
-        const [, a, b, c, dir] = e, n = as.length;
-        return as.map((A, i) => {
-          const wd = Math.min(A / 1.3, 0.8 * (b - a) / n), m = a + (i + 0.5) * (b - a) / n;
-          return dir === "h"
-            ? `<line x1="${(m - wd / 2) * k}" x2="${(m + wd / 2) * k}" y1="${Y(c)}" y2="${Y(c)}" stroke="#5ba3d0" stroke-width="9"/>`
-            : `<line y1="${Y(m - wd / 2)}" y2="${Y(m + wd / 2)}" x1="${c * k}" x2="${c * k}" stroke="#5ba3d0" stroke-width="9"/>`;
-        }).join("");
-      }).join("");
-      return marks;
-    }).join("");
-
+    const walls = rs.map(r => r.poly.map((p, i) => {
+      if (!(r.outer || [])[i]) return "";
+      const p2 = r.poly[(i + 1) % r.poly.length];
+      return `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(p2[0])}" y2="${Y(p2[1])}" stroke="#1d1a17" stroke-width="5" stroke-linecap="square"/>`;
+    }).join("")).join("");
+    const windows = rs.flatMap(r => (r.marks || []).filter(m => m.every(num)).map(([x0, y0, x1, y1]) =>
+      `<line x1="${X(x0)}" y1="${Y(y0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="#5ba3d0" stroke-width="9"/>`)).join("");
     const kw = f.rooms.reduce((a, r) => a + (num(r.phi) ? r.phi : 0), 0) / 1000;
-    return `<div><h3>${esc(f.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(kw, 1)} kW</span></h3>
-      <svg viewBox="-8 -8 346 316" role="img" aria-label="Grundriss ${esc(f.name)}">${rooms}
-      <rect x="0" y="0" width="300" height="300" fill="none" stroke="#1d1a17" stroke-width="5"/>${windows}
-      <path d="M322 70 l0 -40 m-7 10 l7 -10 l7 10" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
-      <text x="322" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg></div>`;
+    const vw = X(W), vh = Y(0);
+    return `<div><h3>${esc(f.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(kw, 1)} kW${f.scaled ? "" : " · Schema"}</span></h3>
+      <svg viewBox="-8 -8 ${vw + 46} ${vh + 16}" role="img" aria-label="Grundriss ${esc(f.name)}">${rooms}${walls}${windows}
+      <path d="M${vw + 22} 70 l0 -40 m-7 10 l7 -10 l7 10" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+      <text x="${vw + 22}" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg></div>`;
   }).join("");
 }
 

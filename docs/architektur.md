@@ -88,8 +88,29 @@ jedes Wandstück Fläche, Aufbau und Nachbar. Ein L-förmiger Raum ist deshalb
 
 Den Raum nicht in zwei Räume teilen: Die gedachte Trennwand würde im Modell Wärme
 austauschen, die es nicht gibt. Schräge Wände und Erker gehen genauso, nur die
-Flächen zählen. Der Grundriss im Hauslabor zeichnet jeden Raum schematisch als
-Rechteck mit der richtigen Fläche; ein L erscheint dort als Rechteck.
+Flächen zählen.
+
+**Umriss (`outline`, freiwillig).** Damit der Grundriss den Raum in seiner Form
+zeigt, bekommt er seine Ecken in Metern, Innenmaße, x nach Osten, y nach Norden,
+der Reihe nach (Richtung egal):
+
+```yaml
+- name: Wohnen
+  floor: EG
+  outline: [[0, 0], [5, 0], [5, 4], [3, 4], [3, 6], [0, 6]]   # das L von oben
+  height: 2.5
+  elements: [...]
+```
+
+Ohne `area` gilt die Fläche des Umrisses (Gaußsche Trapezformel, hier 26 m²).
+Stehen beide da, meldet `Building.check` mehr als 5 % Abweichung. Haben **alle**
+Räume eines Geschosses einen Umriss, zeichnen `plotting.plot_floor_plans` und das
+Hauslabor das Geschoss maßstäblich: Kanten ohne Nachbarraum in bis zu 0,6 m
+Abstand gelten als Außenwand (dick), die Fenster sitzen auf der längsten
+Außenkante ihrer Himmelsrichtung. Fehlt der Umriss auch nur bei einem Raum, bleibt
+das Geschoss ein Schema: jeder Raum ein Rechteck mit seiner Fläche, gelegt nach
+den Himmelsrichtungen seiner Außenwände. Auf die Rechnung hat der Umriss keinen
+Einfluss; die Wandflächen trägt man weiter selbst ein.
 
 ### Wenn die Raumflächen nicht zum Geschoss passen
 
