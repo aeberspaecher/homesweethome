@@ -116,7 +116,7 @@ um \SI{8.7}{\percent} der Verluste. Bezogen auf den Heizwärmebedarf, von dem di
 schon abgezogen sind, ist der Anteil eher größer; die Faustregel von sechs Prozent liegt
 für kältere Standorte mit größerer Gradtagzahl am unteren Rand.
 
-\loesung{5.2} $\SI{11000}{\kilo\watt\hour}/\SI{5.4}{\kilo\watt} \approx \SI{2040}{\hour}$.
+\loesung{5.2} $\SI{11000}{\kWh}/\SI{5.4}{\kilo\watt} \approx \SI{2040}{\hour}$.
 Das ist der übliche Bereich für Wohnhäuser; die Heizlast passt zum Verbrauch. Deutlich
 weniger Stunden bei einem Kessel bedeuten, dass er überdimensioniert ist.
 
@@ -128,7 +128,7 @@ $\eta \to 1$: Ein schweres Haus speichert die Sonne des Mittags für den Abend.
 \loesung{5.4} Je Kilowattstunde Wärme emittiert der Kessel $0{,}240/0{,}95 =
 \SI{253}{\gram}$, die Wärmepumpe mit dem Strommix $0{,}560/3{,}5 = \SI{160}{\gram}$,
 gut ein Drittel weniger (Faktoren nach GModG Anlage~9). Gleich wären beide bei
-$0{,}240\cdot 3{,}5/0{,}95 = \SI{0.88}{\kilo\gram\per\kilo\watt\hour}$ Strom, einem Wert,
+$0{,}240\cdot 3{,}5/0{,}95 = \SI{0.88}{\kilo\gram\per\kWh}$ Strom, einem Wert,
 der weit über dem deutschen Strommix liegt.
 
 \section*{Kapitel 6: \nameref{ch:heizlast}}
@@ -155,10 +155,10 @@ ohnehin angenehm ist), einen Handtuchheizkörper mit elektrischem Heizstab für 
 kurzen Spitzen zu ergänzen, oder \SI{24}{\celsius} nur zu den Badezeiten zu
 verlangen.
 
-\loesung{6.4} Der Verbrauch ist $2400\cdot 10 = \SI{24000}{\kilo\watt\hour}$
-Brennstoff, also $0{,}88\cdot 24000 = \SI{21120}{\kilo\watt\hour}$ Wärme. Mit rund
+\loesung{6.4} Der Verbrauch ist $2400\cdot 10 = \SI{24000}{\kWh}$
+Brennstoff, also $0{,}88\cdot 24000 = \SI{21120}{\kWh}$ Wärme. Mit rund
 2000 Vollbenutzungsstunden (Aufgabe~5.2) folgt eine Heizlast von etwa
-\SI{10.6}{\kilo\watt}, ohne Warmwasser (etwa \SI{2500}{\kilo\watt\hour}) eher
+\SI{10.6}{\kilo\watt}, ohne Warmwasser (etwa \SI{2500}{\kWh}) eher
 \SI{9.5}{\kilo\watt}. Der vorhandene Kessel von \SI{24}{\kilo\watt} ist um mehr als
 das Doppelte überdimensioniert, was bei Kesseln üblich ist; eine Wärmepumpe darf
 man nach dem Verbrauch und nicht nach dem alten Kessel auslegen.
@@ -177,7 +177,7 @@ Gleichheit verlangt $\theta_i = \theta_j$ für alle verbundenen Knoten und
 $\theta_i = 0$ für jeden Knoten am Rand; ist jeder Knoten über einen Pfad mit dem
 Rand verbunden, folgt $\vec\theta = 0$.
 
-\loesung{7.2} $C = 130\cdot\SI{100}{\watt\hour\per\kelvin} = \SI{13}{\kilo\watt\hour\per\kelvin}$,
+\loesung{7.2} $C = 130\cdot\SI{100}{\Wh\per\kelvin} = \SI{13}{\kWh\per\kelvin}$,
 $\tau = C/H = \SI{65}{\hour}$. Ohne Heizung und Gewinne fällt die Temperatur
 exponentiell von \SI{20}{\celsius} auf die Außentemperatur:
 $\theta(\SI{72}{\hour}) = -10 + 30\,e^{-72/65} \approx \SI{0}{\celsius}$. Innere
@@ -195,7 +195,7 @@ zehn Quadratmeter) ist $2C/K \approx \SI{400}{\second}$: Ein expliziter Stundens
 wäre instabil, ein impliziter ist unproblematisch.
 
 \loesung{7.4} Die Gerade durch die beiden Punkte hat die Steigung
-$70/12 = \SI{5.83}{\kilo\watt\hour\per\day\per\kelvin}$, also
+$70/12 = \SI{5.83}{\kWh\per\day\per\kelvin}$, also
 $H/\eta = 5830/24 \approx \SI{243}{\watt\per\kelvin}$. Sie schneidet die Achse bei
 $12 + 20/5{,}83 \approx \SI{15.4}{\celsius}$; das ist die Heizgrenze, oberhalb
 derer Gewinne den Verlust decken (im Achsenabschnitt steckt auch das Warmwasser,
@@ -225,10 +225,10 @@ nach Bauart und Lüftung um 0{,}03 bis 0{,}1.
 \loesung{8.4} Mit $\rho c \approx \SI{2.4}{\mega\joule\per\cubic\metre\per\kelvin}$
 speichern \SI{8}{\centi\metre} bei \SI{2}{\kelvin}
 $0{,}08\cdot2{,}4\cdot2 = \SI{0.38}{\mega\joule\per\square\metre}$, rund
-\SI{0.11}{\kilo\watt\hour} je Quadratmeter Decke. Ein Fenster von
+\SI{0.11}{\kWh} je Quadratmeter Decke. Ein Fenster von
 \SI{2}{\square\metre} mit $g = 0{,}6$ lässt bei \SI{500}{\watt\per\square\metre}
 etwa \SI{600}{\watt} herein. Eine Decke von \SI{15}{\square\metre} nimmt also
-\SI{1.6}{\kilo\watt\hour} auf, gut zweieinhalb Stunden Sonne; den Rest des Tages
+\SI{1.6}{\kWh} auf, gut zweieinhalb Stunden Sonne; den Rest des Tages
 muss der Sonnenschutz leisten.
 
 \loesung{8.5} Der Mensch tauscht etwa die Hälfte seiner Wärme durch Strahlung mit
@@ -304,7 +304,7 @@ Schleifen zu wenig. Dafür ist Konstantdruck richtig.
 \loesung{10.4} $P = \rho g H\dot V/\eta$: vorher $1000\cdot9{,}81\cdot3\cdot
 0{,}6/3600/0{,}25 = \SI{19.6}{\watt}$, nachher mit halbem Volumenstrom und halber
 Förderhöhe ein Viertel davon, \SI{4.9}{\watt}, wenn der Wirkungsgrad gleich bleibt.
-In 5000 Stunden spart das \SI{74}{\kilo\watt\hour}, bei \SI{0.30}{Euro} je
+In 5000 Stunden spart das \SI{74}{\kWh}, bei \SI{0.30}{Euro} je
 Kilowattstunde gut 20~Euro im Jahr. Der größere Gewinn des Abgleichs liegt in der
 niedrigeren Vorlauftemperatur.
 
@@ -360,8 +360,8 @@ $\theta_\mathrm{zu}$ auf $\theta_\mathrm{ab} = \theta_i$ erwärmt werden:
 $\Phi_\mathrm{V} = \rho c_p\dot V(\theta_i - \theta_\mathrm{zu}) = (1 -
 \eta_\mathrm{WRG})\,\rho c_p\dot V(\theta_i - \theta_e)$, bei $0{,}8$ ein Fünftel.
 
-\loesung{12.4} Die Anlage spart \SI{3200}{\kilo\watt\hour} Wärme, also
-$3200/\mathrm{JAZ}$ Strom, und braucht \SI{400}{\kilo\watt\hour}. Beides ist bei
+\loesung{12.4} Die Anlage spart \SI{3200}{\kWh} Wärme, also
+$3200/\mathrm{JAZ}$ Strom, und braucht \SI{400}{\kWh}. Beides ist bei
 einer Jahresarbeitszahl von 8 gleich. Keine Luft-Wasser-Wärmepumpe erreicht das,
 die Anlage spart also immer Strom; je besser die Wärmepumpe, desto mehr wird sie zu
 einer Anlage für die Luftqualität.

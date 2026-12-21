@@ -69,12 +69,12 @@ wichtigste Information für eine Sanierung (\cref{ch:sanierung}).
 \begin{hebelbox}{Scheibe tauschen, Rollläden schließen}
 Im alten Holzfenster ($U_w = 2{,}71$) lässt sich oft nur die Scheibe tauschen: Mit
 2-fach-Wärmeschutzglas und warmer Kante sinkt $U_w$ auf $1{,}47$, und das Beispielhaus
-braucht \SI{1500}{\kilo\watt\hour} Heizwärme weniger im Jahr, drei Viertel dessen, was
-neue 3-fach-Fenster bringen (\SI{1990}{\kilo\watt\hour}). Ein geschlossener Rollladen
+braucht \SI{1500}{\kWh} Heizwärme weniger im Jahr, drei Viertel dessen, was
+neue 3-fach-Fenster bringen (\SI{1990}{\kWh}). Ein geschlossener Rollladen
 wirkt wie ein zusätzlicher Widerstand $\Delta R = a R_\mathrm{sh} + b$ nach
 DIN~EN~ISO~10077-1, für einen Kunststoffpanzer in Führungsschienen
 \SI{0.165}{\square\metre\kelvin\per\watt}; das alte Fenster hat dann $U_{ws} = 1{,}87$.
-Nachts von 19 bis 7~Uhr geschlossen, spart er kostenlos \SI{1000}{\kilo\watt\hour}
+Nachts von 19 bis 7~Uhr geschlossen, spart er kostenlos \SI{1000}{\kWh}
 (\notebook{130}).
 \end{hebelbox}
 
@@ -91,7 +91,7 @@ solaren Gewinne eines Fensters sind
 \end{equation}
 mit dem Rahmenanteil $(1 - F_\mathrm{F}) \approx 0{,}3$, einer Verschattung
 $F_\mathrm{S}$ und der Einstrahlung $I$ auf die Fensterebene. Ein Südfenster
-erhält in der Heizzeit in Mitteldeutschland etwa \SI{350}{\kilo\watt\hour\per\square\metre}, ein
+erhält in der Heizzeit in Mitteldeutschland etwa \SI{350}{\kWh\per\square\metre}, ein
 Nordfenster ein Drittel davon.
 
 Gewinne zählen nur, solange sie Heizwärme ersetzen. An einem sonnigen
@@ -122,12 +122,12 @@ Heiztagen. Ohne Gewinne wäre der Jahresbedarf
 \begin{equation}
   Q \approx H\,G_{20/15}\cdot\SI{24}{\hour\per\day}
   = \SI{523}{\watt\per\kelvin}\cdot\SI{3825}{\kelvin\day}\cdot\SI{24}{\hour\per\day}
-  \approx \SI{48000}{\kilo\watt\hour} .
+  \approx \SI{48000}{\kWh} .
 \end{equation}
-Die Simulation (\cref{ch:rc_modelle}) ergibt \SI{34900}{\kilo\watt\hour} oder
-\SI{270}{\kilo\watt\hour\per\square\metre} im Jahr; die Sonne liefert dabei
-\SI{8100}{\kilo\watt\hour}, die internen Quellen \SI{3400}{\kilo\watt\hour}.
-Zieht man beide vom Gradtagzahlwert ab, bleiben \SI{36600}{\kilo\watt\hour},
+Die Simulation (\cref{ch:rc_modelle}) ergibt \SI{34900}{\kWh} oder
+\SI{270}{\kWh\per\square\metre} im Jahr; die Sonne liefert dabei
+\SI{8100}{\kWh}, die internen Quellen \SI{3400}{\kWh}.
+Zieht man beide vom Gradtagzahlwert ab, bleiben \SI{36600}{\kWh},
 fünf Prozent über der Simulation. Die einfache Rechnung ist also gut, wenn man
 die Gewinne nicht vergisst; der Rest steckt in der Heizgrenze, die selbst schon
 ein Teil der Gewinne ist, und im Ausnutzungsgrad.
@@ -136,7 +136,7 @@ ein Teil der Gewinne ist, und im Ausnutzungsgrad.
 Sonne und innere Quellen im Januar nur acht Prozent der Verluste, im April
 knapp ein Drittel. Nach der Sanierung mit \SI{14}{\centi\metre} Fassadendämmung,
 gedämmter oberster Geschossdecke und Dreischeibenfenstern sinkt der Bedarf auf
-\SI{9000}{\kilo\watt\hour} (\SI{70}{\kilo\watt\hour\per\square\metre}); die
+\SI{9000}{\kWh} (\SI{70}{\kWh\per\square\metre}); die
 Gewinne decken nun im Januar ein Fünftel und im April mehr als die Hälfte, und
 von Mai bis September braucht das Haus fast keine Heizwärme mehr. Die solaren
 Gewinne selbst sinken dabei um ein Drittel, weil Dreifachglas weniger Sonne
@@ -167,21 +167,21 @@ Wärmeerzeuger braucht Hilfsenergie für Pumpe und Regelung. Die Kette lautet
   \label{eq:energiekette}
 \end{equation}
 mit dem Trinkwarmwasser $Q_\mathrm{w}$ (pauschal
-\SI{12.5}{\kilo\watt\hour\per\square\metre} im Jahr nach DIN~V~4701-10
+\SI{12.5}{\kWh\per\square\metre} im Jahr nach DIN~V~4701-10
 \parencite{DIN_V_4701_10}; wie viel es mit Speicher- und Zirkulationsverlusten
 wirklich ist, rechnet \notebook{430}), den Verteilverlusten, dem Nutzungsgrad
 $\eta_\mathrm{Erz}$ des Erzeugers (\num{0.90} für einen Brennwertkessel im
 Bestand, die Jahresarbeitszahl von 3 bis 4 für eine Wärmepumpe) und den Faktoren der
 Anlagen~4 und~9 des GModG: $f_\mathrm{P} = 1{,}1$ und $f_\mathrm{CO_2} =
-\SI{0.240}{\kilo\gram\per\kilo\watt\hour}$ für Erdgas, $1{,}8$ und
-\SI{0.560}{\kilo\gram\per\kilo\watt\hour} für Strom aus dem Netz.
+\SI{0.240}{\kilo\gram\per\kWh}$ für Erdgas, $1{,}8$ und
+\SI{0.560}{\kilo\gram\per\kWh} für Strom aus dem Netz.
 
 Die \emph{Endenergie} $Q_\mathrm{E}$ ist, was der Zähler misst und die Rechnung
 zeigt. Nach ihr richtet sich die Effizienzklasse des Energieausweises
 (\cref{tab:effizienzklassen}). Das Beispielhaus braucht im Bestand
-\SI{314}{\kilo\watt\hour\per\square\metre} Erdgas und liegt damit in Klasse~H, der
+\SI{314}{\kWh\per\square\metre} Erdgas und liegt damit in Klasse~H, der
 schlechtesten; nach Sanierung und Wechsel zur Wärmepumpe sind es
-\SI{29}{\kilo\watt\hour\per\square\metre} Strom, Klasse~A+. Die Emissionen sinken
+\SI{29}{\kWh\per\square\metre} Strom, Klasse~A+. Die Emissionen sinken
 von \SI{9.7}{} auf \SI{2.1}{\tonne} CO$_2$ im Jahr, die Kosten von rund
 \num{4500} auf \num{1000}~Euro (\cref{ch:sanierung}).
 
@@ -189,7 +189,7 @@ von \SI{9.7}{} auf \SI{2.1}{\tonne} CO$_2$ im Jahr, die Kosten von rund
   \centering
   \small
   \caption{Effizienzklassen des Energieausweises nach Anlage~10 GModG, nach dem
-    Endenergiebedarf in \si{\kilo\watt\hour\per\square\metre} im Jahr.}
+    Endenergiebedarf in \si{\kWh\per\square\metre} im Jahr.}
   \label{tab:effizienzklassen}
   \begin{tabular}{l*{9}{c}}
     \toprule
@@ -223,7 +223,7 @@ Sanierungszustände fort.
   Heizwärmebedarfs. (Hinweis: Wie ändert sich die Gradtagzahl, wenn auch die
   Heizgrenze um ein Grad sinkt? Die Faustregel lautet sechs Prozent.)
 \item Ein Haus hat \SI{180}{\watt\per\kelvin}, eine Heizlast von
-  \SI{5.4}{\kilo\watt} und verbraucht \SI{11000}{\kilo\watt\hour}. Wie viele
+  \SI{5.4}{\kilo\watt} und verbraucht \SI{11000}{\kWh}. Wie viele
   Vollbenutzungsstunden sind das, und was sagt die Zahl über die Auslegung?
 \item Warum ist der Ausnutzungsgrad in \eqref{eq:monatsbilanz} für ein schweres
   Haus größer? Betrachten Sie die Grenzfälle $\tau \to 0$ und $\tau \to \infty$.
