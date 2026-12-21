@@ -81,8 +81,9 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         heat transfer coefficient H in W/K per group), windows (area per
         orientation), H_V (W/K), n (1/h), Q_ref (kWh/a), years (`year_results`
         per standard year), floors (plan per floor, see `floor_plans`),
-        constructions (see `constructions`) and heatload (the room-by-room
-        calculation, see `heat_load_details`).
+        constructions (see `constructions`), heatload (the room-by-room
+        calculation, see `heat_load_details`) and heating (see
+        `heating_data`).
     """
     b = building
     hl = heat_load(b)
@@ -126,7 +127,55 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         "floors": floor_plans(b, hl),
         "constructions": constructions(b),
         "heatload": heat_load_details(b, hl),
+        "heating": heating_data(b, hl),
     }
+
+
+def heating_data(building, hl=None):
+    """Emitters and heating circuits of a building with the hydraulic balancing.
+
+    Parameters
+    ----------
+    building : homesweethome.building.Building
+    hl : homesweethome.heatload.HeatLoad, optional
+        Heat load result; computed if not given.
+
+    Returns
+    -------
+    dict or None
+        None if no room has emitters. rooms: name, theta (degC), phi (heat load
+        in W), fixed (output in W of its emitters on mixed circuits) and
+        emitters (name, label, phi_n in W, n, mixed). circuits: name, theta_v,
+        theta_r, mixed, head (m), flow (m^3/h) and rows in the order of the
+        strands (emitter, strand, theta_r, flow in l/h, dp_valve in Pa, kv,
+        short); empty without circuits or if `Building.check` finds problems.
+    """
+    from .hvac.system import balance, check_system, split_by_circuit
+    if not any(r.emitters for r in building.rooms):
+        return None
+    hl = hl or heat_load(building)
+    phi = {r.name: float(r.phi_HL) for r in hl.rooms}
+    rooms = []
+    for r in building.rooms:
+        if not (r.emitters and r.name in phi):
+            continue
+        direct, fixed = split_by_circuit(building, r)
+        rooms.append({"name": r.name, "theta": r.theta, "phi": round(phi[r.name]), "fixed": round(fixed),
+                      "emitters": [{"name": e.name, "label": e.description, "phi_n": round(e.phi_n),
+                                    "n": round(e.n, 3), "mixed": all(e is not d for d in direct)}
+                                   for e in r.emitters]})
+    circuits = []
+    if building.heating is not None and not check_system(building):
+        b = balance(building, hl)
+        for c in building.heating.circuits:
+            circuits.append({
+                "name": c.name, "theta_v": c.theta_v, "theta_r": c.theta_r, "mixed": c.mixed,
+                "head": round(float(b.head[c.name]), 2), "flow": round(float(b.flow[c.name]), 3),
+                "rows": [{"emitter": r.emitter.name, "strand": r.strand, "theta_r": round(float(r.theta_r), 1),
+                          "flow": round(1000*float(r.flow)), "dp_valve": round(float(r.dp_valve)),
+                          "kv": round(float(r.kv), 3), "short": bool(r.short)}
+                         for r in b.rows if r.circuit == c.name]})
+    return {"rooms": rooms, "circuits": circuits}
 
 
 def heat_load_details(building, hl=None):

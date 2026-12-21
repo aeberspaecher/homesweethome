@@ -112,6 +112,45 @@ das Geschoss ein Schema: jeder Raum ein Rechteck mit seiner Fläche, gelegt nach
 den Himmelsrichtungen seiner Außenwände. Auf die Rechnung hat der Umriss keinen
 Einfluss; die Wandflächen trägt man weiter selbst ein.
 
+### Heizkörper und Heizkreise
+
+Freiwillig nennt die Datei auch die Heizung. `emitters` listet je Raum die Heizflächen (Kennlinie nach
+DIN EN 442), `heating` die Heizkreise mit ihren Strängen:
+
+```yaml
+rooms:
+  - name: Wohnen
+    emitters:
+      - {type: 22, height: 0.6, length: 1.4}                                  # Plattenheizkörper
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.16, sections: 20}
+  - name: Bad
+    emitters:
+      - {name: Bad HK, kind: badheizkoerper, phi_n: 900}                      # Typenschild, 75/65/20
+      - {name: Bad Boden, kind: fussbodenheizung, area: 8, q: 60, theta_v: 40, theta_r: 33}
+heating:
+  circuits:
+    - name: Heizkörper
+      theta_v: 70
+      theta_r: 55
+      strands:                                    # [Name, Rohrlänge ab dem vorigen, ggf. Innendurchmesser] in m
+        - {name: Strang 1, d: 0.016, emitters: [[Wohnen 1, 6.0], [Wohnen 2, 4.0], [Bad HK, 5.0]]}
+    - {name: Boden, theta_v: 40, theta_r: 33, mixed: true, strands: [{emitters: [[Bad Boden, 5.0]]}]}
+```
+
+- **Typ statt Datenblatt:** `type` und `sections` schlagen typische Katalogwerte nach
+  (`data/radiators.csv`). `phi_n` vom Typenschild geht vor, mit `n` und `rating: [90, 70, 20]`, wenn sie abweichen.
+- **Namen:** ein Heizkörper heißt wie sein Raum, bei mehreren „Raum 1“, „Raum 2“, oder nach `name`.
+- **Mehrere Heizkreise:** jeder hat seine Pumpe und seine Auslegungstemperaturen, `mixed: true` setzt einen Mischer davor.
+- **Reihenfolge:** Ein Strang zählt die Heizkörper so auf, wie der Vorlauf sie erreicht. Davon hängen
+  Druckverlust und Ventileinstellung ab, nicht die Heizlast. `layout: tichelmann` führt den Rücklauf in
+  gleicher Richtung weiter. Einrohrheizungen kennt das Format nicht.
+
+Wer nur `emitters` angibt, bekommt den nötigen Vorlauf je Raum (`renovation.supply_by_room`); mit `heating` rechnet
+`hvac.balance` den hydraulischen Abgleich und zeichnet das Schema. Beispiel mit zwei Heizkreisen:
+`siedlungshaus_1928.yaml`, gerechnet in Notebook 402 (Heizkörper und Heizkreise im Haus).
+
+![Hydraulikschema des Siedlungshauses 1928](figures/heizkreise.png)
+
 ### Balkenlagen mit Luft
 
 Eine Balkenlage oder Sparren ohne Dämmung zwischen den Hölzern ist eine gemischte
@@ -226,19 +265,20 @@ homesweethome/
 ├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551)
 └── hvac/
     ├── emitters.py      Heizkörper und Fußbodenheizung (DIN EN 442, DIN EN 1264)
+    ├── system.py        Heizkörper je Raum, Heizkreise, Stränge, hydraulischer Abgleich
     ├── heating_curve.py Heizkurve: Vorlauf über Außentemperatur
     ├── hydraulics.py    Rohrnetz, Ventile, Pumpen, Mischer, Weiche (Newton-Verfahren)
     ├── heat_pump.py     COP, Leistung, Bivalenz, JAZ; Kennfeld aus Datenblatt
     ├── schematic.py     Hydraulikschema, Rohre nach Wassertemperatur gefärbt
     └── examples.py      Beispielanlagen
-data/ im Paket: materials.csv, hygric.csv, u_pauschal.csv, buildings/*.yaml
+data/ im Paket: materials.csv, hygric.csv, radiators.csv, u_pauschal.csv, buildings/*.yaml
 ```
 
 Das **Hauslabor** (`docs/_extra/hauslabor/`) ist eine statische Seite der Doku, die die
 Beispielhäuser im Browser rechnet. Ihre Daten (Leitwerte je Bauteilgruppe, Tagesmittel des
 Testjahrs, die Stundensimulation in drei synthetischen Standardjahren (`climate.standard_year`:
 kühl, mittel, mild) als Kalibrierung und für das Jahresdiagramm, dazu die schematischen Grundrisse mit der
-Heizlast je Raum und die Schichtaufbauten der Hüllbauteile) schreibt `scripts/make_hauslabor_data.py`;
+Heizlast je Raum, die Schichtaufbauten der Hüllbauteile, die Heizkörper und der Abgleich der Heizkreise) schreibt `scripts/make_hauslabor_data.py`;
 nach Änderungen an den Beispielhäusern neu laufen lassen.
 
 Schieberegler, Kosten über die Jahre und Variantenvergleich rechnet die Seite selbst in

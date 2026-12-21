@@ -98,6 +98,30 @@ Heizlast\index{heizlast@Heizlast} aus Baujahr und Fläche und stellt die Ventile
 (\cref{ch:heizlast}), bemisst daraus die Volumenströme und rechnet das Rohrnetz;
 es ist das richtige, wenn eine Wärmepumpe kommen soll.
 
+\Cref{fig:ch10_haus} zeigt Verfahren~B für ein ganzes Haus, das Siedlungshaus von 1928
+mit zwei Strängen und einem gemischten Fußbodenkreis. Aus der Heizlast des Raums und
+der Kennlinie \eqref{eq:heizkoerper} folgt der Rücklauf jedes Heizkörpers, daraus sein
+Volumenstrom. Die Volumenströme addieren sich am Strang von hinten nach vorn, und
+darum kommt es auf die \emph{Reihenfolge} an: Das erste Rohrstück trägt das Wasser aller
+Heizkörper, das letzte nur das des letzten. Der Flur am Anfang des langen Strangs braucht
+\SI{52}{\litre\per\hour} und ein enges Ventil mit $k_v = 0{,}15$. Im Dachgeschoss
+hängen vier gleiche Heizkörper mit gleichem Bedarf; am kurzen Strang bekommen sie
+$k_v = 0{,}32$ und $0{,}33$, am langen $0{,}41$ und $0{,}44$. Ohne Abgleich, mit
+gleich weit offenen Ventilen ($k_v = 0{,}6$) und der Pumpe auf \SI{2}{\metre}, liefe doppelt so viel Wasser
+um, und der Rücklauf käme mit \SI{60}{\celsius} statt \SI{53}{\celsius} zurück. Führt man den
+Rücklauf in derselben Richtung weiter wie den Vorlauf\index{vorlauftemperatur@Vorlauftemperatur}, statt ihn umkehren zu lassen
+(\emph{Tichelmann}), werden alle Wege etwa gleich lang, und der Einfluss der
+Reihenfolge verschwindet fast.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch10_haus}
+  \caption{Heizung des Siedlungshauses von 1928 nach dem Abgleich: zwei Stränge mit
+    Heizkörpern bei \SI{70}{\celsius} Vorlauf, darunter der gemischte Kreis der Fußbodenheizung mit
+    \SI{42}{\celsius} (\notebook{402}).}
+  \label{fig:ch10_haus}
+\end{figure}
+
 \begin{figure}[t]
   \centering
   \includegraphics{ch10_abgleich}
@@ -139,7 +163,7 @@ Folge, die in der Praxis oft übersehen wird (\cref{fig:ch10_weiche}):
 \begin{itemize}
   \item Ist der Primärstrom größer, fließt heißes Wasser durch die Weiche nach unten
     in den Rücklauf zum Erzeuger. Die Heizkreise bekommen die volle
-    Vorlauftemperatur\index{vorlauftemperatur@Vorlauftemperatur}, aber der Rücklauf zum Kessel wird warm, und der
+    Vorlauftemperatur, aber der Rücklauf zum Kessel wird warm, und der
     Brennwerteffekt geht verloren.
   \item Ist der Sekundärstrom größer, steigt Rücklaufwasser in der Weiche auf und
     wird dem Vorlauf beigemischt. Die Kreise bekommen weniger als der Erzeuger
@@ -221,7 +245,8 @@ Kessel oder der Verzicht auf die Weiche.
 \begin{computebox}
 \Notebook{401} rechnet Druckverluste, Pumpen und Betriebspunkte, den
 hydraulischen Abgleich, die Weiche und die Bestandsanlage dieses Abschnitts mit
-allen Pumpenstufen, jeweils mit ihrem Schema.
+allen Pumpenstufen, jeweils mit ihrem Schema. \Notebook{402} gleicht ein ganzes Haus ab
+und gibt für jedes Ventil den $k_v$-Wert aus.
 \end{computebox}
 
 \begin{problems}

@@ -61,6 +61,9 @@ rooms:
     floor: EG
     area: 18.0
     height: 2.7
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 14}
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 14}
     elements:
       - {assembly: aussenwand, area: 10.14, to: outside, orientation: S}
       - {assembly: fenster, area: 3.36, to: outside, orientation: S}
@@ -73,6 +76,8 @@ rooms:
     floor: EG
     area: 16.0
     height: 2.7
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 25}
     elements:
       - {assembly: aussenwand, area: 11.82, to: outside, orientation: S}
       - {assembly: fenster, area: 1.68, to: outside, orientation: S}
@@ -84,6 +89,8 @@ rooms:
     floor: EG
     area: 12.0
     height: 2.7
+    emitters:
+      - {type: 22, height: 0.6, length: 1.6}
     elements:
       - {assembly: aussenwand, area: 11.82, to: outside, orientation: N}
       - {assembly: fenster, area: 1.68, to: outside, orientation: N}
@@ -95,6 +102,8 @@ rooms:
     floor: EG
     area: 10.0
     height: 2.7
+    emitters:
+      - {kind: gliederheizkoerper, height: 1.0, depth: 0.11, sections: 15}
     elements:
       - {assembly: aussenwand, area: 10.9, to: outside, orientation: N}
       - {assembly: fenster, area: 0.6, to: outside, orientation: N, name: treppenfenster}
@@ -108,6 +117,8 @@ rooms:
     floor: OG
     area: 18.0
     height: 2.7
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 26}
     elements:
       - {assembly: aussenwand, area: 10.14, to: outside, orientation: S}
       - {assembly: fenster, area: 3.36, to: outside, orientation: S}
@@ -119,6 +130,8 @@ rooms:
     floor: OG
     area: 16.0
     height: 2.7
+    emitters:
+      - {type: 22, height: 0.6, length: 1.2}
     elements:
       - {assembly: aussenwand, area: 11.82, to: outside, orientation: S}
       - {assembly: fenster, area: 1.68, to: outside, orientation: S}
@@ -130,6 +143,9 @@ rooms:
     floor: OG
     area: 12.0
     height: 2.7
+    emitters:
+      - {name: Bad Heizkörper, type: 33, height: 0.6, length: 1.0}
+      - {name: Bad Boden, kind: fussbodenheizung, area: 10.0, q: 65, theta_v: 42, theta_r: 35, spacing: 0.10}
     elements:
       - {assembly: aussenwand, area: 11.82, to: outside, orientation: N}
       - {assembly: fenster, area: 1.68, to: outside, orientation: N}
@@ -141,6 +157,8 @@ rooms:
     floor: OG
     area: 10.0
     height: 2.7
+    emitters:
+      - {kind: fussbodenheizung, area: 9.0, q: 100, theta_v: 42, theta_r: 35, spacing: 0.15}
     elements:
       - {assembly: aussenwand, area: 12.9, to: outside, orientation: N}
       - {assembly: fenster, area: 0.6, to: outside, orientation: N, name: treppenfenster}
@@ -153,6 +171,9 @@ rooms:
     area: 28.0
     height: 2.5
     volume: 65.3
+    emitters:
+      - {type: 22, height: 0.6, length: 1.3}
+      - {type: 22, height: 0.6, length: 1.3}
     elements:
       - {assembly: dachschraege, area: 8.54, to: outside, orientation: S, tilt: 45}
       - {assembly: dachfenster, area: 1.0, to: outside, orientation: S, tilt: 45}
@@ -168,6 +189,9 @@ rooms:
     area: 28.0
     height: 2.5
     volume: 65.3
+    emitters:
+      - {type: 22, height: 0.6, length: 1.3}
+      - {type: 22, height: 0.6, length: 1.3}
     elements:
       - {assembly: dachschraege, area: 8.54, to: outside, orientation: S, tilt: 45}
       - {assembly: dachfenster, area: 1.0, to: outside, orientation: S, tilt: 45}
@@ -177,3 +201,25 @@ rooms:
       - {assembly: aussenwand_dg, area: 16.07, to: outside, orientation: E}
       - {assembly: fenster, area: 1.68, to: outside, orientation: E}
       - {assembly: kehlbalkendecke, area: 22.5, to: unheated, b_u: 0.9, tilt: 0}
+# Zentralheizung aus den 1960er-Jahren mit zwei Steigsträngen, im Dachgeschoss und
+# in Küche und Kinderzimmer später mit Plattenheizkörpern ergänzt; Bad und Flur im
+# OG seit der Badsanierung mit Fußbodenheizung an einem gemischten Heizkreis. Je
+# Strang die Heizkörper in der Reihenfolge, in der der Vorlauf sie erreicht:
+# [Name, Rohrlänge ab dem vorigen in m (einfach), ggf. Innendurchmesser ab hier in m].
+heating:
+  circuits:
+    - name: Heizkörper
+      theta_v: 70
+      theta_r: 55
+      strands:
+        - name: Strang West
+          emitters: [[Wohnen 1, 5.0, 0.020], [Wohnen 2, 4.0], [Schlafen, 4.0, 0.016], [Zimmer DG West 1, 5.0], [Zimmer DG West 2, 4.0, 0.013]]
+        - name: Strang Ost
+          emitters: [[Flur EG, 3.0, 0.020], [Küche, 4.0], [Essen, 5.0], [Bad Heizkörper, 4.0], [Kind, 5.0, 0.016], [Zimmer DG Ost 1, 5.0], [Zimmer DG Ost 2, 4.0, 0.013]]
+    - name: Fußboden OG
+      theta_v: 42
+      theta_r: 35
+      mixed: true
+      strands:
+        - name: Verteiler OG
+          emitters: [[Bad Boden, 6.0, 0.016], [Flur OG, 0.5]]

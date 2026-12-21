@@ -49,6 +49,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 **Heizgrenztemperatur**, in °C
 : Außentemperatur, ab der ein Haus nicht mehr geheizt werden muss, weil Sonne und innere Gewinne reichen. Altbau etwa 15 °C, gut gedämmt 10 bis 12 °C. Notebook 330 (Energiesignatur aus dem Verbrauch).
 
+**Heizkörperexponent** ($n$)
+: Hochzahl der Heizkörperkennlinie: 1,3 für Platten- und Gliederheizkörper, 1,4 für Konvektoren, 1,1 für Fußbodenheizung. Je größer, desto stärker fällt die Leistung bei kühlem Vorlauf. Notebook 400 (Heizkreis und Heizkurve).
+
 **Heizkurve**
 : Regelung der Vorlauftemperatur nach der Außentemperatur. Notebook 400 (Heizkreis und Heizkurve).
 
@@ -59,7 +62,7 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 : Wärme, die die Heizung im Jahr in die Räume bringen muss. Ohne Verluste von Erzeugung und Verteilung. Notebook 310 (Gebäude als RC-Netzwerk).
 
 **Hydraulischer Abgleich**
-: Einstellen der Ventile so, dass jeder Heizkörper den Volumenstrom bekommt, den er für seine Heizlast braucht. Notebook 401 (Hydraulik und Pumpen).
+: Einstellen der Ventile so, dass jeder Heizkörper den Volumenstrom bekommt, den er für seine Heizlast braucht. Notebook 402 (Heizkörper und Heizkreise im Haus).
 
 **Innendämmung**
 : Dämmung auf der Raumseite einer Außenwand. Die alte Wand wird kalt; ohne Nachweis zulässig nur bis $\Delta R = 0{,}5$ oder mit $s_d \ge 0{,}5$ m bis $\Delta R = 1{,}0$ (DIN 4108-3). Notebook 110 (Tauwasser und Glaser-Verfahren).
@@ -87,6 +90,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 
 **Normaußentemperatur** ($\theta_e$), in °C
 : Auslegungs-Außentemperatur des Standorts für die Heizlast, in Deutschland etwa −10 bis −16 °C. Notebook 300 (Heizlast nach DIN EN 12831-1).
+
+**Normwärmeleistung (Heizkörper)** ($\Phi_n$), in W
+: Wärme, die ein Heizkörper nach DIN EN 442 bei 75/65/20 °C (Vorlauf, Rücklauf, Raum) abgibt. Alte Angaben gelten oft für 90/70/20 °C und sind um rund ein Viertel höher. Notebook 400 (Heizkreis und Heizkurve).
 
 **Ohnehin-Kosten**, in €
 : Kosten, die auch ohne Energiesparen anfallen (Putz erneuern, Fenster ersetzen). Der Energiesparmaßnahme ist nur der Mehrpreis anzurechnen. Notebook 610 (Wirtschaftlichkeit und Förderung).

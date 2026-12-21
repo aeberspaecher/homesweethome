@@ -17,6 +17,9 @@ def two_roof_storeys():
     """Siedlungshaus 1928 with the Spitzboden above the collar beams heated as a studio."""
     d = yaml.safe_load((DATA/"siedlungshaus_1928.yaml").read_text(encoding="utf-8"))
     d = copy.deepcopy(d)
+    del d["heating"]                       # the studio has no radiator: envelope only
+    for r in d["rooms"]:
+        del r["emitters"]
     d["assemblies"]["zwischendecke"] = {"heat_flow": "up", "layers": [
         ["nadelholz", 0.024], ["mineralwolle_035", 0.10], ["nadelholz", 0.024]]}
     for r in d["rooms"]:

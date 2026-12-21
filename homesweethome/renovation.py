@@ -32,7 +32,7 @@ DIN V 4701-10:2003-08, standard value for domestic hot water.
 """
 
 import itertools
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -43,6 +43,7 @@ from .heatload import heat_load
 from .hvac.emitters import Emitter
 from .hvac.heat_pump import HeatPump, seasonal_performance
 from .hvac.heating_curve import HeatingCurve
+from .hvac.system import room_supply, split_by_circuit
 from .simulation import simulate
 
 
@@ -60,7 +61,7 @@ class Measure:
     cost : float
         Investment in EUR (full cost; subsidies are up to the user).
     radiators : dict
-        Room -> factor on the rated output of its radiators (radiator exchange).
+        Room -> factor on the rated output of its emitters (radiator exchange).
     heating : str, optional
         New heat generator: "waermepumpe" or "gas".
     theta_shift : float
@@ -143,22 +144,65 @@ def efficiency_class(final_energy_specific):
 
 
 def default_radiators(building, theta_v=70.0, theta_r=55.0, reserve=1.0):
-    """Rated outputs (75/65/20) of radiators sized for the building's heat load at 70/55 degC."""
+    """The emitters of the building file, room by room.
+
+    Rooms without emitters get the rated output (75/65/20) of a panel radiator
+    sized for their heat load at theta_v/theta_r.
+
+    Returns
+    -------
+    dict
+        Room -> list of `Emitter`, or the rated output in W where it is assumed.
+    """
     hl = heat_load(building)
     out = {}
     for r in hl.rooms:
-        em = Emitter.from_design(r.phi_HL*reserve, theta_v, theta_r, r.theta)
-        out[r.name] = em.phi_n
+        own = building.room(r.name).emitters
+        out[r.name] = list(own) if own else \
+            Emitter.from_design(r.phi_HL*reserve, theta_v, theta_r, r.theta).phi_n
     return out
+
+
+def _emitters(value):
+    """List of emitters from a rated output in W, an Emitter or a list of them."""
+    if isinstance(value, Emitter):
+        return [value]
+    if isinstance(value, (list, tuple)):
+        return list(value)
+    return [Emitter.radiator(value)]
+
+
+def supply_by_room(building, radiators=None, spread=7.0):
+    """Supply temperature in degC every room needs at the design point.
+
+    Parameters
+    ----------
+    building : Building
+    radiators : dict, optional
+        Room -> rated output in W (panel radiator, n = 1.3), `Emitter` or list of
+        emitters; default `default_radiators`.
+    spread : float
+        Supply minus return temperature in K.
+
+    Returns
+    -------
+    dict
+        Room -> temperature. Emitters on a mixed circuit of the building keep
+        that circuit's temperature and only take their share off the heat load
+        (`hvac.system.split_by_circuit`); a room heated by them alone is left out.
+    """
+    radiators = default_radiators(building) if radiators is None else radiators
+    need = {}
+    for r in heat_load(building).rooms:
+        direct, fixed = split_by_circuit(building, building.room(r.name), _emitters(radiators[r.name]))
+        if direct:
+            need[r.name] = room_supply(r.phi_HL - fixed, r.theta, direct, spread)
+    return need
 
 
 def supply_needed(building, radiators, spread=7.0):
     """Supply temperature in degC the critical room needs at the design point, and the room."""
-    hl = heat_load(building)
-    need = {}
-    for r in hl.rooms:
-        em = Emitter.radiator(radiators[r.name])
-        need[r.name] = em.required_supply(r.phi_HL, theta_i=r.theta, spread=spread)
+    need = supply_by_room(building, radiators, spread)
     room = max(need, key=need.get)
     return need[room], room
 
@@ -178,7 +222,9 @@ class Planner:
     boiler_efficiency : float
         Annual efficiency of the boiler (on the net calorific value).
     radiators : dict, optional
-        Rated outputs of the existing radiators (default: sized for 70/55 degC).
+        Existing emitters: room -> rated output in W, `Emitter` or list of them
+        (default `default_radiators`: those of the building file, else sized for
+        70/55 degC).
     prices : Prices
     heat_pump_sizing : float
         Heat pump capacity at the design outside temperature as a fraction of
@@ -212,7 +258,8 @@ class Planner:
             if m.constructions or m.changes:
                 b = b.with_constructions(m.constructions, **m.changes)
             for room, f in m.radiators.items():
-                rad[room] *= f
+                rad[room] = rad[room]*f if isinstance(rad[room], (int, float)) else \
+                    [replace(e, phi_n=e.phi_n*f, label="") for e in _emitters(rad[room])]
             if m.heating:
                 heating = m.heating
         return b, rad, heating
@@ -252,13 +299,14 @@ class Planner:
         area = b.heated_area
         Q_h = sim.Q_h
         Q_w = self.dhw*area
-        tv, _ = supply_needed(b, rad)
+        tv, critical = supply_needed(b, rad)
         tr = tv - 7.0
         if heating == "waermepumpe":
             hp = HeatPump()
             hp.phi_nominal = self.heat_pump_sizing*hl.phi_HL/max(
                 float(hp.capacity(b.location.theta_e))/hp.phi_nominal, 1e-6)
-            curve = HeatingCurve(tv, tr, b.location.theta_e, 20.0, 1.3)
+            n = max(e.n for e in _emitters(rad[critical]))     # the critical room bends the curve
+            curve = HeatingCurve(tv, tr, b.location.theta_e, 20.0, n)
             sp = seasonal_performance(sim, hp, curve)
             W_h = sp["W"]
             # hot water: COP at the yearly mean outside temperature

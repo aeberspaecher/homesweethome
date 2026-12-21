@@ -219,6 +219,14 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
   <div class="parts" id="parts"></div>
   <p class="note">Grundrisse ohne Raumumrisse (outline) sind ein Schema: Raumgrößen nach Fläche, Lage nach den Himmelsrichtungen der Außenwände. Die nötige Dämmdicke ist d = λ (1/U<sub>neu</sub> − 1/U<sub>alt</sub>) ohne Wärmebrücken und Befestigung.</p>
 </div></section>
+<section class="band" id="heizflaechen" hidden><div class="wrap">
+  <h2>Heizkörper und Heizkreise</h2>
+  <p class="lede" id="hz-lede"></p>
+  <div class="tbl"><table class="var" id="hz-table"></table></div>
+  <p class="verdict" id="hz-text"></p>
+  <div id="hz-kreise"></div>
+  <p class="note">Leistung nach DIN EN 442: Φ = Φ<sub>n</sub> (Δθ/49,8 K)<sup>n</sup> mit der logarithmischen Übertemperatur, hier bei 7 K Spreizung. Die Heizlast der Räume folgt den Schiebereglern im Verhältnis des ganzen Hauses; welcher Raum von welcher Maßnahme am meisten hat, rechnet nur die Bibliothek. Heizflächen an einem gemischten Heizkreis behalten dessen Vorlauf. Volumenströme und Ventile gelten für den Bestand (<code>homesweethome.hvac.system</code>).</p>
+</div></section>
 <section class="band sec-alt" id="werkstatt"><div class="wrap">
   <h2>Aufbau-Werkstatt</h2>
   <p class="lede">Schichten tauschen, dicker machen, Dampfbremse einziehen: Die Bibliothek rechnet U-Wert (DIN EN ISO 6946), Tauwasser nach Glaser (DIN 4108-3) und Schimmelgefahr (DIN 4108-2) hier im Browser. Beim ersten Mal lädt die Seite dafür Python (einmalig etwa 30 MB).</p>
@@ -293,6 +301,15 @@ function validHouse(h) {
     && Object.values(h.groups).every(g => g && num(g.H) && num(g.U) && num(g.area))
     && h.windows && ["S", "E", "W", "N"].every(o => num(h.windows[o] ?? 0));
 }
+function validHeating(z) {
+  const num = x => typeof x === "number" && isFinite(x);
+  return !!z && Array.isArray(z.rooms) && z.rooms.length > 0
+    && z.rooms.every(r => r && num(r.theta) && num(r.phi) && num(r.fixed) && Array.isArray(r.emitters)
+      && r.emitters.every(e => e && num(e.phi_n) && num(e.n)))
+    && Array.isArray(z.circuits)
+    && z.circuits.every(c => c && num(c.theta_v) && num(c.head) && num(c.flow) && Array.isArray(c.rows)
+      && c.rows.every(r => r && num(r.theta_r) && num(r.flow) && num(r.kv)));
+}
 function addHouse(h) {
   const label = String(h.label || "Eigenes Haus").slice(0, 60);
   const key = "eigen:" + label;
@@ -304,6 +321,7 @@ function addHouse(h) {
             years: h.years && typeof h.years === "object" && Object.values(h.years).every(y => y && Array.isArray(y.heat_day) && y.overheating) ? h.years : null,
             floors: Array.isArray(h.floors) ? h.floors : null,
             constructions: Array.isArray(h.constructions) ? h.constructions : null,
+            heating: validHeating(h.heating) ? h.heating : null,
             heatload: h.heatload && Array.isArray(h.heatload.rooms) ? h.heatload : null};
   return key;
 }
@@ -1077,6 +1095,69 @@ function drawParts(h, st) {
   }).join("");
 }
 
+// ---- emitters (DIN EN 442) and heating circuits ------------------------------
+const SPREAD = 7, DT_N = 10 / Math.log(55 / 45);
+const roomOutput = (r, tv) => {       // W of the emitters on the generator's supply temperature
+  const a = tv - r.theta, b = a - SPREAD;
+  return b > 0 ? r.emitters.reduce((q, e) => q + (e.mixed ? 0 : e.phi_n * Math.pow(SPREAD / Math.log(a / b) / DT_N, e.n)), 0) : 0;
+};
+function roomSupply(r, phi) {         // supply temperature that gives phi; null: only mixed circuits
+  if (r.emitters.every(e => e.mixed)) return null;
+  if (phi <= r.fixed) return r.theta;
+  let lo = r.theta + SPREAD, hi = 300;
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (roomOutput(r, m) + r.fixed < phi) lo = m; else hi = m; }
+  return hi;
+}
+function drawHeating(h, m) {
+  const z = h.heating;
+  $("heizflaechen").hidden = !z;
+  if (!z) return;
+  const f = m.phi / ref.phi, dt = s.ti - base.ti;
+  // room temperatures set in the heat load box: its temperatures and loads per room
+  const own = typeof hlCompute === "function" && h.heatload ? hlCompute(h.heatload, hlTemps(s.house)).rooms : [];
+  const rows = z.rooms.map(r0 => {
+    const o = own.find(x => x.name === r0.name) || {t: r0.theta, phi: r0.phi};
+    const r = {...r0, theta: o.t + dt}, phi = o.phi * f;
+    return {r, phi, tv: roomSupply(r, phi), out: roomOutput(r, s.vl) + r.fixed};
+  });
+  const direct = rows.filter(x => x.tv !== null);
+  const krit = direct.length ? direct.reduce((a, b) => (b.tv > a.tv ? b : a)) : null;
+  $("hz-lede").textContent = "Welchen Vorlauf jeder Raum am kältesten Tag braucht und was seine Heizflächen beim eingestellten Vorlauf von "
+    + fmt(s.vl) + " °C schaffen. Die Regler oben ändern beides.";
+  $("hz-table").innerHTML = `<tr><th>Raum</th><th style="text-align:left">Heizflächen</th><th>Normleistung</th><th>Heizlast</th><th>nötiger Vorlauf</th><th>bei ${fmt(s.vl)} °C</th></tr>`
+    + rows.map(x => {
+      const ok = x.out >= x.phi * 0.995;
+      return `<tr><td>${esc(x.r.name)}</td><td style="text-align:left;white-space:normal">${x.r.emitters.map(e => esc(e.label)).join("<br>")}</td>
+        <td>${fmt(x.r.emitters.reduce((a, e) => a + e.phi_n, 0))} W</td><td>${fmt(x.phi)} W</td>
+        <td>${x.tv === null ? "eigener Kreis" : (x === krit ? "<b>" : "") + fmt(x.tv, 1) + " °C" + (x === krit ? "</b>" : "")}</td>
+        <td${ok ? "" : ' style="color:var(--brick);font-weight:600"'}>${ok ? "reicht" : fmt(100 * x.out / x.phi) + " %"}</td></tr>`;
+    }).join("");
+  $("hz-text").textContent = krit ? `Kritischer Raum: ${krit.r.name} mit ${fmt(krit.tv, 1)} °C. `
+    + (krit.tv <= s.vl + 0.05 ? `Der eingestellte Vorlauf könnte auf ${fmt(Math.ceil(krit.tv))} °C sinken.`
+                       : `Der eingestellte Vorlauf von ${fmt(s.vl)} °C ist zu niedrig, oder dieser Raum braucht einen größeren Heizkörper.`) : "";
+  $("hz-kreise").innerHTML = z.circuits.map(c => {
+    const strands = [...new Set(c.rows.map(r => r.strand))];
+    const n = Math.max(...strands.map(st => c.rows.filter(r => r.strand === st).length)), dx = 128, W = 40 + dx * n;
+    const g = strands.map((st, j) => {
+      const rs = c.rows.filter(r => r.strand === st), y = 22 + 128 * j, xe = 40 + dx * (rs.length - 1) + 22;
+      return `<text x="0" y="${y - 8}" font-size="13" font-weight="600" fill="var(--ink)">${esc(st)}</text>
+        <path d="M0 ${y}H${xe}" stroke="var(--brick)" stroke-width="4"/><path d="M0 ${y + 52}H${xe}" stroke="var(--cold)" stroke-width="4"/>`
+        + rs.map((r, i) => {
+          const x = 40 + dx * i + 20;
+          return `<path d="M${x} ${y}v26" stroke="var(--brick)" stroke-width="3"/><path d="M${x} ${y + 26}v26" stroke="var(--cold)" stroke-width="3"/>
+            <rect x="${x - 17}" y="${y + 15}" width="34" height="22" fill="var(--bg)" stroke="${r.short ? "var(--brick)" : "var(--ink)"}" stroke-width="1.5"/>
+            ${[-8, 0, 8].map(d => `<path d="M${x + d} ${y + 15}v22" stroke="var(--ink)" stroke-width="1"/>`).join("")}
+            <text x="${x}" y="${y + 70}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(r.emitter)}</text>
+            <text x="${x}" y="${y + 85}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmt(r.flow)} l/h · k<tspan font-size="9" dy="2">v</tspan><tspan dy="-2"> ${fmt(r.kv, 2)}</tspan></text>`;
+        }).join("");
+    }).join("");
+    return `<h3 style="margin:20px 0 6px">${esc(c.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(c.theta_v)} °C Vorlauf${c.mixed ? ", gemischt" : ""} · Pumpe ${fmt(c.head, 1)} m, ${fmt(1000 * c.flow)} l/h</span></h3>
+      <div class="tbl"><svg viewBox="0 0 ${W} ${128 * strands.length}" style="width:${W}px;max-width:none" role="img" aria-label="Hydraulikschema ${esc(c.name)}">${g}</svg></div>`;
+  }).join("");
+}
+
+window.onRoomTemps = () => drawHeating(H[s.house], model(s));
+
 function partFoot(c, ov) {
   const m = c.moisture;
   let b = "";
@@ -1125,6 +1206,7 @@ function render() {
   drawMonths(m, k);
   if (s.house !== drawnPlan) { drawnPlan = s.house; hlSel = null; drawHeatLoad(); }
   drawParts(H[s.house], s);
+  drawHeating(H[s.house], m);
   drawCosts(e, energy({...base, heat: "gas"}, ref, k));
   drawYear(m, k);
   drawVariants();

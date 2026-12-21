@@ -3,7 +3,10 @@
 Modules
 -------
 emitters
-    Radiators and underfloor heating (DIN EN 442 characteristic).
+    Radiators by type and size and underfloor heating (DIN EN 442 characteristic).
+system
+    Emitters per room, heating circuits and strands of a building, hydraulic
+    balancing with valve settings.
 heating_curve
     Supply temperature over outside temperature.
 hydraulics
@@ -23,4 +26,5 @@ examples
 from .emitters import Emitter, log_mean_excess
 from .heating_curve import HeatingCurve
 from .hydraulics import HydraulicNetwork, Pipe, Pump, Source, Valve
+from .system import HeatingCircuit, HeatingSystem, Strand, Tap, balance
 from .heat_pump import HeatPump, distance_for_level, seasonal_performance, sound_pressure_level

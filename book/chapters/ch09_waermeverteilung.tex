@@ -70,6 +70,28 @@ ausgelegt war, braucht für 45/38 also zweieinhalbmal so große Heizflächen, od
 eine Heizlast, die nach einer Sanierung auf zwei Fünftel gesunken ist. Darum
 belegt eine Fußbodenheizung\index{fussbodenheizung@Fußbodenheizung} bei \SI{35}{\celsius} den ganzen Boden.
 
+\paragraph{Heizkörpertypen.} Bei Plattenheizkörpern nennt der Typ die Bauart: Die erste
+Ziffer zählt die wasserführenden Platten, die zweite die Konvektionsbleche dazwischen. Ein
+Typ~22 mit \SI{600}{\milli\metre} Höhe hat rund \SI{1700}{\watt} Normleistung je Meter,
+ein Typ~11 rund \SI{1000}{} und ein Typ~33 rund \SI{2350}{} (\cref{fig:ch09_typen} links).
+Bei alten Gliederheizkörpern zählt man die Glieder und misst Höhe und Tiefe. Der
+\emph{Heizkörperexponent\index{heizkoerperexponent@Heizkörperexponent}} $n$ kommt aus derselben Prüfung. Je mehr Wärme ein Heizkörper
+durch Konvektion abgibt, desto größer ist er: etwa $1{,}25$ bei Badheizkörpern aus Rohren, $1{,}3$
+bei Platten und Gliedern, $1{,}4$ bei Konvektoren. Bei hohem Vorlauf spielt das keine Rolle,
+bei niedrigem schon: Mit 45/38 gibt ein Konvektor noch \SI{30}{\percent} seiner Normleistung
+ab, ein Plattenheizkörper \SI{33}{\percent}, eine Fußbodenheizung \SI{39}{\percent}
+(\cref{fig:ch09_typen} rechts). Auf alten Typenschildern gilt die Leistung oft für 90/70/20;
+nach heutiger Norm sind das nur \SI{80}{\percent} davon.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch09_typen}
+  \caption{Links: Normwärmeleistung von Plattenheizkörpern je Meter Länge nach Typ und
+    Bauhöhe (typische Katalogwerte, 75/65/20). Rechts: Leistung verschiedener Heizflächen
+    im Verhältnis zur Normleistung bei \SI{20}{\celsius} Raumtemperatur (\notebook{400}).}
+  \label{fig:ch09_typen}
+\end{figure}
+
 Aus \eqref{eq:wasserwaerme} und \eqref{eq:heizkoerper} folgt auch, was ein
 größerer Volumenstrom bewirkt: wenig. Doppelt so viel Wasser hebt die mittlere
 Temperatur im Heizkörper nur um wenige Kelvin, die Leistung um einige Prozent,
@@ -176,7 +198,8 @@ eine um die Hälfte größere Normleistung und senkt das auf rund
 \begin{computebox}
 \Notebook{400} rechnet Heizkörperkennlinien und Heizkurven, zeigt Volumenstrom und
 Rücklauftemperatur, findet den kritischen Raum eines Hauses und zeichnet den
-Heizkreis als hydraulisches Schema.
+Heizkreis als hydraulisches Schema. \Notebook{402} macht das für ein ganzes Haus mit
+Heizkörpern nach Typ und Größe und zwei Heizkreisen.
 \end{computebox}
 
 \begin{hebelbox}{nur die kritischen Heizkörper tauschen}

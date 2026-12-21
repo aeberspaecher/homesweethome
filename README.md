@@ -73,6 +73,7 @@ print(glaser(wand).summary())
 | 340 | [Thermische Behaglichkeit](notebooks/340_thermische_behaglichkeit.ipynb) |
 | 400 | [Heizkreis und Heizkurve](notebooks/400_heizkreis_heizkurve.ipynb) |
 | 401 | [Hydraulik und Pumpen](notebooks/401_hydraulik_pumpen.ipynb) |
+| 402 | [Heizkörper und Heizkreise im Haus](notebooks/402_heizkoerper_heizkreise.ipynb) |
 | 410 | [Wärmepumpe im Bestand](notebooks/410_waermepumpe_im_bestand.ipynb) |
 | 411 | [Wärmepumpe und PV](notebooks/411_waermepumpe_und_pv.ipynb) |
 | 420 | [Lüftung und Wärmerückgewinnung](notebooks/420_lueftung_waermerueckgewinnung.ipynb) |

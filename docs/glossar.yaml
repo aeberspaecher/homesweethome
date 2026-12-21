@@ -138,7 +138,16 @@
   notebook: 400
 - term: Hydraulischer Abgleich
   text: 'Einstellen der Ventile so, dass jeder Heizkörper den Volumenstrom bekommt, den er für seine Heizlast braucht.'
-  notebook: 401
+  notebook: 402
+- term: Normwärmeleistung (Heizkörper)
+  symbol: '\Phi_n'
+  unit: 'W'
+  text: 'Wärme, die ein Heizkörper nach DIN EN 442 bei 75/65/20 °C (Vorlauf, Rücklauf, Raum) abgibt. Alte Angaben gelten oft für 90/70/20 °C und sind um rund ein Viertel höher.'
+  notebook: 400
+- term: Heizkörperexponent
+  symbol: 'n'
+  text: 'Hochzahl der Heizkörperkennlinie: 1,3 für Platten- und Gliederheizkörper, 1,4 für Konvektoren, 1,1 für Fußbodenheizung. Je größer, desto stärker fällt die Leistung bei kühlem Vorlauf.'
+  notebook: 400
 - term: Leistungszahl (COP)
   text: 'Wärme geteilt durch Strom einer Wärmepumpe in einem Betriebspunkt, zum Beispiel A2/W35 (Luft 2 °C, Wasser 35 °C).'
   notebook: 410

@@ -161,10 +161,11 @@ Wie die Wärme in die Räume kommt: Heizkörper, Heizkurve, Hydraulik, Pumpen un
 
 ### Heizkreis und Hydraulik
 
-Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydraulischer Abgleich, hydraulische Weiche am Beispiel einer Bestandsanlage.
+Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydraulischer Abgleich, hydraulische Weiche am Beispiel einer Bestandsanlage; Heizkörpertypen, Heizkreise und Voreinstellwerte für ein ganzes Haus.
 
 - {doc}`400 Heizkreis und Heizkurve <notebooks/400_heizkreis_heizkurve>`
 - {doc}`401 Hydraulik und Pumpen <notebooks/401_hydraulik_pumpen>`
+- {doc}`402 Heizkörper und Heizkreise im Haus <notebooks/402_heizkoerper_heizkreise>`
 
 ### Wärmepumpe
 
@@ -191,6 +192,7 @@ Bedarf aus Zapfungen, Verluste von Speicher und Zirkulation, Legionellen nach DV
 
 notebooks/400_heizkreis_heizkurve
 notebooks/401_hydraulik_pumpen
+notebooks/402_heizkoerper_heizkreise
 notebooks/410_waermepumpe_im_bestand
 notebooks/411_waermepumpe_und_pv
 notebooks/420_lueftung_waermerueckgewinnung
