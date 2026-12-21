@@ -144,20 +144,42 @@ table.heat td:not(:first-child){text-align:center}
 .multi div::after{content:"";position:absolute;top:-3px;bottom:-3px;left:var(--lim);border-left:2px solid var(--ink)}
 .multi i{display:block;height:6px;border-radius:2px;margin:1px 0}
 .multi em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+table.heat th.up{vertical-align:bottom;text-align:center}
+table.heat th.up span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);max-height:13em;text-align:left}
+table.var tr.sum td{font-weight:700;border-top:2px solid var(--ink)}
+.multi.head{font-weight:600;color:var(--mute);font-size:13px}
+.tscale{max-width:420px;margin:12px 34px 26px 14px;font-size:13px;color:var(--mute)}
+.tscale i{display:block;height:12px;border-radius:3px;background:linear-gradient(90deg,#1f4e79 0,#7fb0de 36%,#f5f0e8 70.4%,#f0b48a 84%,#b5452b 100%)}
+.tscale div{position:relative;height:1.4em}.tscale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .schema{width:100%;background:#fff;border-radius:8px;padding:8px}
 #bericht{display:none}
 @media print{
-@page{margin:14mm}
+@page{margin:14mm 14mm 16mm;@bottom-left{content:"Hauslabor, homesweethome";font:8pt sans-serif;color:#666}@bottom-right{content:"Seite " counter(page) " von " counter(pages);font:8pt sans-serif;color:#666}}
 body.druck>*:not(#bericht){display:none!important}
-body.druck #bericht{display:block;font-size:11pt}
+body.druck #bericht{display:block;font-size:10pt;line-height:1.4}
 body.druck{background:#fff}
 #bericht h1{font-size:24pt}#bericht h2{font-size:15pt;margin:16pt 0 6pt}
-#bericht section.new{break-before:page}
+#bericht section.new{break-before:page}#bericht section.new>h2{margin-top:0}
 #bericht svg,#bericht .part,#bericht .bar,#bericht .multi,#bericht tr,#bericht table.heat,#bericht img{break-inside:avoid}
 #bericht h2,#bericht h3,#bericht h4{break-after:avoid}
-#bericht table.var{font-size:8.5pt}#bericht table.var th,#bericht table.var td{padding:3pt 4pt;white-space:normal}
+#bericht table.var{font-size:8.5pt}#bericht table.var th,#bericht table.var td{padding:3pt 4pt}#bericht table.var th{white-space:normal}#bericht .tbl{overflow:visible}#bericht table.heat td{padding:1.5pt 4pt}#bericht table.heat th.up span{font-size:8pt}#bericht .note{break-inside:avoid}
 #bericht .figs{grid-template-columns:repeat(4,minmax(0,1fr))}
-#bericht .ws-res{grid-template-columns:repeat(2,minmax(0,1fr))}
+#bericht .ws-res{grid-template-columns:minmax(0,1fr);gap:8pt}
+#bericht .ws-res>div{break-inside:avoid}
+#bericht .ws-res>div>svg{max-width:120mm}
+#bericht .verdict,#bericht .lede{font-size:10pt;margin:4pt 0 6pt}#bericht .note{font-size:8.5pt;margin:4pt 0}
+#bericht h4{font-size:11pt;margin:8pt 0 3pt}#bericht .legend{font-size:8.5pt;margin:3pt 0}
+#bericht .part{padding:8pt}#bericht .parts{gap:8pt}#bericht .part>svg{max-height:62mm}#bericht .part .u{font-size:8.5pt;margin:2pt 0 4pt}
+#bericht .badges{margin-top:5pt;gap:4pt}#bericht .badge{font-size:8pt;padding:1pt 6pt}#bericht .tscale{margin:6pt 34px 14pt 14px}
+#bericht .bar{grid-template-columns:15em minmax(0,1fr) 6em;font-size:9pt;margin:2pt 0}#bericht .bar i{height:9pt}
+#bericht .multi{grid-template-columns:11em minmax(0,1fr) 10em;font-size:9pt;margin:3pt 0}
+#bericht .note,#bericht .lede{max-width:none}
+#bericht .in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14pt;font-size:8pt;margin:2pt 0 8pt}
+#bericht .in div{display:flex;justify-content:space-between;gap:8pt;border-bottom:1px solid var(--line);padding:2pt 0}
+#bericht .in span{color:var(--mute);min-width:0}#bericht .in b{font-weight:600;text-align:right}
+#bericht ul{margin:4pt 0;padding-left:14pt}#bericht li{margin:5pt 0}
+#bericht .keep{break-inside:avoid}
+#bericht dl{columns:2;column-gap:18pt;font-size:9pt;margin:6pt 0}#bericht dt{font-weight:700;break-after:avoid}#bericht dd{margin:0 0 6pt;break-inside:avoid}
 #bericht .parts{grid-template-columns:repeat(2,minmax(0,1fr))}
 #bericht *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -578,7 +600,7 @@ function drawPlans(h, phiOf = r => r.phi) {
       `<line x1="${X(x0)}" y1="${Y(y0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="#5ba3d0" stroke-width="9"/>`)).join("");
     const kw = f.rooms.reduce((a, r) => a + (num(r.phi) ? r.phi : 0), 0) / 1000;
     const vw = X(W), vh = Y(0);
-    return `<div><h3>${esc(f.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(kw, 1)} kW${f.scaled ? "" : " · Schema"}</span></h3>
+    return `<div><h3>${/^-?\d+$/.test(f.name) ? "Ebene " : ""}${esc(f.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(kw, 1)} kW${f.scaled ? "" : " · Schema"}</span></h3>
       <svg viewBox="-8 -8 ${vw + 46} ${vh + 16}" role="img" aria-label="Grundriss ${esc(f.name)}">${rooms}${walls}${windows}
       <path d="M${vw + 22} 70 l0 -40 m-7 10 l7 -10 l7 10" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
       <text x="${vw + 22}" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg></div>`;

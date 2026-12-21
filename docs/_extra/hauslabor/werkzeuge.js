@@ -7,7 +7,7 @@
 const {$, fmt, esc, path, python, paint, pyStatus, data: DATA} = window.HL;
 // room for the unit above the axis
 const axes = (W, Hh, x0, x1, y0, y1, xl, yl, L, B = 34) => window.HL.axes(W, Hh, x0, x1, y0, y1, xl, yl, L, B, yl ? 24 : 10);
-const MON = "JFMAMJJASOND".split("");
+const MON = "Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez".split(" ");
 const kwh = x => fmt(x) + " kWh";
 const val = id => $(id).value;
 const numOf = id => { const v = $(id).valueAsNumber; return isFinite(v) ? v : null; };
@@ -31,6 +31,7 @@ async function ask(name, params) {
 const TOOLS = {};            // id -> {title, run, draw}
 let current = "plan", token = 0;
 const results = {};          // id -> true once its output is valid for the present house
+const answers = {};          // id -> the numbers behind that output, for the summary of the report
 function out(id, html) { $("t-" + id + "-out").innerHTML = html; }
 async function run(id) {
   const t = TOOLS[id], mine = token;
@@ -41,6 +42,7 @@ async function run(id) {
     const r = await t.run();
     if (mine !== token) return false;
     t.draw(r);
+    answers[id] = r;
     results[id] = true;
     return true;
   } catch (e) {
@@ -178,7 +180,7 @@ $("panels").addEventListener("click", e => { const b = e.target.closest("[data-r
 // state of the house for the tools: today, or after the ticked measures of the roadmap
 const renovated = () => val("zu") === "saniert" ? {renovated: measureSpecs()} : {};
 const climate = () => ({climate: window.HL.state().klima || "mittel"});
-const stateText = () => val("zu") === "saniert" ? "Haus nach den angehakten Maßnahmen" : "Haus heute";
+const stateText = () => val("zu") === "saniert" ? `Haus nach den Maßnahmen ${measureSpecs().map(m => esc(m.label)).join(", ") || "(keine angehakt)"}` : "Haus heute, ohne Maßnahmen";
 function invalidate(ids = LIST.map(([k]) => k)) {
   token++;
   for (const k of ids) if (TOOLS[k]) { results[k] = false; out(k, ""); $("t-" + k + "-err").textContent = ""; }
@@ -254,21 +256,27 @@ TOOLS.plan = {title: "Sanierungsfahrplan",
     const heat = t => { const f = (t - lo) / Math.max(hi - lo, 1), p = [251, 227, 214], q = [181, 69, 43]; return `background:rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * f))});color:${f > 0.6 ? "#fff" : "#1d1a17"}`; };
     const invest = Object.values(r.notes).reduce((s, x) => s + x.cost, 0), grant = Object.values(r.notes).reduce((s, x) => s + x.subsidy, 0);
     const diff = r.cost0[N] - r.cost[N], cross = r.years.find((y, i) => i > 0 && r.cost[i] <= r.cost0[i] && r.cost.slice(i).every((c, j) => c <= r.cost0[i + j]));
+    const gap = horizon().years_between;
     const how = s => { const x = r.notes[s.measure]; if (!x) return ""; const p = [];
       if (x.d > 0.001) p.push(`rund ${fmt(100 * x.d)} cm Dämmung (WLS 035)`); if (x.U) p.push(`U ${fmt(x.U, 2)}`);
       if (x.rooms) p.push(Object.keys(x.rooms).length ? Object.entries(x.rooms).map(([k, f]) => `${k} × ${fmt(f, 1)}`).join(", ") : "kein Raum braucht einen größeren"); return p.join(", "); };
     out("plan", `<div class="figs">${fig(fmt(last.phi_HL / 1000, 1) + " kW", "Heizlast am Ende", "heute " + fmt(first.phi_HL / 1000, 1))}${fig(fmt(last.theta_v) + " °C", "nötiger Vorlauf", "heute " + fmt(first.theta_v))}
       ${fig(fmt(last.cost) + " €", "Energie im Jahr", "heute " + fmt(first.cost))}${fig(fmt(last.co2, 1) + " t", "CO₂ im Jahr", "heute " + fmt(first.co2, 1))}</div>
-      <div class="tbl" style="margin-top:14px"><table class="var"><tr><th>Schritt</th><th style="text-align:left">Ausführung</th><th>Heizlast</th><th>Vorlauf</th><th>Heizwärme</th><th>JAZ</th><th>Endenergie</th><th>Kosten/Jahr</th><th>CO₂/Jahr</th></tr>
+      <div class="tbl" style="margin-top:14px"><table class="var"><tr><th>Schritt</th><th style="text-align:left">Ausführung</th><th>Heizlast</th><th>Vorlauf</th><th>Heizwärme im Jahr</th><th>Arbeitszahl</th><th>Endenergie im Jahr (Klasse)</th><th>Energie im Jahr</th><th>CO₂ im Jahr</th></tr>
       ${st.map((s, i) => `<tr><td>${i ? i + ". " : ""}${esc(s.measure)}</td><td style="text-align:left;white-space:normal">${esc(how(s))}</td><td>${fmt(s.phi_HL / 1000, 1)} kW</td><td>${fmt(s.theta_v)} °C</td><td>${fmt(s.Q_h / 1000, 1)} MWh</td>
         <td>${s.spf ? fmt(s.spf, 2) : ""}</td><td>${fmt(s.final_specific)} kWh/m² (${s.class})</td><td>${fmt(s.cost)} €</td><td>${fmt(s.co2, 1)} t</td></tr>`).join("")}</table></div>
+      <div class="keep"><h4>Was die Maßnahmen kosten</h4><div class="tbl"><table class="var"><tr><th>Maßnahme</th><th>Beginn</th><th>Fläche</th><th>Kosten</th><th>je m²</th>${grant ? "<th>Förderung</th><th>Eigenanteil</th>" : ""}<th>spart an Energie</th></tr>
+      ${st.slice(1).map((s, i) => { const x = r.notes[s.measure], area = (ms.find(m => m.on && m.label === s.measure) || {}).area, save = st[i].cost - s.cost;
+        return `<tr><td>${i + 1}. ${esc(s.measure)}</td><td>${2027 + i * gap}</td><td>${area ? fmt(area) + " m²" : ""}</td><td>${fmt(x.cost)} €</td><td>${area ? fmt(x.cost / area) + " €" : ""}</td>${grant ? `<td>${fmt(x.subsidy)} €</td><td>${fmt(x.cost - x.subsidy)} €</td>` : ""}<td>${fmt(save)} €/Jahr</td></tr>`; }).join("")}
+      <tr class="sum"><td>Summe</td><td></td><td></td><td>${fmt(invest)} €</td><td></td>${grant ? `<td>${fmt(grant)} €</td><td>${fmt(invest - grant)} €</td>` : ""}<td>${fmt(first.cost - last.cost)} €/Jahr</td></tr></table></div></div>
+      <p class="note">Die Kosten sind die Eingaben aus der Maßnahmenliste, voreingestellt sind grobe Annahmen für die Vollkosten. Was ein Schritt spart, hängt von der Reihenfolge ab.</p>
       <div class="ws-res"><div><h4>Heizlast nach jedem Schritt</h4>${bars("phi_HL", "kW", 1000, 1)}</div>
-      <div><h4>Kosten über die Jahre</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Kumulierte Kosten mit und ohne Fahrplan">${a.g}${line(r.cost0, "var(--mute)")}${line(r.cost, "var(--brick)")}
+      <div><h4>Investition und Energie über die Jahre aufsummiert</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Kumulierte Kosten mit und ohne Fahrplan">${a.g}${line(r.cost0, "var(--mute)")}${line(r.cost, "var(--brick)")}
         <text x="60" y="26" font-size="13" fill="var(--mute)">ohne Maßnahmen, Gas: ${fmt(r.cost0[N] / 1000)} Tsd. €</text><text x="60" y="44" font-size="13" font-weight="600" fill="var(--brick)">Fahrplan mit Investition: ${fmt(r.cost[N] / 1000)} Tsd. €</text></svg></div></div>
-      <p class="verdict">${cross ? `Nach ${cross} Jahren ist der Fahrplan günstiger als nichts zu tun.` : `In ${N} Jahren holt der Fahrplan die Investition nicht ganz herein, es bleiben ${fmt(-diff / 1000, 1)} Tsd. €.`} Investition ${fmt(invest)} €${grant ? `, davon Förderung ${fmt(grant)} €` : ""}. Über ${N} Jahre ${fmt(r.co20[N] - r.co2[N])} t CO₂ weniger.</p>
-      <h4>Welchen Vorlauf jeder Raum braucht, °C</h4><div class="tbl"><table class="var heat"><tr><th>Raum</th>${st.map((s, i) => `<th>${i ? i + "." : "heute"}</th>`).join("")}</tr>
+      <p class="verdict">${cross ? `Nach ${cross} Jahren ist der Fahrplan günstiger als nichts zu tun.` : `Investition und Energie zusammen kosten in ${N} Jahren ${fmt(-diff)} € mehr, als nichts zu tun.`} Die Maßnahmen kosten ${fmt(invest)} €${grant ? `, davon trägt die Förderung ${fmt(grant)} €` : ""}. Über ${N} Jahre entstehen ${fmt(r.co20[N] - r.co2[N])} t CO₂ weniger.</p>
+      <h4>Welche Vorlauftemperatur jeder Raum braucht, in °C, heute und nach jedem Schritt</h4><div class="tbl"><table class="var heat"><tr><th>Raum</th>${st.map((s, i) => `<th class="up"><span>${i ? `${i}. ${esc(s.measure)}` : "heute"}</span></th>`).join("")}</tr>
       ${rooms.map(q => `<tr><td>${esc(q.name)}</td>${st.map(s => { const v = (s.rooms.find(x => x.name === q.name) || {}).theta_v; return v === null || v === undefined ? "<td></td>" : `<td style="${heat(v)}">${fmt(v)}</td>`; }).join("")}</tr>`).join("")}</table></div>
-      <p class="note">Der höchste Wert einer Spalte bestimmt den Vorlauf im ganzen Haus, Räume mit eigenem gemischtem Kreis fehlen. Ohne Heizkörper in der Gebäudedatei gelten solche, die heute für 70/55 °C passen. Die Wärmepumpe wird in jedem Zustand neu ausgelegt. Preise ohne Teuerung, CO₂-Preis nach dem Szenario oben. ${grant ? "Förderung: BEG-Einzelmaßnahmen 15 %, Heizung nach KfW 458 für Selbstnutzer mit altem fossilem Kessel, ohne Einkommensbonus, Richtlinien vom Juli 2026, Antrag im Dezember 2026. Ab Februar 2027 sinken die Heizungssätze halbjährlich, ein später Schritt bekommt also weniger. Ob die technischen Mindestanforderungen erfüllt sind, prüft die Seite nicht." : ""}</p><div id="m-best"></div>`);
+      <p class="note">Jede Spalte zeigt das Haus, nachdem auch diese Maßnahme erledigt ist. Der höchste Wert einer Spalte bestimmt den Vorlauf im ganzen Haus, Räume mit eigenem gemischtem Kreis fehlen. Steht dort nur die Raumtemperatur, braucht der Raum rechnerisch keinen Heizkörper mehr. Ohne Heizkörper in der Gebäudedatei gelten solche, die heute für 70/55 °C passen. Die Wärmepumpe wird in jedem Zustand neu ausgelegt. Preise ohne Teuerung, CO₂-Preis nach dem gewählten Szenario. ${grant ? "Förderung: BEG-Einzelmaßnahmen 15 %, Heizung nach KfW 458 für Selbstnutzer mit altem fossilem Kessel, ohne Einkommensbonus, Richtlinien vom Juli 2026, Antrag im Dezember 2026. Ab Februar 2027 sinken die Heizungssätze halbjährlich, ein später Schritt bekommt also weniger. Ob die technischen Mindestanforderungen erfüllt sind, ist hier nicht geprüft." : ""}</p><div id="m-best"></div>`);
   }};
 $("m-orders").addEventListener("click", async () => {
   const labels = measureSpecs().map(m => m.label);
@@ -304,6 +312,7 @@ TOOLS.summer = {title: "Sommerhitze",
     out("summer", `<p class="verdict">${over(r.cases[0]) ? `${over(r.cases[0])} von ${r.rooms.length} Räumen liegen über dem Anforderungswert von ${fmt(r.limit)} Kelvinstunden. Mit Sonnenschutz und Nachtlüftung ${over(r.cases[3]) ? (over(r.cases[3]) === 1 ? "bleibt einer darüber" : `bleiben ${over(r.cases[3])} darüber`) : "keiner mehr"}.` : `Kein Raum überschreitet den Anforderungswert von ${fmt(r.limit)} Kelvinstunden.`} Am wärmsten: ${esc(r.worst)}.${(window.HL.house().constructions || []).some(c => c.group === "wand" && c.layers) ? "" : " Von den Wänden ist hier nur der U-Wert bekannt. Schwere Wände speichern Wärme und dämpfen die Hitze, die Rechnung liegt deshalb zu hoch."}</p>
       <div class="ws-res"><div><h4>Übertemperatur im Jahr, Kelvinstunden über ${fmt(r.theta_limit)} °C</h4>
       <p class="legend">${r.cases.map((c, i) => `<span><i style="background:${col[i]}"></i>${esc(c.label)}</span>`).join("")}</p>
+      <div class="multi head"><span>Raum</span><b></b><em>wie es ist → beides</em></div>
       ${rows.map(x => `<div class="multi"><span>${esc(x.q)}</span><div style="--lim:${100 * r.limit / max}%">${x.v.map((v, i) => `<i style="width:${100 * v / max}%;background:${col[i]}"></i>`).join("")}</div><em>${fmt(x.v[0])} → ${fmt(x.v[3])}</em></div>`).join("")}
       <p class="note">Senkrechte Linie: ${fmt(r.limit)} Kh/a, DIN 4108-2 für Wohngebäude, Region ${r.region}.</p></div>
       <div><h4>${esc(r.worst)} in der heißesten Woche</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Temperaturen in der heißesten Woche">${a.g}
@@ -335,18 +344,25 @@ function fieldSvg(d) {
     for (let e = 0; e < 4; e++) { const a = q[e], b = q[(e + 1) % 4]; if ((a < T) !== (b < T)) { const u = (T - a) / (b - a), p = c[e], r = c[(e + 1) % 4]; pts.push([(p[0] + (r[0] - p[0]) * u + 0.5) * cx, (p[1] + (r[1] - p[1]) * u + 0.5) * cy]); } }
     if (pts.length >= 2) iso += `M${pts[0].map(v => v.toFixed(1)).join(" ")}L${pts[1].map(v => v.toFixed(1)).join(" ")}`;
   }
-  return `<svg viewBox="-2 -2 ${W + 4} ${Hh + 4}" role="img" aria-label="Temperaturfeld ${esc(d.name)}"><image href="${cv.toDataURL()}" width="${W}" height="${Hh}" preserveAspectRatio="none"/>
+  const air = f.air.map(r => `<rect x="${X(r.rect[0])}" y="${Y(r.rect[3])}" width="${(r.rect[2] - r.rect[0]) * k}" height="${(r.rect[3] - r.rect[1]) * k}" fill="${r.side === "innen" ? "#fbe3d6" : "#d8e6f2"}"/>`).join("");
+  const tags = f.tags.map(t => `<text x="${X(t.x)}" y="${Y(t.y)}" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="600" fill="#1d1a17" stroke="#fff" stroke-width="3" stroke-opacity="0.75" paint-order="stroke"${t.vertical ? ` transform="rotate(-90 ${X(t.x)} ${Y(t.y)})"` : ""}>${esc(t.text)}</text>`).join("");
+  const cold = `<circle cx="${X(f.coldest[0])}" cy="${Y(f.coldest[1])}" r="5.5" fill="#fff" stroke="#1d1a17" stroke-width="2.5"/>`;
+  return `<svg viewBox="-2 -2 ${W + 4} ${Hh + 4}" role="img" aria-label="Temperaturfeld ${esc(d.name)}, innen und außen beschriftet">${air}<image href="${cv.toDataURL()}" width="${W}" height="${Hh}" preserveAspectRatio="none"/>
     ${f.rects.map(r => `<rect x="${X(r.rect[0])}" y="${Y(r.rect[3])}" width="${(r.rect[2] - r.rect[0]) * k}" height="${(r.rect[3] - r.rect[1]) * k}" fill="none" stroke="#1d1a17" stroke-width="0.7"><title>${esc(r.name)}</title></rect>`).join("")}
-    <path d="${iso}" stroke="#1d1a17" stroke-width="2" fill="none"/></svg>`;
+    <path d="${iso}" stroke="#1d1a17" stroke-width="2" fill="none"/>${cold}${tags}</svg>`;
 }
+const CUT = {"Außenecke": "Von oben gesehen: zwei Außenwände treffen sich.", "Fensterlaibung": "Von oben gesehen: links der Raum, rechts draußen.",
+  "Geschossdecke (Beton)": "Von der Seite gesehen: die Decke liegt in der Außenwand auf.", "Durchlaufende Balkonplatte": "Von der Seite gesehen: die Decke läuft durch die Wand nach draußen."};
 TOOLS.mould = {title: "Schimmel an Ecken",
   run: () => ask("cold_corners", {...renovated(), wall: val("mo-w") || null, balcony: $("mo-b").checked}),
   draw(r) {
     const bad = r.details.filter(d => !d.ok);
     out("mould", `<p class="verdict">${bad.length ? `${bad.length} von ${r.details.length} Anschlüssen ${bad.length === 1 ? "ist" : "sind"} bei −5 °C kälter als 12,6 °C. Dort droht bei 50 % Raumfeuchte Schimmel.` : "Alle Anschlüsse bleiben über 12,6 °C und erfüllen DIN 4108-2."}</p>
-      <div class="parts">${r.details.map(d => `<div class="part"><h3>${esc(d.name)}</h3>${fieldSvg(d)}<div class="badges">${badge(d.ok, `${fmt(d.theta_si, 1)} °C an der kältesten Stelle`)}<span class="badge">f<sub>Rsi</sub> ${fmt(d.f_rsi, 2)}</span><span class="badge">ψ ${fmt(d.psi, 2)} W/mK</span></div>
+      <div class="tscale"><i></i><div><span>−5 °C</span><span style="left:36%">4 °C</span><span style="left:70.4%">12,6 °C</span><span style="left:100%">20 °C</span></div></div>
+      <p class="legend"><span><svg viewBox="0 0 22 10" style="display:inline-block;width:22px;height:10px;margin-right:6px"><path d="M0 5h22" stroke="var(--ink)" stroke-width="2"/></svg>Grenze 12,6 °C</span><span><svg viewBox="0 0 12 12" style="display:inline-block;width:12px;height:12px;margin-right:6px"><circle cx="6" cy="6" r="4.5" fill="#fff" stroke="#1d1a17" stroke-width="2"/></svg>kälteste Stelle der Innenseite</span><span><i style="background:#fbe3d6"></i>Raumluft innen</span><span><i style="background:#d8e6f2"></i>Außenluft</span></p>
+      <div class="parts">${r.details.map(d => `<div class="part"><h3>${esc(d.name)}</h3><p class="u">${CUT[d.name] || ""}</p>${fieldSvg(d)}<div class="badges">${badge(d.ok, `${fmt(d.theta_si, 1)} °C an der kältesten Stelle`)}<span class="badge">f<sub>Rsi</sub> ${fmt(d.f_rsi, 2)}</span><span class="badge">ψ ${fmt(d.psi, 2)} W/mK</span></div>
       <p class="u" style="margin-top:8px">${d.ok ? "" : `Ohne Umbau hilft trockene Luft: höchstens ${fmt(100 * d.rh_max)} % Raumfeuchte bei −5 °C draußen. ${esc(d.advice)}`}</p></div>`).join("")}</div>
-      <p class="note">${stateText()}, ${esc(r.label)} mit U ${fmt(r.U, 2)}. Blau ist kalt, rot warm, die schwarze Kurve ist die Grenze von 12,6 °C. Maßgebend ist, wo sie die Innenseite trifft. Typische Anschlüsse ohne Dämmung der Laibung und mit Betondecke, also Lehrmodelle mit der richtigen Größenordnung, kein Nachweis Ihres Anschlusses. Eine Holzbalkendecke ist günstiger als die Betondecke.</p>`);
+      <p class="note">${stateText()}, ${esc(r.label)} mit U ${fmt(r.U, 2)}. Schimmel droht, wo die Innenseite kälter ist als 12,6 °C, also auf der kalten Seite der schwarzen Kurve. Fehlt die Kurve, ist der ganze gezeigte Wandausschnitt kälter oder wärmer. Typische Anschlüsse ohne Dämmung der Laibung und mit Betondecke, also Lehrmodelle mit der richtigen Größenordnung, kein Nachweis Ihres Anschlusses. Eine Holzbalkendecke ist günstiger als die Betondecke.</p>`);
   }};
 
 // ---- spread of the heat load -----------------------------------------------------------------
@@ -369,8 +385,8 @@ TOOLS.range = {title: "Spanne der Heizlast",
     const x = (v, c, t, y) => `<line x1="${a.X(v / 1000)}" x2="${a.X(v / 1000)}" y1="${y}" y2="${Hh - 34}" stroke="${c}" stroke-width="2" stroke-dasharray="4 3"/><text x="${a.X(v / 1000) + 4}" y="${y + 10}" font-size="13" fill="${c}">${t}</text>`;
     const gain = v => Math.max(0, width - v);
     out("range", `<p class="verdict">Mit 90 % Sicherheit liegt die Heizlast zwischen <b>${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW</b>, gerechnet sind ${fmt(r.nominal / 1000, 1)} kW. ${best.length && gain(best[0].width) > 0.1 * width ? `Am meisten bringt es, „${esc(best[0].label)}“ genauer zu kennen: Dann schrumpft die Spanne von ${fmt(width / 1000, 1)} auf ${fmt(best[0].width / 1000, 1)} kW.` : "Kein einzelnes Nachmessen verkleinert die Spanne noch deutlich."}</p>
-      <div class="ws-res"><div><h4>Verteilung aus ${r.n} Rechnungen</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Verteilung der Heizlast">${a.g}${r.hist.counts.map((c, i) => `<rect x="${a.X(e[i]) + 1}" y="${a.Y(c)}" width="${Math.max(a.X(e[i + 1]) - a.X(e[i]) - 2, 1)}" height="${a.Y(0) - a.Y(c)}" fill="var(--brick)" opacity="0.75"/>`).join("")}${x(r.p5, "var(--cold)", "5 %", 12)}${x(r.nominal, "var(--ink)", "gerechnet", 12)}${x(r.p95, "var(--cold)", "95 %", 12)}</svg></div>
-      <div><h4>So viel kleiner wird die Spanne, wenn Sie nachmessen</h4>${best.map(q => `<div class="bar"><span>${esc(q.label)}</span><i style="width:${100 * gain(q.width) / width}%"></i><em>${fmt(gain(q.width) / 1000, 1)} kW</em></div>`).join("")}</div></div>
+      <div class="ws-res"><div><h4>Verteilung der Heizlast aus ${r.n} Rechnungen</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Verteilung der Heizlast">${a.g}${r.hist.counts.map((c, i) => `<rect x="${a.X(e[i]) + 1}" y="${a.Y(c)}" width="${Math.max(a.X(e[i + 1]) - a.X(e[i]) - 2, 1)}" height="${a.Y(0) - a.Y(c)}" fill="var(--brick)" opacity="0.75"/>`).join("")}${x(r.p5, "var(--cold)", "5 %", 12)}${x(r.nominal, "var(--ink)", "gerechnet", 12)}${x(r.p95, "var(--cold)", "95 %", 12)}</svg></div>
+      <div><h4>So viele kW schmaler wird die Spanne, wenn dieser Wert gemessen ist</h4>${best.map(q => `<div class="bar"><span>${esc(q.label)}</span><i style="width:${100 * gain(q.width) / width}%"></i><em>${fmt(gain(q.width) / 1000, 1)} kW</em></div>`).join("")}</div></div>
       <p class="note">${stateText()}. Annahmen für die Streuung der U-Werte: geschätzt 20 %, Aufbau bekannt 10 %, gemessen 5 %. n<sub>50</sub> geschätzt 35 %, Wärmebrückenzuschlag zwischen dem halben und dem anderthalbfachen Wert. Bringt die Luftdichtheit nichts, dann überwiegt in der Norm der Mindestluftwechsel. U-Werte lassen sich in ein paar Winterwochen selbst messen, <a href="../notebooks/101_u_wert_messen.html">Notebook 101 (U-Wert messen)</a>.</p>`);
   }};
 
@@ -381,14 +397,14 @@ TOOLS.use = {title: "Verbrauch abgleichen",
   draw(r) {
     useFactor = r.factor;
     const d = Math.round(100 * (r.ratio - 1)), max = Math.max(...r.curve.final) * 1.1 / 1000, W = 640, Hh = 250;
-    const a = axes(W, Hh, r.curve.shift[0], r.curve.shift[r.curve.shift.length - 1], 0, max, "Raumtemperatur gegen die Norm, K", "MWh im Jahr", 46), y = a.Y(r.measured / 1000);
+    const a = axes(W, Hh, r.curve.shift[0], r.curve.shift[r.curve.shift.length - 1], 0, max, "Abweichung der Raumtemperatur von der Norm, °C", "MWh im Jahr", 46), y = a.Y(r.measured / 1000);
     const t = r.theta_shift;
     const why = Math.abs(d) <= 10 ? "Das Modell passt gut zu Ihrem Verbrauch."
-      : d < 0 ? `Der Verbrauch liegt ${-d} % unter der Rechnung. Das ist bei Altbauten üblich (Prebound-Effekt): kühle Schlafzimmer, Nachtabsenkung, bessere Wände als angenommen. ${t !== null ? `Rechnerisch entspräche das Räumen, die im Mittel ${fmt(-t, 1)} K kühler sind als die Norm.` : "So kühl ist kaum ein Haus. Vermutlich sind auch U-Werte zu schlecht oder beheizte Flächen zu groß angesetzt."}`
-      : `Der Verbrauch liegt ${d} % über der Rechnung. Dann lohnt die Suche: vergessener Anbau, zu gute U-Werte, viel Warmwasser, wärmere Räume${t !== null ? ` (rechnerisch ${fmt(t, 1)} K)` : ""} oder ein schlecht eingestellter Kessel.`;
+      : d < 0 ? `Der Verbrauch liegt ${-d} % unter der Rechnung. Das ist bei Altbauten üblich (Prebound-Effekt): kühle Schlafzimmer, Nachtabsenkung, bessere Wände als angenommen. ${t !== null ? `Rechnerisch entspräche das Räumen, die im Mittel ${fmt(-t, 1)} °C kühler sind als in der Norm.` : "So kühl ist kaum ein Haus. Vermutlich sind auch U-Werte zu schlecht oder beheizte Flächen zu groß angesetzt."}`
+      : `Der Verbrauch liegt ${d} % über der Rechnung. Dann lohnt die Suche: vergessener Anbau, zu gute U-Werte, viel Warmwasser, wärmere Räume${t !== null ? ` (rechnerisch ${fmt(t, 1)} °C)` : ""} oder ein schlecht eingestellter Kessel.`;
     out("use", `<div class="figs">${fig(fmt(r.measured / 1000, 1) + " MWh", "gemessen (Heizwert)")}${fig(fmt(r.calculated / 1000, 1) + " MWh", "gerechnet")}${fig((d > 0 ? "+" : d < 0 ? "−" : "") + fmt(Math.abs(d)) + " %", "Abweichung")}</div>
       <p class="verdict">${why}</p><svg style="max-width:640px" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Verbrauch über der Raumtemperatur">${a.g}<path d="${path(r.curve.shift, r.curve.final.map(v => v / 1000), a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="3"/>
-      <line x1="${a.X(r.curve.shift[0])}" x2="${W - 10}" y1="${y}" y2="${y}" stroke="var(--cold)" stroke-width="2" stroke-dasharray="6 4"/><text x="${a.X(r.curve.shift[0]) + 6}" y="${y - 6}" font-size="13" fill="var(--cold)">gemessen</text></svg>
+      <line x1="${a.X(r.curve.shift[0])}" x2="${W - 10}" y1="${y}" y2="${y}" stroke="var(--cold)" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - 14}" y="${y + 16}" text-anchor="end" font-size="13" fill="var(--cold)">gemessener Verbrauch</text></svg>
       <div class="ws-btns"><button type="button" id="us-apply">Kosten und Heizwärme oben daran anpassen</button></div>
       <p class="note">Heizkessel mit 90 % Jahresnutzungsgrad, Warmwasser pauschal 12,5 kWh je m². 1 kWh auf der Gasrechnung sind 0,90 kWh Heizwert, 1 m³ Gas rund 10,3 kWh laut Rechnung, 1 Liter Öl rund 10 kWh. Das Klimajahr ist synthetisch, ein milder oder strenger Winter verschiebt den Vergleich leicht um 10 %. Der Fahrplan rechnet weiter mit dem Bedarf ohne Abgleich und zeigt deshalb bei sparsamen Bewohnern zu große Ersparnisse.</p>`);
     $("us-apply").addEventListener("click", () => { window.HL.setFactor(useFactor); $("us-apply").textContent = "Angepasst"; });
@@ -400,21 +416,22 @@ TOOLS.hp = {title: "Wärmepumpe und PV",
     kWp: numOf("hp-pv") || 0, tilt: numOf("hp-ti") ?? 35, azimuth: +val("hp-az"), battery: numOf("hp-ba") || 0, household: numOf("hp-hh") || 0, price: (numOf("hp-p") ?? 32) / 100, feed_in: (numOf("hp-fi") ?? 8) / 100}),
   draw(r) {
     const l = r.line, W = 640, Hh = 260, ym = 1.15 * Math.max(...l.demand, r.power * 1.3), a = axes(W, Hh, l.theta_e[0], 15, 0, ym, "Außentemperatur, °C", "kW", 40);
-    const cut = l.capacity.map(v => Math.min(v, ym)), sz = r.sizes, b = axes(W, Hh, sz.kW[0], sz.kW[sz.kW.length - 1], 0, 4.5, "Leistung der Wärmepumpe bei A2/W35, kW", "", 40);
+    const cut = l.capacity.map(v => Math.min(v, ym)), sz = r.sizes, b = axes(W, Hh, sz.kW[0], sz.kW[sz.kW.length - 1], 0, 4.5, "Leistung der Wärmepumpe bei A2/W35, kW", "kWh Wärme je kWh Strom", 40),
+      hs = axes(W, Hh, sz.kW[0], sz.kW[sz.kW.length - 1], 0, Math.max(5, 110 * Math.max(...sz.backup)), "Leistung der Wärmepumpe bei A2/W35, kW", "% der Heizwärme", 40);
+    const mark = c => r.power >= sz.kW[0] && r.power <= sz.kW[sz.kW.length - 1] ? `<line x1="${c.X(r.power)}" x2="${c.X(r.power)}" y1="24" y2="${Hh - 34}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${c.X(r.power) + 5}" y="36" font-size="13" fill="var(--ink)">${numOf("hp-kw") ? "Ihre Leistung" : "Vorschlag"} ${fmt(r.power, 1)} kW</text>` : "";
     const s = r.sound, okS = s.level <= s.night, p = r.pv, mm = Math.max(...p.gen_month, ...p.load_month, 1), bw = (W - 50) / 12, my = v => 200 - v / mm * 180;
-    const dot = r.bivalence === null ? "" : (() => { const q = r.phi_HL / 1000 * (15 - r.bivalence) / (15 - l.theta_e[3]); return `<circle cx="${a.X(r.bivalence)}" cy="${a.Y(q)}" r="6" fill="var(--ink)"/><text x="${a.X(r.bivalence) + 10}" y="${a.Y(q) - 8}" font-size="13" fill="var(--ink)">Bivalenzpunkt ${fmt(r.bivalence, 1)} °C</text>`; })();
-    out("hp", `<div class="figs">${fig(fmt(r.power, 1) + " kW", numOf("hp-kw") ? "Ihre Leistung" : "Vorschlag Leistung", `Heizlast ${fmt(r.phi_HL / 1000, 1)} kW`)}${fig(fmt(r.spf_total, 2), "Jahresarbeitszahl", "mit Warmwasser")}${fig(fmt(100 * r.backup_share, 1) + " %", "der Wärme vom Heizstab")}${fig(fmt(r.theta_v) + " °C", "Vorlauf am kältesten Tag", "nötig in: " + esc(r.room))}</div>
+    const dot = r.bivalence === null ? "" : (() => { const q = r.phi_HL / 1000 * (15 - r.bivalence) / (15 - l.theta_e[3]); return `<circle cx="${a.X(r.bivalence)}" cy="${a.Y(q)}" r="6" fill="var(--ink)"/><text x="${a.X(r.bivalence)}" y="${a.Y(q) - 30}" text-anchor="middle" font-size="13" fill="var(--ink)" stroke="var(--panel)" stroke-width="4" paint-order="stroke">Bivalenzpunkt ${fmt(r.bivalence, 1)} °C</text>`; })();
+    out("hp", `<div class="figs">${fig(fmt(r.power, 1) + " kW", numOf("hp-kw") ? "Ihre Leistung" : "Vorschlag Leistung", `Heizlast ${fmt(r.phi_HL / 1000, 1)} kW`)}${fig(fmt(r.spf_total, 2), "Jahresarbeitszahl", "mit Warmwasser")}${fig(fmt(100 * r.backup_share, 1) + " %", "der Wärme vom Heizstab")}${fig(fmt(r.theta_v) + " °C", "Vorlauf am kältesten Tag", "bestimmt vom Raum " + esc(r.room))}</div>
       <p class="verdict">${r.theta_v > 60 ? "Der Vorlauf ist für eine Wärmepumpe hoch. Größere Heizkörper im genannten Raum oder eine bessere Hülle senken ihn." : r.theta_v > 55 ? "Der Vorlauf liegt an der oberen Grenze. Jedes Kelvin weniger spart etwa 2 % Strom." : "Der Vorlauf passt gut zu einer Wärmepumpe."} Am Nachbarfenster kommen ${fmt(s.level)} dB(A) an, nachts erlaubt sind ${fmt(s.night)} (${esc(s.area_type)}). ${okS ? "Das reicht." : `Zu laut: nötig wären ${fmt(s.min_distance, 1)} m Abstand oder ein leiseres Gerät.`}</p>
       <div class="ws-res"><div><h4>Bedarf und Leistung</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Wärmebedarf und Leistung der Wärmepumpe">${a.g}<path d="${path(l.theta_e, l.demand, a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="3"/><path d="${path(l.theta_e, cut, a.X, a.Y)}" fill="none" stroke="var(--cold)" stroke-width="3"/>${dot}</svg>
       <p class="legend"><span><i style="background:var(--brick)"></i>Wärmebedarf des Hauses</span><span><i style="background:var(--cold)"></i>Leistung der Wärmepumpe</span></p></div>
-      <div><h4>Größe: zu klein kostet Heizstab, zu groß taktet</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Arbeitszahl über der Gerätegröße">${b.g}<path d="${path(sz.kW, sz.spf, b.X, b.Y)}" fill="none" stroke="var(--cold)" stroke-width="3"/><path d="${path(sz.kW, sz.backup.map(v => 10 * v), b.X, b.Y)}" fill="none" stroke="var(--brick)" stroke-width="3"/>
-      ${r.power >= sz.kW[0] && r.power <= sz.kW[sz.kW.length - 1] ? `<line x1="${b.X(r.power)}" x2="${b.X(r.power)}" y1="10" y2="${Hh - 34}" stroke="var(--ink)" stroke-dasharray="4 3"/>` : ""}</svg>
-      <p class="legend"><span><i style="background:var(--cold)"></i>Arbeitszahl beim Heizen</span><span><i style="background:var(--brick)"></i>Anteil Heizstab (1,0 bedeutet 10 %)</span></p></div>
-      <div><h4>Strom im Jahr</h4><svg viewBox="0 0 ${W} 226" role="img" aria-label="Strombedarf und Solarertrag je Monat">${MON.map((m, i) => { const x = 40 + i * bw; return `<rect x="${x + 2}" y="${my(p.load_month[i])}" width="${bw / 2 - 3}" height="${200 - my(p.load_month[i])}" fill="var(--cold)"/><rect x="${x + bw / 2}" y="${my(p.gen_month[i])}" width="${bw / 2 - 3}" height="${200 - my(p.gen_month[i])}" fill="#d99a3d"/><text x="${x + bw / 2}" y="218" text-anchor="middle" font-size="13" fill="var(--mute)">${m}</text>`; }).join("")}<text x="0" y="24" font-size="12" fill="var(--mute)">${fmt(mm)}</text><text x="0" y="200" font-size="12" fill="var(--mute)">kWh</text></svg>
+      <div><h4>Arbeitszahl beim Heizen je nach Größe des Geräts</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Arbeitszahl über der Gerätegröße">${b.g}<path d="${path(sz.kW, sz.spf, b.X, b.Y)}" fill="none" stroke="var(--cold)" stroke-width="3"/>${mark(b)}</svg></div>
+      <div><h4>Anteil des Heizstabs an der Wärme je nach Größe des Geräts</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Anteil des Heizstabs über der Gerätegröße">${hs.g}<path d="${path(sz.kW, sz.backup.map(v => 100 * v), hs.X, hs.Y)}" fill="none" stroke="var(--brick)" stroke-width="3"/>${mark(hs)}</svg></div>
+      <div><h4>Strombedarf und Solarertrag je Monat, kWh</h4><svg viewBox="0 0 ${W} 226" role="img" aria-label="Strombedarf und Solarertrag je Monat">${MON.map((m, i) => { const x = 40 + i * bw; return `<rect x="${x + 2}" y="${my(p.load_month[i])}" width="${bw / 2 - 3}" height="${200 - my(p.load_month[i])}" fill="var(--cold)"/><rect x="${x + bw / 2}" y="${my(p.gen_month[i])}" width="${bw / 2 - 3}" height="${200 - my(p.gen_month[i])}" fill="#d99a3d"/><text x="${x + bw / 2}" y="218" text-anchor="middle" font-size="13" fill="var(--mute)">${m}</text>`; }).join("")}<text x="0" y="24" font-size="12" fill="var(--mute)">${fmt(mm)}</text><text x="0" y="200" font-size="12" fill="var(--mute)">kWh</text></svg>
       <p class="legend"><span><i style="background:var(--cold)"></i>Bedarf ${kwh(p.demand)}</span><span><i style="background:#d99a3d"></i>Solarertrag ${kwh(p.generation)}</span></p></div>
-      <div><h4>So ist die Anlage gedacht</h4><img class="schema" src="schema_wp.svg" alt="Hydraulikschema: Wärmepumpe mit Heizkörpern und Fußbodenheizung, Rohre nach Wassertemperatur gefärbt"></div></div>
+      <div><h4>So ist die Anlage gedacht (Beispielschema)</h4><img class="schema" src="schema_wp.svg" alt="Hydraulikschema: Wärmepumpe mit Heizkörpern und Fußbodenheizung, Rohre nach Wassertemperatur gefärbt"></div></div>
       <p class="verdict">${p.generation ? `Die Photovoltaik deckt ${fmt(100 * p.autarky)} % des Strombedarfs, ${fmt(100 * p.self_consumption)} % ihres Ertrags bleiben im Haus. Die Stromrechnung mit Haushalt und Wärmepumpe sinkt von ${fmt(p.cost_without)} auf ${fmt(p.cost)} € im Jahr.` : `Haushalt und Wärmepumpe brauchen ${kwh(p.demand)} Strom, das kostet ${fmt(p.cost)} € im Jahr.`}</p>
-      <p class="note">${stateText()}. Luft-Wasser-Wärmepumpe mit Gütegrad 0,45, kleinste Stufe 30 % der Leistung, höchstens 60 °C Vorlauf, darüber heizt der Heizstab. Heizstrom ${kwh(r.W_heat)}, Warmwasser ${kwh(r.W_dhw)}. In ${fmt(100 * r.cycling_share)} % der Heizstunden taktet das Gerät. Schall als Punktquelle ohne Zuschlag für Töne und ohne andere Quellen, der Schallrechner der Länder ist strenger. Das Schema ist ein Beispiel und nicht aus Ihrer Datei erzeugt.</p>`);
+      <p class="note">${stateText()}. Luft-Wasser-Wärmepumpe mit Gütegrad 0,45, kleinste Stufe 30 % der Leistung, höchstens 60 °C Vorlauf, darüber heizt der Heizstab. Heizstrom ${kwh(r.W_heat)}, Warmwasser ${kwh(r.W_dhw)}. In ${fmt(100 * r.cycling_share)} % der Heizstunden taktet das Gerät. Schall als Punktquelle ohne Zuschlag für Töne und ohne andere Quellen, der Schallrechner der Länder ist strenger. Das Schema ist ein Beispiel mit eigenen Zahlen und zeigt nicht dieses Haus.</p>`);
   }};
 
 // ---- ventilation -------------------------------------------------------------------------------------
@@ -429,7 +446,8 @@ TOOLS.air = {title: "Lüftung",
     out("air", `<p class="verdict">${r.needed ? `Die Fugen bringen im Mittel ${fmt(r.infiltration)} m³/h, für den Feuchteschutz nötig sind ${fmt(f.FL)}. <b>Das Haus braucht eine lüftungstechnische Maßnahme</b>, etwa Abluft in Bad und Küche mit Nachströmöffnungen.` : `Die Fugen bringen im Mittel ${fmt(r.infiltration)} m³/h, für den Feuchteschutz nötig sind ${fmt(f.FL)}. Rechnerisch reicht das.`} ${wet ? `Wer nie lüftet, liegt in ${wet} von 5 Wintermonaten über der Schimmelgrenze an der kältesten Ecke.` : "An der kältesten Ecke bleibt es im Winter auch ohne Fensterlüften trocken genug."}${wetN ? ` Selbst mit reduzierter Lüftung sind es ${wetN}: Dann ist die Wand das Problem, nicht das Lüften.` : ""}</p>
       <div class="ws-res"><div><h4>Raumfeuchte und Schimmelgrenze</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Raumfeuchte je Monat">${a.g}${xs.map((x, i) => `<text x="${a.X(x)}" y="${Hh - 10}" text-anchor="middle" font-size="13" fill="var(--mute)">${MON[i]}</text>`).join("")}${line(m.rh_limit, "var(--ink)", 'stroke-dasharray="6 4"')}${line(m.infiltration, "var(--brick)")}${line(m.RL, "#d99a3d")}${line(m.NL, "var(--cold)")}</svg>
       <p class="legend"><span><i style="background:var(--ink)"></i>Schimmelgrenze (f<sub>Rsi</sub> ${fmt(r.f_rsi, 2)})</span><span><i style="background:var(--brick)"></i>nur Fugen</span><span><i style="background:#d99a3d"></i>reduzierte Lüftung</span><span><i style="background:var(--cold)"></i>Nennlüftung</span></p></div>
-      <div><h4>Luftmengen nach DIN 1946-6</h4>${bar("Fugen", r.infiltration, "var(--brick)")}${bar("Feuchteschutz", f.FL, "var(--cold)")}${bar("reduziert", f.RL, "var(--cold)")}${bar("Nennlüftung", f.NL, "var(--cold)")}${bar("intensiv", f.IL, "var(--cold)")}
+      <div><h4>Luftmengen: vorhanden durch Fugen, nötig nach DIN 1946-6</h4>${bar("vorhanden: Fugen", r.infiltration, "var(--brick)")}${bar("nötig: Feuchteschutz", f.FL, "var(--cold)")}${bar("nötig: reduzierte Lüftung", f.RL, "var(--cold)")}${bar("nötig: Nennlüftung", f.NL, "var(--cold)")}${bar("nötig: Intensivlüftung", f.IL, "var(--cold)")}
+      <p class="note">Feuchteschutz: genug gegen Schimmel, auch wenn niemand da ist. Reduziert: Bewohner zeitweise abwesend. Nennlüftung: alle da, normaler Betrieb. Intensiv: Kochen, Waschen, Gäste.</p>
       <p class="verdict">Nennlüftung kostet im Jahr ${kwh(r.heat.without)} Wärme. Eine Anlage mit ${fmt(100 * r.heat.recovery)} % Wärmerückgewinnung senkt das auf ${kwh(r.heat.with)} und braucht ${kwh(r.heat.fan)} Strom. Sind alle zu Hause, stellt sich ein CO₂-Gehalt von rund ${fmt(r.co2.NL)} ppm ein (bei reduzierter Lüftung ${fmt(r.co2.RL)}, Leitwert ${fmt(r.co2.guide)}).</p></div></div>
       <p class="note">${stateText()}, n<sub>50</sub> ${fmt(r.n50, 1)}, ${fmt(r.moisture, 1)} kg Feuchte am Tag. Vereinfacht: Die Luft ist im ganzen Haus gemischt, die Fugen bringen übers Jahr n<sub>50</sub> × 0,07. An windstillen Tagen ist es weniger, im geschlossenen Schlafzimmer steht die Luft schlechter. Ein Lüftungskonzept ist nach DIN 1946-6 fällig, wenn im Einfamilienhaus mehr als ein Drittel der Fenster getauscht oder der Dachfläche abgedichtet wird.</p>`);
   }};
@@ -452,17 +470,78 @@ $("re-all").addEventListener("click", async () => {
   if (!results.use) t.push("Den Verbrauch bitte selbst eintragen und abgleichen.");
   $("t-report-err").textContent = t.join(" ");
 });
+// what each part of the report asks and how to read it: the reader has not seen this page
+const READ = {
+  plan: "Welche Maßnahme bringt was, was kostet sie, und in welcher Reihenfolge? Die Maßnahmen bauen aufeinander auf: Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. „Heute“ ist das unveränderte Haus mit Gaskessel.",
+  summer: "Wie heiß werden die Räume ohne Klimaanlage? Eine Kelvinstunde heißt: eine Stunde lang ein Grad über der Grenztemperatur. Je länger der Balken, desto mehr Hitze im Jahr. Verglichen werden das Haus, wie es ist, mit Sonnenschutz, mit offenen Fenstern in der Nacht und mit beidem.",
+  mould: "An Ecken und Anschlüssen ist die Wand innen kälter als in der Fläche. Die Bilder zeigen Schnitte durch das Bauteil mit der Temperatur im Inneren, bei 20 °C im Raum und −5 °C draußen. Unter 12,6 °C an der Oberfläche kann bei 50 % Raumfeuchte Schimmel wachsen.",
+  range: "U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Dafür wurde sie viele Male mit zufällig veränderten Werten gerechnet. Das erste Bild zeigt, welche Heizlasten dabei wie oft herauskamen, zwischen den blauen Linien liegen 90 von 100. Das zweite zeigt, welches Nachmessen die Unsicherheit am stärksten verkleinert.",
+  use: "Passt die Rechnung zum tatsächlichen Verbrauch? Die rote Linie zeigt den gerechneten Verbrauch, wenn alle Räume wärmer oder kühler sind als in der Norm (0 heißt: Normtemperatur). Wo sie die gestrichelte Linie trifft, stimmen Rechnung und Verbrauch überein.",
+  hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
+  air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
+};
+const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", mould: "Schimmel an Ecken und Anschlüssen", range: "Sicherheit der Heizlast",
+  use: "Rechnung und Verbrauch", hp: "Wärmepumpe und Photovoltaik", air: "Lüftung und Feuchte"};
+// one line per tool for the first page
+const SUM = {
+  plan(r) { const a = r.steps[0], b = r.steps[r.steps.length - 1], n = Object.values(r.notes), c = n.reduce((s, x) => s + x.cost, 0), g = n.reduce((s, x) => s + x.subsidy, 0);
+    return `Mit ${r.steps.slice(1).map(s => esc(s.measure)).join(", ")} sinkt die Heizlast von ${fmt(a.phi_HL / 1000, 1)} auf ${fmt(b.phi_HL / 1000, 1)} kW, die Energiekosten sinken von ${fmt(a.cost)} auf ${fmt(b.cost)} € im Jahr. Die Maßnahmen kosten ${fmt(c)} €${g ? `, nach Förderung ${fmt(c - g)} €` : ""}.`; },
+  summer(r) { const n = c => c.Kh.filter(v => v > r.limit).length; return `${n(r.cases[0])} von ${r.rooms.length} Räumen werden im Sommer zu heiß, mit Sonnenschutz und Nachtlüftung ${n(r.cases[3]) || "keiner"}. Am wärmsten: ${esc(r.worst)}.`; },
+  mould(r) { const b = r.details.filter(d => !d.ok); return b.length ? `Zu kalt sind bei −5 °C draußen: ${b.map(d => `${esc(d.name)} (${fmt(d.theta_si, 1)} °C)`).join(", ")}. Nötig sind 12,6 °C.` : "Alle geprüften Anschlüsse bleiben warm genug."; },
+  range: r => `Die Heizlast liegt mit 90 % Sicherheit zwischen ${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW.`,
+  use: r => `Der gemessene Verbrauch beträgt ${fmt(100 * r.ratio)} % des gerechneten.`,
+  hp: r => `Eine Wärmepumpe mit ${fmt(r.power, 1)} kW erreicht die Jahresarbeitszahl ${fmt(r.spf_total, 1)} bei ${fmt(r.theta_v)} °C Vorlauf am kältesten Tag.`,
+  air: r => r.needed ? "Die Fugen allein halten das Haus nicht trocken, eine lüftungstechnische Maßnahme ist nötig." : "Die Luft durch die Fugen reicht rechnerisch für den Feuchteschutz.",
+};
+const WORDS = [["Arbeitszahl, Jahresarbeitszahl", "Wärme, die eine Wärmepumpe im Jahr je Kilowattstunde Strom liefert. Mehr ist besser."],
+  ["A2/W35", "Prüfpunkt für Wärmepumpen: 2 °C Außenluft, 35 °C Heizwasser."],
+  ["BEG, KfW 458, iSFP", "Bundesförderung für effiziente Gebäude, ihr Zuschuss für neue Heizungen und der geförderte individuelle Sanierungsfahrplan."],
+  ["Bivalenzpunkt", "Außentemperatur, unter der die Wärmepumpe allein nicht mehr reicht."],
+  ["Endenergie, Klasse", "Gekaufte Energie (Gas, Strom) je Jahr und Quadratmeter Wohnfläche. A+ ist die beste Klasse, H die schlechteste."],
+  ["f<sub>Rsi</sub>", "Temperaturfaktor der kältesten Stelle: 1 heißt so warm wie der Raum, 0 so kalt wie draußen. Gefordert sind mindestens 0,70."],
+  ["Heizlast", "Leistung, die das Haus am kältesten Tag der Norm braucht, um warm zu bleiben, in Kilowatt (kW)."],
+  ["Heizstab", "Elektrische Zusatzheizung der Wärmepumpe."],
+  ["Heizwärme", "Wärme, die die Räume in einem Jahr brauchen. 1 MWh sind 1.000 kWh."],
+  ["Kelvinstunden (Kh)", "Maß für Überhitzung: Grad über der Grenztemperatur mal Stunden, übers Jahr addiert."],
+  ["Kilowatt-Peak (kWp)", "Leistung einer Solaranlage bei voller Sonne."],
+  ["Luftdichtheit n<sub>50</sub>", "Wie oft je Stunde die Luft im Haus bei 50 Pascal Druck durch Fugen wechselt. Neubau etwa 1, Altbau 5 bis 10."],
+  ["Norm-Außentemperatur", "Kältester Tag, für den die Heizung ausgelegt wird, je nach Ort."],
+  ["U-Wert", "Wärmeverlust eines Bauteils in Watt je Quadratmeter und Grad Unterschied, W/(m²K). Kleiner ist besser."],
+  ["Vorlauftemperatur", "Temperatur des Heizwassers auf dem Weg zu den Heizkörpern. Unter 55 °C arbeitet eine Wärmepumpe gut."],
+  ["WLS 035", "Übliche Dämmstoffgüte, Wärmeleitfähigkeit 0,035 W/(mK)."],
+  ["ψ (Psi)", "Zusätzlicher Wärmeverlust eines Anschlusses je Meter Länge, W/(mK). An Außenecken negativ, weil mit Außenmaßen gerechnet wird."]];
+const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+// the form of a tool as text: label and present value
+function inputsOf(k) {
+  const rows = [...$("t-" + k).querySelectorAll(".ws-top label")].map(l => {
+    const el = l.querySelector("select, input"), c = l.cloneNode(true);
+    if (el.type === "checkbox") return row(l.textContent.trim(), el.checked ? "ja" : "nein");
+    for (const x of c.querySelectorAll("select, input, small")) x.remove();
+    const v = el.tagName === "SELECT" ? (el.selectedOptions[0] || {}).text || "" : el.type === "number" && el.value ? el.valueAsNumber.toLocaleString("de-DE") : el.value || el.placeholder;
+    return row(c.innerHTML.trim(), esc(v));
+  });
+  if (k === "plan") rows.push(row("Gaspreis, ct/kWh", fmt(numOf("p-gas") || 11, 1)), row("Strompreis für die Wärmepumpe, ct/kWh", fmt(numOf("p-strom") || 27, 1)), row("CO₂-Preis ab 2028", esc($("k-szen").selectedOptions[0].text)));
+  if (!["plan", "use"].includes(k)) rows.unshift(row("Gerechnet für", val("zu") === "saniert" ? "Haus nach den Maßnahmen" : "Haus heute"));
+  return `<h4>Eingaben</h4><div class="in">${rows.join("")}</div>`;
+}
+const FLOOR = {KG: "Kellergeschoss", EG: "Erdgeschoss", OG: "Obergeschoss", DG: "Dachgeschoss"};
 function buildReport() {
-  const h = window.HL.house(), hl = h.heatload, clone = id => $(id).innerHTML;
+  const h = window.HL.house(), hl = h.heatload, clone = id => $(id).innerHTML, done = reportable.filter(k => results[k]);
   const cons = (h.constructions || []).map(c => `<tr><td>${esc(c.label || c.name)}</td><td>${fmt(c.area)} m²</td><td>${fmt(c.U, 2)}</td><td style="text-align:left;white-space:normal">${c.layers ? c.layers.map(l => `${esc(l.air ? "Luft" : l.name || l.parts.map(p => p.name).join(" / "))} ${fmt(1000 * l.d)} mm`).join(", ") : esc(c.glazing ? `${c.glazing}, Rahmen ${c.frame}` : "nur U-Wert bekannt")}</td></tr>`).join("");
+  const kl = $("klima").selectedOptions[0].text, by = val("re-b").trim(), short = (h.floors || []).map(f => f.name).filter(n => FLOOR[n]);
   const body = document.createElement("div");
-  body.innerHTML = `<h1>${esc(val("re-t").trim() || h.label)}</h1><p class="lede">Hauslabor, ${new Date().toLocaleDateString("de-DE", {day: "numeric", month: "long", year: "numeric"})}${val("re-b").trim() ? ", bearbeitet von " + esc(val("re-b").trim()) : ""}</p>
-    ${val("re-n").trim() ? `<p class="verdict">${esc(val("re-n").trim())}</p>` : ""}
-    <section><h2>Das Haus heute</h2><div class="figs">${fig(fmt(h.area) + " m²", "beheizte Fläche")}${fig(fmt(h.phi_HL / 1000, 1) + " kW", `Heizlast bei ${fmt(h.theta_e)} °C`)}${h.Q_ref ? fig(fmt(h.Q_ref / 1000, 1) + " MWh", "Heizwärme im Jahr") : ""}${fig(fmt(h.n50, 1) + " 1/h", "Luftdichtheit n<sub>50</sub>")}</div></section>
-    ${$("plans").hidden ? "" : `<section><h2>Grundrisse mit Heizlast</h2><div class="plans">${clone("plans")}</div></section>`}
-    <section><h2>Bauteile</h2><table class="var"><tr><th>Bauteil</th><th>Fläche</th><th>U-Wert</th><th style="text-align:left">Aufbau, innen nach außen</th></tr>${cons}</table></section>
-    ${hl ? `<section><h2>Heizlast je Raum</h2><table class="var"><tr><th>Raum</th><th>Fläche</th><th>Temperatur</th><th>Heizlast</th></tr>${(h.floors || []).flatMap(f => f.rooms).filter(r => r.heated).map(r => `<tr><td>${esc(r.name)}</td><td>${fmt(r.area)} m²</td><td>${fmt(r.theta)} °C</td><td>${fmt(r.phi)} W</td></tr>`).join("")}</table></section>` : ""}
-    ${reportable.filter(k => results[k]).map(k => `<section class="new"><h2>${title(k)}</h2>${clone("t-" + k + "-out")}</section>`).join("")}
+  body.innerHTML = `<h1>${esc(val("re-t").trim() || h.label.replace(/ \(eigenes\)$/, ""))}</h1><p class="lede">Energetische Untersuchung vom ${new Date().toLocaleDateString("de-DE", {day: "numeric", month: "long", year: "numeric"})}${by ? ", bearbeitet von " + esc(by) : ""}</p>
+    <p class="verdict">Dieser Bericht beschreibt, wie viel Wärme das Haus verliert, was Verbesserungen bringen und kosten und worauf dabei zu achten ist. Grundlage ist eine Beschreibung des Hauses mit Räumen, Flächen und Wandaufbauten. Alle Werte sind gerechnet, nicht gemessen, soweit nichts anderes dabeisteht. Fachwörter erklärt die letzte Seite.</p>
+    ${val("re-n").trim() ? `<h2>Anmerkungen</h2><p class="verdict">${esc(val("re-n").trim())}</p>` : ""}
+    ${done.length ? `<section><h2>Das Wichtigste</h2><ul>${done.map(k => `<li><b>${NAME[k]}.</b> ${SUM[k](answers[k])}${!["plan", "use"].includes(k) && val("zu") === "saniert" ? " Gilt nach den Maßnahmen." : ""}</li>`).join("")}</ul></section>` : ""}
+    <section><h2>Das Haus heute</h2><div class="figs">${fig(fmt(h.area) + " m²", "beheizte Fläche")}${fig(fmt(h.phi_HL / 1000, 1) + " kW", `Heizlast bei ${fmt(h.theta_e)} °C draußen`)}${h.Q_ref ? fig(fmt(h.Q_ref / 1000, 1) + " MWh", "Heizwärme im mittleren Klimajahr") : ""}${fig(fmt(h.n50, 1) + " je Stunde", "Luftwechsel bei 50 Pa (n<sub>50</sub>)")}</div>
+    <div class="in">${row("Klimajahr der Rechnungen", esc(kl))}${row("Norm-Außentemperatur", fmt(h.theta_e) + " °C")}</div></section>
+    ${$("plans").hidden ? "" : `<section class="new"><h2>Grundrisse mit Heizlast</h2><p class="note">${(h.floors || []).some(f => !f.scaled) ? "Die Grundrisse sind ein Schema: Raumgrößen nach Fläche, Lage nach den Außenwänden." : "Die Grundrisse sind maßstäblich."} Blau sind Fenster. Je dunkler das Rot, desto mehr Heizleistung braucht der Raum je Quadratmeter (W/m²). Neben dem Geschoss steht seine Heizlast in kW, N zeigt nach Norden.${short.length ? " " + short.map(n => `${n}: ${FLOOR[n]}`).join(", ") + "." : ""}</p><div class="plans">${clone("plans")}</div></section>`}
+    <section class="new"><h2>Bauteile der Gebäudehülle</h2><table class="var"><tr><th>Bauteil</th><th>Fläche</th><th>U-Wert, W/(m²K)</th><th style="text-align:left">Aufbau von innen nach außen</th></tr>${cons}</table>
+    <p class="note">Ein Schrägstrich trennt Stoffe, die nebeneinander in derselben Schicht liegen, etwa Balken und Füllung. „rho“ ist die Rohdichte in kg/m³.</p></section>
+    ${hl ? `<section><h2>Heizlast je Raum</h2><table class="var"><tr><th>Raum</th><th>Fläche</th><th>Raumtemperatur</th><th>Heizlast bei ${fmt(h.theta_e)} °C</th></tr>${(h.floors || []).flatMap(f => f.rooms).filter(r => r.heated).map(r => `<tr><td>${esc(r.name)}</td><td>${fmt(r.area)} m²</td><td>${fmt(r.theta)} °C</td><td>${fmt(r.phi)} W</td></tr>`).join("")}</table></section>` : ""}
+    ${done.map(k => `<section class="new"><h2>${NAME[k]}</h2><p class="lede">${READ[k]}</p>${inputsOf(k)}${clone("t-" + k + "-out")}</section>`).join("")}
+    <section class="new"><h2>Begriffe</h2><dl>${WORDS.map(([w, t]) => `<dt>${w}</dt><dd>${t}</dd>`).join("")}</dl></section>
     <p class="note">Erstellt mit dem Hauslabor von homesweethome. Zur Orientierung. Verbindliche Nachweise, Heizlast für die Förderung und Feuchteschutz bleiben Sache der Fachplanung.</p>`;
   for (const el of body.querySelectorAll("button, .ws-btns")) el.remove();
   for (const el of body.querySelectorAll("[id]")) el.removeAttribute("id");
