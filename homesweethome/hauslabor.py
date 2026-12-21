@@ -1,6 +1,6 @@
-"""Export a building for the Hausregler page of the documentation.
+"""Export a building for the Hauslabor page of the documentation.
 
-The Hausregler (``docs/_extra/hausregler/``) is a simplified model that runs
+The Hauslabor (``docs/_extra/hauslabor/``) is a simplified model that runs
 in the browser: one heat transfer coefficient per component group (walls,
 roof, windows, floor, door) and the ventilation from the heat load
 calculation of `homesweethome.heatload` (DIN EN 12831-1, with b_u, ground
@@ -57,7 +57,7 @@ def _group(construction):
 
 
 def house_data(building, label=None, climate=None, simulate_reference=True):
-    """Description of a building for the Hausregler page.
+    """Description of a building for the Hauslabor page.
 
     Parameters
     ----------
@@ -350,9 +350,9 @@ def constructions(building):
 
 
 def save_house(building, path, label=None, climate=None):
-    """Write `house_data` as a JSON file for "Gebäudedatei öffnen" on the Hausregler page."""
+    """Write `house_data` as a JSON file for "Gebäudedatei öffnen" on the Hauslabor page."""
     d = house_data(building, label, climate)
-    d["format"] = "homesweethome-hausregler-1"
+    d["format"] = "homesweethome-hauslabor-1"
     with open(path, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     return d

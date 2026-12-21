@@ -1,4 +1,4 @@
-"""Tests of homesweethome.browser, the entry points of the Hausregler page."""
+"""Tests of homesweethome.browser, the entry points of the Hauslabor page."""
 
 import json
 from pathlib import Path
@@ -44,11 +44,11 @@ def test_bad_input_gives_an_error_message():
 def test_analyse_yaml_like_house_data():
     pytest.importorskip("yaml")
     from homesweethome.building import load
-    from homesweethome.hausregler import house_data
+    from homesweethome.hauslabor import house_data
     text = (DATA/"siedlungshaus_1928.yaml").read_text(encoding="utf-8")
     d = json.loads(analyse(text, simulate=False))
     ref = house_data(load(DATA/"siedlungshaus_1928.yaml"), simulate_reference=False)
-    assert d["format"] == "homesweethome-hausregler-1" and d["warnings"] == []
+    assert d["format"] == "homesweethome-hauslabor-1" and d["warnings"] == []
     assert d["phi_HL"] == pytest.approx(ref["phi_HL"])
     assert [c["name"] for c in d["constructions"]] == [c["name"] for c in ref["constructions"]]
 

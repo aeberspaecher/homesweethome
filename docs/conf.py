@@ -25,9 +25,9 @@ shutil.rmtree(_nb_target, ignore_errors=True)
 shutil.copytree(ROOT/"notebooks", _nb_target,
                 ignore=shutil.ignore_patterns(".ipynb_checkpoints", "*.json"))
 
-# The Hausregler runs the library in the browser (Pyodide): pack the package
+# The Hauslabor runs the library in the browser (Pyodide): pack the package
 # and the example buildings next to the page (not in git, see .gitignore).
-_py_target = DOCS/"_extra"/"hausregler"/"py"
+_py_target = DOCS/"_extra"/"hauslabor"/"py"
 shutil.rmtree(_py_target, ignore_errors=True)
 _py_target.mkdir(parents=True)
 with zipfile.ZipFile(_py_target/"homesweethome.zip", "w", zipfile.ZIP_DEFLATED) as _z:
@@ -83,7 +83,7 @@ myst_heading_anchors = 3
 suppress_warnings = ["myst.header"]
 
 html_theme = "furo"
-# Static pages copied as they are, e.g. the Hausregler (docs/_extra/hausregler/).
+# Static pages copied as they are, e.g. the Hauslabor (docs/_extra/hauslabor/).
 html_extra_path = ["_extra"]
 html_title = f"homesweethome {release}"
 html_theme_options = {

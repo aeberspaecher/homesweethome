@@ -1,11 +1,11 @@
-"""Tests of homesweethome.hausregler against the heat load calculation."""
+"""Tests of homesweethome.hauslabor against the heat load calculation."""
 
 import json
 
 import pytest
 
 from homesweethome.building import example
-from homesweethome.hausregler import house_data, save_house
+from homesweethome.hauslabor import house_data, save_house
 from homesweethome.heatload import heat_load
 
 
@@ -27,7 +27,7 @@ def test_save_house_writes_json(tmp_path):
     p = tmp_path/"haus.json"
     d = save_house(example(), p, label="Test")
     back = json.loads(p.read_text(encoding="utf-8"))
-    assert back["label"] == "Test" and back["format"] == "homesweethome-hausregler-1"
+    assert back["label"] == "Test" and back["format"] == "homesweethome-hauslabor-1"
     assert back["Q_ref"] == d["Q_ref"] > 0
 
 
@@ -84,7 +84,7 @@ def test_standard_years_differ_only_in_climate():
 
 def test_year_results_add_up_and_order_by_climate():
     from homesweethome.climate import standard_year
-    from homesweethome.hausregler import year_results
+    from homesweethome.hauslabor import year_results
     from homesweethome.simulation import simulate
     b = example()
     y = year_results(b, standard_year("mittel"), "B")

@@ -49,7 +49,7 @@ Gebäude
    homesweethome.heatload
    homesweethome.uncertainty
    homesweethome.embodied
-   homesweethome.hausregler
+   homesweethome.hauslabor
    homesweethome.browser
    homesweethome.simulation
    homesweethome.identification
