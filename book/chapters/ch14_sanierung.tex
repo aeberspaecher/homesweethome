@@ -109,6 +109,56 @@ wird aus einer Fassade, die sich mit Vollkosten erst nach Jahrzehnten
 rechnet, eine Maßnahme, die sich in gut neun Jahren bezahlt macht
 (\notebook{610}).
 
+Die größte Unsicherheit der Rechnung ist der Preis des Gases, und an ihm vor
+allem der \emph{CO$_2$-Preis}. Bis 2027 legt ihn das Brennstoffemissionshandelsgesetz
+fest, zuletzt in einem Korridor von 55 bis 65~Euro je Tonne; ab 2028 gehören
+Heizöl und Erdgas zum europäischen Emissionshandel ETS2, dessen Preis der Markt
+bildet. Eine Tonne Preis kostet je Kilowattstunde Erdgas $\SI{0.202}{\kilo\gram}
+\times 1{,}19$ (Emissionsfaktor nach EBeV und Mehrwertsteuer), also
+\SI{2.4}{ct} bei 100~Euro je Tonne. Die Bibliothek kennt drei
+Annahmen (\cref{fig:ch14_co2}a): \emph{niedrig} bleibt bei 60~Euro,
+\emph{mittel} steigt bis 2035 auf 150~Euro, \emph{hoch} bis 2032 auf 300~Euro,
+die Größenordnung, die Studien für Klimaneutralität im Gebäudesektor für nötig
+halten \parencite{MCC2023}. Im sanierten Beispielhaus holt die Wärmepumpe den
+neuen Gaskessel nach zwölf, neun oder sieben Jahren ein; nach zwanzig Jahren
+liegt sie um \num{3900}, \num{8400} oder \num{16900}~Euro vorn
+(\cref{fig:ch14_co2}b). Den Ausschlag gibt nicht, \emph{ob} sie sich
+rechnet, sondern wie schnell.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch14_co2}
+  \caption{(a) CO$_2$-Preis auf Heizöl und Erdgas: festgelegt bis 2027, danach
+    drei Annahmen für den ETS2 (\texttt{economics.co2\_price}). (b) Saniertes
+    Beispielhaus über zwanzig Jahre ab 2027: Wärmepumpe nach KfW-Förderung gegen
+    einen neuen Gas-Brennwertkessel für \num{12000}~Euro, ohne Zins, Preise
+    sonst konstant (\notebook{610}).}
+  \label{fig:ch14_co2}
+\end{figure}
+
+Welche Maßnahme zuerst? Eine Antwort gibt die Treppe in
+\cref{fig:ch14_hebelkurve}. Jede Stufe ist eine Maßnahme: so breit, wie sie
+im Jahr Endenergie spart, so hoch, wie die eingesparte Kilowattstunde kostet
+(energiebedingte Kosten als Annuität, \SI{3}{\percent} Zins). Was unter der
+Linie des Gaspreises bleibt, spart mehr, als es kostet. Links stehen die
+kostenlosen Hebel und die selbst gedämmte Decke, dann die Fassade, die mit
+Abstand am meisten spart und, wenn der Putz ohnehin fällig ist, die
+Kilowattstunde für \SI{5}{ct} einspart. Neue Scheiben und Fenster liegen über
+dem Gaspreis: Sie lohnen sich als Ersatz, nicht als Sparmaßnahme.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch14_hebelkurve}
+  \caption{Kosten je eingesparter Kilowattstunde gegen die eingesparte
+    Endenergie, jede Maßnahme allein am Beispielhaus mit Gaskessel. Kosten
+    energiebedingt (Fassade ohne \num{20000}, Fenster ohne \num{21000}~Euro
+    Ohnehin-Kosten), Nutzungsdauern nach VDI 2067-1. Die Pumpe spart Strom und
+    lohnt sich gegen dessen Preis. Zusammen sparen die Maßnahmen weniger als die
+    Summe der Stufen, weil jede das Haus für die nächste verbessert
+    (\notebook{600}, \notebook{610}).}
+  \label{fig:ch14_hebelkurve}
+\end{figure}
+
 \begin{figure}[t]
   \centering
   \includegraphics{ch14_fahrplan}

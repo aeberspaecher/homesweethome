@@ -21,7 +21,7 @@ for ax, modus, tag in zip(axes, ["none", "full"], ["(a)", "(b)"]):
     res[modus] = circuits.plot_lattice(ax, netz, theta_i=20, theta_e=-5, lateral=modus, colorbar=False,
                                         boundary_labels=(r"$\theta_i$", r"$\theta_e$"),
                                         node_size=45.0, box=0.022)
-    ax.set_title(f"{tag} $U = {res[modus]['U']:.4f}$".replace(".", "{,}") + r" W/(m$^2$K)", fontsize=8)
+    ax.set_title(f"{tag} $U = {res[modus]['U']:.4f}$".replace(".", "{,}") + r" W/(m$^2$\,K)", fontsize=8)
     ax.set_xlabel(r"innen $\rightarrow$ außen [cm]", fontsize=8)
     ax.set_ylabel(r"Sparrenmitte $\rightarrow$ Gefachmitte [cm]", fontsize=8)
     for t in ax.texts:

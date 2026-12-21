@@ -16,11 +16,11 @@ for key, label in [("pir_024", r"$\lambda = 0{,}024$"), ("mineralwolle_035", r"$
     axes[0].plot(100*d, U, label=label)
     axes[1].plot(100*d, U**2/db[key].lambda_/100, label=label)
 axes[0].set_xlabel("Dämmdicke [cm]")
-axes[0].set_ylabel(r"$U$ [W/(m$^2$K)]")
+axes[0].set_ylabel(r"$U$ [W/(m$^2$\,K)]")
 axes[0].set_ylim(0, 1.6)
 axes[0].legend()
 axes[1].set_xlabel("Dämmdicke [cm]")
-axes[1].set_ylabel(r"$-\mathrm{d}U/\mathrm{d}d$ [W/(m$^2$K\,cm)]")
+axes[1].set_ylabel(r"$-\mathrm{d}U/\mathrm{d}d$ [W/(m$^2$\,K\,cm)]")
 axes[1].set_yscale("log")
 for ax, t in zip(axes, ("(a)", "(b)")):
     ax.set_title(t)

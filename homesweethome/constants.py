@@ -194,6 +194,31 @@ DHW_DEMAND = 12.5
 #: Supply temperature for domestic hot water with a heat pump, degC.
 DHW_TEMPERATURE = 55.0
 
+# --- CO2 price on heating fuels (BEHG, EU ETS2) ------------------------------
+#: CO2 price in EUR per tonne under the national fuel emissions trading act
+#: (BEHG § 10): fixed prices 2021 to 2025, a corridor of 55 to 65 EUR/t in
+#: 2026 and, by the third act amending the BEHG (2026), also in 2027
+#: (midpoint used here). From 2028 heating and road fuels are in the EU ETS2,
+#: whose price is set by the market.
+CO2_PRICE_BEHG = {2021: 25.0, 2022: 30.0, 2023: 30.0, 2024: 45.0, 2025: 55.0,
+                  2026: 60.0, 2027: 60.0}
+#: Scenarios for the CO2 price from 2028 on, EUR/t, as (year, price) anchors,
+#: linear in between and constant after the last one. These are assumptions,
+#: not forecasts: "niedrig" keeps the BEHG level, which the price stability
+#: measures of the ETS2 aim at in its first years; "mittel" and "hoch"
+#: bracket the 100 to 300 EUR/t that studies find necessary for climate
+#: neutrality in buildings and transport around 2030 (MCC, CO2-Bepreisung zur
+#: Erreichung der Klimaneutralität im Verkehrs- und Gebäudesektor, 2023).
+CO2_PRICE_SCENARIOS = {"niedrig": [(2028, 60.0), (2045, 60.0)],
+                       "mittel": [(2028, 80.0), (2035, 150.0)],
+                       "hoch": [(2028, 120.0), (2032, 300.0)]}
+#: Fuel emission factors of the CO2 price in kg CO2 per kWh (net calorific
+#: value): natural gas 56.1 t/TJ, heating oil 74.1 t/TJ (EBeV 2030, Anlage 1,
+#: standard values), converted with 3.6 GJ/MWh.
+CO2_PRICE_FACTOR = {"gas": 0.0561*3.6, "oel": 0.0741*3.6}
+#: Value added tax on gas and heating oil for households.
+VAT = 0.19
+
 # --- Closed shutters (DIN EN ISO 10077-1) -----------------------------------
 #: Additional thermal resistance Delta R = a R_sh + b in m^2 K/W of a closed
 #: external shutter by air permeability class 1 (very high) to 5 (tight), with

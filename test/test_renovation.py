@@ -88,3 +88,14 @@ def test_operating_measures_set_point_and_electricity():
     assert pump.energy_cost == pytest.approx(base.energy_cost - 0.3*300.0)
     assert pump.co2 == pytest.approx(base.co2 - 300.0*CO2_FACTOR["strom"])
     assert pump.electricity == pytest.approx(-300.0)
+
+
+def test_cost_over_time_with_co2_price(planner):
+    from homesweethome.economics import co2_surcharge
+    order = ["Decke", "WP"]
+    _, plain, _ = planner.cost_over_time(order, 2, 4)
+    _, priced, _ = planner.cost_over_time(order, 2, 4, co2_scenario="hoch", start_year=2027)
+    s1 = planner.plan(order)[1]
+    # gas only in years 0 and 1 (2027, 2028); the heat pump pays no CO2 price
+    extra = s1.final_energy*(co2_surcharge("gas", 2027, "hoch") + co2_surcharge("gas", 2028, "hoch"))
+    assert np.isclose(priced[-1] - plain[-1], extra)
