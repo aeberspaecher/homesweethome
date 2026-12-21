@@ -18,6 +18,13 @@
      "notebooks": [
       "001_mein_haus_erfassen"
      ]
+    },
+    {
+     "title": "Faustregeln nachgerechnet",
+     "intro": "Watt im Haus und dreizehn Faustregeln, jede mit Formel und Gültigkeitsgrenze, am Beispielhaus nachgerechnet.",
+     "notebooks": [
+      "002_faustregeln"
+     ]
     }
    ]
   },

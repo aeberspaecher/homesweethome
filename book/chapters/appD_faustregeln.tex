@@ -1,0 +1,117 @@
+% Rules of thumb and orders of magnitude. Every number is computed in
+% Notebook 002 (Faustregeln nachgerechnet); keep both in step.
+\chapter{Faustregeln und Größenordnungen}\label{app:faustregeln}
+
+Wer ein Haus saniert, hört viele Faustregeln. Dieser Anhang sammelt die
+wichtigsten, rechnet sie mit den Verfahren der Kapitel nach und sagt, wann sie
+gelten. Alle Zahlen gelten für das Beispielhaus von 1965 und ein Testjahr für
+Mitteldeutschland; \notebook{002} rechnet sie und lässt sich mit eigenen Werten
+wiederholen.
+
+\section{Watt im Haus}\label{sec:watt}
+
+Leistungen im Haus reichen über vier Größenordnungen (\cref{fig:watt}). Drei
+Vergleiche helfen beim Einordnen. Die \emph{Dusche} braucht mehr Leistung als das
+ganze unsanierte Haus am Frosttag; deshalb kommt Duschwasser aus einem Speicher
+oder einem Durchlauferhitzer, nie direkt aus einer kleinen Wärmepumpe. Ein
+\emph{Mensch} gibt etwa so viel Wärme ab, wie zwei Quadratmeter Altbauwand bei
+Frost verlieren: In einem gut gedämmten Haus decken Bewohner und Geräte einen
+spürbaren Teil der Heizlast, im Altbau kaum. Die \emph{Sonne} durch einen
+Quadratmeter Südfenster ist am klaren Januarmittag so stark wie ein kleiner
+Heizkörper, aber nur wenige Stunden am Tag.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{appD_watt}
+  \caption{Leistungen im Haus. Blau: mit der Bibliothek für das Beispielhaus
+    gerechnet (Heizlast nach \cref{ch:heizlast}, Sonne nach \cref{ch:klimadaten},
+    Mensch $\SI{1}{met}$ auf \SI{1.8}{\square\metre} nach DIN EN ISO 8996).
+    Grau: typische Werte von Geräten.}
+  \label{fig:watt}
+\end{figure}
+
+\section{Die Regeln}
+
+\Cref{tab:faustregeln} fasst die Regeln zusammen. Die wichtigsten Begründungen
+in einem Satz:
+
+\begin{description}
+  \item[U-Wert in Kilowattstunden.] Ein Bauteil verliert im Jahr $Q = U A G_t$ mit
+    der Gradstundenzahl $G_t \approx \SI{95}{\kilo\kelvin\hour}$ (\cref{ch:energiebilanz}).
+    Eine Altbauwand von $U = 1{,}4$ auf $0{,}2$ zu dämmen spart je Quadratmeter rund
+    \SI{115}{\kilo\watt\hour} Wärme im Jahr, etwas weniger, weil ein Teil der Verluste
+    ohnehin von Gewinnen gedeckt wird.
+  \item[Die ersten Zentimeter.] Die Ersparnis je weiterem Zentimeter Dämmung
+    fällt mit $U^2$ (\cref{ch:waerme_im_bauteil}); der erste Zentimeter auf einer
+    Altbauwand bringt rund fünfzigmal so viel wie der zwanzigste.
+  \item[Fenster als Heizung.] Über die Heizzeit gewinnt ein Wärmeschutzfenster
+    nach Süden und Osten mehr Sonne, als es verliert. Die Westsonne kommt am
+    wärmeren Nachmittag, wenn oft nicht geheizt wird, und zählt weniger.
+  \item[Ein Kelvin weniger.] Die Heizwärme ist etwa $H (\theta_i - \bar\theta_e)
+    t_\mathrm{Heiz}$ minus Gewinne; mit $\bar\theta_e \approx \SI{6}{\celsius}$ in der
+    Heizzeit spart ein Kelvin gut \SI{7}{\percent}, mit kürzerer Heizzeit und
+    Gewinnen im Beispielhaus rund \SI{10}{\percent}.
+  \item[Heizkörper bei niedrigem Vorlauf.] Die Leistung folgt
+    $(\Delta\theta/\Delta\theta_N)^{1{,}3}$ (\cref{ch:waermeverteilung}). Dass
+    viele Heizkörper trotzdem reichen, liegt an ihrer Überdimensionierung, nicht
+    an der Regel.
+\end{description}
+
+\begin{table}[p]
+  \centering
+  \small
+  \caption{Faustregeln, nachgerechnet in \notebook{002}.}
+  \label{tab:faustregeln}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright}p{0.36\textwidth}>{\raggedright}p{0.25\textwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Regel & Formel & gilt, solange \\
+    \midrule
+    \multicolumn{3}{@{}l}{\itshape Bauteile} \\
+    \SI{1}{\watt\per\square\metre\per\kelvin} U-Wert kostet rund
+      \SI{95}{\kilo\watt\hour} je \si{\square\metre} und Jahr
+      & $Q = U A G_t$, $G_t \approx \SI{95}{\kilo\kelvin\hour}$
+      & Klima wie Mitteldeutschland, Gewinne nicht abgezogen \\
+    Die ersten Zentimeter Dämmung bringen am meisten
+      & $U \approx \lambda/d$; Ersparnis je cm $\propto U^2$
+      & die Dämmung dominiert den Widerstand \\
+    Unter $U \approx 1{,}2$ kein Schimmel auf der Fläche
+      & $\fRsi = 1 - 0{,}25\,U \ge 0{,}7$
+      & ungestörte Fläche, nicht an Wärmebrücken \\
+    Wärmeschutzfenster nach Süden sind ein Gewinn
+      & $g F_\mathrm{Glas} F_\mathrm{S} \sum I > U_w G_t$
+      & Sonne wird genutzt, nicht verschattet \\
+    \midrule
+    \multicolumn{3}{@{}l}{\itshape Gebäude} \\
+    Unsaniert bis 1970: rund \SI{120}{\watt\per\square\metre} Heizlast
+      & Pauschalwerte 2020, \notebook{001}
+      & freistehend, zwei Geschosse \\
+    Heizlast $\approx$ Heizwärme durch \SI{2000}{\hour}
+      & Vollbenutzungsstunden
+      & Norm-Außentemperatur um \SI{-12}{\celsius} \\
+    \SI{1}{\kelvin} weniger spart 6 bis \SI{10}{\percent}
+      & $\approx 1/(\theta_i - \bar\theta_e)$
+      & ganzes Haus, ganze Heizzeit \\
+    Lüften kostet \SI{0.34}{\watt\hour\per\cubic\metre\per\kelvin}
+      & $\rho c_p$ der Luft
+      & ohne Wärmerückgewinnung \\
+    \midrule
+    \multicolumn{3}{@{}l}{\itshape Anlage und Geld} \\
+    55/45 statt 75/65\,\textdegree{}C: halbe Heizkörperleistung
+      & $(\Delta\theta/\Delta\theta_N)^{1{,}3}$
+      & Heizkörper, keine Fußbodenheizung \\
+    \SI{1}{\kelvin} weniger Vorlauf: 1,5 bis \SI{2.5}{\percent} mehr COP
+      & Carnot mal Gütegrad
+      & Luft-Wärmepumpe, 35 bis \SI{55}{\celsius} \\
+    \SI{1}{\kilo\watt} bei \SI{10}{\kelvin} Spreizung braucht \SI{86}{\litre\per\hour}
+      & $\dot Q = \dot m c \Delta\theta$
+      & Heizwasser \\
+    5 Minuten Duschen $\approx \SI{1.3}{\kilo\watt\hour}$
+      & $\dot V c \Delta\theta\, t$
+      & \SI{8}{\litre\per\minute}, \SI{38}{\celsius} \\
+    Wärmepumpe billiger als Gas ab
+      $\mathrm{JAZ} > \eta_\mathrm{Kessel}\, p_\mathrm{Strom}/p_\mathrm{Gas}$
+      & Kosten je \si{\kilo\watt\hour} Wärme
+      & nur Energiekosten; 11 und 27\,ct ergeben 2,2 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

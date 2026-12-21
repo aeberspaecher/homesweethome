@@ -24,12 +24,19 @@ Das eigene Haus aus Baujahr, Grundriss und Pauschalwerten der Bekanntmachung 202
 
 - {doc}`001 Mein Haus erfassen <notebooks/001_mein_haus_erfassen>`
 
+### Faustregeln nachgerechnet
+
+Watt im Haus und dreizehn Faustregeln, jede mit Formel und Gültigkeitsgrenze, am Beispielhaus nachgerechnet.
+
+- {doc}`002 Faustregeln nachgerechnet <notebooks/002_faustregeln>`
+
 ```{toctree}
 :hidden:
 :caption: 0xx Einstieg
 
 notebooks/000_ihr_haus_in_zehn_minuten
 notebooks/001_mein_haus_erfassen
+notebooks/002_faustregeln
 ```
 
 ## 1xx Bauteile: Wärme und Feuchte in einer Dimension
