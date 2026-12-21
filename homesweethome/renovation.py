@@ -247,6 +247,23 @@ class Planner:
         self.internal_gains = internal_gains
         self.dhw = dhw
         self._cache = {}
+        self._sim_cache = {}
+
+    def _simulation(self, names, building):
+        """Hourly simulation of a state and its auxiliary electricity (kWh/a).
+
+        Cached by the measures that touch the building or its operation: new
+        radiators or another heat generator leave the heating demand alone.
+        """
+        kw, aux = self._operation(names, building)
+        def matters(m):
+            return bool(m.constructions or m.changes or m.theta_shift or m.set_points
+                        or m.simulation or m.air_change)
+
+        key = frozenset(n for n in names if matters(self.measures[n]))
+        if key not in self._sim_cache:
+            self._sim_cache[key] = simulate(building, self.climate, internal_gains=self.internal_gains, **kw)
+        return self._sim_cache[key], aux
 
     def state_building(self, names):
         """Building, radiators and heat generator after the measures `names`."""
@@ -294,8 +311,7 @@ class Planner:
             return self._cache[key]
         b, rad, heating = self.state_building(names)
         hl = heat_load(b)
-        sim_kw, aux = self._operation(names, b)
-        sim = simulate(b, self.climate, internal_gains=self.internal_gains, **sim_kw)
+        sim, aux = self._simulation(names, b)
         area = b.heated_area
         Q_h = sim.Q_h
         Q_w = self.dhw*area

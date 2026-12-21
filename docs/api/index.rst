@@ -56,6 +56,7 @@ Gebäude
    homesweethome.airtightness
    homesweethome.comfort
    homesweethome.renovation
+   homesweethome.planning
    homesweethome.economics
 
 Anlagentechnik

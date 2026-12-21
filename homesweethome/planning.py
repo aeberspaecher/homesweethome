@@ -1,0 +1,771 @@
+"""Planning questions about one house, answered from its description.
+
+The functions here put the modules of the library behind the questions that
+owners, renovators and energy consultants ask, and return plain dicts with the
+numbers and curves a page can draw. The Hauslabor page
+(``docs/_extra/hauslabor/``) calls them through `homesweethome.browser.tool`.
+
+* `quick_building`: a building description from a dozen numbers
+  (`homesweethome.typology.quick_house` with later insulation and new windows).
+* `default_measures`, `make_planner`: renovation measures from short specs
+  (group of components and target U-value) for `homesweethome.renovation`,
+  `plan_result` and `order_result` for the steps and the best order.
+* `summer`: overheating degree-hours of every room (DIN 4108-2) with and
+  without external shading and night ventilation.
+* `cold_corners`: mould risk (f_Rsi of DIN 4108-2) at the corner, window
+  reveal, floor slab and balcony of a wall (`homesweethome.details`).
+* `heat_load_range`: spread of the design heat load and what a better
+  knowledge of each input is worth (`homesweethome.uncertainty`).
+* `consumption_check`: calculated against billed energy use.
+* `heat_pump_check`: size, back-up heater, seasonal performance, electricity
+  with photovoltaics, and sound at the neighbour's window (TA Lärm).
+* `ventilation_check`: need for a ventilation measure (DIN 1946-6, simplified)
+  and the indoor humidity month by month against the limit for mould.
+
+Costs in `COSTS` are rough assumptions to be replaced by offers. The results
+are for orientation and replace no proof or design by a professional.
+
+References
+----------
+DIN EN 12831-1, DIN 4108-2:2013-02, DIN 1946-6:2019-12, TA Lärm (1998).
+M. Sunikka-Blank, R. Galvin: Introducing the prebound effect, Building
+Research & Information 40 (2012), 260-273.
+
+Examples
+--------
+>>> from homesweethome.building import from_dict
+>>> b = from_dict(quick_building({"year": 1965, "length": 10, "width": 9}))
+>>> [r.name for r in b.rooms]
+['Geschoss 1', 'Geschoss 2']
+"""
+
+from dataclasses import replace
+from functools import lru_cache
+
+import numpy as np
+from scipy.optimize import brentq
+
+from .building import Construction
+from .climate import STANDARD_YEARS, standard_year
+from .constants import (CO2_GUIDE, DHW_DEMAND, DHW_TEMPERATURE, GAS_HS_HI, OVERHEATING_LIMIT,
+                        TA_LAERM, THETA_SUMMER)
+from .economics import beg_em_subsidy, co2_surcharge, kfw458_subsidy
+from .hauslabor import LABELS, _group
+from .heatload import heat_load
+from .renovation import Measure, Planner, Prices, _emitters, default_radiators, supply_needed
+from .simulation import BuildingModel, simulate
+
+#: Rough full costs in EUR (assumptions, without subsidy): per m^2 of component,
+#: or per piece/house for door, airtightness, radiators (per room) and heat pump.
+COSTS = {"fenster": 900.0, "wand": 220.0, "dachschraege": 280.0, "decke": 60.0, "flachdach": 220.0,
+         "kellerdecke": 70.0, "bodenplatte": 150.0, "tuer": 3500.0, "dichtheit": 2000.0,
+         "heizkoerper": 900.0, "waermepumpe": 30000.0}
+#: Target U-values offered for opaque components, W/(m^2 K): the technical
+#: minimum requirements of BEG EM (wall 0.20, roof and top ceiling 0.14,
+#: cellar ceiling and slab 0.25, door 1.3).
+TARGET_U = {"wand": 0.20, "dach": 0.14, "boden": 0.25, "tuer": 1.3}
+
+
+@lru_cache(maxsize=4)
+def _year(kind):
+    return standard_year(kind)
+
+
+def _r(x, k=1):
+    """Rounded float, or list of rounded floats."""
+    if np.ndim(x):
+        return [round(float(v), k) for v in np.asarray(x)]
+    return round(float(x), k)
+
+
+# --- a house from a few numbers -----------------------------------------------------------
+def quick_building(p):
+    """Building description from a few numbers, with later improvements.
+
+    Parameters
+    ----------
+    p : dict
+        Arguments of `homesweethome.typology.quick_house` (year, length, width, storeys,
+        wall, window, roof, roof_kind, floor, floor_kind, window_share, theta_e,
+        name, ...), and optionally window_year (year of the present windows),
+        wall_insulation, roof_insulation and floor_insulation (thickness added
+        later, m, lambda = 0.035 W/(m K)).
+
+    Returns
+    -------
+    dict
+        For `homesweethome.building.from_dict`.
+    """
+    from .typology import default_u, quick_house
+    p = {k: v for k, v in p.items() if v is not None and v != ""}
+    year = int(p.pop("year"))
+    window_year = int(p.pop("window_year", year))
+    if window_year < year:
+        raise ValueError("Die Fenster können nicht älter sein als das Haus.")
+    keys = {"wall": p.get("wall", "aw_hochlochziegel"), "roof": p.get("roof", "decke_holz"),
+            "floor": p.get("floor", "boden_beton")}
+    U = {"window": default_u(p.get("window", "fenster_holz"), window_year)}
+    for role, key in keys.items():
+        d = float(p.pop(f"{role}_insulation", 0.0))
+        if d < 0:
+            raise ValueError("Die Dämmdicke darf nicht negativ sein.")
+        u = default_u(key, year)
+        U[role] = round(1.0/(1.0/u + d/0.035), 3) if d else u
+    # whole window: glazing g of the period times a glazed share of 0.7
+    g = 0.7*(0.85 if U["window"] >= 4.5 else 0.76 if U["window"] >= 2.3 else
+             0.60 if U["window"] >= 1.1 else 0.50)
+    return quick_house(year, U=U, window_g=round(g, 2), **p)
+
+
+# --- measures ---------------------------------------------------------------------------------
+def _key(c):
+    return c.base or c.name
+
+
+def _envelope(building):
+    """Construction name -> [Construction, area, group] of the envelope."""
+    out = {}
+    for _, e in building.envelope():
+        g = _group(e.construction)
+        if g is None:
+            continue
+        k = _key(e.construction)
+        if k not in out:
+            out[k] = [building.constructions.get(k, e.construction), 0.0, g]
+        out[k][1] += e.area
+    return out
+
+
+def _label(name):
+    return LABELS.get(name, name.replace("_", " ").capitalize())
+
+
+def _roof_cost(name):
+    return COSTS["dachschraege" if name == "dachschraege" else
+                 "flachdach" if name == "flachdach" else "decke"]
+
+
+def default_measures(building):
+    """Measures a page can offer for a building, with target values and rough costs.
+
+    Returns
+    -------
+    list of dict
+        key, label, on (preselected), cost in EUR and, by kind, area (m^2), U
+        (existing, area mean, W/(m^2 K)) and U_new, glazing, n50 (existing) and
+        n50_new, theta_v (target supply temperature for new radiators, degC).
+        The keys are those `make_planner` takes: "fenster", "wand", "tuer",
+        "dichtheit", "heizkoerper", "waermepumpe", and "bauteil:<name>" for
+        every roof and floor construction. Windows and floors on the ground are
+        listed; the latter are not preselected.
+    """
+    env = _envelope(building)
+    out = []
+
+    def add(key, label, on, cost, **kw):
+        out.append(dict(key=key, label=label, on=bool(on), cost=round(cost, -2), **kw))
+
+    def total(group):
+        rows = [v for v in env.values() if v[2] == group]
+        A = sum(v[1] for v in rows)
+        return A, (sum(v[0].U*v[1] for v in rows)/A if A else 0.0)
+
+    A, U = total("fenster")
+    if A:
+        add("fenster", "Fenster", U > 1.3, A*COSTS["fenster"], area=_r(A), U=_r(U, 2), glazing="dreifach")
+    ground = {_key(e.construction) for _, e in building.envelope() if e.to == "ground"}
+    for name, (c, A, g) in env.items():
+        if g not in ("dach", "boden"):
+            continue
+        slab = name in ground
+        cost = _roof_cost(name) if g == "dach" else COSTS["bodenplatte" if slab else "kellerdecke"]
+        add(f"bauteil:{name}", _label(name), not slab and c.U > 2*TARGET_U[g], A*cost, area=_r(A),
+            U=_r(c.U, 2), U_new=TARGET_U[g])
+    A, U = total("wand")
+    if A:
+        add("wand", "Außenwände", U > 0.35, A*COSTS["wand"], area=_r(A), U=_r(U, 2), U_new=TARGET_U["wand"])
+    A, U = total("tuer")
+    if A:
+        add("tuer", "Haustür", False, COSTS["tuer"], area=_r(A), U=_r(U, 2), U_new=TARGET_U["tuer"])
+    add("dichtheit", "Luftdichtheit", False, COSTS["dichtheit"], n50=building.n50,
+        n50_new=min(3.0, building.n50))
+    add("heizkoerper", "Größere Heizkörper", False, 3*COSTS["heizkoerper"], theta_v=50.0)
+    add("waermepumpe", "Wärmepumpe", True, COSTS["waermepumpe"])
+    return out
+
+
+def insulate(construction, U_new):
+    """The construction with insulation (lambda = 0.035) outside, down to U_new.
+
+    Layered constructions keep their layers and so their heat storage; the
+    thickness follows from the U-value of the whole assembly (DIN EN ISO 6946).
+    A construction that is already better stays as it is.
+
+    Examples
+    --------
+    >>> from homesweethome.building import example
+    >>> wall = example("siedlungshaus_1928").constructions["aussenwand"]
+    >>> round(insulate(wall, 0.20).U, 3)
+    0.2
+    """
+    from .assembly import Layer
+    from .materials import default_db
+    if not U_new > 0:
+        raise ValueError("Der Ziel-U-Wert muss größer als null sein.")
+    if construction.U <= U_new:
+        return construction
+    a = construction.assembly
+    if a is None:
+        return Construction(construction.name, float(U_new), base=construction.base)
+    m = default_db()["mineralwolle_035"]
+
+    def with_layer(d):
+        return replace(a, layers=[*a.layers, Layer(m, d)])
+
+    d = brentq(lambda d: with_layer(d).U - U_new, 1e-4, 3.0, xtol=1e-6)
+    b = with_layer(d)
+    return Construction(construction.name, b.U, assembly=b, base=construction.base)
+
+
+def _new_window(construction, glazing):
+    from .windows import FRAMES, GLAZINGS, SPACERS, Window
+    w = construction.window
+    new = Window(w.width if w else 1.2, w.height if w else 1.3, GLAZINGS[glazing], FRAMES["kunststoff"],
+                 psi_g=SPACERS["warme_kante"], mullions=w.mullions if w else 0)
+    return Construction(construction.name, new.U_w, window=new, base=construction.base)
+
+
+def _radiator_factors(building, radiators, theta_v, spread=7.0):
+    """Room -> factor on its emitters so that theta_v is enough at the design point."""
+    from .hvac.system import split_by_circuit
+    out = {}
+    for r in heat_load(building).rooms:
+        direct, fixed = split_by_circuit(building, building.room(r.name), _emitters(radiators[r.name]))
+        have = fixed + sum(e.output(theta_v, theta_v - spread, r.theta) for e in direct)
+        if direct and have > 0 and r.phi_HL > have:
+            out[r.name] = float(r.phi_HL/have)
+    return out
+
+
+def make_measures(building, specs, subsidy=False, isfp=False):
+    """`renovation.Measure` objects from the specs of `default_measures`.
+
+    Specs with "on" False are left out. With `subsidy` the cost is reduced by the
+    BEG grant (`economics.beg_em_subsidy`, for the heat pump
+    `economics.kfw458_subsidy` for an owner-occupier who replaces a fossil
+    boiler, without income bonus). New radiators are sized for the house with
+    all chosen envelope measures done.
+
+    Returns
+    -------
+    (list of Measure, dict)
+        The dict gives name -> notes for display: thickness of the added
+        insulation in m ("d"), new U-value ("U"), subsidy in EUR ("subsidy"), full
+        cost ("cost") and the rooms with new radiators ("rooms", with factor).
+    """
+    env = _envelope(building)
+    out, notes = [], {}
+    for sp in specs:
+        if not sp.get("on", True):
+            continue
+        key, name = sp["key"], sp.get("label") or sp["key"]
+        cost = float(sp.get("cost") or 0.0)
+        if cost < 0:
+            raise ValueError("Kosten dürfen nicht negativ sein.")
+        m, note = Measure(name), {}
+        if key == "fenster":
+            m.constructions = {k: _new_window(c, sp.get("glazing", "dreifach"))
+                               for k, (c, _, g) in env.items() if g == "fenster"}
+        elif key in ("wand", "tuer") or key.startswith("bauteil:"):
+            names = [k for k, v in env.items() if v[2] == key] if key in ("wand", "tuer") else [key[8:]]
+            if not all(n in env for n in names):
+                raise ValueError(f"Das Haus hat kein Bauteil {key[8:]!r}.")
+            m.constructions = {k: insulate(env[k][0], float(sp["U_new"])) for k in names}
+            old = sum(len(env[k][0].assembly.layers) for k in names if env[k][0].assembly)
+            if old:
+                note["d"] = max((c.assembly.thickness - env[k][0].assembly.thickness
+                                 for k, c in m.constructions.items() if c.assembly), default=0.0)
+        elif key == "dichtheit":
+            m.changes = {"n50": float(sp["n50_new"])}
+        elif key == "waermepumpe":
+            m.heating = "waermepumpe"
+        elif key != "heizkoerper":
+            raise ValueError(f"Unbekannte Maßnahme {key!r}.")
+        if m.constructions:
+            areas = {k: env[k][1] for k in m.constructions}
+            note["U"] = sum(c.U*areas[k] for k, c in m.constructions.items())/sum(areas.values())
+        grant = 0.0
+        if subsidy:
+            grant = kfw458_subsidy(cost) if key == "waermepumpe" else beg_em_subsidy(cost, isfp)
+        m.cost = cost - grant
+        note.update(cost=cost, subsidy=grant, key=key)
+        out.append(m)
+        notes[name] = note
+    if len({m.name for m in out}) < len(out):
+        raise ValueError("Zwei Maßnahmen haben denselben Namen.")
+    rad = next((sp for sp in specs if sp["key"] == "heizkoerper" and sp.get("on", True)), None)
+    if rad:
+        done = building
+        for m in out:
+            if m.constructions or m.changes:
+                done = done.with_constructions(m.constructions, **m.changes)
+        f = _radiator_factors(done, default_radiators(building), float(rad.get("theta_v", 50.0)))
+        name = rad.get("label") or "heizkoerper"
+        next(m for m in out if m.name == name).radiators = f
+        notes[name]["rooms"] = {k: _r(v, 2) for k, v in f.items()}
+    return out, notes
+
+
+def make_planner(building, specs, climate="mittel", heating="gas", gas=0.11, electricity=0.27,
+                 subsidy=False, isfp=False):
+    """A `renovation.Planner` and the notes of `make_measures`.
+
+    `gas` and `electricity` are today's prices in EUR/kWh. The CO2 price of
+    2026 contained in the gas price is taken out, because
+    `renovation.Planner.cost_over_time` adds that of every year.
+    """
+    measures, notes = make_measures(building, specs, subsidy, isfp)
+    prices = Prices(gas=gas - co2_surcharge("gas", 2026), strom=electricity, strom_wp=electricity)
+    return Planner(building, _year(climate), measures, heating=heating, prices=prices), notes
+
+
+def _state(s, gas_surcharge):
+    return {"name": s.name, "phi_HL": _r(s.phi_HL, 0), "Q_h": _r(s.Q_h, 0), "theta_v": _r(s.theta_supply),
+            "spf": None if np.isnan(s.spf) else _r(s.spf, 2), "final": _r(s.final_energy, 0),
+            "final_specific": _r(s.final_specific), "class": s.efficiency_class, "co2": _r(s.co2/1000, 2),
+            "cost": _r(s.energy_cost + (s.final_energy*gas_surcharge if s.carrier == "gas" else 0.0), 0)}
+
+
+def plan_result(planner, order, notes, years_between=2, horizon=20, scenario="mittel"):
+    """The steps of one order of measures with their yearly and cumulative numbers.
+
+    Returns
+    -------
+    dict
+        steps (existing state first: phi_HL in W, Q_h in kWh/a, theta_v in degC,
+        spf, final in kWh/a, final_specific, class, co2 in t/a, cost in EUR/a at
+        today's prices, and rooms: heat load in W and supply temperature in degC
+        per room), years, cumulative cost and CO2 of the plan and of the
+        unchanged house, and notes.
+    """
+    from .renovation import supply_by_room
+    sur = co2_surcharge("gas", 2026)
+    steps = []
+    for k, s in enumerate(planner.plan(order)):
+        d = _state(s, sur)
+        b, rad, _ = planner.state_building(order[:k])
+        tv = supply_by_room(b, rad)
+        d["rooms"] = [{"name": r.name, "phi": _r(r.phi_HL, 0), "theta_v": _r(tv[r.name]) if r.name in tv else None}
+                      for r in heat_load(b).rooms]
+        d["measure"] = order[k - 1] if k else "Bestand"
+        steps.append(d)
+    years, cost, co2 = planner.cost_over_time(order, years_between, horizon, scenario)
+    _, cost0, co20 = planner.cost_over_time([], years_between, horizon, scenario)
+    return {"steps": steps, "years": [int(y) for y in years], "cost": _r(cost, 0), "co2": _r(co2, 2),
+            "cost0": _r(cost0, 0), "co20": _r(co20, 2), "order": list(order), "notes": notes}
+
+
+def order_result(planner, years_between=2, horizon=20, scenario="mittel"):
+    """Best and worst order of the measures by the cumulative cost, and the range."""
+    rows = planner.compare_orders(None, years_between, horizon, scenario)
+    pick = lambda r: {"order": list(r[0]), "cost": _r(r[1], 0), "co2": _r(r[2])}
+    return {"n": len(rows), "best": [pick(r) for r in rows[:3]], "worst": pick(rows[-1])}
+
+
+# --- summer ------------------------------------------------------------------------------------
+def summer(building, climate="mittel", shading="aussen_jalousie", night_ventilation=2.0):
+    """Overheating of every room with and without shading and night ventilation.
+
+    Four hourly simulations: as it is, with a movable solar protection
+    (`windows.SHADING`, active above 200 W/m^2 on the window), with windows open
+    at night (23 to 6 h, `night_ventilation` in 1/h) and with both. Degree-hours
+    above the limit of the summer climate region (DIN 4108-2: 25/26/27 degC);
+    the set points and gains are those of the library's yearly simulation, so
+    the comparison with 1200 K h/a is an indication, not the proof of the norm.
+
+    Returns
+    -------
+    dict
+        region, theta_limit, limit (K h/a), cases (label, Kh by room), rooms, worst (room),
+        and week: the hottest seven days with the hour of the year of its start,
+        theta_e and the operative temperature of the worst room in the first and
+        the last case.
+    """
+    from .windows import SHADING
+    if not night_ventilation >= 0:
+        raise ValueError("Der Luftwechsel darf nicht negativ sein.")
+    c = _year(climate)
+    region = STANDARD_YEARS[climate]["region"]
+    model = BuildingModel(building)
+    F = SHADING[shading]
+    runs = [("wie es ist", {}), ("Sonnenschutz", {"shading": F}),
+            ("Nachtlüftung", {"night_ventilation": night_ventilation}),
+            ("beides", {"shading": F, "night_ventilation": night_ventilation})]
+    res = [simulate(model, c, **kw) for _, kw in runs]
+    heated = [i for i, r in enumerate(model.rooms) if r.heated]
+    Kh = [r.overheating(region) for r in res]
+    worst = max(heated, key=lambda i: Kh[0][i])
+    te = np.asarray(c.theta_e)[:8760]
+    start = 24*int(np.argmax(np.convolve(te.reshape(365, 24).mean(axis=1), np.ones(7), "valid")))
+    week = slice(start, start + 168)
+    return {"region": region, "theta_limit": THETA_SUMMER[region], "limit": OVERHEATING_LIMIT["wohnen"],
+            "F_c": F, "rooms": [model.rooms[i].name for i in heated], "worst": model.rooms[worst].name,
+            "cases": [{"label": lab, "Kh": _r([k[i] for i in heated], 0)} for (lab, _), k in zip(runs, Kh)],
+            "week": {"start": start, "theta_e": _r(te[week]), "before": _r(res[0].theta_op[week, worst]),
+                     "after": _r(res[3].theta_op[week, worst])}}
+
+
+# --- thermal bridges ---------------------------------------------------------------------------
+def _raster(result, view, n=72):
+    """Temperatures on a regular grid (rows from the top; None outside the body) and the outlines."""
+    f = result.field_mould
+    x0, y0, x1, y1 = view
+    m = max(x1 - x0, y1 - y0)
+    nx, ny = max(int(round(n*(x1 - x0)/m)), 2), max(int(round(n*(y1 - y0)/m)), 2)
+    xs = x0 + (np.arange(nx) + 0.5)*(x1 - x0)/nx
+    ys = y1 - (np.arange(ny) + 0.5)*(y1 - y0)/ny
+    nodes = f.mesh.nodes
+    ux, uy = np.unique(np.round(nodes[:, 0], 9)), np.unique(np.round(nodes[:, 1], 9))
+    grid = np.full((len(ux), len(uy)), np.nan)
+    grid[np.searchsorted(ux, np.round(nodes[:, 0], 9)), np.searchsorted(uy, np.round(nodes[:, 1], 9))] = f.theta
+    i = np.clip(np.searchsorted(ux, xs) - 1, 0, len(ux) - 2)
+    j = np.clip(np.searchsorted(uy, ys) - 1, 0, len(uy) - 2)
+    s = ((xs - ux[i])/(ux[i + 1] - ux[i]))[:, None]
+    t = ((ys - uy[j])/(uy[j + 1] - uy[j]))[None, :]
+    T = ((1 - s)*(1 - t)*grid[np.ix_(i, j)] + s*(1 - t)*grid[np.ix_(i + 1, j)]
+         + (1 - s)*t*grid[np.ix_(i, j + 1)] + s*t*grid[np.ix_(i + 1, j + 1)])
+    X, Y = np.meshgrid(xs, ys, indexing="ij")
+    inside = np.zeros_like(T, dtype=bool)
+    for r in f.geometry.rects:
+        inside |= r.contains(X, Y)
+    rows = [[_r(T[a, b]) if inside[a, b] and np.isfinite(T[a, b]) else None for a in range(nx)]
+            for b in range(ny)]
+    rects = []
+    for r in f.geometry.rects:
+        q = (max(r.x0, x0), max(r.y0, y0), min(r.x1, x1), min(r.y1, y1))
+        if q[2] - q[0] > 1e-6 and q[3] - q[1] > 1e-6:
+            rects.append({"name": r.name, "rect": _r(q, 4)})
+    return {"theta": rows, "view": _r(view, 4), "rects": rects}
+
+
+def cold_corners(building, wall=None, balcony=False):
+    """Mould risk at the junctions of an outside wall.
+
+    Steady 2D heat conduction (`homesweethome.details`) at 20 degC inside and -5 degC
+    outside with R_si = 0.25 m^2 K/W: lowest surface temperature and f_Rsi, which
+    DIN 4108-2 wants to be at least 0.70 (12.6 degC).
+
+    Parameters
+    ----------
+    building : Building
+    wall : str, optional
+        Construction name; default the outside wall with the largest area.
+    balcony : bool
+        Include a concrete slab running through to a balcony.
+
+    Returns
+    -------
+    dict
+        wall, label, U, walls (the walls to choose from) and details: name,
+        theta_si (degC), f_rsi, psi (W/(m K), external dimensions), ok, rh_max (highest
+        room humidity without mould at -5 degC, fraction), advice and field
+        (temperatures on a grid, view and outlines in m).
+    """
+    from . import details as dt
+    from .moisture import max_room_humidity
+    env = _envelope(building)
+    walls = {k: v for k, v in env.items() if v[2] == "wand" and v[0].assembly is not None
+             and v[0].assembly.homogeneous}
+    if not walls:
+        raise ValueError("Für diese Prüfung braucht eine Außenwand einen Aufbau aus durchgehenden Schichten. "
+                         "Legen Sie ihn in der Aufbau-Werkstatt oder in der Gebäudedatei an.")
+    if wall is None or wall not in walls:
+        wall = max(walls, key=lambda k: walls[k][1])
+    a = walls[wall][0].assembly
+    win = [v for v in env.values() if v[2] == "fenster"]
+    c = max(win, key=lambda v: v[1])[0] if win else None
+    Uf, Ug = (1.3, 0.7) if c is None else (c.window.frame.U_f, c.window.glazing.U_g) if c.window else (c.U, c.U)
+    # blocks of equivalent conductivity need U < 1/(R_si + R_se)
+    Uf, Ug = min(Uf, 5.5), min(Ug, 5.5)
+    D = a.thickness
+    e = 0.45
+    todo = [("Außenecke", lambda: dt.outside_corner(a, L=max(1.5, D + 1.0)), (0, 0, D + e, D + e),
+             "Möbel und Vorhänge aus der Ecke rücken. Dauerhaft hilft Dämmung, außen ganz oder innen als Streifen."),
+            ("Fensterlaibung", lambda: dt.window_reveal(a, U_f=Uf, U_g=Ug), (0, -e, D, 0.35),
+             "Beim Fenstertausch die Laibung mitdämmen, zwei bis drei Zentimeter reichen oft."),
+            ("Geschossdecke (Beton)", lambda: dt.slab_edge(a), (-e, -e, D, e),
+             "Ein Dämmstreifen vor der Deckenstirn oder Außendämmung über die Decke hinweg.")]
+    if balcony:
+        todo.append(("Durchlaufende Balkonplatte", lambda: dt.balcony_slab(a), (-e, -e, D + e, e),
+                     "Balkonplatte einpacken oder abtrennen und davorstellen."))
+    out = []
+    for name, f, view, advice in todo:
+        r = f()
+        out.append({"name": name, "theta_si": _r(r.theta_si_min), "f_rsi": _r(r.f_rsi, 2), "psi": _r(r.psi, 2),
+                    "ok": bool(r.mould_ok), "rh_max": _r(min(max_room_humidity(r.theta_si_min), 1.0), 2),
+                    "advice": advice, "field": _raster(r, view)})
+    return {"wall": wall, "label": _label(wall), "U": _r(a.U, 2),
+            "walls": [{"name": k, "label": _label(k)} for k in walls], "details": out}
+
+
+# --- uncertainty --------------------------------------------------------------------------------
+#: Relative spread (sigma of the logarithm) of a U-value by how well it is known.
+KNOWLEDGE = {"geschätzt": 0.20, "Aufbau bekannt": 0.10, "gemessen": 0.05}
+#: The same for the airtightness: estimated, or measured with a blower door.
+KNOWLEDGE_N50 = {"geschätzt": 0.35, "Aufbau bekannt": 0.35, "gemessen": 0.05}
+
+
+def heat_load_range(building, knowledge=None, n=300, seed=0):
+    """Spread of the design heat load, and what better knowledge of each input brings.
+
+    Every envelope U-value and n50 is lognormal around the value of the file, the
+    thermal bridge surcharge uniform between half and one and a half times its
+    value; the spreads are assumptions by state of knowledge (`KNOWLEDGE`).
+
+    Parameters
+    ----------
+    building : Building
+    knowledge : dict, optional
+        Input (construction name or "n50") -> key of `KNOWLEDGE`; default "geschätzt".
+    n : int
+        Number of samples.
+
+    Returns
+    -------
+    dict
+        nominal, p5, p50, p95 (W), hist (edges in W, counts) and inputs, the most
+        useful measurement first: name, label, value, knowledge, rank (Spearman
+        correlation) and width (p95 - p5 in W once this input is measured).
+    """
+    from .uncertainty import fixed, heat_load_samples, lognormal, rank_correlation, sample, uniform
+    knowledge = knowledge or {}
+    env = {k: v[0] for k, v in _envelope(building).items()}
+    level = {k: knowledge.get(k, "geschätzt") for k in [*env, "n50"]}
+    dU = building.delta_U_tb
+    draw = {k: lognormal(c.U, KNOWLEDGE[level[k]]) for k, c in env.items()}
+    draw["n50"] = lognormal(building.n50, KNOWLEDGE_N50[level["n50"]])
+    draw["delta_U_tb"] = uniform(0.5*dU, 1.5*dU) if dU else fixed(0.0)
+    s = sample(draw, n, seed)
+    phi = heat_load_samples(building, s)
+    rank = rank_correlation(s, phi)
+    q = lambda v: np.percentile(v, [5, 50, 95])
+    lo, mid, hi = q(phi)
+    value = {**{k: c.U for k, c in env.items()}, "n50": building.n50}
+    inputs = []
+    for k in value:
+        sig = (KNOWLEDGE_N50 if k == "n50" else KNOWLEDGE)
+        # same random numbers, spread of a measured value
+        z = (s[k]/value[k])**(sig["gemessen"]/sig[level[k]])*value[k]
+        a, _, b = q(heat_load_samples(building, {**s, k: z}))
+        inputs.append({"name": k, "label": "Luftdichtheit n50" if k == "n50" else _label(k), "value": _r(value[k], 2),
+                       "knowledge": level[k], "rank": _r(rank[k], 2), "width": _r(b - a, 0)})
+    inputs.sort(key=lambda d: d["width"])
+    counts, edges = np.histogram(phi, bins=20)
+    return {"nominal": _r(heat_load(building).phi_HL, 0), "p5": _r(lo, 0), "p50": _r(mid, 0), "p95": _r(hi, 0),
+            "hist": {"edges": _r(edges, 0), "counts": [int(c) for c in counts]}, "inputs": inputs, "n": n}
+
+
+# --- consumption ---------------------------------------------------------------------------------
+#: Energy content in kWh (net calorific value) of one unit of the bill.
+FUEL_UNITS = {"gas_kwh": 1.0/GAS_HS_HI, "gas_m3": 10.3/GAS_HS_HI, "oel_l": 10.0}
+
+
+def consumption_check(building, amount, unit="gas_kwh", climate="mittel", efficiency=0.90,
+                      hot_water=True):
+    """Calculated against billed energy use of a house with a boiler.
+
+    Parameters
+    ----------
+    building : Building
+    amount : float
+        Consumption of one year, better the mean of three.
+    unit : {"gas_kwh", "gas_m3", "oel_l"}
+        kWh on the gas bill (gross calorific value), m^3 of gas (10.3 kWh/m^3
+        gross assumed) or litres of heating oil.
+    efficiency : float
+        Annual efficiency of the boiler on the net calorific value.
+    hot_water : bool
+        The boiler also makes the hot water (12.5 kWh/(m^2 a), DIN V 4701-10).
+
+    Returns
+    -------
+    dict
+        measured and calculated (final energy, kWh/a, net), ratio, factor (on the
+        calculated heating energy so that both agree), Q_h and Q_h_measured (kWh/a),
+        curve (final energy for rooms cooler by up to 6 K) and theta_shift (K, the
+        uniform change of all room temperatures that would explain the
+        difference; None outside -6 ... +2 K).
+    """
+    amount = float(amount)
+    if not amount > 0:
+        raise ValueError("Bitte einen Jahresverbrauch größer als null eingeben.")
+    c = _year(climate)
+    model = BuildingModel(building)
+    Q_w = DHW_DEMAND*building.heated_area if hot_water else 0.0
+    shifts = np.array([-6.0, -4.0, -2.0, 0.0, 2.0])
+    Q = np.array([simulate(model, c, theta_heat={r.name: r.theta + d for r in building.rooms}).Q_h
+                  for d in shifts])
+    final = (Q + Q_w)/efficiency
+    measured = amount*FUEL_UNITS[unit]
+    Q_m = measured*efficiency - Q_w
+    if Q_m <= 0:
+        raise ValueError("Der Verbrauch reicht rechnerisch nicht einmal für das Warmwasser. Stimmt die Einheit?")
+    shift = float(np.interp(measured, final, shifts)) if final[0] <= measured <= final[-1] else None
+    return {"measured": _r(measured, 0), "calculated": _r(final[3], 0), "ratio": _r(measured/final[3], 3),
+            "factor": _r(Q_m/Q[3], 3), "Q_h": _r(Q[3], 0), "Q_h_measured": _r(Q_m, 0), "Q_w": _r(Q_w, 0),
+            "curve": {"shift": _r(shifts), "final": _r(final, 0)},
+            "theta_shift": None if shift is None else _r(shift)}
+
+
+# --- heat pump, photovoltaics, sound -----------------------------------------------------------------
+def heat_pump_check(building, radiators=None, climate="mittel", power=None, L_W=55.0, distance=6.0,
+                    place="Wand", area_type="allgemeines Wohngebiet", kWp=0.0, tilt=35.0, azimuth=180.0,
+                    battery=0.0, household=3500.0, price=0.32, feed_in=0.08):
+    """Size, efficiency, electricity and sound of an air/water heat pump for a house.
+
+    Parameters
+    ----------
+    building : Building
+    radiators : dict, optional
+        As in `renovation.supply_needed`; default those of the building.
+    power : float, optional
+        Heating capacity at A2/W35 in kW; default the smallest size whose back-up heater
+        supplies at most two points more of the yearly heat than that of the largest.
+    L_W, distance, place, area_type
+        Sound power level in dB(A), distance to the neighbour's window in m, place of the
+        unit (`constants.SOUND_DIRECTIVITY`) and kind of area (`constants.TA_LAERM`).
+    kWp, tilt, azimuth, battery, household
+        Photovoltaics in kWp, its orientation, battery in kWh and electricity of the
+        household in kWh/a (`homesweethome.pv`).
+    price, feed_in : float
+        Electricity price and feed-in tariff in EUR/kWh.
+
+    Returns
+    -------
+    dict
+        phi_HL (W), theta_v (degC), room, power (kW), bivalence (degC or None), spf
+        (heating), spf_total (with hot water), backup_share, cycling_share (of the
+        heating hours), W_heat, W_dhw (kWh/a), sizes (kW, spf and backup share over the
+        capacity), line (outside temperature, demand and capacity in kW), sound and pv.
+    """
+    from .hvac.heat_pump import HeatPump, distance_for_level, seasonal_performance, sound_pressure_level
+    from .hvac.heating_curve import HeatingCurve
+    from .pv import electricity_cost, household_load, pv_power, self_consumption
+    c = _year(climate)
+    te_d = building.location.theta_e
+    phi = heat_load(building).phi_HL
+    tv, room = supply_needed(building, radiators or default_radiators(building))
+    sim = simulate(building, c)
+    curve = HeatingCurve(tv, tv - 7.0, te_d, 20.0)
+
+    def run(kw):
+        return seasonal_performance(sim, HeatPump(phi_nominal=1000.0*kw, min_modulation=0.3), curve)
+
+    sizes = np.unique(np.round(np.linspace(max(0.3*phi/1000, 2.0), max(1.4*phi/1000, 5.0), 12)*2)/2)
+    rows = [run(k) for k in sizes]
+    if power is None or power == "":
+        share = np.array([r["backup_share"] for r in rows])
+        power = sizes[np.argmax(share <= share.min() + 0.02)]
+    power = float(power)
+    if not power > 0 or not float(distance) > 0:
+        raise ValueError("Leistung und Abstand müssen größer als null sein.")
+    hp = HeatPump(phi_nominal=1000.0*power, min_modulation=0.3)
+    o = run(power)
+    te = np.asarray(c.theta_e)
+    Q_w = DHW_DEMAND*building.heated_area
+    w_dhw = Q_w/len(te)/hp.cop(DHW_TEMPERATURE, te)
+    W_w = float(w_dhw.sum())
+    x = np.arange(te_d - 3, 16.0, 1.0)
+    biv = hp.bivalence_point(phi, te_d)
+    heating_hours = max(int((sim.phi_heat.sum(axis=1) > 0).sum()), 1)
+    day, night = TA_LAERM[area_type]
+    out = {"phi_HL": _r(phi, 0), "theta_v": _r(tv), "room": room, "power": power,
+           "bivalence": None if np.isnan(biv) else _r(biv), "spf": _r(o["spf"], 2),
+           "spf_total": _r((o["Q"] + Q_w)/(o["W"] + W_w), 2), "backup_share": _r(o["backup_share"], 3),
+           "cycling_share": _r(o["cycling_hours"]/heating_hours, 2), "W_heat": _r(o["W"], 0), "W_dhw": _r(W_w, 0),
+           "sizes": {"kW": _r(sizes), "spf": _r([r["spf"] for r in rows], 2),
+                     "backup": _r([r["backup_share"] for r in rows], 3)},
+           "line": {"theta_e": _r(x), "demand": _r(np.maximum(phi*(15 - x)/(15 - te_d), 0)/1000, 2),
+                    "capacity": _r(hp.capacity(x)/1000, 2)},
+           "sound": {"level": _r(sound_pressure_level(float(L_W), float(distance), place)), "night": night,
+                     "day": day, "min_distance": _r(distance_for_level(float(L_W), night, place)),
+                     "area_type": area_type}}
+    load = o["electricity"]/1000.0 + w_dhw + household_load(float(household), len(te))
+    gen = pv_power(c, float(kWp), tilt, azimuth) if kWp else np.zeros(len(te))
+    bal = self_consumption(gen, load, float(battery) if kWp else 0.0)
+    month = c.month()
+    sums = lambda v: _r([v[month == k].sum() for k in range(1, 13)], 0)
+    out["pv"] = {"generation": _r(bal["generation"], 0), "demand": _r(bal["demand"], 0),
+                 "import": _r(bal["grid_import"], 0), "export": _r(bal["grid_export"], 0),
+                 "self_consumption": _r(bal["self_consumption_rate"], 3), "autarky": _r(bal["autarky"], 3),
+                 "cost": _r(electricity_cost(bal, price, feed_in), 0), "cost_without": _r(bal["demand"]*price, 0),
+                 "gen_month": sums(gen), "load_month": sums(load), "import_month": sums(bal["import_h"])}
+    return out
+
+
+# --- ventilation ----------------------------------------------------------------------------------------
+def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mittel", recovery=0.8,
+                      f_rsi=None):
+    """Does the leakage still protect the house from moisture, and what does air cost?
+
+    Parameters
+    ----------
+    building : Building
+    persons : float
+    moisture : float, optional
+        Moisture released per day in kg; default 2 kg per person.
+    n50 : float, optional
+        Airtightness in 1/h, e.g. after new windows; default the building's.
+    recovery : float
+        Heat recovery efficiency of a ventilation system.
+    f_rsi : float, optional
+        Temperature factor of the coldest corner; default that of the outside corner
+        of the largest layered wall, else 0.70.
+
+    Returns
+    -------
+    dict
+        flows (m^3/h by DIN 1946-6: FL, RL, NL, IL), infiltration (m^3/h), needed
+        (bool: measure needed), n50, f_rsi, moisture (kg/d), months (theta_e, rh_limit: highest
+        humidity without mould, and the indoor humidity at 20 degC for infiltration
+        only, reduced and nominal ventilation; fractions, at most 1), co2 (ppm with everyone
+        at home at reduced and nominal ventilation), and heat: loss of nominal ventilation without and
+        with recovery and the fan electricity (kWh/a).
+    """
+    from . import ventilation as vt
+    from .details import outside_corner
+    from .moisture import absolute_humidity, max_room_humidity
+    persons = float(persons)
+    n50 = building.n50 if n50 in (None, "") else float(n50)
+    moisture = 2.0*persons if moisture in (None, "") else float(moisture)
+    if not persons > 0 or n50 < 0 or moisture < 0:
+        raise ValueError("Personenzahl, Feuchte und n50 müssen positiv sein.")
+    c = _year(climate)
+    env = _envelope(building)
+    A, V = building.heated_area, building.heated_volume
+    walls = [v for v in env.values() if v[2] == "wand" and v[0].assembly is not None and v[0].assembly.homogeneous]
+    if f_rsi is None:
+        a = max(walls, key=lambda v: v[1])[0].assembly if walls else None
+        f_rsi = outside_corner(a, L=max(1.5, a.thickness + 1.0), h=0.02).f_rsi if a is not None else 0.70
+    area = sum(v[1] for v in env.values())
+    well = sum(v[0].U*v[1] for v in env.values())/area < 0.5
+    q = vt.nominal_air_flow(A)
+    flows = {"FL": q["FL_hoch" if well else "FL_gering"], "RL": q["RL"], "NL": q["NL"], "IL": q["IL"]}
+    q_inf = vt.infiltration_flow(n50, V)
+    te = c.monthly_mean()
+    c_e = 1000.0*c.monthly_mean(absolute_humidity(np.asarray(c.theta_e), np.asarray(c.phi_e)))
+    sat = 1000.0*float(absolute_humidity(20.0, 1.0))
+    G = 1000.0*moisture/24.0
+    rh = lambda flow: _r(np.minimum(vt.steady_humidity(G, max(flow, 1.0), c_e)/sat, 1.0), 3)
+    limit = np.minimum(max_room_humidity(te + f_rsi*(20.0 - te)), 1.0)
+    G_t = float(np.maximum(20.0 - np.asarray(c.theta_e), 0.0)[np.repeat(c.daily_mean_temperature() < 15.0, 24)].sum())
+    return {"flows": {k: _r(v, 0) for k, v in flows.items()}, "infiltration": _r(q_inf, 0),
+            "needed": bool(q_inf < flows["FL"]), "n50": n50, "f_rsi": _r(f_rsi, 2), "moisture": moisture,
+            "well_insulated": bool(well),
+            "months": {"theta_e": _r(te), "rh_limit": _r(limit, 3), "infiltration": rh(q_inf),
+                       "RL": rh(flows["RL"]), "NL": rh(flows["NL"])},
+            "co2": {"RL": _r(vt.co2_concentration(persons, flows["RL"]), 0),
+                    "NL": _r(vt.co2_concentration(persons, flows["NL"]), 0), "guide": CO2_GUIDE["unbedenklich"]},
+            "heat": {"without": _r(vt.heat_loss(flows["NL"], G_t), 0), "recovery": recovery,
+                     "with": _r(vt.heat_loss(flows["NL"], G_t, recovery), 0),
+                     "fan": _r(vt.fan_energy(flows["NL"]), 0)}}

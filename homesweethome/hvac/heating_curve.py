@@ -23,7 +23,6 @@ VDI 6030-1, Auslegung von freien Raumheizflächen.
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.optimize import brentq
 
 from .emitters import log_mean_excess
 
@@ -64,18 +63,15 @@ class HeatingCurve:
         """Supply and return temperature in degC (constant flow, exact log mean)."""
         theta_e = np.atleast_1d(np.asarray(theta_e, float))
         dt_d = log_mean_excess(self.theta_v, self.theta_r, self.theta_i)
-        spread_d = self.theta_v - self.theta_r
-        tv, tr = np.full_like(theta_e, self.theta_i), np.full_like(theta_e, self.theta_i)
-        for k, te in enumerate(theta_e):
-            phi = float(self.load(te))
-            if phi <= 0 or te >= self.heating_limit:
-                continue
-            dt = dt_d*phi**(1/self.n)
-            s = spread_d*phi              # constant flow: spread proportional to load
-            # theta_V from log mean excess dt with spread s
-            g = lambda a: log_mean_excess(self.theta_i + a, self.theta_i + a - s, self.theta_i) - dt
-            a = brentq(g, s + 1e-9, 300.0)
-            tv[k], tr[k] = self.theta_i + a, self.theta_i + a - s
+        phi = self.load(theta_e)
+        on = (phi > 0) & (theta_e < self.heating_limit)
+        phi = np.where(on, phi, 1.0)
+        dt = dt_d*phi**(1/self.n)
+        s = (self.theta_v - self.theta_r)*phi      # constant flow: spread proportional to load
+        # dt = s/ln(a/(a - s)) solved for the excess a of the supply over the room
+        a = s/-np.expm1(-s/dt) if self.theta_v != self.theta_r else dt
+        tv = np.where(on, self.theta_i + a, self.theta_i)
+        tr = np.where(on, self.theta_i + a - s, self.theta_i)
         return (tv, tr) if len(tv) > 1 else (float(tv[0]), float(tr[0]))
 
     def supply(self, theta_e):

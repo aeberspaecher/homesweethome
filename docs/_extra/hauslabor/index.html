@@ -58,6 +58,7 @@ a{color:var(--cold)}
 .scale{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;margin:4px 0 22px}
 .scale i{display:block;width:140px;height:12px;border-radius:3px;background:linear-gradient(90deg,#fbe3d6,#b5452b)}
 .parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.parts .part>svg{max-height:320px}
 .part{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px}
 .part .u{color:var(--mute);font-size:14px;margin:0 0 8px;font-variant-numeric:tabular-nums}
 .part .u b{color:var(--ink)}
@@ -112,12 +113,61 @@ table.var input[type=number]{width:5.2em;min-height:36px;padding:2px 6px;text-al
 .plans polygon[data-room]{cursor:pointer}
 textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
 .warn{color:var(--brick);font-size:14px;margin:6px 0;white-space:pre-line}
+.warn:empty{margin:0}
+.jump{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;font-size:15px;font-weight:600}
+.jump a{display:inline-block;padding:8px 0}
+.ws-top label small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
+.ws-top .chk{display:flex;align-items:center;align-self:end;font-size:15px}
+.ws-top .chk input{width:22px;margin:0;flex:none}
+#quick-box{margin:0 0 12px}
+#quick-box .ws-top{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+#tabs [aria-selected=true]{background:var(--brick);color:#fff;border-color:var(--brick)}
+.tool h3{font-size:20px;margin:0 0 6px}
+.tool h4,#bericht h4{font-size:16px;margin:14px 0 6px}
+.ws-res h4{margin-top:0}
+.tool .figs{max-width:900px}
+button:disabled{opacity:.55;cursor:default}
+button.mini{min-height:36px;min-width:36px;padding:2px 8px}
+#m-table td{vertical-align:middle}
+#m-table tr{cursor:default}
+#m-table .chk{white-space:normal}
+#m-table tr.off td:not(:first-child){opacity:.5}
+#m-table select{min-height:36px;padding:2px 6px}
+.tool .bar{grid-template-columns:minmax(6em,11em) minmax(0,1fr) 5.5em}
+table.heat td:not(:first-child){text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin:6px 0 10px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px}
+.multi{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.multi div{position:relative}
+.multi div::after{content:"";position:absolute;top:-3px;bottom:-3px;left:var(--lim);border-left:2px solid var(--ink)}
+.multi i{display:block;height:6px;border-radius:2px;margin:1px 0}
+.multi em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.schema{width:100%;background:#fff;border-radius:8px;padding:8px}
+#bericht{display:none}
+@media print{
+@page{margin:14mm}
+body.druck>*:not(#bericht){display:none!important}
+body.druck #bericht{display:block;font-size:11pt}
+body.druck{background:#fff}
+#bericht h1{font-size:24pt}#bericht h2{font-size:15pt;margin:16pt 0 6pt}
+#bericht section.new{break-before:page}
+#bericht svg,#bericht .part,#bericht .bar,#bericht .multi,#bericht tr,#bericht table.heat,#bericht img{break-inside:avoid}
+#bericht h2,#bericht h3,#bericht h4{break-after:avoid}
+#bericht table.var{font-size:8.5pt}#bericht table.var th,#bericht table.var td{padding:3pt 4pt;white-space:normal}
+#bericht .figs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#bericht .ws-res{grid-template-columns:repeat(2,minmax(0,1fr))}
+#bericht .parts{grid-template-columns:repeat(2,minmax(0,1fr))}
+#bericht *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
 <h1>Hauslabor</h1>
 <p class="lede">Drehen Sie an Wand, Dach, Fenstern, Lüftung und Heizung eines der Beispielhäuser oder Ihres eigenen Hauses und sehen Sie sofort, wo die Wärme hinausgeht, was das im Jahr kostet und was eine Wärmepumpe daraus macht.</p>
+<nav class="jump" aria-label="Abschnitte"><a href="#quick-box" id="jump-quick">Eigenes Haus anlegen</a><a href="#werkzeuge">Planen: Fahrplan, Sommer, Schimmel, Wärmepumpe</a><a href="#haus-info">Grundrisse und Bauteile</a><a href="#werkstatt">Aufbau-Werkstatt</a><a href="#editor">Gebäudedatei</a></nav>
 </div></header>
 
 <main>
@@ -130,6 +180,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
     <div class="fig"><b id="o-eur">–</b><span>Energiekosten im Jahr</span><small id="d-eur"></small></div>
     <div class="fig"><b id="o-co2">–</b><span>CO₂ im Jahr</span><small id="d-co2"></small></div>
   </div>
+  <p class="note" id="abgleich" hidden></p>
 </div>
 <div class="ctl">
   <div class="two" style="margin-bottom:12px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
@@ -140,6 +191,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
   <div class="load"><input type="file" id="eigen-datei" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
     <button type="button" id="eigen-laden">Gebäudedatei öffnen</button>
     <span class="hint" id="eigen-hint">YAML oder JSON im Gebäudeformat der Bibliothek (wie die Beispielhäuser, siehe <a href="#editor">unten</a>) oder die Datei von <code>save_house</code>. Gerechnet wird in Ihrem Browser; die Datei verlässt Ihr Gerät nicht.</span></div>
+  <details class="hl" id="quick-box"><summary>Eigenes Haus in zwei Minuten anlegen</summary><div class="hl-body" id="quick-form"></div></details>
   <div class="pre" id="presets"></div>
   <div id="sliders"></div>
   <label class="chk"><input type="checkbox" id="wrg"> Lüftungsanlage mit 80 % Wärmerückgewinnung</label>
@@ -198,7 +250,18 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
   <div class="tbl"><table class="var" id="v-table"></table></div>
 </div></section>
 
-<section class="band sec-alt" id="haus-info"><div class="wrap">
+<section class="band sec-alt" id="werkzeuge"><div class="wrap">
+  <h2>Planen</h2>
+  <p class="lede">Hier rechnet die Bibliothek selbst mit der ganzen Gebäudedatei, Raum für Raum. Die Schieberegler und die Aufbau-Werkstatt ändern daran nichts. Beim ersten Mal lädt die Seite Python (einmalig etwa 30 MB). Alles bleibt auf Ihrem Gerät.</p>
+  <p class="warn" id="tools-missing" hidden>Zu diesem Haus fehlt die Gebäudedatei. Bitte öffnen Sie die YAML-Datei neu oder rechnen Sie das Haus im Editor unten noch einmal, dann stehen die Werkzeuge bereit.</p>
+  <div id="tools-body">
+  <div id="tabs" role="tablist" aria-label="Werkzeuge"></div>
+  <div class="ws-top" id="zu-box"><label for="zu">Gerechnet wird<select id="zu"><option value="heute">das Haus heute</option><option value="saniert">das Haus nach den Maßnahmen, die im Fahrplan angehakt sind</option></select></label></div>
+  <div id="panels"></div>
+  <p class="py-status" aria-live="polite"></p>
+  </div>
+</div></section>
+<section class="band" id="haus-info"><div class="wrap">
   <h2>Grundrisse</h2>
   <p class="lede" id="plan-lede">Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster.</p>
   <div class="plans" id="plans"></div>
@@ -219,7 +282,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
   <div class="parts" id="parts"></div>
   <p class="note">Grundrisse ohne Raumumrisse (outline) sind ein Schema: Raumgrößen nach Fläche, Lage nach den Himmelsrichtungen der Außenwände. Die nötige Dämmdicke ist d = λ (1/U<sub>neu</sub> − 1/U<sub>alt</sub>) ohne Wärmebrücken und Befestigung.</p>
 </div></section>
-<section class="band" id="heizflaechen" hidden><div class="wrap">
+<section class="band sec-alt" id="heizflaechen" hidden><div class="wrap">
   <h2>Heizkörper und Heizkreise</h2>
   <p class="lede" id="hz-lede"></p>
   <div class="tbl"><table class="var" id="hz-table"></table></div>
@@ -257,12 +320,13 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
 </div></section>
 
 </main>
+<div id="bericht"></div>
 
 <script src="data.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
-const fmt = (x, d = 0) => x.toLocaleString("de-DE", {minimumFractionDigits: d, maximumFractionDigits: d});
+const fmt = (x, d = 0) => x.toLocaleString("de-DE", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−");
 const GROUPS = [
   {k: "wand", name: "Außenwände", min: 0.1, max: 2.0, step: 0.01},
   {k: "dach", name: "Dach und oberste Decke", min: 0.1, max: 1.5, step: 0.01},
@@ -322,7 +386,9 @@ function addHouse(h) {
             floors: Array.isArray(h.floors) ? h.floors : null,
             constructions: Array.isArray(h.constructions) ? h.constructions : null,
             heating: validHeating(h.heating) ? h.heating : null,
-            heatload: h.heatload && Array.isArray(h.heatload.rooms) ? h.heatload : null};
+            heatload: h.heatload && Array.isArray(h.heatload.rooms) ? h.heatload : null,
+            measures: Array.isArray(h.measures) ? h.measures : null,
+            source: h.source && typeof h.source === "object" ? h.source : null};
   return key;
 }
 function ownHouses() { try { return JSON.parse(localStorage.getItem("hauslabor-eigen")) || {}; } catch (e) { return {}; } }
@@ -859,10 +925,10 @@ function wsDraw() {
   $("ws-verdict").textContent = v;
   drawTemp(r); drawGlaser(r);
 }
-function axes(W, Hh, x0, x1, y0, y1, xl, yl, L = 46, B = 34) {
-  const X = x => L + (x - x0) / (x1 - x0) * (W - L - 10), Y = y => 10 + (y1 - y) / (y1 - y0) * (Hh - 10 - B);
+function axes(W, Hh, x0, x1, y0, y1, xl, yl, L = 46, B = 34, T = 10) {
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - 10), Y = y => T + (y1 - y) / (y1 - y0) * (Hh - T - B);
   const ticks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const k = [1, 2, 5, 10].find(f => (b - a) / (f * st) <= n) * st; const out = []; for (let t = Math.ceil(a / k) * k; t <= b + 1e-9; t += k) out.push(+t.toFixed(10)); return out; };
-  let g = `<line x1="${L}" y1="${Hh - B}" x2="${W - 10}" y2="${Hh - B}" stroke="var(--mute)"/><line x1="${L}" y1="10" x2="${L}" y2="${Hh - B}" stroke="var(--mute)"/>`;
+  let g = `<line x1="${L}" y1="${Hh - B}" x2="${W - 10}" y2="${Hh - B}" stroke="var(--mute)"/><line x1="${L}" y1="${T}" x2="${L}" y2="${Hh - B}" stroke="var(--mute)"/>`;
   for (const t of ticks(x0, x1, 6)) g += `<text x="${X(t)}" y="${Hh - B + 16}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmt(t, t % 1 ? 1 : 0)}</text>`;
   for (const t of ticks(y0, y1, 5)) g += `<line x1="${L}" x2="${W - 10}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmt(t, Math.abs(y1 - y0) < 8 ? 1 : 0)}</text>`;
   g += `<text x="${(L + W) / 2}" y="${Hh - 4}" text-anchor="middle" font-size="12" fill="var(--mute)">${xl}</text><text x="4" y="10" font-size="12" fill="var(--mute)">${yl}</text>`;
@@ -983,7 +1049,15 @@ function calib(st) {
   const h = H[st.house], kl = st.klima || "mittel";
   const q = h.years && h.years[kl] ? h.years[kl].Q : kl === "mittel" ? h.Q_ref : null;
   const r0 = model({...base, klima: kl, over: {}});
-  return (q || r0.Q) / r0.Q;
+  return (q || r0.Q) / r0.Q * (factors()[st.house] || 1);
+}
+// factor on the heating energy from the comparison with the bills (werkzeuge.js), per house
+function factors() { try { return JSON.parse(localStorage.getItem("hauslabor-abgleich")) || {}; } catch (e) { return {}; } }
+function setFactor(f) {
+  const all = factors();
+  if (f) all[s.house] = f; else delete all[s.house];
+  try { localStorage.setItem("hauslabor-abgleich", JSON.stringify(all)); } catch (e) {}
+  render();
 }
 function drawYear(m, k) {
   const h = H[s.house], kl = s.klima || "mittel", y = h.years && h.years[kl], C = DATA.climates[kl];
@@ -1202,6 +1276,12 @@ function render() {
   $("wp-note").textContent = s.heat === "wp"
     ? `Jahresarbeitszahl der Wärmepumpe: ${fmt(e.jaz, 2)}. Jedes Kelvin weniger Vorlauf hebt sie. Gas wäre gleich teuer bei einer Jahresarbeitszahl von ${fmt(0.9 * ($("p-strom").valueAsNumber || 27) / ($("p-gas").valueAsNumber || 11), 2)}.`
     : "Mit der Wärmepumpe (oben wählen) rechnet die Seite die Jahresarbeitszahl aus Vorlauf und Außentemperatur.";
+  const fac = factors()[s.house];
+  $("abgleich").hidden = !fac;
+  if (fac) {
+    $("abgleich").innerHTML = `Heizwärme und Kosten sind an Ihren Verbrauch angepasst (Faktor ${fmt(fac, 2)}). <button type="button" class="mini">Zurücknehmen</button>`;
+    $("abgleich").querySelector("button").addEventListener("click", () => setFactor(null));
+  }
   drawHouse(m);
   drawMonths(m, k);
   if (s.house !== drawnPlan) { drawnPlan = s.house; hlSel = null; drawHeatLoad(); }
@@ -1214,7 +1294,17 @@ function render() {
   PRESETS.forEach((p, i) => $("pre-" + i).setAttribute("aria-pressed", String(s.preset === i)));
   try { localStorage.setItem("hauslabor", JSON.stringify(s)); } catch (e) {}
   window.claude?.hot?.snapshot?.(() => s);
+  window.HL?.onRender?.();
 }
+
+// what werkzeuge.js (planning tools, quick house, report) needs from this page
+window.HL = {
+  $, fmt, esc, axes, path, python, paint, pyStatus, analyseText, setFactor, data: DATA,
+  state: () => s, house: () => H[s.house],
+  hasSource: () => !H[s.house].own || !!H[s.house].source,
+  houseText: async () => H[s.house].own ? JSON.stringify(H[s.house].source) : (await bundle()).yaml[s.house],
+};
+$("jump-quick").addEventListener("click", () => { $("quick-box").open = true; });
 
 function start(saved) {
   let st = saved && saved.house && H[saved.house] ? saved : null;
@@ -1299,5 +1389,6 @@ const hot = window.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
 </script>
+<script src="werkzeuge.js"></script>
 </body>
 </html>

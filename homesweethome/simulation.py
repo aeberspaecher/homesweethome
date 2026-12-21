@@ -106,12 +106,10 @@ class BuildingModel:
         Solar absorptance of opaque outer surfaces.
     delta_U_tb : float, optional
         Thermal bridge surcharge, W/(m^2 K) (default: the building's).
-    g_default : float
-        g-value of windows given only by a U-value (frame included).
     """
 
     def __init__(self, building, order=2, air_capacity_factor=3.0, internal_capacity=60e3,
-                 air_change=None, alpha=ALPHA_SOLAR, delta_U_tb=None, g_default=0.45):
+                 air_change=None, alpha=ALPHA_SOLAR, delta_U_tb=None):
         self.building = building
         self.order = order
         self.alpha = alpha
@@ -154,7 +152,7 @@ class BuildingModel:
                                             if e.to == "unheated" else G)
                         if e.to == "outside" and c.kind == "window":
                             self.window_parts.append((i, e.area, G/e.area))
-                            gw = c.window.g_w
+                            gw = c.g_w
                             self.windows.append(_Window(i, e.area, gw, (e.tilt, _azimuth(e.orientation))))
                         elif e.to == "outside" and c.kind != "window":
                             pass   # opaque door: no solar gain
