@@ -4,7 +4,11 @@ The functions follow DIN EN ISO 7730 for the heat balance of the human body
 (Fanger's predicted mean vote PMV and the predicted percentage of
 dissatisfied PPD) and the local discomfort (radiant asymmetry, draught,
 floor temperature), and DIN EN 16798-1 for the adaptive comfort model of
-buildings without mechanical cooling. Cold downdraught at a cold vertical
+buildings without mechanical cooling. `comfort_field` sorts states of air
+temperature and relative humidity into the classic field of Leusden and
+Freymark ("behaglich", "noch behaglich", "unbehaglich"); `indoor_humidity`
+estimates the indoor humidity from the outside air with the humidity classes
+of DIN EN ISO 13788. Cold downdraught at a cold vertical
 surface uses the correlation of Heiselberg (1994).
 
 The mean radiant temperature is taken as the area-weighted mean of the
@@ -22,6 +26,11 @@ DIN EN ISO 7726:2002, Umgebungsklima -- Instrumente zur Messung physikalischer
 Größen (mean and plane radiant temperature, annex B).
 DIN EN 16798-1:2022, Energieeffizienz von Gebäuden -- Eingangsparameter
 für das Innenraumklima (adaptive model, annex B).
+DIN EN ISO 13788:2013, Wärme- und feuchtetechnisches Verhalten von Bauteilen
+(indoor humidity classes, annex A; used by `indoor_humidity`).
+F. v. Leusden, H. Freymark: Darstellung der Raumbehaglichkeit für den
+praktischen Gebrauch, Gesundheits-Ingenieur 72 (1951), 271-273 (the comfort
+field of air temperature and humidity, `comfort_field`).
 P. O. Fanger: Thermal Comfort, Danish Technical Press 1970.
 P. Heiselberg: Draught risk from cold vertical surfaces, Building and
 Environment 29 (1994), 297-301.
@@ -274,3 +283,95 @@ def adaptive_comfort(theta_rm, category="II"):
     valid = (trm >= 10.0) & (trm <= 30.0)
     nan = np.where(valid, 1.0, np.nan)
     return tc*nan, (tc + up)*nan, (tc + lo)*nan
+
+
+def _inside_polygon(x, y, poly):
+    """Points (x, y) inside polygon poly (even-odd ray casting)."""
+    p = np.asarray(poly, dtype=float)
+    x = np.asarray(x, dtype=float)[..., None]
+    y = np.asarray(y, dtype=float)[..., None]
+    a, b = p, np.roll(p, -1, axis=0)
+    cross = (a[:, 1] > y) != (b[:, 1] > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        xc = a[:, 0] + (y - a[:, 1])*(b[:, 0] - a[:, 0])/(b[:, 1] - a[:, 1])
+    return (cross & (x < xc)).sum(axis=-1) % 2 == 1
+
+
+def comfort_field(theta, rh):
+    """Classify air temperature and relative humidity in the comfort field
+    of Leusden and Freymark (1951).
+
+    Parameters
+    ----------
+    theta : float or array_like
+        Room air temperature, degC.
+    rh : float or array_like
+        Relative humidity, fraction.
+
+    Returns
+    -------
+    str or ndarray of str
+        "behaglich", "noch behaglich" or "unbehaglich".
+
+    Notes
+    -----
+    The field is a rule of thumb for still air, light clothing and seated
+    activity, not a standard; its corners are in
+    `constants.COMFORT_FIELD`. Surface temperatures, air speed and clothing
+    are covered by `pmv_ppd`.
+
+    Examples
+    --------
+    >>> comfort_field(21.0, 0.50), comfort_field(20.0, 0.30), comfort_field(28.0, 0.50)
+    ('behaglich', 'noch behaglich', 'unbehaglich')
+    """
+    from .constants import COMFORT_FIELD
+    good = _inside_polygon(theta, rh, COMFORT_FIELD["behaglich"])
+    fair = _inside_polygon(theta, rh, COMFORT_FIELD["noch behaglich"])
+    out = np.where(good, "behaglich", np.where(fair, "noch behaglich", "unbehaglich"))
+    return str(out) if out.ndim == 0 else out
+
+
+def indoor_humidity(theta_i, theta_e, rh_e, humidity_class=2, theta_e_mean=None):
+    """Indoor relative humidity from the outside air (DIN EN ISO 13788, annex A).
+
+    The indoor vapour concentration exceeds the outdoor one by
+    Delta v = Delta v_max (20 - theta_e)/20, limited to 0 ... Delta v_max,
+    with Delta v_max of the humidity class (`constants.HUMIDITY_CLASS_DV`;
+    class 2: dwellings with normal occupancy and ventilation). The standard
+    uses monthly means of the outside temperature; give them (or daily
+    means) as `theta_e_mean`, else theta_e is used.
+
+    Parameters
+    ----------
+    theta_i : float or array_like
+        Room air temperature, degC.
+    theta_e, rh_e : float or array_like
+        Outside air temperature (degC) and relative humidity (fraction).
+    humidity_class : int
+        1 to 5.
+    theta_e_mean : float or array_like, optional
+        Mean outside temperature that sets the excess, degC.
+
+    Returns
+    -------
+    float or ndarray
+        Indoor relative humidity, fraction (at most 1).
+
+    Examples
+    --------
+    At 0 degC and 80 % outside and 20 degC inside, class 2 adds 4 g/m^3 to
+    the 3.9 g/m^3 of the outside air: 7.9 g/m^3, at 20 degC 1065 Pa of
+    2337 Pa, about 46 %.
+
+    >>> round(float(indoor_humidity(20.0, 0.0, 0.8)), 2)
+    0.46
+    """
+    from .constants import HUMIDITY_CLASS_DV, R_VAPOUR
+    from .moisture import saturation_pressure, vapour_pressure
+    te = np.asarray(theta_e if theta_e_mean is None else theta_e_mean, dtype=float)
+    dv = HUMIDITY_CLASS_DV[humidity_class]*np.clip((20.0 - te)/20.0, 0.0, 1.0)
+    v_e = vapour_pressure(theta_e, rh_e)/(R_VAPOUR*(np.asarray(theta_e, dtype=float) + 273.15))
+    p_i = (v_e + dv)*R_VAPOUR*(np.asarray(theta_i, dtype=float) + 273.15)
+    rh = np.minimum(p_i/saturation_pressure(theta_i), 1.0)
+    return rh[()] if np.ndim(rh) == 0 else rh

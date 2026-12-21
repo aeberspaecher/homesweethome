@@ -1060,3 +1060,58 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
                                                       if any_scaled else ""),
                  fontsize=7, color="0.4")
     return fig
+
+
+def plot_comfort_field(ax=None, theta=None, rh=None, hist=None, label=None):
+    """The comfort field of air temperature and relative humidity
+    (Leusden and Freymark 1951, `comfort.comfort_field`) with states in it.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into (a new figure if None).
+    theta, rh : array_like, optional
+        Air temperatures (degC) and relative humidities (fraction), drawn as
+        points (e.g. the hours of a simulation).
+    hist : dict, optional
+        Instead of points, a histogram as from `hauslabor.comfort_hours`
+        (theta_bins, rh_bins, hist): cells shaded by their hours.
+    label : str, optional
+        Legend label of the points.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+    """
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Polygon
+    from .constants import COMFORT_FIELD
+    if ax is None:
+        _, ax = plt.subplots(figsize=(6.4, 4.6))
+    ax.add_patch(Polygon([(t, 100*f) for t, f in COMFORT_FIELD["noch behaglich"]], closed=True,
+                         facecolor="#F6D9A8", edgecolor="#C08A2E", lw=1.2, zorder=1))
+    ax.add_patch(Polygon([(t, 100*f) for t, f in COMFORT_FIELD["behaglich"]], closed=True,
+                         facecolor="#BFE0B6", edgecolor="#3E7D3A", lw=1.4, zorder=2))
+    ax.text(21.3, 41, "behaglich", ha="center", va="center", fontsize=10, color="#2B5A28", zorder=5)
+    ax.text(25.6, 26, "noch\nbehaglich", ha="center", va="center", fontsize=9, color="#8A5F17", zorder=5)
+    if hist is not None:
+        h = np.asarray(hist["hist"], dtype=float)
+        tb, rb = np.asarray(hist["theta_bins"]), 100*np.asarray(hist["rh_bins"])
+        from matplotlib.colors import LogNorm
+        h = np.ma.masked_where(h <= 0, h)
+        m = ax.pcolormesh(tb, rb, h.T, cmap="Blues", norm=LogNorm(1, max(h.max(), 10)), zorder=3)
+        plt.colorbar(m, ax=ax, label="Stunden je Feld (log.)", pad=0.02)
+        for key, col in (("noch behaglich", "#C08A2E"), ("behaglich", "#3E7D3A")):
+            ax.add_patch(Polygon([(t, 100*f) for t, f in COMFORT_FIELD[key]], closed=True,
+                                 facecolor="none", edgecolor=col, lw=1.6, zorder=4))
+    elif theta is not None:
+        ax.scatter(theta, 100*np.asarray(rh), s=4, color="#1F4E79", alpha=0.25, lw=0, zorder=3,
+                   label=label)
+        if label:
+            ax.legend(loc="upper right", fontsize=8)
+    ax.set_xlim(14, 30)
+    ax.set_ylim(10, 90)
+    ax.set_xlabel("Raumlufttemperatur [°C]")
+    ax.set_ylabel("relative Luftfeuchte [%]")
+    ax.set_title("Behaglichkeitsfeld nach Leusden und Freymark (1951)", fontsize=10)
+    return ax

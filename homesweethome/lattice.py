@@ -221,10 +221,7 @@ def lattice(assembly, cells_per_layer=2, frame_cells=2, infill_cells=4):
             for y in yc:
                 part = 0 if (not layer.homogeneous and y < fw/2) else (1 if not layer.homogeneous else 0)
                 m = layer.parts[part][0]
-                if layer.is_air:
-                    col_lam.append(layer.d/layer.resistance(assembly.heat_flow))
-                else:
-                    col_lam.append(m.lambda_)
+                col_lam.append(layer.part_lambda(part, assembly.heat_flow))
                 col_rc.append(m.rho*m.c)
                 col_mat.append(m)
             lam_cols.append(col_lam); rc_cols.append(col_rc); mat_cols.append(col_mat)

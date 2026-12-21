@@ -244,10 +244,7 @@ def _grid(assembly, hygric, dx_max):
     rows = []
     for k, layer in enumerate(assembly.layers):
         mat = layer.parts[0][0]
-        if layer.is_air:
-            lam = layer.d/layer.resistance(assembly.heat_flow)
-        else:
-            lam = sum(f*m.lambda_ for m, f in layer.parts)
+        lam = sum(f*layer.part_lambda(k, assembly.heat_flow) for k, (m, f) in enumerate(layer.parts))
         rc = layer.heat_capacity()/layer.d if layer.d > 0 else 0.0
         n = 1 if mat.sd is not None else max(2, int(np.ceil(layer.d/dx_max)))
         mu = layer.sd()/layer.d

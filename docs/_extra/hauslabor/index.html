@@ -95,6 +95,21 @@ table.var{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
 table.var th,table.var td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
 table.var th:first-child,table.var td:first-child{text-align:left;white-space:normal}
 .tbl{overflow-x:auto}
+details.hl{background:var(--bg);border:1px solid var(--line);border-radius:10px;margin:0 0 26px}
+details.hl>summary{cursor:pointer;padding:12px 16px;min-height:44px;font-weight:700;list-style-position:inside}
+details.hl>summary span{font-weight:400;color:var(--mute)}
+.hl-body{padding:0 16px 16px}
+.hl-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.hl-grid{grid-template-columns:minmax(0,1fr)}}
+table.var tr.sel td{background:light-dark(#f6e6dc,#3a2a22)}
+table.var tbody tr{cursor:pointer}
+table.var input[type=number]{width:5.2em;min-height:36px;padding:2px 6px;text-align:right}
+.hl-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:14px}
+.hl-card h3{font-size:16px;margin:0 0 8px}
+.hl-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.hl-line small{grid-column:1/-1;color:var(--mute);font-variant-numeric:tabular-nums}
+.hl-line b{font-variant-numeric:tabular-nums}
+.plans polygon[data-room]{cursor:pointer}
 textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
 .warn{color:var(--brick);font-size:14px;margin:6px 0;white-space:pre-line}
 </style>
@@ -157,6 +172,12 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
   <svg id="j-temp" viewBox="0 0 960 250" role="img" aria-label="Temperaturen über das Jahr"></svg>
   <p class="note" id="j-text"></p>
   <div class="tbl"><table class="var" id="j-table"></table></div>
+  <details class="hl" id="cf-box" style="margin-top:22px"><summary>Behaglichkeit aus Temperatur und Feuchte <span id="cf-sum"></span></summary>
+  <div class="hl-body"><div class="hl-grid">
+    <svg id="cf-svg" viewBox="0 0 520 340" role="img" aria-label="Behaglichkeitsfeld mit den Stunden des Jahres"></svg>
+    <div><p class="lede" id="cf-text"></p>
+      <p class="note">Das Feld nach Leusden und Freymark (1951) ist eine Faustregel für ruhige Luft, leichte Kleidung und Sitzen, keine Norm; die Ecken sind aus der Abbildung abgelesen. Die Raumfeuchte ist nicht simuliert, sondern aus der Außenluft geschätzt: Der Feuchteüberschuss der Klasse 2 von DIN EN ISO 13788 (Wohnungen mit normaler Belegung) ist für Feuchtenachweise gedacht und liegt eher auf der feuchten Seite. Temperatur: Luft, Mittel der beheizten Räume, im Bestand.</p></div>
+  </div></div></details>
 </div></section>
 
 <section class="band"><div class="wrap">
@@ -182,10 +203,21 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
   <p class="lede" id="plan-lede">Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster.</p>
   <div class="plans" id="plans"></div>
   <div class="scale"><span id="scale-lo"></span><i></i><span id="scale-hi"></span></div>
+  <details class="hl" id="hl-box"><summary>So rechnet die Heizlast <span id="hl-sum">· DIN EN 12831-1, Raum für Raum</span></summary>
+  <div class="hl-body">
+    <p class="lede">Jeder Raum verliert Wärme durch seine Bauteile (Φ<sub>T</sub>) und mit der Luft (Φ<sub>V</sub>), beides proportional zum Temperaturunterschied am kältesten Auslegungstag. Die Raumtemperaturen lassen sich hier einzeln ändern; ein Klick auf eine Zeile oder einen Raum im Grundriss zeigt die Rechnung dieses Raums.</p>
+    <p class="note" id="hl-missing" hidden>Diese Datei enthält die Einzelheiten der Heizlast noch nicht. Exportieren Sie das Haus mit der aktuellen Bibliothek neu (save_house) oder rechnen Sie es im Editor unten.</p>
+    <div class="hl-grid" id="hl-grid">
+      <div><div class="tbl"><table class="var" id="hl-table"></table></div>
+        <p class="note" id="hl-foot"></p>
+        <button type="button" id="hl-reset">Normtemperaturen</button></div>
+      <div class="hl-card" id="hl-card"></div>
+    </div>
+  </div></details>
   <h2>Bauteile und Materialien</h2>
   <p class="lede">Die Schichten von innen (links) nach außen (rechts), maßstäblich. Wer oben einen U-Wert senkt, sieht hier, wie viel Dämmung (WLS 035) das rechnerisch braucht.</p>
   <div class="parts" id="parts"></div>
-  <p class="note">Schema, nicht maßstäblich: Raumgrößen nach Fläche, Lage nach den Himmelsrichtungen der Außenwände; die Hausbeschreibung kennt keine Grundrissgeometrie. Die nötige Dämmdicke ist d = λ (1/U<sub>neu</sub> − 1/U<sub>alt</sub>) ohne Wärmebrücken und Befestigung.</p>
+  <p class="note">Grundrisse ohne Raumumrisse (outline) sind ein Schema: Raumgrößen nach Fläche, Lage nach den Himmelsrichtungen der Außenwände. Die nötige Dämmdicke ist d = λ (1/U<sub>neu</sub> − 1/U<sub>alt</sub>) ohne Wärmebrücken und Befestigung.</p>
 </div></section>
 <section class="band sec-alt" id="werkstatt"><div class="wrap">
   <h2>Aufbau-Werkstatt</h2>
@@ -271,7 +303,8 @@ function addHouse(h) {
             Q_ref: typeof h.Q_ref === "number" && h.Q_ref > 0 ? h.Q_ref : null, own: true,
             years: h.years && typeof h.years === "object" && Object.values(h.years).every(y => y && Array.isArray(y.heat_day) && y.overheating) ? h.years : null,
             floors: Array.isArray(h.floors) ? h.floors : null,
-            constructions: Array.isArray(h.constructions) ? h.constructions : null};
+            constructions: Array.isArray(h.constructions) ? h.constructions : null,
+            heatload: h.heatload && Array.isArray(h.heatload.rooms) ? h.heatload : null};
   return key;
 }
 function ownHouses() { try { return JSON.parse(localStorage.getItem("hauslabor-eigen")) || {}; } catch (e) { return {}; } }
@@ -417,7 +450,7 @@ function planCompat(f) {
   });
   return {...f, width: S, height: S, scaled: false, rooms};
 }
-function drawPlans(h) {
+function drawPlans(h, phiOf = r => r.phi) {
   const fl = (h.floors || []).filter(f => f && (num(f.side) || num(f.width)) && Array.isArray(f.rooms)).map(planCompat);
   $("haus-info").hidden = !fl.length && !(h.constructions || []).length;
   $("plans").hidden = !fl.length;
@@ -425,6 +458,7 @@ function drawPlans(h) {
   $("plan-lede").textContent = fl.length ? "Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster."
       + (schema ? " Ohne Raumumrisse (outline) ist der Grundriss ein Schema: Größe nach Fläche, Lage nach den Außenwänden." : " Maßstäblich nach den Raumumrissen.")
     : "Diese Datei enthält keine Grundrisse. Exportieren Sie das Haus mit der aktuellen Bibliothek neu (save_house).";
+  for (const f of fl) for (const r of f.rooms) r.phi = phiOf(r);
   const spec = fl.flatMap(f => f.rooms.filter(r => r.heated && r.area > 0 && num(r.phi)).map(r => r.phi / r.area));
   const lo = Math.min(...spec, 0), hi = Math.max(...spec, 1);
   $("scale-lo").textContent = fmt(lo) + " W/m²";
@@ -449,7 +483,7 @@ function drawPlans(h) {
         : `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">${esc(r.name)}</text>
            <text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="12" fill="${ink}">${fmt(r.area)} m², ${fmt(r.theta)} °C</text>
            ${q != null ? `<text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="14" font-weight="800" fill="${ink}">${fmt(q)} W/m²</text>` : ""}`;
-      return `<polygon points="${pts}" fill="${fill}" stroke="#3d3a36" stroke-width="1"><title>${esc(r.name)}: ${fmt(r.phi)} W Heizlast</title></polygon>${txt}`;
+      return `<polygon points="${pts}" data-room="${esc(r.name)}" fill="${fill}" stroke="#3d3a36" stroke-width="1"><title>${esc(r.name)}: ${fmt(r.phi)} W Heizlast</title></polygon>${txt}`;
     }).join("");
     const walls = rs.map(r => r.poly.map((p, i) => {
       if (!(r.outer || [])[i]) return "";
@@ -466,6 +500,132 @@ function drawPlans(h) {
       <text x="${vw + 22}" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg></div>`;
   }).join("");
 }
+
+// ---- comfort field of air temperature and humidity (hauslabor.comfort_hours) ----
+function drawComfort(c, C) {
+  $("cf-box").hidden = !(c && Array.isArray(c.hist) && c.field);
+  if ($("cf-box").hidden) return;
+  const W = 520, Hh = 340, L = 50, R = 16, T = 14, B = 42, t0 = 14, t1 = 30, r0 = 10, r1 = 90;
+  const X = t => L + (t - t0) / (t1 - t0) * (W - L - R), Y = r => T + (r1 - r) / (r1 - r0) * (Hh - T - B);
+  const poly = (pts, fill, stroke) => `<polygon points="${pts.map(([t, f]) => `${X(t).toFixed(1)},${Y(100 * f).toFixed(1)}`).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>`;
+  const max = Math.max(1, ...c.hist.flat()), lmax = Math.log10(max + 1);
+  let cells = "";
+  c.hist.forEach((row, i) => row.forEach((n, j) => {
+    if (!n) return;
+    const x0 = X(c.theta_bins[i]), x1 = X(c.theta_bins[i + 1]), y0 = Y(100 * c.rh_bins[j + 1]), y1 = Y(100 * c.rh_bins[j]);
+    cells += `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}" fill="var(--cold)" opacity="${(0.15 + 0.8 * Math.log10(n + 1) / lmax).toFixed(2)}"><title>${fmt(c.theta_bins[i], 1)}–${fmt(c.theta_bins[i + 1], 1)} °C, ${fmt(100 * c.rh_bins[j])}–${fmt(100 * c.rh_bins[j + 1])} %: ${fmt(n)} h</title></rect>`;
+  }));
+  let grid = "";
+  for (let t = t0; t <= t1; t += 2) grid += `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${Hh - B}" stroke="var(--line)"/><text x="${X(t)}" y="${Hh - B + 16}" text-anchor="middle" font-size="12" fill="var(--mute)">${t}</text>`;
+  for (let r = r0; r <= r1; r += 10) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(r)}" y2="${Y(r)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(r) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${r}</text>`;
+  $("cf-svg").innerHTML = grid
+    + poly(c.field["noch behaglich"], "light-dark(#f6d9a8,#4a3a1c)", "#c08a2e")
+    + poly(c.field["behaglich"], "light-dark(#bfe0b6,#26401f)", "#3e7d3a") + cells
+    + poly(c.field["noch behaglich"], "none", "#c08a2e") + poly(c.field["behaglich"], "none", "#3e7d3a")
+    + `<text x="${X(21.3)}" y="${Y(41)}" text-anchor="middle" font-size="13" font-weight="700" fill="#3e7d3a">behaglich</text>`
+    + `<text x="${X(25.8)}" y="${Y(24)}" text-anchor="middle" font-size="12" fill="#b07a1e">noch behaglich</text>`
+    + `<text x="${(L + W - R) / 2}" y="${Hh - 6}" text-anchor="middle" font-size="12" fill="var(--mute)">Raumlufttemperatur [°C]</text>`
+    + `<text x="14" y="${(T + Hh - B) / 2}" text-anchor="middle" font-size="12" fill="var(--mute)" transform="rotate(-90 14 ${(T + Hh - B) / 2})">relative Feuchte [%]</text>`;
+  const sh = c.share, hh = c.share_heating, pc = v => fmt(100 * v);
+  $("cf-sum").textContent = `· ${pc(hh.behaglich)} % der Heizstunden behaglich`;
+  $("cf-text").textContent = `Jedes Kästchen ist ein Bereich von 0,5 K und 5 % Feuchte, je dunkler, desto mehr Stunden. Übers ganze Jahr (${C ? C.name : ""}) liegen ${pc(sh.behaglich)} % der Stunden im behaglichen Feld, ${pc(sh["noch behaglich"])} % im noch behaglichen und ${pc(sh.unbehaglich)} % draußen; `
+    + `in der Heizzeit (Tagesmittel außen unter 15 °C) ${pc(hh.behaglich)} % behaglich bei im Mittel ${pc(c.rh_mean_heating || 0)} % Feuchte.`;
+}
+
+// ---- heat load room by room (DIN EN 12831-1), from house_data()["heatload"] ----
+// Every heat flow is linear in the room temperatures, so the page recomputes the library's
+// result for any temperatures: element H (theta_i - theta_ref), ventilation 0.34 max(V_inf, V_min) dT.
+let hlSel = null, hlTimer = null;
+const HL_KEY = "hauslabor-raumtemp";
+function hlTemps(key) { try { return (JSON.parse(localStorage.getItem(HL_KEY)) || {})[key] || {}; } catch (e) { return {}; } }
+function hlStore(key, t) {
+  try { const all = JSON.parse(localStorage.getItem(HL_KEY)) || {}; all[key] = t; localStorage.setItem(HL_KEY, JSON.stringify(all)); } catch (e) {}
+}
+function hlCompute(d, over) {
+  const th = Object.fromEntries(d.rooms.map(r => [r.name, num(over[r.name]) ? over[r.name] : r.theta]));
+  const ref = x => x === "e" ? d.theta_e : x === "me" ? d.theta_me : th[x];
+  let bT = 0, bV = 0, bRH = 0;
+  const rooms = d.rooms.filter(r => r.heated && Array.isArray(r.elements)).map(r => {
+    const t = th[r.name];
+    const els = r.elements.map(e => ({...e, dT: t - ref(e.ref), phi: e.H * (t - ref(e.ref))}));
+    const phiT = els.reduce((a, e) => a + e.phi, 0), V = Math.max(r.V_inf, r.V_min);
+    const phiV = d.rho_cp * V * (t - d.theta_e), phiRH = r.phi_RH || 0;
+    bT += els.filter(e => e.ref === "e" || e.ref === "me").reduce((a, e) => a + e.phi, 0);
+    bV += d.rho_cp * Math.max(0.5 * r.V_inf, r.V_min) * (t - d.theta_e);
+    bRH += phiRH;
+    return {...r, t, els, phiT, phiV, phiRH, V, phi: phiT + phiV + phiRH};
+  });
+  return {rooms, th, phiHL: bT + bV + bRH, phiT: bT, phiV: bV};
+}
+const TO = {outside: "außen", ground: "Erdreich", unheated: "unbeheizt"};
+function drawHeatLoad() {
+  hlDraw();
+  window.onRoomTemps?.();         // other parts of the page that use the room temperatures
+}
+function hlDraw() {
+  const h = H[s.house], d = h.heatload;
+  $("hl-missing").hidden = !!d;
+  $("hl-grid").hidden = !d;
+  if (!d) { $("hl-sum").textContent = "· DIN EN 12831-1, Raum für Raum"; drawPlans(h); return; }
+  const over = hlTemps(s.house), c = hlCompute(d, over), by = Object.fromEntries(c.rooms.map(r => [r.name, r]));
+  drawPlans(h, r => by[r.name] ? by[r.name].phi : r.phi);
+  const sumRooms = c.rooms.reduce((a, r) => a + r.phi, 0), A = c.rooms.reduce((a, r) => a + r.area, 0);
+  const changed = c.rooms.some(r => r.t !== r.theta);
+  $("hl-sum").textContent = `· ${fmt(c.phiHL / 1000, 1)} kW Gebäudeheizlast bei ${fmt(d.theta_e)} °C${changed ? ", eigene Raumtemperaturen" : ""}`;
+  $("hl-table").innerHTML = `<thead><tr><th>Raum</th><th>θ [°C]</th><th>Φ<sub>T</sub> [W]</th><th>Φ<sub>V</sub> [W]</th><th>Φ<sub>HL</sub> [W]</th><th>W/m²</th></tr></thead><tbody>`
+    + c.rooms.map(r => `<tr data-room="${esc(r.name)}"${r.name === hlSel ? ' class="sel"' : ""}><td>${esc(r.name)}<br><small style="color:var(--mute)">${esc(r.use)}, Norm ${fmt(r.theta_norm)} °C</small></td>
+      <td><input type="number" step="0.5" min="5" max="30" value="${r.t}" aria-label="Raumtemperatur ${esc(r.name)}" data-t="${esc(r.name)}"></td>
+      <td>${fmt(r.phiT)}</td><td>${fmt(r.phiV)}</td><td><b>${fmt(r.phi)}</b></td><td>${fmt(r.phi / r.area)}</td></tr>`).join("")
+    + `</tbody><tfoot><tr><td>Summe der Räume</td><td></td><td>${fmt(c.rooms.reduce((a, r) => a + r.phiT, 0))}</td><td>${fmt(c.rooms.reduce((a, r) => a + r.phiV, 0))}</td><td><b>${fmt(sumRooms)}</b></td><td>${fmt(sumRooms / A)}</td></tr>
+      <tr><td>Gebäude</td><td></td><td>${fmt(c.phiT)}</td><td>${fmt(c.phiV)}</td><td><b>${fmt(c.phiHL)}</b></td><td>${fmt(c.phiHL / A)}</td></tr></tfoot>`;
+  $("hl-foot").textContent = (sumRooms - c.phiHL > 0.005 * c.phiHL
+      ? "Die Gebäudeheizlast ist kleiner als die Summe der Räume: Wärme zwischen den Räumen bleibt im Haus, und von der Infiltration zählt nur die Hälfte, weil der Wind nie alle Seiten zugleich trifft. "
+      : "Hier sind Gebäudeheizlast und Summe der Räume gleich: Der Wärmeaustausch zwischen den Räumen hebt sich auf, und in jedem Raum bestimmt der Mindestluftwechsel die Lüftung, nicht die (fürs Gebäude halbierte) Infiltration. ")
+    + `Norm-Außentemperatur ${fmt(d.theta_e)} °C, Jahresmittel ${fmt(d.theta_me, 1)} °C, Wärmebrückenzuschlag ${fmt(d.delta_U_tb, 2)} W/m²K, n50 = ${fmt(d.n50, 1)} /h. Die Kosten oben rechnen mit der Raumtemperatur des Reglers.`;
+  const r = by[hlSel] || c.rooms.reduce((a, b) => (b.phi / b.area > a.phi / a.area ? b : a), c.rooms[0]);
+  hlSel = r ? r.name : null;
+  if (!r) { $("hl-card").innerHTML = ""; return; }
+  const line = (label, detail, w) => `<div class="hl-line"><span>${label}</span><b>${fmt(w)} W</b><small>${detail}</small></div>`;
+  const els = r.els.map(e => {
+    const to = TO[e.to] || ("zu " + esc(e.to)), dU = e.ref === "e" && e.to === "outside" ? d.delta_U_tb : 0;
+    const detail = e.ref === "me"
+      ? `${fmt(e.A, 1)} m², U<sub>equiv</sub> nach DIN EN ISO 13370 · ${fmt(e.H, 1)} W/K × (${fmt(r.t, 1)} − ${fmt(d.theta_me, 1)}) K`
+      : e.to === "unheated"
+        ? `${fmt(e.A, 1)} m² × (U ${fmt(e.U, 2)} + ${fmt(d.delta_U_tb, 2)}) × b<sub>u</sub> = ${fmt(e.H, 1)} W/K × ${fmt(e.dT, 1)} K`
+        : `${fmt(e.A, 1)} m² × ${dU ? `(U ${fmt(e.U, 2)} + ${fmt(dU, 2)})` : `U ${fmt(e.U, 2)}`} × ${fmt(e.dT, 1)} K`;
+    return line(`${esc(e.name)} <small style="color:var(--mute)">${to}</small>`, detail, e.phi);
+  }).join("");
+  const vent = r.V_inf >= r.V_min
+    ? `Infiltration 2 × ${fmt(r.volume, 0)} m³ × n50 ${fmt(d.n50, 1)} × e ${fmt(r.V_inf / Math.max(2 * r.volume * d.n50, 1e-9), 2)} = ${fmt(r.V_inf, 0)} m³/h liegt über dem Mindestluftwechsel ${fmt(r.n_min, 1)} /h (${fmt(r.V_min, 0)} m³/h)`
+    : `Mindestluftwechsel ${fmt(r.n_min, 1)} /h × ${fmt(r.volume, 0)} m³ = ${fmt(r.V_min, 0)} m³/h liegt über der Infiltration (${fmt(r.V_inf, 0)} m³/h)`;
+  $("hl-card").innerHTML = `<h3>${esc(r.name)} · ${fmt(r.t, 1)} °C</h3>${els}
+    <div class="hl-line"><span><b>Transmission Φ<sub>T</sub></b></span><b>${fmt(r.phiT)} W</b></div>
+    ${line("Lüftung Φ<sub>V</sub>", `${vent}; 0,34 Wh/m³K × ${fmt(r.V, 0)} m³/h × ${fmt(r.t - d.theta_e, 1)} K`, r.phiV)}
+    ${r.phiRH ? line("Aufheizzuschlag Φ<sub>RH</sub>", `${fmt(r.area, 1)} m²`, r.phiRH) : ""}
+    <div class="hl-line"><span><b>Heizlast Φ<sub>HL</sub></b></span><b>${fmt(r.phi)} W</b><small>${fmt(r.phi / r.area)} W/m² bei ${fmt(r.area, 1)} m²</small></div>`;
+}
+$("hl-table").addEventListener("input", e => {
+  const name = e.target.dataset.t;
+  if (!name) return;
+  const v = e.target.valueAsNumber, t = hlTemps(s.house), d = H[s.house].heatload;
+  const room = d.rooms.find(r => r.name === name);
+  if (num(v) && v >= 5 && v <= 30 && room && v !== room.theta) t[name] = v; else delete t[name];
+  hlStore(s.house, t);
+  hlSel = name;
+  clearTimeout(hlTimer); hlTimer = setTimeout(() => { drawHeatLoad(); const el = $("hl-table").querySelector(`[data-t="${CSS.escape(name)}"]`); if (el) { el.focus(); } }, 350);
+});
+$("hl-table").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-room]");
+  if (!tr || e.target.tagName === "INPUT") return;
+  hlSel = tr.dataset.room; drawHeatLoad();
+});
+$("plans").addEventListener("click", e => {
+  const p = e.target.closest("[data-room]");
+  if (!p || !H[s.house].heatload) return;
+  hlSel = p.dataset.room; $("hl-box").open = true; drawHeatLoad();
+  $("hl-card").scrollIntoView({behavior: "smooth", block: "nearest"});
+});
+$("hl-reset").addEventListener("click", () => { hlStore(s.house, {}); drawHeatLoad(); });
 
 // ---- Python in the browser (Pyodide), loaded on first use -------------------
 let pyReady = null, bundleReady = null;
@@ -550,7 +710,7 @@ const matOptions = (() => {
   const by = {};
   for (const m of CAT.materials) (by[m.category] = by[m.category] || []).push(m);
   return Object.entries(by).map(([c, ms]) => `<optgroup label="${esc(c)}">${ms.map(m =>
-    `<option value="${esc(m.key)}">${esc(m.name)} (λ ${fmt(m.lambda, m.lambda < 0.1 ? 3 : 2)})</option>`).join("")}</optgroup>`).join("");
+    `<option value="${esc(m.key)}">${esc(m.name)} (${num(m.lambda) ? `λ ${fmt(m.lambda, m.lambda < 0.1 ? 3 : 2)}` : "R nach DIN EN ISO 6946"})</option>`).join("")}</optgroup>`).join("");
 })();
 // display layers (as in house_data) of a YAML spec, for the cards
 function specLayers(spec) {
@@ -826,7 +986,7 @@ function drawYear(m, k) {
   // temperatures
   if (!y) {
     $("j-temp").innerHTML = `<text x="10" y="40" font-size="15" fill="var(--mute)">Für dieses Haus fehlt die Stundensimulation: Datei mit der aktuellen Bibliothek neu rechnen.</text>`;
-    $("j-text").textContent = ""; $("j-table").innerHTML = ""; return;
+    $("j-text").textContent = ""; $("j-table").innerHTML = ""; drawComfort(null); return;
   }
   const lo = Math.min(...y.theta_e_min_day), hi = Math.max(...y.theta_op_max_day, ...y.theta_e_max_day);
   a = axes(W, 250, 0, 365, Math.floor(lo / 5) * 5, Math.ceil((hi + 1) / 5) * 5, "", "°C", 50, 30);
@@ -851,6 +1011,7 @@ function drawYear(m, k) {
     return `<tr${key === kl ? ' style="font-weight:700"' : ""}><td>${esc(c.name)}</td><td>${fmt(c.theta_mean, 1)} °C</td><td>${fmt(yy.Q / 1000, 1)} MWh</td>
       <td>${fmt(yy.peak / 1000, 1)} kW</td><td>${fmt(yy.overheating.Kh)} Kh/a</td><td>${fmt(e.Q / 1000, 1)} MWh</td><td>${fmt(e.eur)} €</td></tr>`;
   };
+  drawComfort(y.comfort, C);
   $("j-table").innerHTML = `<tr><th>Klimajahr</th><th>Mittel außen</th><th>Heizwärme Bestand</th><th>Spitze Bestand</th><th>Übertemperatur Bestand</th><th>Heizwärme eingestellt</th><th>Kosten eingestellt</th></tr>`
     + Object.keys(DATA.climates).map(row).join("");
 }
@@ -901,7 +1062,7 @@ function drawParts(h, st) {
     const list = layers.map(l => {
       const parts = l.parts && l.parts.length ? l.parts : [];
       const main = parts.length ? parts.reduce((a, b) => (b.share > a.share ? b : a)) : null;
-      const lam = parts.map(p => fmt(p.lambda, p.lambda < 0.1 ? 3 : 2)).join(" / ");
+      const lam = parts.map(p => num(p.lambda) ? fmt(p.lambda, p.lambda < 0.1 ? 3 : 2) : "–").join(" / ");
       const share = parts.length > 1 ? ` <small>(${parts.map(p => fmt(100 * p.share) + " %").join(" / ")})</small>` : "";
       return `<li><s style="background:${esc(main ? main.colour : "#fff")}"></s><em>${fmt(100 * l.d, 1)} cm</em><span>${esc(l.name)}${share}<br><small>${l.air ? "Luftschicht" : "λ " + lam + " W/mK"}</small></span></li>`;
     }).join("");
@@ -962,7 +1123,7 @@ function render() {
     : "Mit der Wärmepumpe (oben wählen) rechnet die Seite die Jahresarbeitszahl aus Vorlauf und Außentemperatur.";
   drawHouse(m);
   drawMonths(m, k);
-  if (s.house !== drawnPlan) { drawPlans(H[s.house]); drawnPlan = s.house; }
+  if (s.house !== drawnPlan) { drawnPlan = s.house; hlSel = null; drawHeatLoad(); }
   drawParts(H[s.house], s);
   drawCosts(e, energy({...base, heat: "gas"}, ref, k));
   drawYear(m, k);
