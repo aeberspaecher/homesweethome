@@ -201,6 +201,8 @@ def year_results(building, climate, region="B"):
         temperature and the admissible degree-hours of DIN 4108-2. The
         simulation keeps the heating set points and has no night ventilation
         or solar protection, so the degree-hours indicate, they prove nothing.
+        comfort: the hours in the comfort field of air temperature and
+        humidity (`comfort_hours`, area mean of the heated rooms).
     """
     r = simulate(building, climate)
     n = 365*24
@@ -223,7 +225,64 @@ def year_results(building, climate, region="B"):
                         "hours": int(r.overheating_hours(region)[heated][worst]),
                         "theta_limit": THETA_SUMMER[region], "region": region,
                         "limit": OVERHEATING_LIMIT["wohnen"]},
+        "comfort": comfort_hours(r.theta_air[:n, heated] @ (area/area.sum()), r.theta_e[:n],
+                                 np.asarray(climate.phi_e)[:n]),
     }
+
+
+#: Bins of the comfort histogram: air temperature (degC) and relative humidity.
+COMFORT_THETA_BINS = np.arange(14.0, 30.01, 0.5)
+COMFORT_RH_BINS = np.arange(0.10, 0.9001, 0.05)
+
+
+def comfort_hours(theta_i, theta_e, rh_e, humidity_class=2):
+    """Hours of a year in the comfort field of temperature and humidity.
+
+    The indoor humidity follows from the outside air with the humidity
+    class of DIN EN ISO 13788 (`comfort.indoor_humidity`, daily mean outside
+    temperature), the class from `comfort.comfort_field`.
+
+    Parameters
+    ----------
+    theta_i : array_like
+        Room air temperature per hour (e.g. the area mean of the heated
+        rooms), degC.
+    theta_e, rh_e : array_like
+        Outside temperature (degC) and relative humidity (fraction) per hour.
+    humidity_class : int
+        Humidity class of DIN EN ISO 13788 (2: dwellings, normal occupancy).
+
+    Returns
+    -------
+    dict
+        theta_bins, rh_bins (bin edges), hist (hours per bin, list of rows
+        by temperature), share and share_heating (fraction of all hours and
+        of the hours with a daily mean outside temperature below 15 degC in
+        "behaglich", "noch behaglich", "unbehaglich"), rh_mean_heating
+        (mean indoor humidity in those hours), humidity_class and field
+        (the corners of `constants.COMFORT_FIELD`, for drawing).
+    """
+    from .comfort import comfort_field, indoor_humidity
+    from .constants import COMFORT_FIELD
+    theta_i, theta_e, rh_e = (np.asarray(a, dtype=float) for a in (theta_i, theta_e, rh_e))
+    n = len(theta_i)//24*24
+    te_day = np.repeat(theta_e[:n].reshape(-1, 24).mean(axis=1), 24)
+    ti, rhe, te = theta_i[:n], rh_e[:n], theta_e[:n]
+    rh = indoor_humidity(ti, te, rhe, humidity_class, theta_e_mean=te_day)
+    zone = comfort_field(ti, rh)
+    heating = te_day < 15.0
+    share = lambda m: {z: round(float(np.mean(zone[m] == z)) if m.any() else 0.0, 4)
+                       for z in ("behaglich", "noch behaglich", "unbehaglich")}
+    hist, _, _ = np.histogram2d(np.clip(ti, COMFORT_THETA_BINS[0], COMFORT_THETA_BINS[-1] - 1e-9),
+                                np.clip(rh, COMFORT_RH_BINS[0], COMFORT_RH_BINS[-1] - 1e-9),
+                                bins=[COMFORT_THETA_BINS, COMFORT_RH_BINS])
+    return {"theta_bins": [round(float(v), 2) for v in COMFORT_THETA_BINS],
+            "rh_bins": [round(float(v), 3) for v in COMFORT_RH_BINS],
+            "hist": hist.astype(int).tolist(),
+            "share": share(np.ones(n, bool)), "share_heating": share(heating),
+            "rh_mean_heating": round(float(rh[heating].mean()), 3) if heating.any() else None,
+            "humidity_class": humidity_class,
+            "field": {k: [list(c) for c in v] for k, v in COMFORT_FIELD.items()}}
 
 
 def floor_plans(building, hl=None):

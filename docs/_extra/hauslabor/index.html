@@ -172,6 +172,12 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
   <svg id="j-temp" viewBox="0 0 960 250" role="img" aria-label="Temperaturen über das Jahr"></svg>
   <p class="note" id="j-text"></p>
   <div class="tbl"><table class="var" id="j-table"></table></div>
+  <details class="hl" id="cf-box" style="margin-top:22px"><summary>Behaglichkeit aus Temperatur und Feuchte <span id="cf-sum"></span></summary>
+  <div class="hl-body"><div class="hl-grid">
+    <svg id="cf-svg" viewBox="0 0 520 340" role="img" aria-label="Behaglichkeitsfeld mit den Stunden des Jahres"></svg>
+    <div><p class="lede" id="cf-text"></p>
+      <p class="note">Das Feld nach Leusden und Freymark (1951) ist eine Faustregel für ruhige Luft, leichte Kleidung und Sitzen, keine Norm; die Ecken sind aus der Abbildung abgelesen. Die Raumfeuchte ist nicht simuliert, sondern aus der Außenluft geschätzt: Der Feuchteüberschuss der Klasse 2 von DIN EN ISO 13788 (Wohnungen mit normaler Belegung) ist für Feuchtenachweise gedacht und liegt eher auf der feuchten Seite. Temperatur: Luft, Mittel der beheizten Räume, im Bestand.</p></div>
+  </div></div></details>
 </div></section>
 
 <section class="band"><div class="wrap">
@@ -493,6 +499,37 @@ function drawPlans(h, phiOf = r => r.phi) {
       <path d="M${vw + 22} 70 l0 -40 m-7 10 l7 -10 l7 10" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
       <text x="${vw + 22}" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg></div>`;
   }).join("");
+}
+
+// ---- comfort field of air temperature and humidity (hauslabor.comfort_hours) ----
+function drawComfort(c, C) {
+  $("cf-box").hidden = !(c && Array.isArray(c.hist) && c.field);
+  if ($("cf-box").hidden) return;
+  const W = 520, Hh = 340, L = 50, R = 16, T = 14, B = 42, t0 = 14, t1 = 30, r0 = 10, r1 = 90;
+  const X = t => L + (t - t0) / (t1 - t0) * (W - L - R), Y = r => T + (r1 - r) / (r1 - r0) * (Hh - T - B);
+  const poly = (pts, fill, stroke) => `<polygon points="${pts.map(([t, f]) => `${X(t).toFixed(1)},${Y(100 * f).toFixed(1)}`).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>`;
+  const max = Math.max(1, ...c.hist.flat()), lmax = Math.log10(max + 1);
+  let cells = "";
+  c.hist.forEach((row, i) => row.forEach((n, j) => {
+    if (!n) return;
+    const x0 = X(c.theta_bins[i]), x1 = X(c.theta_bins[i + 1]), y0 = Y(100 * c.rh_bins[j + 1]), y1 = Y(100 * c.rh_bins[j]);
+    cells += `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}" fill="var(--cold)" opacity="${(0.15 + 0.8 * Math.log10(n + 1) / lmax).toFixed(2)}"><title>${fmt(c.theta_bins[i], 1)}–${fmt(c.theta_bins[i + 1], 1)} °C, ${fmt(100 * c.rh_bins[j])}–${fmt(100 * c.rh_bins[j + 1])} %: ${fmt(n)} h</title></rect>`;
+  }));
+  let grid = "";
+  for (let t = t0; t <= t1; t += 2) grid += `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${Hh - B}" stroke="var(--line)"/><text x="${X(t)}" y="${Hh - B + 16}" text-anchor="middle" font-size="12" fill="var(--mute)">${t}</text>`;
+  for (let r = r0; r <= r1; r += 10) grid += `<line x1="${L}" x2="${W - R}" y1="${Y(r)}" y2="${Y(r)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(r) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${r}</text>`;
+  $("cf-svg").innerHTML = grid
+    + poly(c.field["noch behaglich"], "light-dark(#f6d9a8,#4a3a1c)", "#c08a2e")
+    + poly(c.field["behaglich"], "light-dark(#bfe0b6,#26401f)", "#3e7d3a") + cells
+    + poly(c.field["noch behaglich"], "none", "#c08a2e") + poly(c.field["behaglich"], "none", "#3e7d3a")
+    + `<text x="${X(21.3)}" y="${Y(41)}" text-anchor="middle" font-size="13" font-weight="700" fill="#3e7d3a">behaglich</text>`
+    + `<text x="${X(25.8)}" y="${Y(24)}" text-anchor="middle" font-size="12" fill="#b07a1e">noch behaglich</text>`
+    + `<text x="${(L + W - R) / 2}" y="${Hh - 6}" text-anchor="middle" font-size="12" fill="var(--mute)">Raumlufttemperatur [°C]</text>`
+    + `<text x="14" y="${(T + Hh - B) / 2}" text-anchor="middle" font-size="12" fill="var(--mute)" transform="rotate(-90 14 ${(T + Hh - B) / 2})">relative Feuchte [%]</text>`;
+  const sh = c.share, hh = c.share_heating, pc = v => fmt(100 * v);
+  $("cf-sum").textContent = `· ${pc(hh.behaglich)} % der Heizstunden behaglich`;
+  $("cf-text").textContent = `Jedes Kästchen ist ein Bereich von 0,5 K und 5 % Feuchte, je dunkler, desto mehr Stunden. Übers ganze Jahr (${C ? C.name : ""}) liegen ${pc(sh.behaglich)} % der Stunden im behaglichen Feld, ${pc(sh["noch behaglich"])} % im noch behaglichen und ${pc(sh.unbehaglich)} % draußen; `
+    + `in der Heizzeit (Tagesmittel außen unter 15 °C) ${pc(hh.behaglich)} % behaglich bei im Mittel ${pc(c.rh_mean_heating || 0)} % Feuchte.`;
 }
 
 // ---- heat load room by room (DIN EN 12831-1), from house_data()["heatload"] ----
@@ -949,7 +986,7 @@ function drawYear(m, k) {
   // temperatures
   if (!y) {
     $("j-temp").innerHTML = `<text x="10" y="40" font-size="15" fill="var(--mute)">Für dieses Haus fehlt die Stundensimulation: Datei mit der aktuellen Bibliothek neu rechnen.</text>`;
-    $("j-text").textContent = ""; $("j-table").innerHTML = ""; return;
+    $("j-text").textContent = ""; $("j-table").innerHTML = ""; drawComfort(null); return;
   }
   const lo = Math.min(...y.theta_e_min_day), hi = Math.max(...y.theta_op_max_day, ...y.theta_e_max_day);
   a = axes(W, 250, 0, 365, Math.floor(lo / 5) * 5, Math.ceil((hi + 1) / 5) * 5, "", "°C", 50, 30);
@@ -974,6 +1011,7 @@ function drawYear(m, k) {
     return `<tr${key === kl ? ' style="font-weight:700"' : ""}><td>${esc(c.name)}</td><td>${fmt(c.theta_mean, 1)} °C</td><td>${fmt(yy.Q / 1000, 1)} MWh</td>
       <td>${fmt(yy.peak / 1000, 1)} kW</td><td>${fmt(yy.overheating.Kh)} Kh/a</td><td>${fmt(e.Q / 1000, 1)} MWh</td><td>${fmt(e.eur)} €</td></tr>`;
   };
+  drawComfort(y.comfort, C);
   $("j-table").innerHTML = `<tr><th>Klimajahr</th><th>Mittel außen</th><th>Heizwärme Bestand</th><th>Spitze Bestand</th><th>Übertemperatur Bestand</th><th>Heizwärme eingestellt</th><th>Kosten eingestellt</th></tr>`
     + Object.keys(DATA.climates).map(row).join("");
 }
