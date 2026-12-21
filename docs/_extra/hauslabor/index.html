@@ -10,6 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <style>
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scrollx-hint{display:none;font-size:13px;color:var(--mute);margin:2px 0 0}
+@media(max-width:600px){#haus text{font-size:22px}.scrollx-hint{display:block}}
+.minibar{display:none}
+@media(max-width:860px){.minibar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgb(0 0 0/.12);transform:translateY(110%);transition:transform .2s}
+.minibar.on{transform:none}.minibar div{text-align:center;line-height:1.15}.minibar b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.minibar span{font-size:12px;color:var(--mute)}}
+@media print{.minibar{display:none!important}}
 :root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#17120f);--ink:light-dark(#1d1a17,#f2ece6);--mute:light-dark(#6b625a,#b3a89d);--line:light-dark(#e4dbd1,#3a302a);--brick:light-dark(#b5452b,#e0765a);--cold:light-dark(#1f4e79,#7fb0de);--panel:light-dark(#ffffff,#211a16);--sky:light-dark(#dcebf5,#1c2a36);--ground:light-dark(#d9cbb6,#3a3026)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -47,7 +54,7 @@ button[aria-pressed=true]{background:var(--brick);color:#fff;border-color:var(--
 .two label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
 .two select,.two input{width:100%}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px}
-.chk input{width:22px;height:22px;accent-color:var(--brick)}
+.chk input{flex:none;width:24px;height:24px;accent-color:var(--brick)}
 .low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 @media(max-width:860px){.low{grid-template-columns:minmax(0,1fr)}}
 .bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
@@ -347,6 +354,7 @@ body.druck{background:#fff}
 </main>
 <div id="bericht"></div>
 
+<div class="minibar" id="minibar" aria-hidden="true"><div><b data-k="o-hl">–</b><span>Heizlast</span></div><div><b data-k="o-qh">–</b><span>Heizwärme</span></div><div><b data-k="o-eur">–</b><span>Kosten/Jahr</span></div><div><b data-k="o-co2">–</b><span>CO₂/Jahr</span></div></div>
 <script src="data.js"></script>
 <script>
 {
@@ -1416,5 +1424,45 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
 </script>
 <script src="werkzeuge.js"></script>
+<script>
+// small results bar at the bottom of narrow screens: shown while the controls are
+// in view and the results above them are not, so a slider shows its effect at once
+(() => {
+  const bar = document.getElementById("minibar"), figs = document.querySelector(".top .figs"),
+        ctl = document.querySelector(".top .ctl");
+  if (!bar || !figs || !ctl || !("IntersectionObserver" in window)) return;
+  const copy = () => bar.querySelectorAll("b").forEach(b => { b.textContent = document.getElementById(b.dataset.k).textContent; });
+  new MutationObserver(copy).observe(figs, {subtree: true, childList: true, characterData: true});
+  copy();
+  let figsSeen = true, ctlSeen = false;
+  const show = () => bar.classList.toggle("on", !figsSeen && ctlSeen);
+  new IntersectionObserver(e => { figsSeen = e[0].isIntersecting; show(); }).observe(figs);
+  new IntersectionObserver(e => { ctlSeen = e[0].isIntersecting; show(); }).observe(ctl);
+})();
+</script>
+<script>
+// on narrow screens the wide charts keep a readable text size (at least 11 px)
+// and scroll sideways instead of shrinking their labels to a few pixels
+(() => {
+  const ids = ["monate", "j-heat", "j-temp", "cf-svg", "kosten"];
+  for (const id of ids) {
+    const svg = document.getElementById(id);
+    if (!svg || !svg.viewBox.baseVal) continue;
+    const box = document.createElement("div");
+    box.className = "scrollx";
+    svg.replaceWith(box);
+    box.appendChild(svg);
+    svg.style.minWidth = Math.round(svg.viewBox.baseVal.width * 11 / 12) + "px";
+    const hint = document.createElement("p");
+    hint.className = "scrollx-hint";
+    hint.textContent = "Zum Ansehen seitlich wischen.";
+    box.after(hint);
+  }
+  const check = () => document.querySelectorAll(".scrollx").forEach(b => {
+    b.nextElementSibling.hidden = b.scrollWidth <= b.clientWidth + 2;
+  });
+  addEventListener("resize", check); check();
+})();
+</script>
 </body>
 </html>
