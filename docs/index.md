@@ -13,7 +13,7 @@
 - {doc}`conventions`: Einheiten, Vorzeichen und Normbezüge.
 - {doc}`architektur`: wie die Bibliothek aufgebaut ist, Gebäudeformat und Module.
 - {doc}`api/index`: alle Module, Klassen und Funktionen.
-- [Hausregler](https://aeberspaecher.github.io/homesweethome/hausregler/): die Beispielhäuser im Browser, mit Schiebereglern für
+- [Hauslabor](https://aeberspaecher.github.io/homesweethome/hauslabor/): die Beispielhäuser im Browser, mit Schiebereglern für
   U-Werte, Lüftung, Raumtemperatur und Heizung in drei Klimajahren (kühl, mittel, mild) mit der
   Stundensimulation über das Jahr, dazu Grundrisse mit der Heizlast je Raum, die
   Bauteilaufbauten mit Tauwasser- und Schimmelprüfung, eine Aufbau-Werkstatt, Kosten über die

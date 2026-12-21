@@ -125,18 +125,18 @@ homesweethome/
 data/ im Paket: materials.csv, hygric.csv, u_pauschal.csv, buildings/*.yaml
 ```
 
-Der **Hausregler** (`docs/_extra/hausregler/`) ist eine statische Seite der Doku, die die
+Das **Hauslabor** (`docs/_extra/hauslabor/`) ist eine statische Seite der Doku, die die
 Beispielhäuser im Browser rechnet. Ihre Daten (Leitwerte je Bauteilgruppe, Tagesmittel des
 Testjahrs, die Stundensimulation in drei synthetischen Standardjahren (`climate.standard_year`:
 kühl, mittel, mild) als Kalibrierung und für das Jahresdiagramm, dazu die schematischen Grundrisse mit der
-Heizlast je Raum und die Schichtaufbauten der Hüllbauteile) schreibt `scripts/make_hausregler_data.py`;
+Heizlast je Raum und die Schichtaufbauten der Hüllbauteile) schreibt `scripts/make_hauslabor_data.py`;
 nach Änderungen an den Beispielhäusern neu laufen lassen.
 
 Schieberegler, Kosten über die Jahre und Variantenvergleich rechnet die Seite selbst in
 JavaScript, sofort und ohne Python. Für alles, was die Bibliothek braucht, lädt sie bei Bedarf
 [Pyodide](https://pyodide.org) (CPython für WebAssembly mit NumPy, SciPy und PyYAML, etwa
 30 MB beim ersten Mal) und die Bibliothek selbst: `docs/conf.py` packt das Paket bei jedem
-Doku-Bau nach `_extra/hausregler/py/homesweethome.zip`, dazu die Beispielhäuser als YAML.
+Doku-Bau nach `_extra/hauslabor/py/homesweethome.zip`, dazu die Beispielhäuser als YAML.
 Die Seite ruft dann `homesweethome.browser` auf: `analyse` rechnet eine Gebäudedatei (YAML
 oder JSON im Format von `building.from_dict`) mit Heizlast, Stundensimulation, Grundrissen,
 Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufbau der

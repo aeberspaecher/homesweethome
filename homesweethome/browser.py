@@ -1,6 +1,6 @@
-"""Entry points for the Hausregler page, which runs this library in the browser.
+"""Entry points for the Hauslabor page, which runs this library in the browser.
 
-The Hausregler (``docs/_extra/hausregler/``) loads the library with Pyodide,
+The Hauslabor (``docs/_extra/hauslabor/``) loads the library with Pyodide,
 the CPython interpreter compiled to WebAssembly, when a user opens a building
 file or the assembly workshop. The page calls the functions here with plain
 strings and gets JSON back, so that the JavaScript side needs no knowledge of
@@ -8,7 +8,7 @@ Python objects:
 
 * `analyse` reads a building in the YAML or JSON format of
   `homesweethome.building.from_dict` and returns the description of
-  `homesweethome.hausregler.house_data` (heat load per DIN EN 12831-1 room by
+  `homesweethome.hauslabor.house_data` (heat load per DIN EN 12831-1 room by
   room, hourly simulation as calibration, floor plans, layers, condensation
   and mould checks) together with the problems `Building.check` finds.
 * `assembly_report` evaluates one construction spec as in the YAML file
@@ -33,10 +33,10 @@ import json
 import math
 
 from .building import construction, from_dict
-from .hausregler import house_data, moisture_checks
+from .hauslabor import house_data, moisture_checks
 
 #: Format tag of the JSON that `analyse` returns (the same as `save_house`).
-FORMAT = "homesweethome-hausregler-1"
+FORMAT = "homesweethome-hauslabor-1"
 
 
 def _parse(text):
@@ -66,7 +66,7 @@ def _clean(x):
 
 
 def analyse(text, label=None, simulate=True):
-    """Evaluate a building file for the Hausregler.
+    """Evaluate a building file for the Hauslabor.
 
     Parameters
     ----------
@@ -121,7 +121,7 @@ def assembly_report(spec, kind=None, theta_i=20.0, theta_e=-5.0):
         R_si, R_se, thickness, mass (kg/m^2), heat_capacity (kJ/(m^2 K)),
         sd (m), sections (fraction, label, U), layers (name, d, R or None,
         sd), profile (x, theta of the section with the largest area share)
-        and moisture (`hausregler.moisture_checks`). For windows U_w, U_g,
+        and moisture (`hauslabor.moisture_checks`). For windows U_w, U_g,
         U_f, g and the window area. On a bad spec, JSON with "error".
     """
     try:
