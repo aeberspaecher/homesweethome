@@ -58,6 +58,60 @@ außen), ein Fenster aus Verglasung und Rahmen oder nur ein U-Wert. Ein Element
 grenzt an `outside`, `ground`, `unheated` (mit Faktor `b_u`) oder einen anderen
 Raum.
 
+### Räume, die keine Rechtecke sind
+
+Das Format kennt keine Geometrie, nur Zahlen: die Grundfläche, die Höhe und für
+jedes Wandstück Fläche, Aufbau und Nachbar. Ein L-förmiger Raum ist deshalb
+**ein** Raum. Seine Form steckt allein darin, welche Wandflächen eingetragen sind.
+
+1. **Fläche:** das L in zwei Rechtecke teilen und addieren, etwa
+   5 × 4 m + 3 × 2 m = 26 m².
+2. **Wände:** einmal innen herumgehen. Ein L hat sechs Wandstücke, jedes wird ein
+   Element mit Länge × Raumhöhe. Stücke mit gleicher Richtung und gleichem Nachbarn
+   dürfen in eine Zeile. Fenster werden von der Wandfläche abgezogen.
+3. **Die zwei Wände der Innenecke** grenzen meist an einen Nachbarraum, bei einem
+   L-förmigen Haus an draußen, dann mit eigener Himmelsrichtung.
+
+```yaml
+- name: Wohnen
+  floor: EG
+  area: 26.0          # 5×4 + 3×2
+  height: 2.5
+  elements:
+    - {assembly: aussenwand, area: 10.25, to: outside, orientation: S}  # 5 m Wand minus Fenster
+    - {assembly: fenster,    area: 2.25,  to: outside, orientation: S}
+    - {assembly: aussenwand, area: 15.0,  to: outside, orientation: W}  # 6 m
+    - {assembly: innenwand,  area: 12.5,  to: Flur}                     # 3 m + 2 m Innenecke
+    - {assembly: innenwand,  area: 15.0,  to: Kueche}                   # 2 m + 4 m
+    - {assembly: bodenplatte, area: 26.0, to: ground}
+```
+
+Den Raum nicht in zwei Räume teilen: Die gedachte Trennwand würde im Modell Wärme
+austauschen, die es nicht gibt. Schräge Wände und Erker gehen genauso, nur die
+Flächen zählen. Der Grundriss im Hauslabor zeichnet jeden Raum schematisch als
+Rechteck mit der richtigen Fläche; ein L erscheint dort als Rechteck.
+
+### Wenn die Raumflächen nicht zum Geschoss passen
+
+Eine Geschossfläche, gegen die geprüft würde, gibt es im Format nicht. Jede Zahl
+wirkt nur dort, wo sie gebraucht wird:
+
+- **Wärmeverluste durch Bauteile** hängen nur an den Elementflächen. Eine
+  ungenaue Raumfläche ändert sie nicht, eine ungenaue Bodenfläche nur den Anteil
+  des Bodens.
+- **Lüftung und Luftmasse** hängen am Volumen, also Fläche × Höhe (oder `volume`).
+- **Aufheizzuschlag** (DIN EN 12831-1) und alle Werte je m² (W/m², kWh/m²)
+  hängen an der Fläche. Ist die Summe zu groß, wirkt das Haus pro m² besser.
+- **Erdreich** (DIN EN ISO 13370) braucht das Maß B' der *ganzen* Bodenplatte,
+  daher `ground: {area, perimeter}` für das ganze Erdgeschoss. Fehlt es, nimmt die
+  Rechnung die Bodenfläche des einzelnen Raums, und der Boden verliert zu viel.
+
+Die Raumflächen sind Innenmaße, die Geschossfläche außen gemessen enthält die
+Wände: Die Summe der Räume ist darum immer kleiner, und das ist richtig. Ein
+paar Prozent Abweichung ändern die Heizlast kaum. Fehlt ein ganzer Raum (etwa
+der Flur), fehlen seine Verluste; zeigt ein anderer Raum mit `to: Flur` auf ihn,
+meldet `Building.check` das.
+
 ## 3. Vom Raum-Graphen zum Rechenmodell
 
 Räume, Außenluft, Erdreich und unbeheizte Räume sind **Knoten**, Bauteile
@@ -136,7 +190,9 @@ Schieberegler, Kosten über die Jahre und Variantenvergleich rechnet die Seite s
 JavaScript, sofort und ohne Python. Für alles, was die Bibliothek braucht, lädt sie bei Bedarf
 [Pyodide](https://pyodide.org) (CPython für WebAssembly mit NumPy, SciPy und PyYAML, etwa
 30 MB beim ersten Mal) und die Bibliothek selbst: `docs/conf.py` packt das Paket bei jedem
-Doku-Bau nach `_extra/hauslabor/py/homesweethome.zip`, dazu die Beispielhäuser als YAML.
+Doku-Bau als Zip mit den Beispielhäusern in ein Skript, `_extra/hauslabor/py/bundle.js`. Ein
+`<script>`-Tag lädt es; das geht auch dort, wo `fetch()` oder Zip-Dateien nicht ausgeliefert werden
+(lokal geöffnete Datei, Artifact).
 Die Seite ruft dann `homesweethome.browser` auf: `analyse` rechnet eine Gebäudedatei (YAML
 oder JSON im Format von `building.from_dict`) mit Heizlast, Stundensimulation, Grundrissen,
 Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufbau der
