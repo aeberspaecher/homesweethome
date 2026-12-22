@@ -394,7 +394,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
-| Wärmepumpe und Abgleich | `heat_pump_circuits` | `hvac.placement`, `hvac.system`; braucht `heating`, das Formular darüber trägt es ein |
+| Hydraulischer Abgleich | `heat_pump_circuits`, mit `source="gas"` für einen Brennwertkessel | `hvac.placement`, `hvac.system`, `hvac.boiler`; braucht `heating`, das Formular darüber trägt es ein |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
 | Kleine Hebel (aufklappbar in der Gruppe Sanieren, nicht im Bericht) | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
 
