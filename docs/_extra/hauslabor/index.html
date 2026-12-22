@@ -9,6 +9,7 @@
 <meta name="claude:search" content="Interaktiver Wärmebedarfsrechner für drei Beispielhäuser: Schieberegler für U-Werte von Wand, Dach, Fenster und Boden, Luftwechsel, Raumtemperatur und Heizung. Ein Hausschnitt zeigt, wo die Wärme verloren geht; dazu Heizlast, Heizwärme, Kosten, CO2 und Monatsbalken. Auch Sanierungsrechner oder Heizlast-Spielzeug genannt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="hilfe.css">
 <style>
 .fold-h{display:flex;align-items:center;gap:10px}.fold-h h2{flex:1;min-width:0}.fold-btn{flex:none}
 @media(max-width:520px){.fold-btn{font-size:13px;padding:4px 10px}}
@@ -165,6 +166,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 .hf-row input,.hf-row select{width:100%;min-height:40px;margin-top:2px}
 .hf-row .chk{display:flex;align-items:center;gap:6px;min-height:40px}
 .hf-row .chk input{width:20px;margin:0}
+.hf-by{margin:2px 0 6px 1.9em;color:var(--cold);font-weight:600}
 .hf-n{width:1.4em;align-self:end;line-height:40px;color:var(--mute)}
 .hf-b{display:inline-flex;gap:4px;margin-left:auto}
 @media(max-width:700px){.hf-s .hf-row[data-at]{border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0}.hf-row label{width:calc(50% - 5px)!important}}
@@ -246,7 +248,7 @@ body.druck{background:#fff}
 <header class="band" style="padding-bottom:0"><div class="wrap">
 <h1><img class="logo" src="icon.svg" alt="">Hauslabor</h1>
 <p class="lede">Drehen Sie an Wand, Dach, Fenstern, Lüftung und Heizung eines der Beispielhäuser oder Ihres eigenen Hauses und sehen Sie sofort, wo die Wärme hinausgeht, was das im Jahr kostet und was eine Wärmepumpe daraus macht.</p>
-<nav class="jump" aria-label="Abschnitte"><a href="#quick-box" id="jump-quick">Eigenes Haus anlegen</a><a href="#werkzeuge">Planen: Fahrplan, Sommer, Schimmel, Wärmepumpe</a><a href="#haus-info">Grundrisse und Bauteile</a><a href="#v3-box" id="jump-3d">Haus in 3D</a><a href="#werkstatt">Aufbau-Werkstatt</a><a href="#editor">Gebäudedatei</a></nav>
+<nav class="jump" aria-label="Abschnitte"><a class="h-nav" href="hilfe.html" data-hilfe="">? Hilfe</a><a href="#quick-box" id="jump-quick">Eigenes Haus anlegen</a><a href="#werkzeuge">Planen: Fahrplan, Sommer, Schimmel, Wärmepumpe</a><a href="#haus-info">Grundrisse und Bauteile</a><a href="#v3-box" id="jump-3d">Haus in 3D</a><a href="#werkstatt">Aufbau-Werkstatt</a><a href="#editor">Gebäudedatei</a></nav>
 </div></header>
 
 <main>
@@ -1616,6 +1618,7 @@ const hot = window.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
 </script>
+<script src="hilfe.js"></script>
 <script src="werkzeuge.js"></script>
 <script src="heizform.js"></script>
 <script src="ansicht3d.js"></script>
@@ -1710,5 +1713,6 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
   openFor(location.hash.slice(1));
 })();
 </script>
+<script src="hilfefenster.js"></script>
 </body>
 </html>

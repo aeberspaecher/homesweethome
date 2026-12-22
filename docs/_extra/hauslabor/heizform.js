@@ -64,6 +64,11 @@ const at = el => { const [c, s, r] = (el.closest("[data-at]")?.dataset.at || "")
 const circuit = p => form.circuits[p.c], strand = p => circuit(p).strands[p.s], row = p => strand(p).rows[p.r];
 const input = (label, f, v, attrs, w = 6) => `<label style="width:${w}em">${label}<input type="number" data-f="${f}" value="${v ?? ""}" ${attrs} inputmode="decimal"></label>`;
 const btn = (what, t, name, off = false) => `<button type="button" class="mini" data-do="${what}" aria-label="${name}" title="${name}"${off ? " disabled" : ""}>${t}</button>`;
+// what a one-pipe block means for the rows behind it, said where it is chosen
+const BY_HELP = `<button type="button" class="mini" data-hilfe="bypass">Hilfe</button>`;
+const blockNote = (s, k) => !s.rows[k].onepipe ? "" : s.layout === "tichelmann" ? `<p class="warn">Ein Hahnblock geht nicht zusammen mit einem Tichelmann-Rücklauf. ${BY_HELP}</p>`
+  : k === s.rows.length - 1 ? `<p class="warn">Hinter dem Hahnblock fehlt noch ein Heizkörper, den sein Bypass speist: „+ Heizkörper ans Ende“. ${BY_HELP}</p>`
+  : `<p class="note hf-by">↳ Alles ab hier hängt am Bypass dieses Hahnblocks. ${BY_HELP}</p>`;
 
 function rowHtml(x, at, n) {
   const k = kindOf(x.spec), i = +at.split(".")[2];
@@ -85,7 +90,7 @@ function draw() {
       <label class="chk"><input type="checkbox" data-f="mixed"${c.mixed ? " checked" : ""}> eigener Mischer</label>${form.circuits.length > 1 ? `<span class="hf-b">${btn("delcircuit", "✕", "Heizkreis löschen")}</span>` : ""}</div>
     ${c.strands.map((s, j) => `<div class="hf-s" data-at="${i}.${j}"><div class="hf-row"><label style="width:14em">Strang<input type="text" data-f="name" maxlength="40" value="${esc(s.name)}"></label>
         <label style="width:14em">Rücklauf<select data-f="layout"><option value="zweirohr">kehrt um (üblich)</option><option value="tichelmann"${s.layout === "tichelmann" ? " selected" : ""}>läuft weiter (Tichelmann)</option></select></label><span class="hf-b">${btn("delstrand", "✕", "Strang löschen")}</span></div>
-      ${s.rows.map((x, k) => rowHtml(x, `${i}.${j}.${k}`, s.rows.length)).join("")}
+      ${s.rows.map((x, k) => rowHtml(x, `${i}.${j}.${k}`, s.rows.length) + blockNote(s, k)).join("")}
       <button type="button" class="mini" data-do="row">+ Heizkörper ans Ende</button></div>`).join("")}
     <div class="ws-btns"><button type="button" data-do="strand">Weiteren Strang anlegen</button></div></fieldset>`).join("");
   preview();
@@ -142,7 +147,11 @@ $("hf-body").addEventListener("change", e => {
   if (e.target.id === "hf-sep") { form.separator = e.target.checked; preview(); return; }
   if (!f || !form) return;
   if (f === "mixed") circuit(p).mixed = e.target.checked;
-  else if (f === "layout") { strand(p).layout = e.target.value; preview(); }
+  else if (f === "layout") {
+    strand(p).layout = e.target.value;
+    if (!strand(p).rows.some(x => x.onepipe)) { preview(); return; }
+    draw(); $("hf-body").querySelector(`[data-at="${p.c}.${p.s}"] [data-f="layout"]`)?.focus();      // the note at the block changes
+  }
   else if (f === "room") { row(p).room = e.target.value; row(p).name = ""; preview(); }
   else if (f === "block") { Object.assign(row(p), {onepipe: e.target.value ? 0.35 : 0, kvs: 1.6}); draw(); focus(p, "block"); }
   else if (f === "kind") { row(p).spec = KINDS.find(k => k.key === e.target.value).make(); if (e.target.value === "f") row(p).onepipe = 0; draw(); focus(p, "kind"); }
