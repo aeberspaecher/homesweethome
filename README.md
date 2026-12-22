@@ -83,6 +83,7 @@ print(glaser(wand).summary())
 | 412 | [Wärmepumpe und hydraulischer Abgleich](notebooks/412_waermepumpe_abgleich.ipynb) |
 | 413 | [Wärmepumpe mit wenig Aufwand](notebooks/413_waermepumpe_wenig_aufwand.ipynb) |
 | 414 | [Wärmepumpen im Vergleich](notebooks/414_waermepumpen_vergleich.ipynb) |
+| 415 | [Speicher und Takten](notebooks/415_speicher_und_takten.ipynb) |
 | 420 | [Lüftung und Wärmerückgewinnung](notebooks/420_lueftung_waermerueckgewinnung.ipynb) |
 | 430 | [Trinkwarmwasser](notebooks/430_trinkwarmwasser.ipynb) |
 | 440 | [Heizungen im Vergleich](notebooks/440_heizungen_im_vergleich.ipynb) |

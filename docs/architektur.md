@@ -366,6 +366,7 @@ homesweethome/
     ├── heat_pump.py     COP, Leistung, Bivalenz, JAZ
     ├── performance_map.py Kennfeld: Carnot-Anteil oder Tabelle aus dem Datenblatt
     ├── devices.py       Wärmepumpen aus YAML-Dateien: mitgelieferte (data/heat_pumps) und eigene
+    ├── storage.py       Pufferspeicher (Heizwasser): Starts und Laufzeit; Warmwasserspeicher (Trinkwasser): Ladungen, Verluste
     ├── boiler.py        Brennwertkessel: Wirkungsgrad aus der Verbrennung über dem Rücklauf
     ├── schematic.py     Hydraulikschema, Rohre nach Wassertemperatur gefärbt, auf Wunsch so dick wie ihr Durchmesser
     └── examples.py      Beispielanlagen
@@ -466,7 +467,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Heizungen im Vergleich | `heating_comparison.compare_heating` | `simulation`, `hvac.heat_pump`, `economics` (KfW 458, CO₂-Preis, Biotreppe); Rechnung aus Notebook 440 (Heizungen im Vergleich) |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
 | Hydraulischer Abgleich | `heat_pump_circuits`, mit `source="gas"` für einen Brennwertkessel | `hvac.placement`, `hvac.system`, `hvac.boiler`; braucht `heating`, das Formular darüber trägt es ein |
-| Wärmepumpen vergleichen | `heat_pump_comparison.heat_pump_units`; `browser.heat_pump_file` prüft eine eigene Gerätedatei | `hvac.devices`, `hvac.heat_pump`, `simulation` in allen drei Klimajahren; Rechnung aus Notebook 414 (Wärmepumpen im Vergleich) |
+| Wärmepumpen vergleichen | `heat_pump_comparison.heat_pump_units`; `browser.heat_pump_file` prüft eine eigene Gerätedatei | `hvac.devices`, `hvac.heat_pump`, `hvac.storage`, `simulation` in allen drei Klimajahren; Rechnung aus Notebook 414 (Wärmepumpen im Vergleich) und Notebook 415 (Speicher und Takten) |
 | Wärmepumpe auslegen | `heat_pump_design.heat_pump_design`, mit `unit` für ein Gerät aus `hvac.devices`; `browser.design_file` übernimmt eine Lösung als eigenes Haus | `hvac.placement`, `hvac.system`, `hvac.heat_pump`, `simulation`; braucht `heating`; Rechnung aus Notebook 413 (Wärmepumpe mit wenig Aufwand) |
 | Warmwasser und Zirkulation | `dhw.hot_water` | `dhw` (Speicher, Rohr über den Tag), `hvac.heat_pump`, DVGW W 551; hängt nicht an der Hülle |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |

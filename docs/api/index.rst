@@ -82,6 +82,7 @@ Anlagentechnik
    homesweethome.hvac.heat_pump
    homesweethome.hvac.performance_map
    homesweethome.hvac.devices
+   homesweethome.hvac.storage
    homesweethome.hvac.boiler
    homesweethome.hvac.schematic
    homesweethome.ventilation

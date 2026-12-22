@@ -387,6 +387,10 @@ $("panels").innerHTML =
   panel("wpv", "Wärmepumpen vergleichen", "Echte Geräte im selben Haus, Stunde für Stunde durch dasselbe Jahr: Wie viel Strom braucht jedes, wann hilft der Heizstab, wie oft taktet es, und wo fehlt Wärme?",
     `<div class="ws-top">${field("wpv-tv", "Vorlauf am kältesten Tag, °C", `<input type="number" id="wpv-tv" min="25" max="80" step="1" placeholder="wie nötig">`, "leer: was die Heizkörper brauchen")}${number("wpv-hs", "Heizstab, kW", 9, 0, 30, 0.5, "0: keiner")}${priceField("wpv-p", "wp")}
      ${check("wpv-ww", "Warmwasser einrechnen", true)}${check("wpv-fit", "nur Geräte in passender Größe", true)}</div>
+     <h4>Pufferspeicher (Heizwasser)</h4>
+     <div class="ws-top">${number("wpv-buf", "Inhalt, Liter", 0, 0, 5000, 10, "0: keiner. Macht die Laufzeiten länger")}${select("wpv-par", "Einbau", [["", "in Reihe, im Rücklauf"], ["1", "parallel, als Trennspeicher"]], "")}${number("wpv-lift", "Zuschlag beim Vorlauf, K", 3, 0, 20, 0.5, "nur parallel, weil sich Vor- und Rücklauf mischen (Annahme)")}${field("wpv-water", "Heizwasser, das immer umläuft, Liter", `<input type="number" id="wpv-water" min="1" max="5000" step="10" placeholder="geschätzt">`, "ohne Puffer; leer: geschätzt, die Hälfte der Heizkörper gilt als offen")}${number("wpv-dt", "Schaltdifferenz, K", 5, 1, 20, 0.5, "so weit steigt das Wasser vom Einschalten bis zum Ausschalten")}</div>
+     <h4>Warmwasserspeicher (Trinkwasser)</h4>
+     <div class="ws-top" style="max-width:16em">${number("wpv-tank", "Inhalt, Liter", 300, 0, 5000, 10, "für Dusche und Hähne. 0: ohne Speicherverluste")}</div>
      <details class="hl mehr"><summary>Geräte auswählen <span>· alle sind angehakt</span></summary><div class="hl-body"><div class="ws-top">${UNITS.map(([k, t]) => check("wpv-on-" + k, t, true)).join("")}</div></div></details>
      <details class="hl mehr" id="wpv-box"><summary>Eigene Wärmepumpe laden <span id="wpv-hint">· aus einer YAML-Datei</span></summary><div class="hl-body">
        <p class="note">Werte aus dem Datenblatt in die Vorlage eintragen oder eine Datei öffnen. Dezimalzahlen mit Punkt. Das Gerät bleibt in diesem Browser gespeichert und steht auch bei „Wärmepumpe auslegen“ zur Wahl.</p>
@@ -1498,14 +1502,36 @@ function wpvDetail(r, i) {
     <p class="note"><b>Quelle:</b> ${link}.${u.assumptions.length ? ` <b>Angenommen:</b> ${u.assumptions.map(esc).join("; ")}.` : ""}</p>
     <p><button type="button" id="wpv-use" data-unit="${esc(u.key || "eigen:" + own[u.own]?.name)}">Mit diesem Gerät auslegen</button></p>`;
 }
+// starts in a year over the size of the buffer
+function wpvStarts(r, i) {
+  const u = r.units[i], q = u.heating.sizes, v = r.storage.sizes, W = 640, rowH = 30, m = Math.max(...q.map(x => x.starts), 1), X = n => n / m * 300;
+  return `<h4>${esc(u.name)}: Starts zum Heizen je nach Pufferspeicher</h4><svg viewBox="0 0 ${W} ${v.length * rowH + 4}" role="img" aria-label="Starts im Jahr über der Größe des Pufferspeichers">${v.map((l, k) => { const y = k * rowH, now = l === r.storage.buffer; return `<text x="88" y="${y + 19}" text-anchor="end" font-size="14" fill="var(--ink)"${now ? ' font-weight="700"' : ""}>${l ? fmt(l) + " l" : "ohne"}</text><rect x="98" y="${y + 6}" width="${X(q[k].starts)}" height="17" fill="var(${now ? "--brick" : "--cold"})"/><text x="${104 + X(q[k].starts)}" y="${y + 19}" font-size="13" fill="var(--mute)">${fmt(q[k].starts)} Starts, ${kwh(q[k].W)} Strom</text>`; }).join("")}</svg>
+    <p class="legend">${key("var(--brick)", "Ihre Eingabe")}${key("var(--cold)", "andere Größen")}</p>`;
+}
+const minutes = v => v === null ? "taktet nie" : fmt(v) + " min";
+function wpvStore(r) {
+  const s = r.storage, short = r.units.filter(u => u.heating.short_share > 0), all = s.water + s.buffer;
+  const guess = r.units.some(u => u.minimum_assumed);
+  return `<h3>Pufferspeicher (Heizwasser) und Takten</h3>
+    <p>Ständig laufen ${fmt(all)} l Heizwasser um${s.buffer ? `, davon ${fmt(s.buffer)} l im Puffer. Der Puffer verliert ${kwh(s.buffer_loss)} Wärme im Jahr` : ", ein Puffer ist nicht dabei"}. ${short.length ? `Mit ${short.map(u => esc(u.name)).join("; ")} dauern manche Läufe weniger als ${fmt(s.run_short)} Minuten. Mehr Wasser hilft hier.` : `Kein Gerät läuft kürzer als ${fmt(s.run_short)} Minuten.`}</p>
+    <div class="tbl"><table class="var"><thead><tr><th>Gerät</th><th>Starts im Jahr</th><th>je Heiztag</th><th>Laufzeit im Mittel</th><th>kürzeste Laufzeit</th><th>Puffer für ${fmt(s.run_good)} min</th></tr></thead><tbody>${r.units.map(u => `<tr><td style="min-width:11em">${esc(u.name)}${u.minimum_assumed ? " *" : ""}</td><td>${fmt(u.heating.starts)}</td><td>${fmt(u.heating.per_day, 1)}</td><td>${minutes(u.heating.run)}</td><td>${minutes(u.heating.run_shortest)}</td><td>${u.heating.buffer_good ? fmt(u.heating.buffer_good) + " l" : "keiner"}</td></tr>`).join("")}</tbody></table></div>
+    ${guess ? `<p class="note"><b>* geschätzt:</b> Der Hersteller nennt die kleinste Leistung nicht, angenommen sind 30 % der größten. Starts und Laufzeiten sind hier nur ein Anhalt.</p>` : ""}
+    <div id="wpv-starts"></div>
+    <p class="note">Gezählt sind nur Starts zum Heizen. Laufzeiten gelten für die Stunden, in denen das Gerät taktet. Heizkörper, Estrich und Regler bremsen zusätzlich, in Wirklichkeit sind es also meist weniger Starts. Läufe unter ${fmt(s.run_short)} Minuten kosten spürbar Arbeitszahl, das ist im Strom nicht enthalten. <b>Zum Abtauen</b> verlangen viele Hersteller unabhängig davon einen Puffer oder eine Mindestmenge Wasser. Dafür gilt die Planungsunterlage des Geräts.</p>
+    ${s.tank ? `<h3>Warmwasserspeicher (Trinkwasser)</h3>
+    <p>Der Speicher mit ${fmt(s.tank)} l verliert ${kwh(r.units[0].tank.loss)} Wärme im Jahr, das steckt im Strom für Warmwasser. Geladen wird er im Mittel ${fmt(r.units[0].tank.per_day, 1)}-mal am Tag, jedes Mal mit ${fmt(r.units[0].tank.charge, 1)} kWh. So lange bekommen die Räume keine Wärme:</p>
+    <div class="tbl"><table class="var"><thead><tr><th>Gerät</th><th>Dauer einer Ladung</th><th>Strom für Warmwasser</th></tr></thead><tbody>${r.units.map(u => `<tr><td style="min-width:11em">${esc(u.name)}</td><td>${fmt(u.tank.minutes)} min</td><td>${kwh(u.W_dhw)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">Angenommen: 55 °C, Klasse C, neu geladen wird, wenn 30 % der Wärme gezapft sind. Auf das Takten beim Heizen hat dieser Speicher keinen Einfluss.</p>` : ""}`;
+}
 function wpvSelect(i) {
+  $("wpv-starts").innerHTML = wpvStarts(wpvNow, i); readable($("wpv-starts"));
   $("wpv-detail").innerHTML = wpvDetail(wpvNow, i);
   for (const b of $("wpv-list").querySelectorAll("button")) b.setAttribute("aria-pressed", String(+b.dataset.d === i));
   for (const t of $("wpv-list").querySelectorAll("tr[data-d]")) t.classList.toggle("sel", +t.dataset.d === i);
   readable($("wpv-detail"));
 }
 TOOLS.wpv = {title: "Wärmepumpen vergleichen",
-  run: () => ask("heat_pump_units", {...climate(), ...renovated(), units: UNITS.map(([k]) => k).filter(k => $("wpv-on-" + k).checked), own: own.map(u => u.yaml), theta_v: numOf("wpv-tv"), backup: numOf("wpv-hs") ?? 9, price: window.HL.price("wp"), hot_water: $("wpv-ww").checked, fitting: $("wpv-fit").checked}),
+  run: () => ask("heat_pump_units", {...climate(), ...renovated(), units: UNITS.map(([k]) => k).filter(k => $("wpv-on-" + k).checked), own: own.map(u => u.yaml), theta_v: numOf("wpv-tv"), backup: numOf("wpv-hs") ?? 9, price: window.HL.price("wp"), hot_water: $("wpv-ww").checked, fitting: $("wpv-fit").checked, buffer: numOf("wpv-buf") ?? 0, parallel: val("wpv-par") === "1", lift: numOf("wpv-lift") ?? 0, water: numOf("wpv-water"), hysteresis: numOf("wpv-dt") ?? 5, tank: $("wpv-ww").checked ? numOf("wpv-tank") ?? 0 : 0}),
   draw(r) {
     wpvNow = r;
     out("wpv", `<div class="figs">${fig(fmt(r.phi_HL / 1000, 1) + " kW", "Heizlast", `bei ${fmt(r.theta_e)} °C draußen`)}${fig(fmt(r.theta_v) + " °C", "Vorlauf am kältesten Tag", r.room ? "bestimmt vom Raum " + esc(r.room) : "Ihre Vorgabe")}${fig(kwh(r.Q_h + r.Q_w), "Wärme im Jahr", r.Q_w ? "mit Warmwasser" : "nur Heizen")}</div>
@@ -1514,9 +1540,11 @@ TOOLS.wpv = {title: "Wärmepumpen vergleichen",
       <h4>Alle Zahlen</h4><div class="tbl" id="wpv-list"><table class="var"><thead><tr><th>Gerät</th><th>Strom</th><th>Kosten</th><th>Arbeitszahl</th><th>Heizstab</th><th>Bivalenzpunkt</th><th>taktet</th><th>ungedeckt</th><th></th></tr></thead><tbody>${r.units.map((u, i) => `<tr data-d="${i}"><td style="min-width:11em">${esc(u.name)}${u.own === undefined ? "" : " (eigenes)"}</td><td>${kwh(u.W)}</td><td>${eur(u.cost)}</td><td>${fmt(u.spf_total, 2)}</td><td>${kwh(u.W_backup)}</td><td>${biv(u)}</td><td>${fmt(100 * u.cycling_share)} %</td><td>${u.unmet < 1 ? "nichts" : kwh(u.unmet)}</td><td><button type="button" class="mini" data-d="${i}" aria-pressed="false" aria-label="${esc(u.name)} ansehen">ansehen</button></td></tr>`).join("")}</tbody></table></div>
       <p class="note">Unter dem Bivalenzpunkt reicht das Gerät nicht mehr allein. „Taktet“ ist der Anteil der Heizstunden, in denen das Haus weniger braucht als die kleinste Leistung. „Ungedeckt“ ist Wärme, die auch der Heizstab nicht mehr schafft.</p>
       <h4>Strom in einem kühlen, mittleren und milden Jahr</h4><div class="tbl"><table class="var"><thead><tr><th>Gerät</th>${YEARS.map(([k, t]) => `<th>${t} (${fmt(DATA.climates[k].theta_mean, 1)} °C)</th>`).join("")}</tr></thead><tbody>${r.units.map(u => `<tr><td style="min-width:11em">${esc(u.name)}</td>${YEARS.map(([k]) => `<td>${kwh(u.years[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      ${wpvStore(r)}
       ${r.left_out.length ? `<p class="note"><b>Nicht gezeigt, weil zu klein oder zu groß:</b> ${r.left_out.map(esc).join("; ")}. Häkchen „nur Geräte in passender Größe“ entfernen, um sie zu sehen.</p>` : ""}
-      <div class="ws-res"><div><h4>So ist die Anlage gedacht (Beispielschema)</h4><img class="schema" src="schema_wp.svg" alt="Hydraulikschema: Wärmepumpe mit Heizkörpern und Fußbodenheizung, Rohre nach Wassertemperatur gefärbt"></div></div>
-      <p class="note"><b>Keine Rangliste:</b> Die Werte stammen aus Datenblättern und vom Prüfstand, im Alltag sind sie schlechter. Die Hersteller geben verschieden viele Punkte an, dazwischen wird geschätzt. Unterschiede unter 5 % sagen nichts. Schall, Preis und Service stehen nicht in der Rechnung. Mehr in <a href="../notebooks/414_waermepumpen_vergleich.html">Notebook 414 (Wärmepumpen im Vergleich)</a>.</p>`);
+      <div class="ws-res"><div><h4>So ist die Anlage gedacht (Beispielschema)</h4><img class="schema" src="schema_speicher.svg" alt="Hydraulikschema: Wärmepumpe mit Umschaltventil, Warmwasserspeicher für Trinkwasser, Heizkörpern und Pufferspeicher für Heizwasser im Rücklauf, Rohre nach Wassertemperatur gefärbt"></div></div>
+      <p class="note">Gezeichnet ist der Heizbetrieb mit beiden Speichern. Das Heizwasser fließt durch den Puffer. Durch die Wendel im Warmwasserspeicher fließt es nur beim Laden, mit dem Trinkwasser mischt es sich nie.</p>
+      <p class="note"><b>Keine Rangliste:</b> Die Werte stammen aus Datenblättern und vom Prüfstand, im Alltag sind sie schlechter. Die Hersteller geben verschieden viele Punkte an, dazwischen wird geschätzt. Unterschiede unter 5 % sagen nichts. Schall, Preis und Service stehen nicht in der Rechnung. Mehr in <a href="../notebooks/414_waermepumpen_vergleich.html">Notebook 414 (Wärmepumpen im Vergleich)</a> und <a href="../notebooks/415_speicher_und_takten.html">Notebook 415 (Speicher und Takten)</a>.</p>`);
     wpvSelect(0);
   }};
 $("t-wpv").addEventListener("click", e => {
@@ -1837,7 +1865,7 @@ $("re-print").addEventListener("click", async () => {
 // ---- changes of house and climate -----------------------------------------------------------------------------
 for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], inner: ["in-w", "in-s", "in-d", "in-f", "in-o", "in-e", "in-r", "in-l", "in-y"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"], hebel: ["lv-h", "lv-p", "lv-r", "lv-z"], cellar: ["ce-w", "ce-s", "ce-a", "ce-g", "ce-n"],
   heat: [...HEAT.flatMap(([k]) => ["ht-on-" + k, "ht-inv-" + k, "ht-m-" + k]), "ht-pellets", "ht-fern", "ht-esc", "ht-y", "ht-date", "ht-inc", "ht-own", "ht-old", "ht-eu", "ht-tv", "ht-rad"],
-  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-fi"], wpv: ["wpv-tv", "wpv-hs", "wpv-ww", "wpv-fit", ...UNITS.map(([k]) => "wpv-on-" + k)], wpa: ["wpa-unit", "wpa-tv", "wpa-rad", "wpa-kw", "wpa-max", "wpa-q", "wpa-h", "wpa-an", "wpa-ro", "wpa-sp", "wpa-ab", "wpa-y"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l", "hb-ph", "hb-pw"]}))
+  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-fi"], wpv: ["wpv-tv", "wpv-hs", "wpv-ww", "wpv-fit", "wpv-buf", "wpv-par", "wpv-lift", "wpv-water", "wpv-dt", "wpv-tank", ...UNITS.map(([k]) => "wpv-on-" + k)], wpa: ["wpa-unit", "wpa-tv", "wpa-rad", "wpa-kw", "wpa-max", "wpa-q", "wpa-h", "wpa-an", "wpa-ro", "wpa-sp", "wpa-ab", "wpa-y"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l", "hb-ph", "hb-pw"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
 $("k-szen").addEventListener("change", () => invalidate(["heat"]));
 $("k-szen").addEventListener("change", () => invalidate(["plan"]));

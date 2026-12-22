@@ -547,6 +547,18 @@ INTERIOR_INSULATION_NO_PROOF = [(0.5, 0.0), (1.0, 0.5)]
 #: value is given: COP_cycling = COP CR/(C_dh CR + 1 - C_dh) with the capacity
 #: ratio CR = demand/lowest power.
 HP_CDH = 0.9
+#: Water in a heating system in l per kW of rated output: panel radiators, cast iron and steel section radiators,
+#: underfloor heating (rough values for sizing expansion vessels, SBZ, Druckhaltung von Heizungsanlagen).
+HEATING_WATER = {"platte": 8.7, "guss": 12.0, "stahl": 15.0, "fussboden": 18.5}
+#: Share of the heating water that circulates even if thermostatic valves close (assumption).
+HEATING_WATER_OPEN = 0.5
+#: Rise of the water temperature between start and stop of a cycling heat pump, K (assumption).
+HP_HYSTERESIS = 5.0
+#: Runs of a heat pump should last at least 6 minutes, better 10 to 15 (EA Technology for DECC, The effects of
+#: cycling on heat pump performance, 2012, p. 25): shorter ones cost much of the COP.
+HP_RUN_SHORT, HP_RUN_GOOD = 6.0, 10.0
+#: Share of the heat of a hot water tank above cold water that is drawn before it is charged again (assumption).
+DHW_TANK_DRAWN = 0.3
 #: Smallest capacity of an inverter unit as a fraction of the largest, if the datasheet does not
 #: give it (assumption; the Viessmann Vitocal 250-A, type 251.A10, has 0.18 to 0.36, planning manual 11/2024).
 HP_MIN_MODULATION = 0.3

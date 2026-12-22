@@ -11,6 +11,8 @@ docs/_extra/hauslabor/:
   feeds the radiators of the storey above.
 - schema_warmwasser.svg, for the hot water tool: storage tank, supply to the taps and
   circulation return with its pump.
+- schema_speicher.svg, for the comparison of heat pumps: buffer for heating water in the return and hot
+  water tank for drinking water, during heating operation.
 
 ::
 
@@ -21,9 +23,10 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 
 from homesweethome.hvac import Emitter, HydraulicNetwork, Pipe, Pump, Source, Valve
-from homesweethome.hvac.schematic import draw_network
+from homesweethome.hvac.schematic import _tank, _valve, draw_network
 
 plt.rcParams.update({"font.size": 12, "svg.hashsalt": "hauslabor"})
 net = HydraulicNetwork("Wärmepumpe direkt")
@@ -121,4 +124,25 @@ ax.set_xlim(-6, 15)
 ax.set_ylim(-2.2, 9.4)
 fig.colorbar(sm, ax=ax, orientation="horizontal", shrink=0.5, pad=0.04, aspect=30, label="Wassertemperatur [°C]")
 fig.savefig(OUT/"schema_warmwasser.svg", bbox_inches="tight", metadata={"Date": None})
-print("wrote", *(OUT/f"schema_{n}.svg" for n in ("wp", "hybrid", "hahnblock", "warmwasser")))
+# heating operation: the diverter valve sends no water through the coil of the hot water tank
+net = HydraulicNetwork("Wärmepumpe mit zwei Speichern")
+net.add_branch("Wärmepumpe", "R", "V", Pipe(8, 0.026, zeta=8),
+               Pump(H0=7, Q0=3.0, mode="constant", setting=3.0), source=Source(45.0, name="Wärmepumpe"))
+net.add_branch("Zum Heizkreis", "V", "VH", Pipe(3, 0.026))
+net.add_branch("Pufferspeicher", "RH", "R", Pipe(3, 0.026, zeta=2))
+nodes = {"V": (5, 8), "R": (5, 0), "VH": (9.5, 8), "RH": (13, 0)}
+for k, (name, phi) in enumerate([("Wohnen", 1500), ("Bad", 700), ("Schlafen", 900)], start=1):
+    net.add_branch(name, f"V{k}", f"R{k}", Valve(0.4), emitter=Emitter.from_design(phi, 45, 38, name=name))
+    net.add_branch(f"VL{k}", "VH" if k == 1 else f"V{k-1}", f"V{k}", Pipe(5, 0.020))
+    net.add_branch(f"RL{k}", f"R{k}", "RH" if k == 1 else f"R{k-1}", Pipe(5, 0.020))
+    nodes[f"V{k}"], nodes[f"R{k}"] = (9 + 5.5*k, 8), (9 + 5.5*k, 0)
+layout = {"nodes": nodes, "paths": {"Wärmepumpe": [(0, 0), (0, 8)]}, "symbol_at": {"Pufferspeicher": 0.42}}
+fig, ax = plt.subplots(figsize=(10, 5.4))
+sm = draw_network(ax, net, layout, net.solve(), size=1.15, fontsize=8)
+ax.plot([5, 5], [0, 8], color="#BBBBBB", lw=2.2, zorder=1)
+_tank(ax, (5, 4.8), 1.15, "Warmwasserspeicher", drinking=True)
+ax.text(5, 8.6, "Umschaltventil", ha="center", va="bottom", fontsize=8.5)
+_valve(ax, np.array([5.0, 8.0]), np.array([1.0, 0.0]), 0.9, third=True)
+fig.colorbar(sm, ax=ax, orientation="horizontal", shrink=0.5, pad=0.08, aspect=30, label="Wassertemperatur [°C]")
+fig.savefig(OUT/"schema_speicher.svg", bbox_inches="tight", metadata={"Date": None})
+print("wrote", *(OUT/f"schema_{n}.svg" for n in ("wp", "hybrid", "hahnblock", "warmwasser", "speicher")))

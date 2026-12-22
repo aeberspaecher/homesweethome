@@ -10,6 +10,9 @@ direction), and symbols for the components of every branch:
 * valve: two triangles tip to tip (bow tie),
 * radiator: a box with vertical fins; underfloor heating (n < 1.2): a meander,
 * hydraulic separator: a branch whose name contains "Weiche": a vertical vessel,
+* buffer for heating water: a branch whose name contains "Pufferspeicher": a vessel with its name,
+* hot water tank: a branch whose name contains "Warmwasserspeicher": a vessel of drinking water (blue) with
+  the coil of the heating water in it,
 * three-way mixing valve: a bow tie with a third port at its outlet node.
 
 The positions come from a *layout*: node coordinates and, optionally,
@@ -166,6 +169,18 @@ def _separator(ax, pts, s, color="k"):
     ax.text(x, y0 - 0.45*s, "Weiche", ha="center", va="top", fontsize=7.5)
 
 
+def _tank(ax, xy, s, name, drinking=False, color="k"):
+    w, h = 2.2*s, 3.2*s
+    ax.add_patch(patches.FancyBboxPatch((xy[0] - w/2, xy[1] - h/2), w, h,
+                                        boxstyle=f"round,pad=0,rounding_size={0.5*s}",
+                                        fc="#D6EAF5" if drinking else "#F3E3DC", ec=color, lw=1.4, zorder=4))
+    if drinking:
+        t = np.linspace(0, 1, 200)
+        ax.plot(xy[0] + 0.55*s*np.sin(8*np.pi*t), xy[1] + (t - 0.5)*2.2*s, color=SUPPLY, lw=1.2, zorder=5)
+    ax.text(xy[0], xy[1] - 0.62*h, f"{name}\n({'Trinkwasser' if drinking else 'Heizwasser'})", ha="center", va="top",
+            fontsize=7.5, zorder=7, bbox=dict(fc="white", ec="none", alpha=0.85, pad=0.5))
+
+
 def _arrow(ax, pts, color, s):
     p, d = _point_at(pts, 0.25)
     ax.annotate("", xy=p + 0.3*s*d, xytext=p - 0.3*s*d,
@@ -258,6 +273,10 @@ def draw_network(ax, network, layout, result=None, labels="auto", cmap="coolwarm
         mixer = next((m for m in mixers.values() if br.name.startswith(m.name + ":")), None)
         if "weiche" in br.name.lower():
             _separator(ax, pts, size)
+        elif "pufferspeicher" in br.name.lower():
+            _tank(ax, p, size, "Pufferspeicher")
+        elif "warmwasserspeicher" in br.name.lower():
+            _tank(ax, p, size, "Warmwasserspeicher", drinking=True)
         elif mixer is not None:
             if mixer.name not in mixer_drawn:
                 xy = np.array(layout["nodes"][mixer.out], float)
