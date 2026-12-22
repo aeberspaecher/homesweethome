@@ -238,6 +238,9 @@ VALVE_KV_MIN = 0.025
 VALVE_FLOW_MIN = 10.0
 #: Friction in the pipes that a design should not exceed, Pa/m (planning value, usual 50 to 150).
 PIPE_FRICTION_MAX = 150.0
+#: Friction up to which a pipe that is already in the house may stay, Pa/m (planning value: the water
+#: then runs at 0.5 to 0.8 m/s in pipes of 13 to 26 mm, which is not yet loud).
+PIPE_FRICTION_OLD = 300.0
 #: Pre-charge of the expansion vessel: static height plus 0.2 bar, at least 1.0 bar (also for
 #: units under the roof); filled 0.3 bar higher; safety valve of small systems 3 bar. All gauge
 #: (Reflex, Planung, Berechnung, Ausrüstung, after DIN EN 12828).
@@ -479,6 +482,10 @@ KFW458_COST_CAP = (28000.0, 15000.0, 8000.0)
 KFW458_STEP_START = "2027-02-01"
 KFW458_CLIMATE_BONUS_STEP = 0.04
 KFW458_COST_CAP_STEP = 750.0
+#: Least seasonal performance factor of a funded heat pump by its design calculation, with hot water (VDI 4650-1 or
+#: the calculator of the Bundesverband Wärmepumpe; KfW, TFAQ BEG EM 8.0, 11/2026, no. 8.18, for the method).
+#: The limit itself from secondary sources (nexvyra.de, BEG EM für Wärmepumpen, 04.12.2026).
+KFW458_SPF_MIN = 3.0
 #: Base rate for heat pumps not made in the EU or an associated country, from this date:
 #: BEG EM vom 17.08.2026, Nr. 8.4.1 c and 8.4.6, halves the base rate of heat pumps in 2027 and
 #: gives 15 points back for an EU origin. The date is that of the draft of 18.11.2026 and
@@ -642,6 +649,8 @@ EMITTER_INSTALLATION = {"frei": 1.0, "verkleidung_glieder_offen": 0.985, "verkle
                         "verkleidung_einreihig": 0.925, "verkleidung_einreihig_konvektor": 0.94,
                         "verkleidung_mehrreihig": 0.96, "moebel_vor_nische": 0.85, "sessel": 0.95,
                         "gardine_duenn": 0.97, "nische_anstossend": 0.50}
+#: Length of one section of a steel sectional radiator, m (DIN 4703; HG-TEC, technische Daten Stahlradiatoren).
+SECTION_LENGTH = 0.05
 #: Combustion of methane (the main part of natural gas H): heat of
 #: combustion at 25 degC, upper (H_s, water condensed) and lower (H_i), J/mol,
 #: and the enthalpy of evaporation of water at 25 degC, J/mol (NIST Chemistry
