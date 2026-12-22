@@ -205,3 +205,53 @@ def test_hauslabor_data():
     # the floor heating of the mixed circuit carries what it can, the radiator the rest
     assert flur["emitters"][0]["mixed"] and not flur["emitters"][1]["mixed"]
     assert 0 < flur["fixed"] < flur["phi"]
+
+
+def test_pressure_profile():
+    """Pressure along the strand: the rest between supply and return is what connection and valve use up."""
+    for layout in ("zweirohr", "tichelmann"):
+        b = balance(house(layout))
+        s = b.building.heating.circuits[0].strands[0]
+        x, supply, back = b.pressure_profile(s.name)
+        assert list(x) == [0.0, 8.0, 16.0, 24.0]
+        assert supply[0] == pytest.approx(b.head["HK"]*RHO_WATER*9.81)
+        for k, r in enumerate(b.rows):
+            branch = Pipe(s.branch_length, s.branch_d, zeta=6.0).dp(r.flow*M3H)
+            assert supply[k + 1] - back[k + 1] == pytest.approx(r.dp_valve + branch)
+        if layout == "zweirohr":                  # the lines approach each other, mirrored
+            assert back[0] == 0.0 and list(supply[0] - supply) == pytest.approx(list(back))
+        else:                                     # both fall; the return starts at the first radiator
+            assert np.isnan(back[0]) and np.all(np.diff(supply) < 0) and np.all(np.diff(back[1:]) < 0)
+    with pytest.raises(KeyError, match="no strand"):
+        b.pressure_profile("x")
+
+
+def test_tichelmann_leaves_least_pressure_in_the_middle():
+    """Equal pipes: supply 9 + 4 + 1, return 1 + 4 units, so the paths cost 14, 17 and 14 (see the book)."""
+    b = balance(house("tichelmann"))
+    first, middle, last = (r.dp_path for r in b.rows)
+    assert first == pytest.approx(last) and middle > first
+
+
+def test_closed_last_valve_tells_the_layouts_apart():
+    """The test for existing houses: with the last radiator shut, only the Tichelmann return still flows there."""
+    for layout in ("zweirohr", "tichelmann"):
+        net = balance(house(layout)).network()
+        next(e for e in net.branch("C").elements if hasattr(e, "kv")).kv = 2e-4
+        q = net.solve().flow
+        assert abs(q["VL C"]) < 0.01*q["VL A"]
+        assert abs(q["RL C"]) == pytest.approx(q["VL A"] if layout == "tichelmann" else 0.0, abs=0.01*q["VL A"])
+
+
+def test_schematic_by_diameter():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from homesweethome.hvac.schematic import draw_network
+    b = balance(house())
+    fig, ax = plt.subplots()
+    draw_network(ax, b.network(), b.layout(), by_diameter=True, lw=4.0)
+    widths = {round(float(c.get_linewidths()[0]), 3) for c in ax.collections}
+    assert widths == {4.0, 2.0}                   # 26 mm at the generator, 13 mm in the strand
+    plt.close(fig)

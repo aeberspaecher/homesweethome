@@ -162,7 +162,8 @@ heating:
 - **Mehrere Heizkreise:** jeder hat seine Pumpe und seine Auslegungstemperaturen, `mixed: true` setzt einen Mischer davor.
 - **Reihenfolge:** Ein Strang zählt die Heizkörper so auf, wie der Vorlauf sie erreicht. Davon hängen
   Druckverlust und Ventileinstellung ab, nicht die Heizlast. `layout: tichelmann` führt den Rücklauf in
-  gleicher Richtung weiter. Vollständige Einrohrringe kennt das Format nicht.
+  gleicher Richtung weiter; woran man das im Bestand erkennt, steht im Buch im Kapitel „Hydraulik“. Den Druck in Vor- und
+  Rücklauf entlang eines Strangs gibt `Balance.pressure_profile`. Vollständige Einrohrringe kennt das Format nicht.
 - **Einrohr-Hahnblock:** `{emitter: Kind, length: 6, d: 0.02, onepipe: 0.35, kvs: 1.6}` hängt einen Heizkörper in den Vorlauf.
   Der Anteil `onepipe` fließt durch ihn, der Rest durch den Bypass, und beides speist die Heizkörper dahinter mit
   kühlerem Wasser. So lässt sich die Bestandsanlage aus Kapitel 10 des Buchs beschreiben. Ein solcher Strang behält seine Richtung, wenn
@@ -334,7 +335,7 @@ homesweethome/
     ├── hydraulics.py    Rohrnetz, Ventile, Pumpen, Mischer, Weiche (Newton-Verfahren)
     ├── heat_pump.py     COP, Leistung, Bivalenz, JAZ; Kennfeld aus Datenblatt
     ├── boiler.py        Brennwertkessel: Wirkungsgrad aus der Verbrennung über dem Rücklauf
-    ├── schematic.py     Hydraulikschema, Rohre nach Wassertemperatur gefärbt
+    ├── schematic.py     Hydraulikschema, Rohre nach Wassertemperatur gefärbt, auf Wunsch so dick wie ihr Durchmesser
     └── examples.py      Beispielanlagen
 data/ im Paket: materials.csv, hygric.csv, radiators.csv, u_pauschal.csv, buildings/*.yaml
 ```

@@ -460,18 +460,23 @@ def _strand_flows(strand, emitters, phi, theta_i, theta_v):
     return list(zip(q, tv, top, tr, out, strict=True))
 
 
-def _path_losses(strand, flows):
-    """Pressure loss (Pa) in the pipes of the strand to every tap and back, flows in m^3/s."""
+def _line_losses(strand, flows):
+    """Pressure loss (Pa) in the supply up to every tap and in the return from every tap, flows in m^3/s."""
     taps = strand.taps
     behind = supply_flows(strand, flows)
-    supply = np.array([Pipe(t.length, t.d).dp(q) for t, q in zip(taps, behind, strict=True)])
+    supply = np.cumsum([Pipe(t.length, t.d).dp(q) for t, q in zip(taps, behind, strict=True)])
     if strand.layout == "zweirohr":
         block = np.array([Valve(t.kvs).dp(q) if t.onepipe else 0.0 for t, q in zip(taps, behind, strict=True)])
-        return 2*np.cumsum(supply) + np.cumsum(block) - block        # a block burdens the taps behind it
+        return supply + np.cumsum(block) - block, supply             # a block burdens the taps behind it
     before = np.cumsum(flows)                       # return collected up to tap k
     back = np.array([p.dp(q) for p, q in zip(_tichelmann_return(taps), before[:-1], strict=True)] + [0.0])
     home = Pipe(sum(t.length for t in taps), taps[0].d).dp(before[-1])
-    return np.cumsum(supply) + np.cumsum(back[::-1])[::-1] + home
+    return supply, np.cumsum(back[::-1])[::-1] + home
+
+
+def _path_losses(strand, flows):
+    """Pressure loss (Pa) in the pipes of the strand to every tap and back, flows in m^3/s."""
+    return np.sum(_line_losses(strand, flows), axis=0)
 
 
 @dataclass
@@ -487,6 +492,33 @@ class Balance:
     def row(self, emitter):
         """The row of an emitter by name."""
         return next(r for r in self.rows if r.emitter.name == emitter)
+
+    def pressure_profile(self, strand):
+        """Pressure along a strand at the design flows.
+
+        Parameters
+        ----------
+        strand : str
+            Name of the strand.
+
+        Returns
+        -------
+        x : ndarray
+            Way along the supply from the start of the strand to every tap, m, with 0 in front.
+        supply, back : ndarray
+            Pressure in supply and return at these places, Pa, above the return at the start of the
+            strand. Their difference is what the emitter with its valve has to use up. The return of a
+            Tichelmann strand begins at the first tap, so its value at x = 0 is nan.
+        """
+        s = next((s for c in self.building.heating.circuits for s in c.strands if s.name == strand), None)
+        if s is None:
+            raise KeyError(f"no strand {strand!r}")
+        rows = [self.row(t.emitter) for t in s.taps]
+        there, home = _line_losses(s, np.array([r.flow*M3H for r in rows]))
+        start = next(r.dp_path + r.dp_valve for r in rows if not r.onepipe)
+        x = np.concatenate([[0.0], np.cumsum([t.length for t in s.taps])])
+        return (x, start - np.concatenate([[0.0], there]),
+                np.concatenate([[0.0 if s.layout == "zweirohr" else np.nan], home]))
 
     @property
     def theta_return(self):

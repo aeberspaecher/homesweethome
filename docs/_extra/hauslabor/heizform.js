@@ -22,11 +22,36 @@ const round = (x, n = 4) => typeof x === "number" && isFinite(x) ? +x.toFixed(n)
 const size = s => { const k = kindOf(s), n = v => fmt(100 * v);
   return k.key[0] === "t" ? `${k.short} ${n(s.height)}×${n(s.length)}` : k.key[0] === "g" ? `${fmt(s.sections)} Glieder` : k.key === "f" ? `${fmt(s.area)} m²` : `${fmt(s.phi_n)} W`; };
 
+// help for the choice of the return: both strands side by side, pipes as thick as the water they carry
+function returnPicture(tich) {
+  const xs = [96, 166, 236, 306], w = [7, 5.5, 4, 2.5], line = (d, c, k) => `<path d="${d}" fill="none" stroke="var(--${c})" stroke-width="${k}"/>`;
+  let g = "";
+  xs.forEach((x, i) => {
+    const from = i ? xs[i - 1] : 50;
+    g += line(`M${from} 24H${x}`, "brick", w[i]) + line(`M${x} 24V44`, "brick", 2.5) + line(`M${x + 14} 62V84`, "cold", 2.5);
+    if (!tich) g += line(`M${i ? from + 14 : 50} 84H${x + 14}`, "cold", w[i]);
+    else if (i) g += line(`M${from + 14} 84H${x + 14}`, "cold", w[4 - i]);
+    g += `<rect x="${x - 13}" y="44" width="40" height="18" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/><text x="${x + 7}" y="57.5" text-anchor="middle" font-size="12" fill="var(--ink)">${i + 1}</text>`;
+  });
+  if (tich) g += line("M320 84H338V104H50", "cold", w[0]) + `<text x="190" y="122" text-anchor="middle" font-size="12" fill="var(--mute)">drittes Rohr ohne Abzweig</text>`;
+  return `<figure style="margin:0;flex:1 1 280px;max-width:420px"><svg viewBox="0 0 350 128" role="img" aria-label="${tich ? "Der Rücklauf beginnt am ersten Heizkörper, wird zum letzten hin dicker und läuft in einem dritten Rohr zurück" : "Vor- und Rücklauf enden beide am letzten Heizkörper und werden gemeinsam dünner"}">${g}<rect x="4" y="12" width="46" height="102" rx="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="27" y="67" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">Gerät</text></svg><figcaption class="note" style="margin-top:2px"><b>${tich ? "läuft weiter (Tichelmann)" : "kehrt um (üblich)"}</b></figcaption></figure>`;
+}
+const RETURN_HELP = `<details class="hl" id="hf-return" style="margin:12px 0"><summary>Kehrt der Rücklauf um oder läuft er weiter (Tichelmann)?</summary><div class="hl-body">
+  <div style="display:flex;flex-wrap:wrap;gap:8px 24px">${returnPicture(false)}${returnPicture(true)}</div>
+  <p>Im Zweifel ist „kehrt um“ richtig. So erkennen Sie Tichelmann, am besten im Keller oder im Schacht, wo die Rohre offen liegen:</p>
+  <ul><li><b>Reihenfolge:</b> Der Rücklauf beginnt an dem Heizkörper, den der Vorlauf zuerst erreicht. Am letzten endet der Vorlauf, der Rücklauf geht weiter. Das ist das sichere Merkmal.</li>
+  <li><b>Rohrdicke:</b> Vorn ist der Vorlauf dick und der Rücklauf dünn, hinten umgekehrt. Beim üblichen Strang sind beide Rohre an jeder Stelle gleich dick.</li>
+  <li><b>Drittes Rohr:</b> Daneben läuft ein dickes Heizungsrohr ohne Abzweig zurück. Geht die Leitung als Ring um das Haus, fehlt es.</li>
+  <li><b>Probe im Heizbetrieb:</b> Alle Ventile öffnen, dann den letzten Heizkörper schließen und warten. Werden dort beide Rohre kühl, kehrt der Rücklauf um. Bleibt der Rücklauf warm, läuft er weiter.</li></ul>
+  <p>Hängen beide Anschlüsse eines Heizkörpers an demselben Rohr, ist es eine Einrohrheizung, nicht Tichelmann.</p>
+  <p class="note">Tichelmann macht die Wege gleich lang, nicht den Bedarf gleich groß. Ventile voreinstellen muss man meist trotzdem. Gerechnet wird mit einem dritten Rohr so lang wie der ganze Vorlauf. Endet Ihr Ring am Gerät, braucht die Pumpe etwas weniger, die Ventilwerte bleiben gleich. Mehr dazu steht im Büchlein im Kapitel „Hydraulik“ und in Notebook 402 (Heizkörper und Heizkreise im Haus).</p></div></details>`;
+
 $("hf-body").innerHTML = `<p class="note" style="margin-top:0">Gehen Sie vom Gerät aus das Rohr entlang und tragen Sie die Heizkörper in der Reihenfolge ein, in der das Wasser sie erreicht. Steht das Gerät mitten im Haus, beginnt dort meist ein Strang nach oben und einer nach unten.</p>
   <p class="verdict" id="hf-info"></p>
   <div class="ws-top"><label for="hf-gen">Wo steht das Gerät?<select id="hf-gen"></select><small>Kessel, Therme oder Innengerät</small></label></div>
   <label class="chk" style="display:flex;align-items:center;gap:8px;min-height:40px;margin:4px 0"><input type="checkbox" id="hf-sep" style="width:20px;margin:0"> Zwischen Gerät und Heizkreisen sitzt eine hydraulische Weiche oder ein Trennspeicher</label>
   <div class="ws-btns"><button type="button" id="hf-move">Stränge für dieses Geschoss neu aufteilen</button><button type="button" id="hf-draft">Neuer Vorschlag</button></div>
+  ${RETURN_HELP}
   <div id="hf-circuits"></div>
   <div class="ws-btns"><button type="button" data-do="circuit">Weiteren Heizkreis anlegen</button></div>
   <p class="note" id="hf-rooms"></p>
@@ -70,7 +95,7 @@ function preview() {
   const miss = form.rooms.filter(r => !rows.some(x => x.room === r.name));
   $("hf-rooms").innerHTML = miss.length ? `Noch ohne Heizkörper: ${miss.map(r => `<b>${esc(r.name)}</b> (${fmt(r.phi)} W)`).join(", ")}. Das darf so bleiben, wenn der Raum wirklich keinen hat. Seine Wärme fehlt dann in der Rechnung.` : "Alle beheizten Räume haben eine Heizfläche.";
   $("hf-view").innerHTML = rows.length ? riserDiagram({levels: form.levels, floor: form.generator, separator_file: form.separator, pipes: [], tight: [], loud: [], short: [],
-    circuits: form.circuits.map((c, i) => ({name: String(i), strands: c.strands.filter(s => s.rows.length).map((s, j) => ({name: s.name || String(j), rows: s.rows.map(x => ({
+    circuits: form.circuits.map((c, i) => ({name: String(i), strands: c.strands.filter(s => s.rows.length).map((s, j) => ({name: s.name || String(j), layout: s.layout, rows: s.rows.map(x => ({
       emitter: x.room, floor: floorOf[x.room], d: 1000 * (x.d || 0.016), underfloor: x.spec.kind === "fussbodenheizung", onepipe: x.onepipe, sub: [size(x.spec), `${fmt(x.length || 0, 1)} m Rohr`, ...(x.onepipe ? [`Hahnblock`] : [])].slice(-2)}))}))}))}) : `<p class="note">Noch kein Heizkörper eingetragen.</p>`;
 }
 
@@ -117,7 +142,7 @@ $("hf-body").addEventListener("change", e => {
   if (e.target.id === "hf-sep") { form.separator = e.target.checked; preview(); return; }
   if (!f || !form) return;
   if (f === "mixed") circuit(p).mixed = e.target.checked;
-  else if (f === "layout") strand(p).layout = e.target.value;
+  else if (f === "layout") { strand(p).layout = e.target.value; preview(); }
   else if (f === "room") { row(p).room = e.target.value; row(p).name = ""; preview(); }
   else if (f === "block") { Object.assign(row(p), {onepipe: e.target.value ? 0.35 : 0, kvs: 1.6}); draw(); focus(p, "block"); }
   else if (f === "kind") { row(p).spec = KINDS.find(k => k.key === e.target.value).make(); if (e.target.value === "f") row(p).onepipe = 0; draw(); focus(p, "kind"); }
