@@ -178,6 +178,12 @@ html{scroll-padding-top:58px}
 .jump a{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border-radius:8px;color:var(--ink);text-decoration:none}
 .jump a:hover{text-decoration:underline}
 .jump a[aria-current]{color:var(--brick);box-shadow:inset 0 -3px 0 var(--brick);border-radius:0}
+/* the house in use: at the right end of the bar, on narrow screens a line of its own above the sections */
+.jump-r{display:flex;align-items:center;gap:20px;max-width:1240px;margin:0 auto}.jump-r .wrap{margin:0;flex:0 1 auto}
+.jump .hier{order:1;flex:0 1 auto;margin-left:auto;padding:0;gap:.35em;white-space:nowrap}
+.hier b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.hier span{flex:none;font-weight:400;color:var(--mute)}.hier.neu span{font-weight:600;color:var(--brick)}
+@media(max-width:860px){html{scroll-padding-top:86px}.jump-r{display:block}.jump .hier{display:flex;justify-content:center;min-height:28px;font-size:13px;border-bottom:1px solid var(--line);border-radius:0}}
+#haus-wahl{scroll-margin-top:36px}
 .start{margin:0 0 12px;font-weight:600}
 .weiter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 18px;font-size:15px;color:var(--mute)}
 .guide{border:2px solid var(--brick);border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px;scroll-margin-top:70px}
@@ -352,7 +358,7 @@ body.druck{background:#fff}
 <p class="lede">Ihr Haus durchrechnen, bevor Sie Geld ausgeben: Was bringt eine Sanierung, welche Heizung passt, wird es im Sommer zu heiß, und bleibt die Wand trocken? Mit einem Beispielhaus oder Ihrem eigenen.</p>
 <p class="start"><a class="haupt" href="#quick-box" id="jump-quick">Eigenes Haus anlegen</a></p>
 </div></header>
-<nav class="jump" aria-label="Abschnitte"><div class="wrap"><a class="h-nav" href="hilfe.html" data-hilfe="" aria-label="Hilfe">?<span>&nbsp;Hilfe</span></a><a href="#regler">Regler</a><a href="#werkzeuge">Planen</a><a href="#t-hb" data-go="hb">Abgleich</a><button type="button" aria-expanded="false" aria-controls="jump-haus">Haus</button><a href="#jahr">Jahr</a><button type="button" aria-expanded="false" aria-controls="jump-mehr">Mehr</button></div>
+<nav class="jump" aria-label="Abschnitte"><div class="jump-r"><a class="hier" id="hier" href="#haus-wahl" title="Zur Hausauswahl"><b></b><span></span></a><div class="wrap"><a class="h-nav" href="hilfe.html" data-hilfe="" aria-label="Hilfe">?<span>&nbsp;Hilfe</span></a><a href="#regler">Regler</a><a href="#werkzeuge">Planen</a><a href="#t-hb" data-go="hb">Abgleich</a><button type="button" aria-expanded="false" aria-controls="jump-haus">Haus</button><a href="#jahr">Jahr</a><button type="button" aria-expanded="false" aria-controls="jump-mehr">Mehr</button></div></div>
 <div class="jump-m" id="jump-haus" hidden><a href="#heizflaechen">Heizkörper</a><a href="#haus-info">Grundrisse</a><a href="#v3-box" id="jump-3d">3D</a><a href="#hl-box">Heizlast je Raum</a><a href="#bauteile">Bauteile</a><a href="#werkstatt">Werkstatt</a></div>
 <div class="jump-m" id="jump-mehr" hidden><a href="#varianten">Varianten</a><a href="#kosten-jahre">Kosten über die Jahre</a><a href="#editor">Gebäudedatei</a></div></nav>
 
@@ -1795,10 +1801,15 @@ function changesOf(st) {
 }
 const heatingOf = st => st.heat === "wp" ? `Wärmepumpe mit ${fmt(st.vl)} °C Vorlauf` : "Gaskessel";
 function drawConfig() {
-  const d = changesOf(s), what = d.length ? "Ihre Einstellung" : "Bestand", foot = `${heatingOf(s)}, Klimajahr ${CLIMATE[s.klima || "mittel"]}`;
-  for (const el of document.querySelectorAll("[data-conf]")) el.innerHTML = `${el.dataset.conf}: <b>${d.length ? "Ihre Einstellung der Regler" : "Bestand"}</b>, ${esc(houseName(H[s.house]))}, ${foot}.${d.length ? `<small>${esc(d.join("; "))}</small>` : ""}`;
+  const d = changesOf(s), name = houseName(H[s.house]), what = d.length ? "geändert" : "Bestand", foot = `${heatingOf(s)}, Klimajahr ${CLIMATE[s.klima || "mittel"]}`;
+  for (const el of document.querySelectorAll("[data-conf]")) el.innerHTML = `${el.dataset.conf}: <b>${d.length ? "Ihre Einstellung der Regler" : "Bestand"}</b>, ${esc(name)}, ${foot}.${d.length ? `<small>${esc(d.join("; "))}</small>` : ""}`;
   $("hz-conf").hidden = !H[s.house].heating;
-  $("mini-conf").textContent = `${what}, ${foot}`;
+  $("mini-conf").textContent = foot;            // house and state stand in the bar at the top
+  const bar = $("hier");
+  bar.querySelector("b").textContent = name;
+  bar.querySelector("span").textContent = `· ${what}`;
+  bar.classList.toggle("neu", d.length > 0);
+  bar.setAttribute("aria-label", `${name} · ${what}, zur Hausauswahl`);
 }
 function render() {
   for (const g of [...GROUPS, ...EXTRA]) {
@@ -1868,6 +1879,7 @@ window.HL = {
   hasSource: () => !H[s.house].own || !!H[s.house].source,
   houseText: async () => H[s.house].own ? JSON.stringify(H[s.house].source) : (await bundle()).yaml[s.house],
 };
+$("hier").addEventListener("click", () => $("haus-wahl").focus({preventScroll: true}));
 $("jump-quick").addEventListener("click", () => { $("quick-box").open = true; });
 
 function start(saved) {
@@ -2010,7 +2022,7 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
   });
   document.addEventListener("click", e => { if (!nav.contains(e.target)) fold(); });
   // the heat load box starts folded and lies inside the floor plans: not a place of its own
-  const links = [...nav.querySelectorAll("a[href^='#']:not([data-go]):not([href='#hl-box'])")];
+  const links = [...nav.querySelectorAll("a[href^='#']:not(.hier):not([data-go]):not([href='#hl-box'])")];
   const at = links.map(a => ({a, el: document.getElementById(a.hash.slice(1))})).filter(x => x.el);
   let now = null, due = false, want = null;             // want: the link clicked last
   const parent = a => menus.find(b => row(b).contains(a));

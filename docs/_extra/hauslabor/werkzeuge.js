@@ -79,7 +79,7 @@ for (const e of ["wheel", "touchmove", "keydown"]) addEventListener(e, () => { m
 function reveal(id, since) {
   const err = $("t-" + id + "-err"), el = err.textContent ? err : $("t-" + id + "-out"), box = el.getBoundingClientRect();
   if (id !== current || moved > since || !el.getClientRects().length) return;
-  if (box.top < 60 || box.top > innerHeight - Math.min(box.height, 0.45 * innerHeight)) el.scrollIntoView({behavior: "smooth", block: "start"});
+  if (box.top < 88 || box.top > innerHeight - Math.min(box.height, 0.45 * innerHeight)) el.scrollIntoView({behavior: "smooth", block: "start"});
 }
 async function run(id) {
   const t = TOOLS[id], mine = token, since = Date.now(), conf = `<p class="conf">Gerechnet für: ${configText(id)}</p>`;

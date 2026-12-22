@@ -72,6 +72,15 @@ def test_sections_that_follow_the_sliders_name_the_configuration():
     assert 'insertAdjacentHTML("afterbegin", conf)' in TOOLS
 
 
+def test_the_bar_names_the_house_in_use():
+    nav = re.search(r'<nav class="jump".*?</nav>', INDEX, re.S).group(0)
+    assert re.search(r'<a class="hier" id="hier" href="#haus-wahl"', nav)
+    config = re.search(r"^function drawConfig\(\) \{.*?^\}", INDEX, re.M | re.S).group(0)
+    assert '$("hier")' in config and "houseName(H[s.house])" in config
+    # the link is no section: it must not be marked as the place of the reader
+    assert "a[href^='#']:not(.hier)" in INDEX
+
+
 def test_every_section_can_be_folded_to_its_heading_and_key_figure():
     main = INDEX[INDEX.index("<main>"):INDEX.index("</main>")]
     sections = re.findall(r'<section class="band" id="([\w-]+)"(.*?)</section>', main, re.S)

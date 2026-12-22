@@ -88,7 +88,8 @@ const TOPICS = [
   <li><b>Preise:</b> gelten auf der ganzen Seite. Beim Gas zählt der Preis von der Rechnung. Er gilt je kWh Brennwert, die Seite rechnet ihn auf den Heizwert um.</li>
   <li><b>„Diese Einstellung im Fahrplan rechnen“</b> übernimmt die Regler als Maßnahmen in den ${L("plan", "Sanierungsfahrplan")}.</li></ul>
   <h4>Ablesen</h4>
-  <ul><li><b>Heizlast:</b> Leistung am kältesten Tag, danach richtet sich die Größe der Heizung.</li>
+  <ul><li><b>Leiste am oberen Rand:</b> Sie nennt immer das geladene Haus und ob es im Bestand gezeigt wird oder die Regler geändert sind. Antippen führt zur Hausauswahl.</li>
+  <li><b>Heizlast:</b> Leistung am kältesten Tag, danach richtet sich die Größe der Heizung.</li>
   <li><b>Heizwärme:</b> was die Räume in einem Jahr brauchen, ohne Warmwasser.</li>
   <li><b>Energiekosten und CO₂:</b> mit Warmwasser. Darunter steht der Unterschied zum Bestand.</li></ul>
   <p class="h-tip">Die Regler ändern nichts an den Werkzeugen unter „Planen“. Dort zählt die Gebäudedatei.</p>`},
