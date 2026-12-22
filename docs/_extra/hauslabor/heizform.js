@@ -120,6 +120,13 @@ async function work(f) {
   catch (e) { $("hf-err").textContent = e.message; pyStatus(""); }
   finally { busy = false; for (const b of $("hf-body").querySelectorAll("button")) b.disabled = false; if (form) draw(); }
 }
+// the building file with the drafted radiators (or what the form shows by now), for a house that has none
+window.HL.heatingDraft = async () => {
+  const text = await window.HL.houseText(), hb = await python();
+  const ask = (f, action) => { const r = JSON.parse(hb.heating_form(text, JSON.stringify(f), "", action)); if (r.error) throw new Error(r.error); return r; };
+  const own = form && house === window.HL.house() ? form : null;
+  return {text: ask(own || ask(null, "read"), "write").yaml, own: !!own};
+};
 const info = t => { $("hf-info").textContent = t; };
 const draft = () => info("Das ist ein Vorschlag: Plattenheizkörper passend zur Heizlast, Rohre geschätzt. Bitte durch Ihre Heizkörper und Stränge ersetzen.");
 const load = () => work(async () => {
