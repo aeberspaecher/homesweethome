@@ -225,6 +225,11 @@ FLOOR_EXCESS_MAX = 9.0
 #: smallest spread worth designing for, K (below it more water adds hardly any heat).
 VALVE_DP_MIN = 5000.0
 SPREAD_MIN = 3.0
+#: One-pipe valve block (Einrohr-Hahnblock): share of the water that passes the radiator and k_v of the
+#: whole block in m^3/h. Factory setting 35 % (IMI Heimeier E-Z); 33 to 37 % go with k_v 1.56 to 1.70
+#: (Resideo Verafix-VK V2461, product data GE0H-2207). Old blocks may let far less through the radiator.
+ONEPIPE_SHARE = 0.35
+ONEPIPE_KVS = 1.6
 #: Limits of the balancing. Above 20 kPa an ordinary thermostatic valve may whistle, Pa
 #: (planning value). The smallest settings: k_v = 0.025 m^3/h (presettable valve, IMI Heimeier
 #: V-exact II, data sheet) and 10 l/h (valve with flow limiter, IMI Heimeier Eclipse, data sheet).

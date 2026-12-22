@@ -801,11 +801,12 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
     -------
     dict
         phi_HL (W), power (kW), theta_v, theta_need (degC), room, floor, floor_file, spread; flows in
-        l/h: flow_circuits, flow_design, flow_min, flow_line; separator (bool), spread_circuits (K),
+        l/h: flow_circuits, flow_design, flow_min, flow_line; separator (bool), separator_file (bool: the house has
+        one), theta_mixed (degC behind it if the generator gives only flow_min), spread_circuits (K),
         theta_r, theta_r_hp, dp_line, dp_needed, dp_available (kPa), line_length (m), line_d (mm);
         pressure (`placement.fill_pressure`), tight, loud (names of emitters), pipes (segments with too
         much friction), short (names), cold_rooms (heated rooms without emitter and their heat load); circuits (name, theta_v, mixed, head in m, flow, strands
-        of rows with emitter, floor, phi, theta_r, flow, dp_valve in kPa, kv, buoyancy in Pa, d in mm, length);
+        of rows with emitter, floor, phi, phi_out (W it gives), onepipe (share, 0 without block), theta_v, theta_r, flow, dp_valve in kPa, kv, buoyancy in Pa, d in mm, length);
         floors (the same house with the unit in every storey: head of the circuits without mixer in m,
         dp_needed in kPa, highest friction R in Pa/m and where, pre-charge, line_length and number of loud valves), levels (storey -> m) and curve (theta_v, flow, dp_needed
         over the supply temperature).
@@ -856,6 +857,7 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
                              "phi": _r(r.phi, 0), "theta_r": _r(r.theta_r), "flow": lph(r.flow),
                              "dp_valve": _r(r.dp_valve/1000), "kv": _r(r.kv, 3), "d": _r(1000*t.d, 0),
                              "length": _r(t.length), "underfloor": bool(r.emitter.area),
+                             "theta_v": _r(r.theta_v), "phi_out": _r(r.phi_out, 0), "onepipe": _r(t.onepipe, 2),
                              "buoyancy": _r(buoyancy(c.theta_v, r.theta_r, o.heights[t.emitter]), 0)})
             strands.append({"name": s.name, "rows": taps})
         circuits.append({"name": c.name, "theta_v": _r(c.theta_v), "mixed": c.mixed,
@@ -874,6 +876,7 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
             "room": need.room, "floor": o.floor, "floor_file": generator_floor(building), "spread": spread,
             "flow_circuits": lph(o.flow_circuits), "flow_design": lph(o.flow_design), "flow_min": lph(o.flow_min),
             "flow_line": lph(o.flow_line), "separator": bool(o.separator),
+            "separator_file": building.heating.separator, "theta_mixed": _r(o.theta_mixed),
             "spread_circuits": _r(o.theta_v - o.theta_r), "theta_r": _r(o.theta_r),
             "theta_r_hp": _r(o.theta_r_hp), "dp_line": _r(o.dp_line/1000), "dp_needed": _r(o.dp_needed/1000),
             "dp_available": _r((HP_HEAD if head is None else head*RHO_WATER*G)/1000),

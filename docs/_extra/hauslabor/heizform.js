@@ -25,6 +25,7 @@ const size = s => { const k = kindOf(s), n = v => fmt(100 * v);
 $("hf-body").innerHTML = `<p class="note" style="margin-top:0">Gehen Sie vom Gerät aus das Rohr entlang und tragen Sie die Heizkörper in der Reihenfolge ein, in der das Wasser sie erreicht. Steht das Gerät mitten im Haus, beginnt dort meist ein Strang nach oben und einer nach unten.</p>
   <p class="verdict" id="hf-info"></p>
   <div class="ws-top"><label for="hf-gen">Wo steht das Gerät?<select id="hf-gen"></select><small>Kessel, Therme oder Innengerät</small></label></div>
+  <label class="chk" style="display:flex;align-items:center;gap:8px;min-height:40px;margin:4px 0"><input type="checkbox" id="hf-sep" style="width:20px;margin:0"> Zwischen Gerät und Heizkreisen sitzt eine hydraulische Weiche oder ein Trennspeicher</label>
   <div class="ws-btns"><button type="button" id="hf-move">Stränge für dieses Geschoss neu aufteilen</button><button type="button" id="hf-draft">Neuer Vorschlag</button></div>
   <div id="hf-circuits"></div>
   <div class="ws-btns"><button type="button" data-do="circuit">Weiteren Heizkreis anlegen</button></div>
@@ -32,7 +33,7 @@ $("hf-body").innerHTML = `<p class="note" style="margin-top:0">Gehen Sie vom Ger
   <h4>So liegt das Rohrnetz</h4><div id="hf-view"></div>
   <div class="ws-btns"><button type="button" class="go" id="hf-save">Übernehmen und rechnen</button></div>
   <p class="py-status"></p><p class="warn" id="hf-err" role="alert"></p>
-  <p class="note">Das Formular schreibt Heizkörper und Stränge in die Gebäudedatei, alles andere darin bleibt. Kommentare gehen dabei verloren. Ein Beispielhaus wird zu Ihrem eigenen Haus. Rohrlängen darf man schätzen. Beim Durchmesser hilft es, das Rohr außen zu messen: Kupfer 15 mm hat innen 13, 18 mm hat 16, 22 mm hat 20, 28 mm hat 25 mm. Leistungen sind typische Katalogwerte; steht am Heizkörper eine Normleistung, ist sie genauer.</p>`;
+  <p class="note">Das Formular schreibt Heizkörper und Stränge in die Gebäudedatei, alles andere darin bleibt. Kommentare gehen dabei verloren. Ein Beispielhaus wird zu Ihrem eigenen Haus. Rohrlängen darf man schätzen. Beim Durchmesser hilft es, das Rohr außen zu messen: Kupfer 15 mm hat innen 13, 18 mm hat 16, 22 mm hat 20, 28 mm hat 25 mm. Leistungen sind typische Katalogwerte; steht am Heizkörper eine Normleistung, ist sie genauer. Üblich ist der Zweirohranschluss. Beim Einrohr-Hahnblock fließt nur ein Teil des Wassers durch den Heizkörper, der Rest durch den Bypass, und beides speist die Heizkörper dahinter. Üblich sind 35 % und ein kvs-Wert um 1,6 m³/h; genauer steht es im Datenblatt des Ventils.</p>`;
 
 const at = el => { const [c, s, r] = (el.closest("[data-at]")?.dataset.at || "").split(".").map(x => x === "" || x === undefined ? null : +x); return {c, s, r}; };
 const circuit = p => form.circuits[p.c], strand = p => circuit(p).strands[p.s], row = p => strand(p).rows[p.r];
@@ -43,14 +44,17 @@ function rowHtml(x, at, n) {
   const k = kindOf(x.spec), i = +at.split(".")[2];
   return `<div class="hf-row" data-at="${at}"><b class="hf-n">${i + 1}</b>
     <label style="width:10em">Raum<select data-f="room">${form.rooms.map(r => `<option${r.name === x.room ? " selected" : ""} value="${esc(r.name)}">${esc(r.name)}</option>`).join("")}</select></label>
-    <label style="width:12em">Bauart<select data-f="kind">${KINDS.map(q => `<option value="${q.key}"${q === k ? " selected" : ""}>${q.label}</option>`).join("")}</select></label>
+    <label style="width:11em">Bauart<select data-f="kind">${KINDS.map(q => `<option value="${q.key}"${q === k ? " selected" : ""}>${q.label}</option>`).join("")}</select></label>
     ${k.fields.map(([f, t, u, lo, hi, st]) => input(t, "spec." + f, round((x.spec[f] ?? NaN) * u, 2), `min="${lo}" max="${hi}" step="any"`, 7)).join("")}
     ${input(i ? "Rohr davor, m" : "Rohr ab Gerät, m", "length", round(x.length, 2), 'min="0" max="200" step="any"', 8.5)}
     ${input("Rohr innen, mm", "d", round(x.d * 1000, 1), 'min="6" max="100" step="any"', 7.5)}
+    ${k.key === "f" ? "" : `<label style="width:9.6em">Anschluss<select data-f="block"><option value="">Zweirohr</option><option value="1"${x.onepipe ? " selected" : ""}>Hahnblock</option></select></label>`}
+    ${x.onepipe ? input("Anteil Heizkörper, %", "onepipe", round(100 * x.onepipe, 1), 'min="5" max="90" step="any"', 10) + input("kvs Hahnblock, m³/h", "kvs", round(x.kvs, 2), 'min="0.2" max="10" step="any"', 10) : ""}
     <span class="hf-b">${btn("up", "↑", "früher am Strang", !i)}${btn("down", "↓", "später am Strang", i === n - 1)}${btn("copy", "+", "darunter noch einen einfügen")}${btn("del", "✕", "Heizkörper löschen")}</span></div>`;
 }
 function draw() {
   $("hf-gen").innerHTML = byLevel(form.levels).map(f => `<option value="${esc(f)}"${f === form.generator ? " selected" : ""}>${esc(floorName(f))}</option>`).join("");
+  $("hf-sep").checked = !!form.separator;
   $("hf-circuits").innerHTML = form.circuits.map((c, i) => `<fieldset class="hf-c" data-at="${i}"><legend>Heizkreis ${i + 1}</legend>
     <div class="hf-row"><label style="width:12em">Name<input type="text" data-f="name" maxlength="40" value="${esc(c.name)}"></label>${input("Vorlauf, °C", "theta_v", round(c.theta_v, 1), 'min="25" max="95" step="any"', 7)}${input("Rücklauf, °C", "theta_r", round(c.theta_r, 1), 'min="20" max="90" step="any"', 7)}
       <label class="chk"><input type="checkbox" data-f="mixed"${c.mixed ? " checked" : ""}> eigener Mischer</label>${form.circuits.length > 1 ? `<span class="hf-b">${btn("delcircuit", "✕", "Heizkreis löschen")}</span>` : ""}</div>
@@ -65,9 +69,9 @@ function preview() {
   const rows = form.circuits.flatMap(c => c.strands.flatMap(s => s.rows)), floorOf = Object.fromEntries(form.rooms.map(r => [r.name, r.floor]));
   const miss = form.rooms.filter(r => !rows.some(x => x.room === r.name));
   $("hf-rooms").innerHTML = miss.length ? `Noch ohne Heizkörper: ${miss.map(r => `<b>${esc(r.name)}</b> (${fmt(r.phi)} W)`).join(", ")}. Das darf so bleiben, wenn der Raum wirklich keinen hat. Seine Wärme fehlt dann in der Rechnung.` : "Alle beheizten Räume haben eine Heizfläche.";
-  $("hf-view").innerHTML = rows.length ? riserDiagram({levels: form.levels, floor: form.generator, pipes: [], tight: [], loud: [], short: [],
+  $("hf-view").innerHTML = rows.length ? riserDiagram({levels: form.levels, floor: form.generator, separator_file: form.separator, pipes: [], tight: [], loud: [], short: [],
     circuits: form.circuits.map((c, i) => ({name: String(i), strands: c.strands.filter(s => s.rows.length).map((s, j) => ({name: s.name || String(j), rows: s.rows.map(x => ({
-      emitter: x.room, floor: floorOf[x.room], d: 1000 * (x.d || 0.016), underfloor: x.spec.kind === "fussbodenheizung", sub: [size(x.spec), `${fmt(x.length || 0, 1)} m Rohr`]}))}))}))}) : `<p class="note">Noch kein Heizkörper eingetragen.</p>`;
+      emitter: x.room, floor: floorOf[x.room], d: 1000 * (x.d || 0.016), underfloor: x.spec.kind === "fussbodenheizung", onepipe: x.onepipe, sub: [size(x.spec), `${fmt(x.length || 0, 1)} m Rohr`, ...(x.onepipe ? [`Hahnblock`] : [])].slice(-2)}))}))}))}) : `<p class="note">Noch kein Heizkörper eingetragen.</p>`;
 }
 
 async function call(action, generator = "") {
@@ -103,20 +107,20 @@ $("hf-body").addEventListener("input", e => {
   if (!f || !form || e.target.tagName === "SELECT" || e.target.type === "checkbox") return;
   const v = e.target.type === "number" ? round(e.target.valueAsNumber, 4) : e.target.value;
   const t = p.r !== null && p.r !== undefined ? row(p) : p.s !== null && p.s !== undefined ? strand(p) : circuit(p);
- 
   if (f.startsWith("spec.")) { const k = kindOf(t.spec).fields.find(q => q[0] === f.slice(5)); t.spec[k[0]] = v === null ? null : round(v / k[2]); }
-  else t[f] = f === "d" && v !== null ? round(v / 1000, 5) : v;
+  else t[f] = v === null ? v : f === "d" ? round(v / 1000, 5) : f === "onepipe" ? round(v / 100) : v;
   preview();
 });
 $("hf-body").addEventListener("change", e => {
   const f = e.target.dataset.f, p = at(e.target);
   if (e.target.id === "hf-gen") { form.generator = e.target.value; preview(); return; }
+  if (e.target.id === "hf-sep") { form.separator = e.target.checked; preview(); return; }
   if (!f || !form) return;
- 
   if (f === "mixed") circuit(p).mixed = e.target.checked;
   else if (f === "layout") strand(p).layout = e.target.value;
   else if (f === "room") { row(p).room = e.target.value; row(p).name = ""; preview(); }
-  else if (f === "kind") { row(p).spec = KINDS.find(k => k.key === e.target.value).make(); draw(); focus(p, "kind"); }
+  else if (f === "block") { Object.assign(row(p), {onepipe: e.target.value ? 0.35 : 0, kvs: 1.6}); draw(); focus(p, "block"); }
+  else if (f === "kind") { row(p).spec = KINDS.find(k => k.key === e.target.value).make(); if (e.target.value === "f") row(p).onepipe = 0; draw(); focus(p, "kind"); }
 });
 function focus(p, f) { $("hf-body").querySelector(`[data-at="${p.c}.${p.s}.${p.r}"] [data-f="${f}"]`)?.focus(); }
 // the next room without radiator, else the one before
@@ -129,7 +133,6 @@ $("hf-body").addEventListener("click", e => {
   const b = e.target.closest("[data-do]");
   if (!b || !form || busy) return;
   const p = at(b), what = b.dataset.do, rows = p.s !== null && p.s !== undefined ? strand(p).rows : null;
- 
   let goal = null;
   if (what === "up" || what === "down") { const q = p.r + (what === "up" ? -1 : 1); [rows[p.r], rows[q]] = [rows[q], rows[p.r]]; goal = {...p, r: q}; }
   else if (what === "copy") { rows.splice(p.r + 1, 0, nextRow(rows[p.r])); goal = {...p, r: p.r + 1}; }
@@ -150,8 +153,7 @@ $("hf-move").addEventListener("click", () => work(async () => {
   if (to === from) { info(`Die Stränge beginnen schon im ${floorName(to)}.`); return; }
   form.generator = from;
   try { form = await call("reroute", to); } catch (e) { form.generator = to; throw e; }
- 
-  info(`Die Stränge sind im ${floorName(to)} aufgeteilt, die Rohre bleiben dieselben. Bitte prüfen, ob das bei Ihnen so ist.`);
+  info(`Die Stränge sind im ${floorName(to)} aufgeteilt, die Rohre bleiben dieselben.${form.circuits.some(c => c.strands.some(s => s.rows.some(x => x.onepipe))) ? " Stränge mit Hahnblock behalten ihre Richtung und bekommen eine längere Zuleitung." : ""} Bitte prüfen, ob das bei Ihnen so ist.`);
 }));
 $("hf-draft").addEventListener("click", () => work(async () => { form = await call("suggest", $("hf-gen").value); draft(); }));
 $("hf-save").addEventListener("click", () => work(async () => {

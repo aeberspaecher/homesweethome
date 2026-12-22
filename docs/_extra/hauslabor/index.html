@@ -1347,11 +1347,12 @@ function drawHeating(h, m) {
         <path d="M0 ${y}H${xe}" stroke="var(--brick)" stroke-width="4"/><path d="M0 ${y + 52}H${xe}" stroke="var(--cold)" stroke-width="4"/>`
         + rs.map((r, i) => {
           const x = 40 + dx * i + 20;
-          return `<path d="M${x} ${y}v26" stroke="var(--brick)" stroke-width="3"/><path d="M${x} ${y + 26}v26" stroke="var(--cold)" stroke-width="3"/>
+          // a one-pipe block gives its water back to the supply
+          return `${r.onepipe ? `<path d="M${x - 8} ${y}v26h34v-26" fill="none" stroke="var(--brick)" stroke-width="3"/>` : `<path d="M${x} ${y}v26" stroke="var(--brick)" stroke-width="3"/><path d="M${x} ${y + 26}v26" stroke="var(--cold)" stroke-width="3"/>`}
             <rect x="${x - 17}" y="${y + 15}" width="34" height="22" fill="var(--bg)" stroke="${r.short ? "var(--brick)" : "var(--ink)"}" stroke-width="1.5"/>
             ${[-8, 0, 8].map(d => `<path d="M${x + d} ${y + 15}v22" stroke="var(--ink)" stroke-width="1"/>`).join("")}
             <text x="${x}" y="${y + 70}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(r.emitter)}</text>
-            <text x="${x}" y="${y + 85}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmt(r.flow)} l/h · k<tspan font-size="9" dy="2">v</tspan><tspan dy="-2"> ${fmt(r.kv, 2)}</tspan></text>`;
+            <text x="${x}" y="${y + 85}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmt(r.flow)} l/h · ${r.onepipe ? "Hahnblock" : `k<tspan font-size="9" dy="2">v</tspan><tspan dy="-2"> ${fmt(r.kv, 2)}</tspan>`}</text>`;
         }).join("");
     }).join("");
     return `<h3 style="margin:20px 0 6px">${esc(c.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(c.theta_v)} °C Vorlauf${c.mixed ? ", gemischt" : ""} · Pumpe ${fmt(c.head, 1)} m, ${fmt(1000 * c.flow)} l/h</span></h3>

@@ -12,7 +12,9 @@ emitter is entered once, at its place on the strand:
                                           "spec": {"type": 22, "height": 0.6, "length": 1.0}}]}]}]}
 
 ``spec`` is the entry of the emitter in the file without its name; an empty ``name`` stands for
-the automatic one (the room, numbered if it has several). `read_form` gives the form of a building
+the automatic one (the room, numbered if it has several). A row with ``onepipe`` (share of the water
+through the radiator) and ``kvs`` hangs on a one-pipe valve block, whose bypass feeds the rest of the
+strand; ``separator`` of the form stands for a hydraulic separator. `read_form` gives the form of a building
 file, `suggest` a first draft for a house that describes no heating, `reroute` the form
 with the generator in another storey, and `write_form` puts a form into the file.
 """
@@ -23,11 +25,11 @@ import math
 import numpy as np
 
 from .building import from_dict
-from .constants import CP_WATER, RHO_WATER
+from .constants import CP_WATER, ONEPIPE_KVS, RHO_WATER
 from .heatload import heat_load
 from .hvac.emitters import Emitter, radiator_catalogue
 from .hvac.hydraulics import Pipe
-from .hvac.placement import floor_levels, generator_floor, move_generator
+from .hvac.placement import CELLAR, floor_levels, generator_floor, move_generator
 from .hvac.system import (HeatingCircuit, HeatingSystem, Strand, Tap, circuit_problems, emitter_from_dict,
                           emitters_from_list)
 
@@ -61,10 +63,11 @@ def _form(building, system, specs, drafted=False):
         "name": c.name, "theta_v": c.theta_v, "theta_r": c.theta_r, "mixed": c.mixed,
         "strands": [{"name": s.name, "layout": s.layout, "branch_length": s.branch_length, "branch_d": s.branch_d,
                      "rows": [{"room": specs[t.emitter][0], "name": specs[t.emitter][1], "spec": specs[t.emitter][2],
-                               "length": round(t.length, 2), "d": t.d} for t in s.taps if t.emitter in specs]}
+                               "length": round(t.length, 2), "d": t.d, "onepipe": t.onepipe, "kvs": t.kvs} for t in s.taps if t.emitter in specs]}
                     for s in c.strands]} for c in (system.circuits if system else [])]
     return {"rooms": [{"name": r.name, "floor": r.floor, "phi": round(phi[r.name])} for r in building.rooms if r.name in phi],
             "levels": floor_levels(building), "generator": system.generator if system else "",
+            "separator": bool(system and system.separator),
             "circuits": circuits, "drafted": drafted,
             "loose": [{"room": v[0], "name": v[1], "spec": v[2]} for k, v in specs.items() if k not in on]}
 
@@ -160,7 +163,8 @@ def reroute(data, form, generator):
     """The form with the generator in another storey, on the same pipes (`placement.move_generator`)."""
     data = write_form(data, form)
     b = move_generator(from_dict(data), generator)
-    return _form(b, b.heating, _specs(data))
+    out = _form(b, b.heating, _specs(data))
+    return {**out, "levels": {**(form.get("levels") or {}), **out["levels"]}}       # the way back stays open
 
 
 # --- form to file ---------------------------------------------------------------------
@@ -236,6 +240,16 @@ def write_form(data, form):
                        _number(row.get("d"), f"{where}: Der Innendurchmesser", 6, 100, "mm", 1000)]
                 taps.append(tap)
                 placed.append((tap, room, str(row.get("name") or "").strip(), spec))
+                if row.get("onepipe"):
+                    if spec.get("kind") == "fussbodenheizung":
+                        raise ValueError(f"{where}: Am Hahnblock hängt nur ein Heizkörper, keine Fußbodenheizung.")
+                    if k == len(s["rows"]):
+                        raise ValueError(f"{where}: Hinter dem Hahnblock fehlt der Rest des Strangs. "
+                                         "Sein Bypass muss mindestens einen weiteren Heizkörper speisen.")
+                    if s.get("layout", "zweirohr") != "zweirohr":
+                        raise ValueError(f"{where}: Ein Hahnblock geht nicht zusammen mit einem Tichelmann-Rücklauf.")
+                    taps[-1] += [_number(row["onepipe"], f"{where}: Der Heizkörperanteil", 5, 90, "%", 100),
+                                 _number(row.get("kvs", ONEPIPE_KVS), f"{where}: Der kvs-Wert des Hahnblocks", 0.2, 10, "m³/h")]
             strand = {"name": label}
             if s.get("layout", "zweirohr") != "zweirohr":
                 strand["layout"] = s["layout"]
@@ -255,10 +269,14 @@ def write_form(data, form):
     names = {n: [e.name for e in emitters_from_list(rooms[n].get("emitters"), n)] for n in heated}
     for tap, room, _, _ in placed:
         tap[0] = names[room].pop(0)
+    for c in circuits:
+        for s in c["strands"]:
+            s["emitters"] = [t if len(t) == 3 else dict(zip(("emitter", "length", "d", "onepipe", "kvs"), t, strict=True))
+                             for t in s["emitters"]]
     floor = form.get("generator") or next(iter(levels))
-    if floor not in levels:
+    if floor not in levels and floor != CELLAR:      # a cellar under a part of the house has no rooms here
         raise ValueError(f"Das Geschoss {floor!r} gibt es im Haus nicht.")
-    data["heating"] = {"generator": floor, "circuits": circuits}
+    data["heating"] = {"generator": floor, **({"separator": True} if form.get("separator") else {}), "circuits": circuits}
     problems = circuit_problems(from_dict(data))
     if problems:
         raise ValueError("Zwei Heizkörper heißen gleich: " + "; ".join(problems))

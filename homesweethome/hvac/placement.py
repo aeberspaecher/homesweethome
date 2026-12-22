@@ -24,7 +24,8 @@ wants much water, and for defrosting at least `flow_min`. A balanced radiator ci
 takes as little water as each emitter needs. `heat_pump_balance` balances the circuits at
 the supply temperature of the heat pump and compares both; if the circuits take too little,
 a hydraulic separator or a buffer in parallel lets the rest of the water pass
-(`hydraulics.separator_mixing`).
+(`hydraulics.separator_mixing`). Where a separator stands already (``separator: true``), the generator has
+to deliver at least what the circuits take, else return water mixes into their supply.
 
 References
 ----------
@@ -41,8 +42,8 @@ import numpy as np
 
 from ..constants import (CP_WATER, FILL_RESERVE, HP_LINE, HP_MIN_FLOW, PIPE_FRICTION_MAX, PRECHARGE_MIN,
                          PRECHARGE_RESERVE, RHO_WATER, SAFETY_VALVE, VALVE_DP_MAX, VALVE_FLOW_MIN, VALVE_KV_MIN)
-from .hydraulics import M3H, Pipe, G
-from .system import Tap, balance, room_supply, split_by_circuit
+from .hydraulics import M3H, Pipe, G, separator_mixing
+from .system import Tap, balance, room_supply, split_by_circuit, supply_flows
 
 #: Height of a cellar that is not described by rooms, m (floor to floor).
 CELLAR_HEIGHT = 2.5
@@ -93,6 +94,8 @@ def generator_floor(building):
 def _split(strand, z, z0, zf):
     """The parts of a strand seen from a generator at height zf instead of z0 (z: heights of the taps)."""
     taps = strand.taps
+    if any(t.onepipe for t in taps):             # a one-pipe block works in one direction only
+        return [("", replace(strand, taps=[replace(taps[0], length=taps[0].length + abs(zf - z0))] + taps[1:]))]
     before = [z0] + z[:-1]
     hit = next((k for k, (a, b) in enumerate(zip(before, z, strict=True))
                 if min(a, b) <= zf <= max(a, b) and a != b), None)
@@ -126,7 +129,8 @@ def move_generator(building, floor):
     The pipes stay where they are. A strand that passes the new storey is cut there: one part
     goes on in the old order, the other runs back, so its emitters come in reverse order and its
     diameters no longer shrink along the way. A strand that does not reach the storey is
-    extended by the difference in height. The new connection is `LEAD` m long.
+    extended by the difference in height, and so is one with a one-pipe block, whose bypass has to
+    feed the same emitters as before. The new connection is `LEAD` m long.
 
     Returns
     -------
@@ -136,6 +140,8 @@ def move_generator(building, floor):
     if building.heating is None:
         raise ValueError("the building has no heating circuits (key 'heating')")
     levels = floor_levels(building)
+    if floor == CELLAR and floor not in levels:      # a cellar under a part of the house
+        levels = {CELLAR: -CELLAR_HEIGHT, **levels}
     if floor not in levels:
         raise ValueError(f"no storey {floor!r}; known: {', '.join(levels)}")
     z0, zf = levels[generator_floor(building)], levels[floor]
@@ -165,7 +171,7 @@ def segments(result):
     out = []
     for c in result.building.heating.circuits:
         for s in c.strands:
-            behind = np.cumsum([flow[t.emitter] for t in s.taps][::-1])[::-1]
+            behind = supply_flows(s, [flow[t.emitter] for t in s.taps])
             for t, q in zip(s.taps, behind, strict=True):
                 out.append({"circuit": c.name, "strand": s.name, "emitter": t.emitter, "length": t.length, "d": t.d,
                             "flow": float(q), "v": float(q*M3H/(np.pi*t.d**2/4)),
@@ -221,7 +227,7 @@ class HeatPumpBalance:
     flow_design: float     # water that carries the heat load at the wanted spread
     flow_min: float
     flow_line: float       # water through the heat pump
-    separator: bool        # the circuits take less than the least flow of the heat pump
+    separator: bool        # one stands there, or the circuits take less than the least flow of the heat pump
     theta_r: float         # return of the circuits
     theta_r_hp: float      # return to the heat pump, warmed by the separator
     line_length: float     # one way, m
@@ -231,15 +237,22 @@ class HeatPumpBalance:
     heights: dict          # emitter -> m above the generator
 
     @property
+    def theta_mixed(self):
+        """Supply behind the separator, degC, if the generator runs with its least flow only."""
+        if not self.separator or self.flow_min <= 0:
+            return self.theta_v
+        return separator_mixing(self.theta_v, self.theta_r, self.flow_min, self.flow_circuits)
+
+    @property
     def tight_valves(self):
         """Emitters whose valve cannot be set small enough."""
         return [r.emitter.name for r in self.balance.rows
-                if r.flow > 0 and (r.kv < VALVE_KV_MIN or 1000*r.flow < VALVE_FLOW_MIN)]
+                if r.flow > 0 and not r.onepipe and (r.kv < VALVE_KV_MIN or 1000*r.flow < VALVE_FLOW_MIN)]
 
     @property
     def loud_valves(self):
         """Emitters whose valve takes more than `constants.VALVE_DP_MAX`."""
-        return [r.emitter.name for r in self.balance.rows if r.dp_valve > VALVE_DP_MAX]
+        return [r.emitter.name for r in self.balance.rows if r.dp_valve > VALVE_DP_MAX and not r.onepipe]
 
     @property
     def narrow_pipes(self):
@@ -307,23 +320,37 @@ def heat_pump_balance(building, floor=None, spread=7.0, theta_v=None, flow_min=N
             need[r.name] = room_supply(r.phi_HL - fixed, r.theta, direct, spread)
     room = max(need, key=need.get) if need else ""
     mixed = [c.theta_v for c in b.heating.circuits if c.mixed]
-    if theta_v is None:
-        theta_v = max([need[room]] if need else mixed)
-    tv = float(theta_v)
-    circuits = []
-    for c in b.heating.circuits:
-        t = min(c.theta_v, tv) if c.mixed else tv
-        # theta_r only shares the load of a room between its emitters (see `system`)
-        circuits.append(replace(c, theta_v=t, theta_r=t - spread))
-    b.heating = replace(b.heating, circuits=circuits)
-    res = balance(b, hl)
+    given = theta_v is not None
+    tv = float(theta_v if given else max([need[room]] if need else mixed))
+
+    def run(tv):
+        circuits = []
+        for c in b.heating.circuits:
+            t = min(c.theta_v, tv) if c.mixed else tv
+            # theta_r only shares the load of a room between its emitters (see `system`)
+            circuits.append(replace(c, theta_v=t, theta_r=t - spread))
+        x = copy.copy(b)
+        x.heating = replace(b.heating, circuits=circuits)
+        return x, balance(x, hl)
+
+    warm = {c.name for c in b.heating.circuits if c.mixed}
+    out, res = run(tv)
+    if not given and any(r.onepipe for r in res.rows):       # the rooms behind a one-pipe block get cooler water
+        for _ in range(100):
+            miss = {r.room: need[r.room] - r.theta_v for r in res.rows if r.circuit not in warm and r.phi > 0}
+            worst = max(miss, key=miss.get)
+            if miss[worst] < 0.02:
+                break
+            room, tv = worst, tv + miss[worst]
+            out, res = run(tv)
+    b = out
     W = RHO_WATER*CP_WATER*M3H                    # W/K per m^3/h
-    phi = sum(min(r.phi, r.phi_max) for r in res.rows)
+    phi = sum(r.phi_out for r in res.rows)
     tr = res.theta_return
     q = phi/(W*(tv - tr)) if tv > tr else 0.0
     kw = hl.phi_HL/1000 if power is None else float(power)
     q_min = HP_MIN_FLOW*kw if flow_min is None else float(flow_min)
-    separator = q < q_min
+    separator = q < q_min or b.heating.separator
     q_line = max(q, q_min)
     levels = floor_levels(b)
     z = levels[b.heating.generator]
