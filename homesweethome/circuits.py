@@ -416,7 +416,7 @@ def plot_lattice(ax, lat, result=None, theta_i=20.0, theta_e=-5.0, lateral="full
             res_symbol(xc[i], yc[j], xc[i], yc[j + 1], dens_y[j, i], off=(lateral == "none"))
     if boundary_labels is None:
         boundary_labels = (f"θ_i = {theta_i:g} °C", f"θ_e = {theta_e:g} °C")
-    for x, label in zip((x_in, x_out), boundary_labels):
+    for x, label in zip((x_in, x_out), boundary_labels, strict=True):
         ax.plot([x, x], [Y[0], Y[-1]], color="0.15", lw=2.5, zorder=3)
         ax.text(x, Y[-1] + 0.02*(Y[-1] - Y[0]), label, ha="center", va="bottom", fontsize=8)
 

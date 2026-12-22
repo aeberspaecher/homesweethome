@@ -29,7 +29,7 @@ def test_steady_state_is_glaser_profile():
     so = {0: Hygric(30.0, 250.0)}
     res = simulate(wall, 20.0, 0.5, 10.0, 0.6, hygric=so, dt=6*3600.0, dx=0.005,
                    phi0=0.55, theta0=15.0, rsi=0.13, rse=0.04, steps=4*365)
-    theta, w = res.theta[-1], res.w[-1]
+    theta = res.theta[-1]
     # heat: linear in resistance
     R = np.r_[0.13, 0.02/0.7, 0.10/0.035, 0.04]
     q = 10.0/R.sum()

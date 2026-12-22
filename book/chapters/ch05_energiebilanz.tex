@@ -66,22 +66,13 @@ Geschossdecke \SI{1.5}{\kilo\watt} und die Bodenplatte nur
 \SI{0.5}{\kilo\watt}, weil das Erdreich puffert. Diese Aufteilung ist die
 wichtigste Information für eine Sanierung (\cref{ch:sanierung}).
 
-\begin{hebelbox}{Scheibe tauschen, Rollläden schließen}
-Im alten Holzfenster ($U_w = 2{,}71$) lässt sich oft nur die Scheibe tauschen: Mit
-2-fach-Wärmeschutzglas und warmer Kante sinkt $U_w$ auf $1{,}47$, und das Beispielhaus
-braucht \SI{1500}{\kWh} Heizwärme weniger im Jahr, drei Viertel dessen, was
-neue 3-fach-Fenster bringen (\SI{1990}{\kWh}). Ein geschlossener Rollladen\index{rollladen@Rollladen}
-wirkt wie ein zusätzlicher Widerstand $\Delta R = a R_\mathrm{sh} + b$ nach
-DIN~EN~ISO~10077-1, für einen Kunststoffpanzer in Führungsschienen
-\SI{0.165}{\square\metre\kelvin\per\watt}; das alte Fenster hat dann $U_{ws} = 1{,}87$.
-Nachts von 19 bis 7~Uhr geschlossen, spart er kostenlos \SI{1000}{\kWh}
-(\notebook{130}).
-\end{hebelbox}
+Was neue Fenster, eine neue Scheibe im alten Rahmen oder ein geschlossener
+Rollladen\index{rollladen@Rollladen} bringen, rechnet \cref{ch:fenster}.
 
 \section{Gewinne}\label{sec:gewinne}
 
 Nicht alle Wärme kommt aus der Heizung. Durch die Fenster fällt Sonne ein, mit
-dem Gesamtenergiedurchlassgrad $g$ der Verglasung (\num{0.75} für zwei
+dem Gesamtenergiedurchlassgrad\index{gesamtenergiedurchlassgrad@Gesamtenergiedurchlassgrad} $g$ der Verglasung (\num{0.75} für zwei
 Scheiben, \num{0.5} für drei), und Menschen, Geräte und Licht geben Wärme ab,
 im Wohnungsbau rechnet man mit 2 bis \SI{5}{\watt\per\square\metre}. Die
 solaren Gewinne eines Fensters sind
@@ -151,6 +142,26 @@ durchlässt; ihr Anteil an der Bilanz aber steigt.
     zusammen sind sie gleich dem Wärmeverlust des Monats plus der im Sommer
     weggelüfteten Überschüsse (\notebook{310}).}
   \label{fig:ch05_bilanz}
+\end{figure}
+
+Wohin die Wärme geht, zeigt \cref{fig:ch05_sankey} für die Monate mit Heizbetrieb.
+Im Bestand fließen rund \SI{48}{\mega\watt\hour} hinein und wieder hinaus, drei
+Fünftel davon allein durch die ungedämmten Wände; Lüftung und Fenster folgen
+mit je etwa \SI{6}{\mega\watt\hour} bis \SI{7}{\mega\watt\hour}. Nach der
+Sanierung schrumpft der Wandstrom auf ein Sechstel, und die Lüftung wird zum
+größten Posten: Die nötige Frischluft lässt sich nicht wegdämmen, nur mit einer
+Wärmerückgewinnung zurückholen (\cref{sec:wrg_bilanz}). Das Diagramm sagt
+auch, wo die nächste Maßnahme am meisten bringt: am breitesten Band.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch05_sankey}
+  \caption{Jahresbilanz des Beispielhauses in den Monaten mit Heizbetrieb, vor
+    (links) und nach der Sanierung (rechts), im selben Maßstab. Links fließen
+    Heizwärme, Sonne und innere Gewinne zu, rechts die Verluste ab, aufgeteilt
+    nach dem Anteil der Bauteilgruppen am Wärmeverlustkoeffizienten.
+    Bandbreiten in \si{\mega\watt\hour} pro Jahr (\notebook{310}).}
+  \label{fig:ch05_sankey}
 \end{figure}
 
 \section{Endenergie, Primärenergie und CO\texorpdfstring{$_2$}{2}}\label{sec:primaer}

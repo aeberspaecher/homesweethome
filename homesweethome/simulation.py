@@ -190,7 +190,7 @@ class BuildingModel:
         self.n = len(self.C)
         self.ia = np.array([net.index(a) for a in self.air])
         self.im = np.array([net.index(m) if m else net.index(a)
-                            for m, a in zip(self.mass, self.air)])
+                            for m, a in zip(self.mass, self.air, strict=True)])
         self.has_mass = np.array([m is not None for m in self.mass])
         self.H_vent = RHO_CP_AIR*self.air_change*np.array([r.volume for r in self.rooms])/HOUR
 
@@ -493,7 +493,7 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
     area = np.array([r.area for r in m.rooms])
     q_sol = np.zeros((nt, nr))
     I_w = m.window_irradiance(irr)
-    for w, I in zip(m.windows, I_w if I_w is not None else []):
+    for w, I in zip(m.windows, I_w if I_w is not None else [], strict=True):
         F = np.ones(nt) if shading is None else np.where(I > shading_threshold, shading, 1.0)
         q_sol[:, w.room] += w.g*w.area*I*F
     q_int = np.outer(np.ones(nt), internal_gains*area)

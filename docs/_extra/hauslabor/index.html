@@ -10,6 +10,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <style>
+.fold-h{display:flex;align-items:center;gap:10px}.fold-h h2{flex:1;min-width:0}.fold-btn{flex:none}
+@media(max-width:520px){.fold-btn{font-size:13px;padding:4px 10px}}
+.fold-btn{margin-left:auto;font:inherit;font-size:14px;font-weight:600;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.fold-btn::before{content:"▾ ";display:inline-block}
+.band.zu .fold-btn::before{content:"▸ "}
+.band.zu .wrap>*:not(.fold-h){display:none!important}
+.band.zu{padding-bottom:10px}
+.toc-fold{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media print{.fold-btn{display:none}.band.zu .wrap>*:not(.fold-h){display:revert!important}}
+.sub-hint{display:block;font-size:13px;color:var(--mute);margin-top:4px;line-height:1.35}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scrollx-hint{display:none;font-size:13px;color:var(--mute);margin:2px 0 0}
+@media(max-width:600px){#haus text{font-size:22px}.scrollx-hint{display:block}}
+.minibar{display:none}
+@media(max-width:860px){.minibar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgb(0 0 0/.12);transform:translateY(110%);transition:transform .2s}
+.minibar.on{transform:none}.minibar div{text-align:center;line-height:1.15}.minibar b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.minibar span{font-size:12px;color:var(--mute)}}
+@media print{.minibar{display:none!important}}
 :root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#17120f);--ink:light-dark(#1d1a17,#f2ece6);--mute:light-dark(#6b625a,#b3a89d);--line:light-dark(#e4dbd1,#3a302a);--brick:light-dark(#b5452b,#e0765a);--cold:light-dark(#1f4e79,#7fb0de);--panel:light-dark(#ffffff,#211a16);--sky:light-dark(#dcebf5,#1c2a36);--ground:light-dark(#d9cbb6,#3a3026)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -47,7 +64,7 @@ button[aria-pressed=true]{background:var(--brick);color:#fff;border-color:var(--
 .two label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
 .two select,.two input{width:100%}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px}
-.chk input{width:22px;height:22px;accent-color:var(--brick)}
+.chk input{flex:none;width:24px;height:24px;accent-color:var(--brick)}
 .low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 @media(max-width:860px){.low{grid-template-columns:minmax(0,1fr)}}
 .bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
@@ -211,7 +228,7 @@ body.druck{background:#fff}
   <div class="two" style="margin-bottom:12px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
     <div><label for="haus-wahl">Haus</label><select id="haus-wahl"></select></div>
     <div><label for="heizung">Heizung</label><select id="heizung"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
-    <div style="grid-column:1/-1"><label for="klima">Klimajahr</label><select id="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select></div>
+    <div style="grid-column:1/-1"><label for="klima">Klimajahr</label><select id="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select><small class="sub-hint" id="klima-hint">Die Notebooks und das Büchlein rechnen mit dem Jahr <code>synthetic_year()</code> (9,5 °C, anderes Wetter); ihre Heizwärme liegt deshalb einige Prozent neben der Zahl hier, beim Einfamilienhaus 1965 etwa 36,7 statt 35,5 MWh.</small></div>
   </div>
   <div class="load"><input type="file" id="eigen-datei" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
     <button type="button" id="eigen-laden">Gebäudedatei öffnen</button>
@@ -347,6 +364,7 @@ body.druck{background:#fff}
 </main>
 <div id="bericht"></div>
 
+<div class="minibar" id="minibar" aria-hidden="true"><div><b data-k="o-hl">–</b><span>Heizlast</span></div><div><b data-k="o-qh">–</b><span>Heizwärme</span></div><div><b data-k="o-eur">–</b><span>Kosten/Jahr</span></div><div><b data-k="o-co2">–</b><span>CO₂/Jahr</span></div></div>
 <script src="data.js"></script>
 <script>
 {
@@ -1368,6 +1386,7 @@ $("parts").addEventListener("click", e => {
   const name = e.target.dataset && e.target.dataset.ws;
   if (!name) return;
   wsActive = true; wsOpen(name);
+  if ($("werkstatt")._open) $("werkstatt")._open();
   $("werkstatt").scrollIntoView({behavior: "smooth"});
 });
 $("ws-c").addEventListener("change", e => { wsActive = true; wsOpen(e.target.value); });
@@ -1416,5 +1435,96 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
 </script>
 <script src="werkzeuge.js"></script>
+<script>
+// small results bar at the bottom of narrow screens: shown while the controls are
+// in view and the results above them are not, so a slider shows its effect at once
+(() => {
+  const bar = document.getElementById("minibar"), figs = document.querySelector(".top .figs"),
+        ctl = document.querySelector(".top .ctl");
+  if (!bar || !figs || !ctl || !("IntersectionObserver" in window)) return;
+  const copy = () => bar.querySelectorAll("b").forEach(b => { b.textContent = document.getElementById(b.dataset.k).textContent; });
+  new MutationObserver(copy).observe(figs, {subtree: true, childList: true, characterData: true});
+  copy();
+  let figsSeen = true, ctlSeen = false;
+  const show = () => bar.classList.toggle("on", !figsSeen && ctlSeen);
+  new IntersectionObserver(e => { figsSeen = e[0].isIntersecting; show(); }).observe(figs);
+  new IntersectionObserver(e => { ctlSeen = e[0].isIntersecting; show(); }).observe(ctl);
+})();
+</script>
+<script>
+// on narrow screens the wide charts keep a readable text size (at least 11 px)
+// and scroll sideways instead of shrinking their labels to a few pixels
+(() => {
+  const ids = ["monate", "j-heat", "j-temp", "cf-svg", "kosten"];
+  for (const id of ids) {
+    const svg = document.getElementById(id);
+    if (!svg || !svg.viewBox.baseVal) continue;
+    const box = document.createElement("div");
+    box.className = "scrollx";
+    svg.replaceWith(box);
+    box.appendChild(svg);
+    svg.style.minWidth = Math.round(svg.viewBox.baseVal.width * 11 / 12) + "px";
+    const hint = document.createElement("p");
+    hint.className = "scrollx-hint";
+    hint.textContent = "Zum Ansehen seitlich wischen.";
+    box.after(hint);
+  }
+  const check = () => document.querySelectorAll(".scrollx").forEach(b => {
+    b.nextElementSibling.hidden = b.scrollWidth <= b.clientWidth + 2;
+  });
+  addEventListener("resize", check); check();
+})();
+</script>
+<script>
+// long page: every section below the results can be folded; the state is kept per
+// section, and a jump link or a hash opens its section. The two workshop sections
+// start folded on the first visit.
+(() => {
+  const KEY = "hauslabor-zu", FIRST = ["werkstatt", "editor"];
+  let st;
+  try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { st = null; }
+  if (!st) st = Object.fromEntries(FIRST.map(k => [k, true]));
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  const secs = [...document.querySelectorAll("main > section.band")].slice(2);
+  secs.forEach((sec, i) => {
+    const wrap = sec.querySelector(".wrap"), h = wrap && wrap.querySelector(":scope > h2");
+    if (!h) return;
+    const key = sec.id || "s" + i;
+    const head = document.createElement("div");
+    head.className = "fold-h";
+    h.replaceWith(head);
+    head.appendChild(h);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "fold-btn";
+    head.appendChild(b);
+    const set = zu => {
+      sec.classList.toggle("zu", zu);
+      b.setAttribute("aria-expanded", String(!zu));
+      b.textContent = zu ? "Aufklappen" : "Einklappen";
+      b.setAttribute("aria-label", (zu ? "Aufklappen: " : "Einklappen: ") + h.textContent);
+    };
+    set(!!st[key]);
+    b.addEventListener("click", () => {
+      st[key] = !sec.classList.contains("zu");
+      set(st[key]);
+      save();
+      if (!st[key]) dispatchEvent(new Event("resize"));
+    });
+    sec._open = () => { if (sec.classList.contains("zu")) { st[key] = false; set(false); save(); dispatchEvent(new Event("resize")); } };
+  });
+  const openFor = id => {
+    const el = id && document.getElementById(id);
+    const sec = el && el.closest("section.band");
+    if (sec && sec._open) sec._open();
+  };
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (a) openFor(a.getAttribute("href").slice(1));
+  }, true);
+  addEventListener("hashchange", () => openFor(location.hash.slice(1)));
+  openFor(location.hash.slice(1));
+})();
+</script>
 </body>
 </html>

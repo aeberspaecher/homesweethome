@@ -36,7 +36,7 @@ def test_steady_state_equals_heat_load():
     hl, n = design_air_change(b)
     m = BuildingModel(b, air_change=n)
     phi = m.steady_heat_loss(b.location.theta_e)
-    for r, p in zip(hl.rooms, phi):
+    for r, p in zip(hl.rooms, phi, strict=True):
         ground = sum(x[3] for x in r.elements if x[2] == "ground")
         expected = r.phi_T + r.phi_V - ground*(1 - 1/1.45)
         assert np.isclose(p, expected, rtol=1e-9), r.name

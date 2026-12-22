@@ -391,12 +391,12 @@ class Assembly:
                 continue
             fractions = tuple(f for _, f in layer.parts)
             known = grids.setdefault(layer.grid, fractions)
-            if len(known) != len(fractions) or any(abs(a - b) > 1e-9 for a, b in zip(known, fractions)):
+            if len(known) != len(fractions) or any(abs(a - b) > 1e-9 for a, b in zip(known, fractions, strict=True)):
                 raise ValueError(f"layers on grid {layer.grid!r} have different fractions")
         keys = list(grids)
         result = []
         for combo in itertools.product(*(range(len(grids[k])) for k in keys)):
-            choice = dict(zip(keys, combo))
+            choice = dict(zip(keys, combo, strict=True))
             fraction = math.prod(grids[k][i] for k, i in choice.items())
             layers, labels = [], []
             for layer in self.layers:

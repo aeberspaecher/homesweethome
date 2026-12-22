@@ -165,7 +165,7 @@ def test_ventilation_check(quick):
     assert r["needed"] and r["infiltration"] < r["flows"]["FL"]
     assert r["heat"]["with"] == pytest.approx(0.2*r["heat"]["without"], abs=1)
     m = r["months"]
-    assert all(a >= b for a, b in zip(m["infiltration"], m["NL"]))
+    assert all(a >= b for a, b in zip(m["infiltration"], m["NL"], strict=True))
     assert not pl.ventilation_check(quick, n50=12.0)["needed"]
 
 
@@ -177,7 +177,7 @@ def test_heating_curve_gives_the_log_mean_excess():
     assert (tv[0], tr[0]) == pytest.approx((55.0, 45.0))
     assert tv[-1] == tr[-1] == 20.0
     design = log_mean_excess(55.0, 45.0, 20.0)
-    for a, b, t in zip(tv[:4], tr[:4], te):
+    for a, b, t in zip(tv[:4], tr[:4], te[:4], strict=True):
         assert log_mean_excess(a, b, 20.0) == pytest.approx(design*c.load(t)**(1/c.n))
 
 

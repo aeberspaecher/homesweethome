@@ -64,3 +64,10 @@ def test_co2_price():
     assert ec.co2_surcharge("gas", 2032, "mittel") == pytest.approx(
         ec.co2_price(2032, "mittel")*0.20196/1000*1.19)
     assert ec.co2_surcharge("strom", 2032) == 0.0
+
+
+def test_bio_share_steps_only_for_new_boilers():
+    from homesweethome.economics import bio_share
+    shares = bio_share([2028, 2029, 2030, 2034, 2035, 2040, 2050])
+    assert list(shares) == [0.0, 0.10, 0.15, 0.15, 0.30, 0.60, 0.60]
+    assert bio_share(2045, installed="2026-07-28") == 0.0

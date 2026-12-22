@@ -22,12 +22,15 @@ with the heat transfer coefficients in W/K
   standard;
 - to neighbouring rooms at another temperature theta_j:
   H_T,ij = sum A_k U_k f_ij with f_ij = (theta_int,i - theta_j)/(theta_int,i - theta_e)
-  (negative if the neighbour is warmer).
+  (negative if the neighbour is warmer). An unheated room of the file
+  without its own theta gets theta_j from a steady heat balance
+  (`unheated_temperatures`).
 
 **Ventilation.** Phi_V,i = rho c_p V_i (theta_int,i - theta_e) with
 rho c_p = 0.34 Wh/(m^3 K) and V_i = max(V_inf,i, V_min,i): infiltration
 V_inf = 2 V n50 e epsilon (air change at 50 Pa n50 from a blower door test or
-an estimate, shielding coefficient e, height factor epsilon = 1) and the
+an estimate, shielding coefficient e, height factor epsilon by the height
+of the room above ground, `height_factor`) and the
 hygienic minimum V_min = n_min V. For the whole building only half of the
 infiltration is counted (not all facades are on the windward side), and heat
 flows between heated rooms cancel.
@@ -53,9 +56,106 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .constants import F_G1, G_W, LAMBDA_GROUND, R_SE, R_SI, RHO_CP_AIR, SHIELDING
+from .constants import F_G1, G_W, HEIGHT_FACTOR, LAMBDA_GROUND, R_SE, R_SI, RHO_CP_AIR, SHIELDING
 
 BOUNDARY = ("outside", "ground", "unheated")
+
+
+def height_factor(elevation):
+    """Height correction factor epsilon of the infiltration (DIN EN 12831:2003, D.9).
+
+    Parameters
+    ----------
+    elevation : float or None
+        Height of the room centre above ground level, m; None counts as low.
+
+    Returns
+    -------
+    float
+        1.0 up to 10 m, 1.2 up to 30 m, 1.5 above.
+
+    Examples
+    --------
+    >>> height_factor(None), height_factor(4.0), height_factor(12.5), height_factor(40.0)
+    (1.0, 1.0, 1.2, 1.5)
+    """
+    if elevation is None:
+        return 1.0
+    return next(eps for limit, eps in HEIGHT_FACTOR if elevation <= limit)
+
+
+def unheated_temperatures(building, theta_e=None):
+    """Steady temperatures of the unheated rooms of a building at design conditions.
+
+    An unheated room of the file (``heated: false``) without its own theta
+    settles where the heat from its heated neighbours equals its losses to
+    outside, ground and by air exchange (DIN EN 12831-1 allows the
+    temperature of an adjacent unheated space to be calculated from such a
+    heat balance instead of taking b_u):
+
+        sum_k A_k U_k (theta_u - theta_k) + rho c_p n_min V (theta_u - theta_e) = 0,
+
+    with theta_k the outside air, the ground (annual mean) or the
+    neighbouring room. Unheated rooms that border each other are solved
+    together. Partitions listed in both rooms count once; elements to
+    "unheated" of an unheated room are left out.
+
+    Parameters
+    ----------
+    building : Building
+    theta_e : float, optional
+        Design outside temperature, degC (default: the building's location).
+
+    Returns
+    -------
+    dict
+        Room name -> temperature in degC for every unheated room without a
+        given theta.
+    """
+    th_e = building.location.theta_e if theta_e is None else theta_e
+    th_me = building.location.theta_me
+    free = [r for r in building.rooms if not r.heated and not getattr(r, "theta_given", True)]
+    if not free:
+        return {}
+    idx = {r.name: i for i, r in enumerate(free)}
+    names = {r.name for r in building.rooms}
+    n = len(free)
+    A = np.zeros((n, n))
+    rhs = np.zeros(n)
+
+    def link(i, other, G):
+        A[i, i] += G
+        if other in idx:
+            A[i, idx[other]] -= G
+        else:
+            rhs[i] += G*building.room(other).theta
+
+    for r in free:
+        i = idx[r.name]
+        G_air = RHO_CP_AIR*r.n_min*r.volume/3600
+        A[i, i] += G_air
+        rhs[i] += G_air*th_e
+        own = set()
+        for e in r.elements:
+            G = e.area*e.U
+            if e.to == "outside":
+                A[i, i] += G
+                rhs[i] += G*th_e
+            elif e.to == "ground":
+                A[i, i] += G
+                rhs[i] += G*th_me
+            elif e.to in names:
+                own.add(e.to)
+                link(i, e.to, G)
+        for q in building.rooms:            # partitions listed only in the neighbour
+            if q is r or q.name in own:
+                continue
+            for e in q.elements:
+                if e.to == r.name:
+                    link(i, q.name, e.area*e.U)
+    theta = np.linalg.solve(A, rhs) if np.all(np.diag(A) > 0) else np.full(n, np.nan)
+    return {r.name: (float(theta[idx[r.name]]) if np.isfinite(theta[idx[r.name]]) else r.theta)
+            for r in free}
 
 
 def u_ground_slab(area, perimeter, R_floor, wall_thickness=0.3, lambda_ground=LAMBDA_GROUND):
@@ -170,7 +270,7 @@ class HeatLoad:
         """Table of the rooms and the building as text (German headings)."""
         lines = [f"{'Raum':16s} {'θ_int':>6s} {'A [m²]':>7s} {'Φ_T [W]':>8s} {'Φ_V [W]':>8s} "
                  f"{'Φ_HL [W]':>9s} {'W/m²':>6s}"]
-        for name, th, A, pT, pV, pR, pHL, sp in self.table():
+        for name, th, A, pT, pV, _pR, pHL, sp in self.table():
             lines.append(f"{name[:16]:16s} {th:6.0f} {A:7.1f} {pT:8.0f} {pV:8.0f} {pHL:9.0f} {sp:6.0f}")
         lines.append(f"{'Summe Räume':16s} {'':6s} {self.building.heated_area:7.1f} "
                      f"{sum(r.phi_T for r in self.rooms):8.0f} {sum(r.phi_V for r in self.rooms):8.0f} "
@@ -203,6 +303,7 @@ def heat_load(building, theta_e=None, f_RH=0.0, delta_U_tb=None):
     dU = building.delta_U_tb if delta_U_tb is None else delta_U_tb
     e_one, e_many = SHIELDING[building.shielding]
     g = building.ground or {}
+    theta_u = unheated_temperatures(building, th_e)
     rooms = []
     bphi_T = bphi_V = bphi_RH = 0.0
     for r in building.rooms:
@@ -236,7 +337,7 @@ def heat_load(building, theta_e=None, f_RH=0.0, delta_U_tb=None):
                 H["ig"] += h
                 coef.append((F_G1*e.area*U_eq*G_W[bool(building.groundwater_shallow)], "me"))
             else:
-                th_j = building.room(e.to).theta
+                th_j = theta_u.get(e.to, building.room(e.to).theta)
                 h = e.area*e.U*(th_i - th_j)/dT
                 H["ij"] += h
                 coef.append((e.area*e.U, e.to))
@@ -246,7 +347,7 @@ def heat_load(building, theta_e=None, f_RH=0.0, delta_U_tb=None):
         phi_T = sum(H.values())*dT
         n_open = r.exposed_openings()
         e_shield = 0.0 if n_open == 0 else (e_one if n_open == 1 else e_many)
-        V_inf = 2*r.volume*building.n50*e_shield
+        V_inf = 2*r.volume*building.n50*e_shield*height_factor(r.elevation)
         V_min = r.n_min*r.volume
         phi_V = RHO_CP_AIR*max(V_inf, V_min)/3600*dT
         phi_RH = f_RH*r.area

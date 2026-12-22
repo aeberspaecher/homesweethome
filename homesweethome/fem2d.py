@@ -166,7 +166,7 @@ def _axis(values, h):
     """Sorted grid coordinates through all given values, no step above h."""
     v = np.unique(np.round(np.asarray(values, dtype=float), 12))
     out = [v[0]]
-    for a, b in zip(v[:-1], v[1:]):
+    for a, b in zip(v[:-1], v[1:], strict=True):
         n = max(1, int(np.ceil((b - a)/h - 1e-9)))
         out.extend(a + (b - a)*np.arange(1, n + 1)/n)
     return np.array(out)
@@ -257,7 +257,7 @@ def _solve_robin(mesh, k_elem, conditions):
             continue
         L = np.linalg.norm(mesh.nodes[edges[:, 0]] - mesh.nodes[edges[:, 1]], axis=1)
         h = 1.0/R
-        for (i, j), l in zip(edges, L):
+        for (i, j), l in zip(edges, L, strict=True):
             K[i, i] += h*l/3
             K[j, j] += h*l/3
             K[i, j] += h*l/6

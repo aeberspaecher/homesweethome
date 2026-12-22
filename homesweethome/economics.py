@@ -15,7 +15,9 @@ and the insulation pays only for the extra cost.
 The **CO2 price** on gas and heating oil (BEHG until 2027, EU ETS2 from
 2028) raises their price by p_CO2 e (1 + VAT) per kWh, with the fuel emission
 factor e of the EBeV. `co2_price` gives the price of a year for one of three
-scenarios; they are assumptions to try, not forecasts.
+scenarios; they are assumptions to try, not forecasts. Gas and oil boilers
+installed under the GModG must burn a rising share of biogenic fuel from 2029
+(`bio_share`), which carries no CO2 price but costs more.
 
 The subsidy functions follow the BEG programmes as of July 2026 (constants in
 `homesweethome.constants` with their sources). Subsidy rules change often;
@@ -31,6 +33,7 @@ KfW, Merkblatt und Infografik Heizungsförderung für Privatpersonen (458),
 Stand 21.07.2026.
 Brennstoffemissionshandelsgesetz (BEHG) § 10; Emissionsberichterstattungs-
 verordnung 2030 (EBeV 2030), Anlage 1.
+Gebäudemodernisierungsgesetz (GModG) § 43, BGBl. 2026 I Nr. 226.
 
 Examples
 --------
@@ -48,7 +51,7 @@ from .constants import (CO2_PRICE_BEHG, CO2_PRICE_FACTOR, CO2_PRICE_SCENARIOS, V
                         BEG_EM_CAPS, BEG_EM_ISFP_BONUS, BEG_EM_MIN_INVEST, BEG_EM_RATE,
                         KFW458_BASE, KFW458_CHILD_INCOME_REDUCTION, KFW458_CLIMATE_BONUS,
                         KFW458_CLIMATE_BONUS_STEP, KFW458_COST_CAP, KFW458_COST_CAP_STEP,
-                        KFW458_INCOME_BONUS, KFW458_MAX_RATE, KFW458_STEP_START)
+                        KFW458_INCOME_BONUS, KFW458_MAX_RATE, KFW458_STEP_START, GAS_BIO_SHARE, GAS_BIO_SHARE_START)
 
 
 def annuity_factor(rate, years):
@@ -166,7 +169,7 @@ def co2_price(year, scenario="mittel"):
     """
     year = np.asarray(year, float)
     anchors = sorted(CO2_PRICE_BEHG.items()) + list(CO2_PRICE_SCENARIOS[scenario])
-    ys, ps = zip(*anchors)
+    ys, ps = zip(*anchors, strict=True)
     out = np.interp(year, ys, ps, left=0.0)
     out = np.where(year < ys[0], 0.0, out)
     return float(out) if out.ndim == 0 else out
@@ -184,3 +187,27 @@ def co2_surcharge(carrier, year, scenario="mittel"):
     """
     e = CO2_PRICE_FACTOR.get(carrier, 0.0)
     return co2_price(year, scenario)*e/1000.0*(1.0 + VAT)
+
+def bio_share(year, installed="2027-01-01"):
+    """Minimum biogenic share of the fuel of a gas or oil boiler in a year.
+
+    Parameters
+    ----------
+    year : int or array_like
+    installed : str
+        ISO date of installation; boilers installed before the GModG came
+        into force (`GAS_BIO_SHARE_START`) are exempt.
+
+    Examples
+    --------
+    >>> bio_share(2028), bio_share(2029), bio_share(2037), bio_share(2045)
+    (0.0, 0.1, 0.3, 0.6)
+    >>> bio_share(2040, installed="2020-05-01")
+    0.0
+    """
+    y = np.asarray(year, float)
+    out = np.zeros_like(y)
+    if str(installed) >= GAS_BIO_SHARE_START:
+        for start, share in GAS_BIO_SHARE:
+            out = np.where(y >= start, share, out)
+    return float(out) if out.ndim == 0 else out

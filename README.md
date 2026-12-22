@@ -57,11 +57,13 @@ print(glaser(wand).summary())
 | 101 | [U-Wert messen](notebooks/101_u_wert_messen.ipynb) |
 | 110 | [Tauwasser und Glaser-Verfahren](notebooks/110_tauwasser_glaser.ipynb) |
 | 111 | [Feuchte über die Jahre](notebooks/111_feuchte_ueber_die_jahre.ipynb) |
+| 112 | [Schimmel: Ursachen finden](notebooks/112_schimmel_ursachen_finden.ipynb) |
 | 120 | [Speichern und Dämpfen](notebooks/120_speichern_und_daempfen.ipynb) |
 | 121 | [Vom Schichtaufbau zum RC-Glied](notebooks/121_schichtaufbau_zum_rc_glied.ipynb) |
 | 130 | [Fenster](notebooks/130_fenster.ipynb) |
 | 200 | [Wärmeleitung in 2D](notebooks/200_waermeleitung_2d.ipynb) |
 | 201 | [Wärmebrücken-Details](notebooks/201_waermebruecken_details.ipynb) |
+| 202 | [Wärmebild lesen](notebooks/202_waermebild_lesen.ipynb) |
 | 300 | [Heizlast nach DIN EN 12831-1](notebooks/300_heizlast.ipynb) |
 | 301 | [Unsicherheit der Heizlast](notebooks/301_unsicherheit_der_heizlast.ipynb) |
 | 302 | [Altbau mit ausgebautem Dach](notebooks/302_altbau_mit_dachgeschoss.ipynb) |
@@ -78,9 +80,13 @@ print(glaser(wand).summary())
 | 411 | [Wärmepumpe und PV](notebooks/411_waermepumpe_und_pv.ipynb) |
 | 420 | [Lüftung und Wärmerückgewinnung](notebooks/420_lueftung_waermerueckgewinnung.ipynb) |
 | 430 | [Trinkwarmwasser](notebooks/430_trinkwarmwasser.ipynb) |
+| 440 | [Heizungen im Vergleich](notebooks/440_heizungen_im_vergleich.ipynb) |
 | 500 | [Klimadaten](notebooks/500_klimadaten.ipynb) |
 | 600 | [Sanierungsfahrplan](notebooks/600_sanierungsfahrplan.ipynb) |
 | 610 | [Wirtschaftlichkeit und Förderung](notebooks/610_wirtschaftlichkeit_foerderung.ipynb) |
+| 611 | [Graue Energie](notebooks/611_graue_energie.ipynb) |
+| 620 | [Dach sanieren](notebooks/620_dach_sanieren.ipynb) |
+| 621 | [Keller und Sockel](notebooks/621_keller_und_sockel.ipynb) |
 <!-- toc:end -->
 
 ## Tests

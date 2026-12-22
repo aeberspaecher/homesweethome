@@ -66,6 +66,11 @@ The air counts as a small air void of DIN EN ISO 6946, annex D (see
 (roof slates or tiles on battens) is not still air: there the layers end at
 the cavity and the assembly gets ``outside: ventilated``.
 
+``elevation`` is the height of the room centre above ground level in metres;
+above 10 m (a flat in the fourth storey or higher) it raises the infiltration
+of the heat load by the height factor of DIN EN 12831 (`heat_load`). Without
+it the room counts as less than 10 m above ground.
+
 ``volume`` replaces area times height in the ventilation loss and the air
 capacity; `sloped_room_volume` computes it from knee wall height, pitch and
 ceiling height. ``heat_flow`` on an element sets the direction of heat flow
@@ -218,8 +223,12 @@ class Room:
     air_volume: float = None
     outline: tuple = None
     emitters: list = field(default_factory=list)
+    elevation: float = None
 
     def __post_init__(self):
+        #: True if the file gives theta; an unheated room without it gets its
+        #: temperature from a heat balance in the heat load
+        self.theta_given = self.theta is not None
         if self.theta is None:
             self.theta = THETA_INT.get(self.use, 20.0)
         if self.n_min is None:
@@ -386,7 +395,7 @@ class Building:
 
     def check(self):
         """List of problems: neighbours that are no room, elements to "unheated"
-        without b_u, heated rooms next to unheated rooms of the file, areas that differ from the room's outline by more than 5 %,
+        without b_u, areas that differ from the room's outline by more than 5 %,
         heated rooms without emitter (if others have some), emitters missing on the
         strands of the heating circuits or listed twice."""
         from .hvac.system import check_system
@@ -398,10 +407,6 @@ class Building:
                     issues.append(f"{r.name}: neighbour {e.to!r} is no room")
                 if e.to == "unheated" and e.b_u is None:
                     issues.append(f"{r.name}: element to 'unheated' without b_u")
-                if e.to in names and r.heated and not self.room(e.to).heated:
-                    issues.append(f"{r.name}: neighbour {e.to!r} is not heated; the heat load "
-                                  f"takes its theta ({self.room(e.to).theta:g} degC), better "
-                                  f"use to: unheated with b_u")
             A_o = r.outline_area
             if A_o is not None and abs(A_o - r.area) > 0.05*r.area:
                 issues.append(f"{r.name}: area {r.area:g} m^2 differs from its outline "

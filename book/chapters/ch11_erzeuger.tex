@@ -171,6 +171,65 @@ am Tag ruhen. Mit der Wärmepumpe zählt das doppelt, weil Warmwasser\index{trin
 (\notebook{430}).
 \end{hebelbox}
 
+\section{Trinkwarmwasser}\label{sec:trinkwarmwasser}
+
+Im unsanierten Haus ist das Warmwasser
+ein kleiner Posten neben der Heizung. Nach der Sanierung ändert sich das: Wenn
+die Heizung nur noch ein Drittel braucht, wird das Warmwasser mit seinen
+Verlusten zu einem Viertel oder Drittel des Wärmebedarfs, und es ist der Teil,
+den eine Wärmepumpe am schlechtesten kann, weil er die höchsten Temperaturen
+braucht.
+
+Die Nutzwärme einer Zapfung von $V$ Litern, die von der Kaltwassertemperatur
+$\theta_\mathrm{kw}$ auf $\theta_\mathrm{w}$ erwärmt werden, ist
+\begin{equation}
+  Q = \SI{1,163}{\Wh\per\litre\per\kelvin}\;V\,(\theta_\mathrm{w} - \theta_\mathrm{kw}) .
+  \label{eq:zapfung}
+\end{equation}
+Eine Dusche mit \SI{40}{\litre} bei \SI{40}{\celsius} braucht so
+\SI{1,4}{\kWh}, eine Badewanne mit \SI{140}{\litre} so viel wie dreieinhalb
+Duschen. Ein Vierpersonenhaushalt mit \SI{200}{\litre} am Tag kommt auf rund
+\SI{2500}{\kWh} Nutzwärme im Jahr (\cref{fig:ch11_warmwasser} links); die
+Pauschale von \SI{12,5}{\kWh\per\square\metre} der DIN~V~4701-10 liegt für das
+Beispielhaus mit \SI{1600}{\kWh} darunter.
+
+Bei einer zentralen Anlage kommt dazu, was Speicher und Zirkulation verlieren.
+Das Energielabel nennt die Warmhalteverluste $S$ eines Speichers bei
+\SI{45}{\kelvin} Differenz; ein alter Speicher mit \SI{150}{\watt} verliert bei
+\SI{55}{\celsius} in einem \SI{15}{\celsius} kalten Keller fast
+\SI{1200}{\kWh} im Jahr, die Hälfte der Nutzwärme. Eine Zirkulationsleitung
+ist ein zweites, ständig warmes Rohrnetz. \Cref{fig:ch11_warmwasser} rechts
+zeigt die Summe: Im typischen Bestand kommt nur die Hälfte der erzeugten Wärme
+als warmes Wasser an der Zapfstelle an. Ein neuer Speicher, Rohrdämmung nach
+GModG Anlage~8 und eine kurze Laufzeit der Zirkulation heben den Nutzungsgrad
+auf drei Viertel, ohne dass jemand kürzer duscht.
+
+Gegen Legionellen\index{legionellen@Legionellen}, die sich zwischen 25 und
+\SI{45}{\celsius} vermehren, verlangt DVGW~W~551 in Großanlagen
+\SI{60}{\celsius} am Speicheraustritt und \SI{55}{\celsius} im Rücklauf der
+Zirkulation. Großanlage ist jede Anlage mit mehr als \SI{400}{\litre} Speicher
+oder mehr als \SI{3}{\litre} in einer Leitung bis zur fernsten Zapfstelle; im
+Einfamilienhaus mit kurzen Wegen gilt die Pflicht nicht, die Empfehlung aber
+schon. Für die Wärmepumpe kosten \SI{60}{\celsius} statt \SI{50}{\celsius}
+etwa \SI{13}{\percent} Arbeitszahl. Eine \emph{Frischwasserstation\index{frischwasserstation@Frischwasserstation}}, die das
+Trinkwasser erst beim Zapfen in einem Plattentauscher erwärmt, entkoppelt die
+Hygiene vom Speicher: Darin steht dann nur Heizungswasser, und der darf
+kühler sein. Liegen die Zapfstellen weit auseinander und ist der Bedarf
+klein, kann ein elektrischer Durchlauferhitzer an jeder Zapfstelle trotz
+schlechterer Strombilanz die einfachere Lösung sein, weil er nichts warm
+halten muss (\notebook{430}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch11_warmwasser}
+  \caption{Links: Zapfungen eines Vierpersonenhaushalts an einem Tag als
+    Nutzwärme nach \eqref{eq:zapfung}. Rechts: Wärme ab Erzeuger im Jahr für
+    einen \SI{300}{\litre}-Speicher mit \SI{55}{\celsius} und
+    \SI{20}{\metre} Zirkulation, mit dem Nutzungsgrad der Anlage
+    (\notebook{430}).}
+  \label{fig:ch11_warmwasser}
+\end{figure}
+
 \section{Solarthermie und Photovoltaik}\label{sec:solar}
 
 Eine solarthermische\index{solarthermie@Solarthermie} Anlage mit 4 bis \SI{6}{\square\metre} Kollektoren deckt
@@ -218,6 +277,9 @@ Datenblatt an, rechnet die Jahresarbeitszahl aus
 der Simulation für verschiedene Heizkurven und Heizkörper, und zeigt die
 Wärmepumpe im hydraulischen Schema. \Notebook{411} rechnet stündlich mit einer
 PV-Anlage: Ertrag, Eigenverbrauch, Speicher, Lastverschiebung und Zähler.
+\Notebook{440} vergleicht Gaskessel, Wärmepumpe, Gas-Hybridheizung, Pellets und
+Fernwärme über 20~Jahre, mit Förderung, CO$_2$-Preis und der Biotreppe des
+Gebäudemodernisierungsgesetzes.
 \end{computebox}
 
 \begin{problems}

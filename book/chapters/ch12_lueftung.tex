@@ -4,7 +4,7 @@ Nach der Sanierung von Fassade, Dach und Fenstern war im Beispielhaus fast die
 Hälfte der Heizlast\index{heizlast@Heizlast} Lüftung (\cref{sec:raumweise}). Lüften lässt sich nicht
 einsparen wie eine Wand: Die Bewohner brauchen frische Luft, und das Haus muss
 die Feuchte loswerden, die sie produzieren. Dieses Kapitel fragt, wie viel Luft
-nötig ist, wie sie ins Haus kommt und was eine Wärmerückgewinnung\index{waermerueckgewinnung@Wärmerückgewinnung} bringt.
+nötig ist, wie dicht die Hülle sein soll, wie die Luft ins Haus kommt und was eine Wärmerückgewinnung\index{waermerueckgewinnung@Wärmerückgewinnung} bringt.
 
 \section{Wie viel Luft?}\label{sec:luftmenge}
 
@@ -52,6 +52,80 @@ meist nicht, und es braucht eine lüftungstechnische Maßnahme.
     Abluftanlage und Zu- und Abluftanlage mit \SI{80}{\percent}
     Wärmebereitstellungsgrad.}
   \label{fig:ch12_lueftung}
+\end{figure}
+
+\section{Luftdichtheit und Blower-Door-Test}\label{sec:luftdichtheit}
+
+Ein Haus soll dicht sein und trotzdem gelüftet werden. Das ist kein
+Widerspruch: Die Luft soll dort strömen, wo man sie will, durch das Fenster oder
+die Lüftungsanlage\index{lueftungsanlage@Lüftungsanlage}, und nicht durch Fugen, die niemand steuert. Fugen kosten
+Heizwärme, lassen Zugluft herein, machen eine Wärmerückgewinnung wirkungslos
+und tragen, wo die Raumluft hinausströmt, Feuchte in die Konstruktion.
+
+Gemessen wird die Luftdichtheit\index{luftdichtheit@Luftdichtheit} mit dem
+\emph{Blower-Door-Test} nach
+DIN~EN~ISO~9972: Ein Ventilator in der Haustür erzeugt Unter- und Überdruck,
+gemessen werden der Volumenstrom $Q$ und die Druckdifferenz $\Delta p$ bei
+mehreren Stufen zwischen etwa 10 und \SI{70}{\pascal}. Durch die Punkte legt man
+das Potenzgesetz
+\begin{equation}
+  Q = C\,\Delta p^{\,n}, \qquad 0{,}5 \le n \le 1 ,
+  \label{eq:blowerdoor}
+\end{equation}
+das im doppelt logarithmischen Bild eine Gerade ist (\cref{fig:ch12_dichtheit}
+links). Der Exponent verrät die Art der Lecks: Lange, enge Fugen strömen
+laminar ($n \to 1$), große Öffnungen turbulent ($n \to 0{,}5$). Der Wert bei
+\SI{50}{\pascal}, geteilt durch das Luftvolumen, ist die Kennzahl
+$n_{50}$. Das GModG begrenzt sie bei Neubau und
+Sanierungen mit Nachweis auf \SI{3}{\per\hour}, mit Lüftungsanlage auf
+\SI{1,5}{\per\hour}. Unsanierte Altbauten liegen oft bei 4 bis
+\SI{10}{\per\hour}, sorgfältig sanierte bei 1 bis \SI{3}{\per\hour},
+Passivhäuser bei \SI{0,6}{\per\hour}.
+
+Im Alltag sieht die Hülle keine \SI{50}{\pascal}, sondern wenige Pascal. Der
+\emph{Kamineffekt\index{kamineffekt@Kamineffekt}} entsteht, weil warme Luft
+leichter ist als kalte: Die Druckdifferenz $\Delta p = g\,h\,(\rho_e -
+\rho_i)$ wächst mit dem Abstand $h$ von der neutralen Ebene und beträgt bei
+\SI{-10}{\celsius} außen und \SI{2,75}{\metre} Abstand rund \SI{3}{\pascal}
+(\cref{fig:ch12_dichtheit} Mitte). Oben drückt die warme, feuchte Raumluft
+durch jede Fuge hinaus, unten zieht kalte Luft herein. Darum findet man
+Feuchteschäden durch Konvektion\index{konvektion@Konvektion} fast immer im Dach und unter der obersten
+Decke, Zugluft dagegen im Erdgeschoss. Wind bringt je nach Stärke weitere 1 bis
+\SI{20}{\pascal}. Gemittelt über das Jahr schätzt DIN~V~18599-2 die
+Infiltration auf $n_\mathrm{inf} \approx 0{,}07\,n_{50}$; bei
+$n_{50} = \SI{6}{\per\hour}$ kosten die Fugen eines Einfamilienhauses über
+\SI{4000}{\kWh} im Jahr, bei \SI{1,5}{\per\hour} nur ein Viertel davon.
+
+Eine Fuge von \SI{1}{\milli\metre} Breite und \SI{1}{\metre} Länge, wie sie an
+einem nicht verklebten Stoß der Dampfbremse entsteht, lässt bei
+\SI{3}{\pascal} so viel Raumluft hinaus, dass bei \SI{-5}{\celsius} außen
+rund \SI{30}{\gram} Tauwasser\index{tauwasser@Tauwasser} am Tag ausfallen, fünfmal so viel wie durch einen
+ganzen Quadratmeter Dampfbremse mit $s_d = \SI{2}{\metre}$ diffundiert
+(\cref{sec:grenzen_glaser}). Kein Glaser-Nachweis erfasst das; DIN~4108-7
+verlangt deshalb eine lückenlose luftdichte Ebene, und ein Blower-Door-Test
+mit Nebel oder Wärmebild vor dem Schließen der Verkleidung findet die Lecks,
+solange man sie noch kleben kann.
+
+Dichter heißt nicht stickiger, wenn man lüftet. Lüftet man nicht, zeigt
+\cref{fig:ch12_dichtheit} rechts, was passiert: In einem Schlafzimmer von
+\SI{35}{\cubic\metre} mit zwei Schlafenden steigt das CO$_2$ bei geschlossenem
+Fenster und dichter Hülle über Nacht auf \SI{3000}{ppm}; die alten, undichten
+Fenster hielten es noch bei \SI{1600}{ppm}. Ein kleiner Lüfter mit
+\SI{41}{\cubic\metre\per\hour} hält es unter \SI{1000}{ppm}. Wer abdichtet,
+muss die Lüftung planen; genau das verlangt das Lüftungskonzept von
+\cref{sec:luftmenge}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch12_dichtheit}
+  \caption{Links: Blower-Door-Messung des Beispielhauses
+    (\SI{320}{\cubic\metre}) vor und nach der Sanierung mit dem angepassten
+    Potenzgesetz \eqref{eq:blowerdoor}. Mitte: Druckdifferenz durch den
+    Kamineffekt über der Höhe eines zweigeschossigen Hauses mit der neutralen
+    Ebene in halber Höhe. Rechts: CO$_2$ in einem Schlafzimmer von
+    \SI{35}{\cubic\metre} mit zwei Schlafenden bei drei
+    Außenluftvolumenströmen (\notebook{320}, \notebook{420}).}
+  \label{fig:ch12_dichtheit}
 \end{figure}
 
 \section{Fenster, Abluft, Wärmerückgewinnung}\label{sec:lueftungssysteme}
@@ -122,7 +196,7 @@ Die Lüftungswärmeverluste und ihre Wirkung auf die Heizlast rechnet
 \Notebook{300}, ihre Wirkung auf die Jahresbilanz \Notebook{310}; dort lässt sich
 der Luftwechsel ändern. Eine Wärmerückgewinnung wirkt dort wie ein
 Luftwechsel, der auf das $(1 - \eta_\mathrm{WRG})$-Fache verkleinert ist.
-\Notebook{420} rechnet die Luftmengen nach DIN~1946-6, Feuchte und CO$_2$, die Frage,
+\Notebook{320} wertet Blower-Door-Messungen aus, rechnet Kamineffekt und Wind, die Infiltration über das Jahr und das Tauwasser aus einer Fuge. \Notebook{420} rechnet die Luftmengen nach DIN~1946-6, Feuchte und CO$_2$, die Frage,
 ob die Infiltration für den Feuchteschutz reicht, den Strombedarf von Abluft- und
 WRG-Anlagen mit einer Wärmepumpe, die trockene Winterluft und den Badlüfter.
 \end{computebox}
@@ -135,7 +209,7 @@ WRG-Anlagen mit einer Wärmepumpe, die trockene Winterluft und den Badlüfter.
 \item Eine Familie gibt \SI{10}{\kilo\gram} Wasser am Tag ab. Welcher mittlere
   Volumenstrom hält die Raumluft bei \SI{20}{\celsius} und \SI{0}{\celsius} außen
   ($\SI{3.9}{\gram\per\cubic\metre}$) unter \SI{50}{\percent}?
-\item Zeigen Sie mit \eqref{eq:wrg}, dass eine Lüftungsanlage\index{lueftungsanlage@Lüftungsanlage} mit $\eta_\mathrm{WRG} =
+\item Zeigen Sie mit \eqref{eq:wrg}, dass eine Lüftungsanlage mit $\eta_\mathrm{WRG} =
   0{,}8$ den Lüftungsanteil der Heizlast auf ein Fünftel senkt, wenn sie den
   Mindestluftwechsel liefert.
 \item Bei welcher Jahresarbeitszahl\index{jahresarbeitszahl@Jahresarbeitszahl} der Wärmepumpe spart die Anlage aus

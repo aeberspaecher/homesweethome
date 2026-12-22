@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from homesweethome.building import construction, example, from_dict
-from homesweethome.heatload import heat_load, u_ground_slab
+from homesweethome.heatload import heat_load, u_ground_slab, unheated_temperatures
 
 
 def one_room(**extra):
@@ -114,14 +114,48 @@ def test_unheated_needs_b_u():
         heat_load(b)
 
 
-def test_check_flags_an_unheated_neighbour_room():
+def test_height_factor_raises_infiltration_of_high_rooms():
+    # hand calculation: V = 50 m3, n50 = 4, e = 0.02 (moderate, one opening):
+    # V_inf = 2*50*4*0.02 = 8 m3/h; at 12 m above ground eps = 1.2 -> 9.6 m3/h
+    def house(elevation):
+        d = {
+            "location": {"theta_e": -10.0, "theta_me": 10.0},
+            "n50": 4.0, "shielding": "moderate",
+            "assemblies": {"aw": {"U": 1.0}, "fe": {"U": 1.3}},
+            "rooms": [{"name": "A", "use": "wohnen", "area": 20.0, "height": 2.5, "n_min": 0.1,
+                       "elements": [{"assembly": "aw", "area": 10.0, "to": "outside"},
+                                    {"assembly": "fe", "area": 2.0, "to": "outside", "opening": True}]}],
+        }
+        if elevation is not None:
+            d["rooms"][0]["elevation"] = elevation
+        return from_dict(d)
+    assert heat_load(house(None)).rooms[0].V_inf == pytest.approx(8.0)
+    assert heat_load(house(4.0)).rooms[0].V_inf == pytest.approx(8.0)
+    assert heat_load(house(12.0)).rooms[0].V_inf == pytest.approx(9.6)
+
+
+def test_unheated_room_settles_between_its_neighbours():
+    # store room K (unheated, no theta of its own) between living room A (20 degC)
+    # and outside (-10 degC): partition 10 m2 x 2.0 = 20 W/K, outer wall 5 m2 x 1.0
+    # = 5 W/K, air 0.34*0.5*12.5 = 2.125 W/K.
+    # theta_K = (20*20 + 7.125*(-10))/27.125 = 12.12 degC; heat through the
+    # partition 20*(20 - 12.12) = 157.6 W.
     d = {
         "location": {"theta_e": -10.0, "theta_me": 10.0},
-        "assemblies": {"iw": {"U": 2.0}},
+        "assemblies": {"iw": {"U": 2.0}, "aw": {"U": 1.0}},
         "rooms": [
-            {"name": "A", "use": "wohnen", "area": 10.0, "elements": [{"assembly": "iw", "area": 10.0, "to": "K"}]},
-            {"name": "K", "use": "abstell", "heated": False, "area": 5.0,
-             "elements": [{"assembly": "iw", "area": 10.0, "to": "A"}]}],
+            {"name": "A", "use": "wohnen", "area": 10.0, "n_min": 0.0,
+             "elements": [{"assembly": "iw", "area": 10.0, "to": "K"}]},
+            {"name": "K", "use": "abstell", "heated": False, "area": 5.0, "n_min": 0.5,
+             "elements": [{"assembly": "aw", "area": 5.0, "to": "outside"}]}],
     }
-    issues = from_dict(d).check()
-    assert len(issues) == 1 and "'K' is not heated" in issues[0]
+    b = from_dict(d)
+    th = unheated_temperatures(b)
+    assert th["K"] == pytest.approx((400 - 71.25)/27.125)
+    hl = heat_load(b)
+    assert hl.rooms[0].phi_T == pytest.approx(20*(20 - th["K"]))
+    assert b.check() == []
+    # a theta given in the file wins
+    d["rooms"][1]["theta"] = 5.0
+    assert unheated_temperatures(from_dict(d)) == {}
+    assert heat_load(from_dict(d)).rooms[0].phi_T == pytest.approx(20*15.0)

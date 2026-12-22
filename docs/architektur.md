@@ -58,7 +58,11 @@ außen), ein Fenster aus Verglasung und Rahmen oder nur ein U-Wert. Ein Fenster,
 nur der U-Wert bekannt ist, bekommt mit `{U: 2.7, g: 0.5}` auch den g-Wert des ganzen
 Fensters. Ohne ihn rechnet die Simulation dort keinen Sonneneintrag. Ein Element
 grenzt an `outside`, `ground`, `unheated` (mit Faktor `b_u`) oder einen anderen
-Raum.
+Raum. Ein unbeheizter Raum der Datei (`heated: false`) ohne eigenes `theta`
+bekommt in der Heizlast die Temperatur aus seiner Wärmebilanz
+(`heatload.unheated_temperatures`). `elevation` gibt die Höhe der Raummitte über
+dem Gelände an; über 10 m erhöht der Höhenfaktor ε der DIN EN 12831 die
+Infiltration.
 
 ### Räume, die keine Rechtecke sind
 
@@ -265,7 +269,7 @@ homesweethome/
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen
 ├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser
-├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026)
+├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026), CO₂-Preis, Biotreppe des GModG
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv
 ├── ventilation.py     Lüftung: DIN 1946-6, Feuchte, CO₂, WRG, Ventilatorstrom        
 ├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551)

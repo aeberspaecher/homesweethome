@@ -46,3 +46,13 @@ version = { attr = "homesweethome.__version__" }
 testpaths = ["test", "homesweethome"]
 addopts = "--doctest-modules"
 markers = ["slow: tests that take more than a few seconds (deselect with -m 'not slow')"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["notebooks", "book", "docs"]
+
+[tool.ruff.lint]
+select = ["F", "B"]
+# B023: the nested helpers in hydraulics and hygrothermal are called inside the
+# loop that defines them, so the late binding of the loop variable is intended.
+ignore = ["B023"]

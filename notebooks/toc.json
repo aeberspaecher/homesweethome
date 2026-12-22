@@ -43,10 +43,11 @@
     },
     {
      "title": "Feuchte",
-     "intro": "Feuchte Luft, Dampfdiffusion, das Glaser-Verfahren nach DIN 4108-3 und die hygrothermische Simulation nach DIN EN 15026.",
+     "intro": "Feuchte Luft, Dampfdiffusion, das Glaser-Verfahren nach DIN 4108-3 und die hygrothermische Simulation nach DIN EN 15026. Schimmel im Haus: Ursachen finden mit Temperaturfaktor, Lüftung und Möbelstellung.",
      "notebooks": [
       "110_tauwasser_glaser",
-      "111_feuchte_ueber_die_jahre"
+      "111_feuchte_ueber_die_jahre",
+      "112_schimmel_ursachen_finden"
      ]
     },
     {
@@ -73,10 +74,11 @@
    "chapters": [
     {
      "title": "Wärmebrücken",
-     "intro": "2D-FEM, U-Wert inhomogener Bauteile, ψ-Wert und Temperaturfaktor f_Rsi (DIN EN ISO 10211, DIN 4108-2).",
+     "intro": "2D-FEM, U-Wert inhomogener Bauteile, ψ-Wert und Temperaturfaktor f_Rsi (DIN EN ISO 10211, DIN 4108-2). Wärmebilder richtig lesen: Emissionsgrad, Wetter und was eine kalte Stelle bedeutet.",
      "notebooks": [
       "200_waermeleitung_2d",
-      "201_waermebruecken_details"
+      "201_waermebruecken_details",
+      "202_waermebild_lesen"
      ]
     }
    ]
@@ -162,6 +164,13 @@
      "notebooks": [
       "430_trinkwarmwasser"
      ]
+    },
+    {
+     "title": "Heizungen im Vergleich",
+     "intro": "Gaskessel, Wärmepumpe, Gas-Hybrid, Pellets und Fernwärme über 20 Jahre: Anschaffung, Förderung, Betrieb und CO₂, mit der Biotreppe des GModG.",
+     "notebooks": [
+      "440_heizungen_im_vergleich"
+     ]
     }
    ]
   },
@@ -186,9 +195,18 @@
     },
     {
      "title": "Wirtschaftlichkeit",
-     "intro": "Ohnehin-Kosten, Annuität, Kosten der eingesparten Kilowattstunde, Kapitalwert, BEG-Förderung und der Vergleich Wärmepumpe gegen Gaskessel.",
+     "intro": "Ohnehin-Kosten, Annuität, Kosten der eingesparten Kilowattstunde, Kapitalwert, BEG-Förderung und der Vergleich Wärmepumpe gegen Gaskessel. Graue Energie: wann Dämmung ihr CO₂ zurückholt.",
      "notebooks": [
-      "610_wirtschaftlichkeit_foerderung"
+      "610_wirtschaftlichkeit_foerderung",
+      "611_graue_energie"
+     ]
+    },
+    {
+     "title": "Bauteile sanieren",
+     "intro": "Dach und Keller des Siedlungshauses Schritt für Schritt: Aufbauten, Feuchte, Wärmebrücken am Sockel, Ersparnis und Kosten.",
+     "notebooks": [
+      "620_dach_sanieren",
+      "621_keller_und_sockel"
      ]
     }
    ]
