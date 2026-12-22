@@ -233,7 +233,7 @@ $("q-go").addEventListener("click", async () => {
     const r = JSON.parse(hb.quick_house(JSON.stringify(p)));
     if (r.error) throw new Error(r.error);
     $("ed-text").value = r.yaml;
-    if (await window.HL.analyseText(r.yaml)) { $("quick-box").open = false; window.scrollTo({top: 0, behavior: "smooth"}); }
+    if (await window.HL.analyseText(r.yaml, {fresh: true})) { $("quick-box").open = false; window.HL.guideHouse(window.HL.NEXT_PLAN); }
   } catch (e) { $("q-err").textContent = e.message; }
   finally { $("q-go").disabled = false; }
 });
@@ -1324,7 +1324,7 @@ function wpaDetail(r, i) {
     <div class="ws-res"><div><h4>Raum für Raum</h4><div class="tbl"><table class="var"><tr><th>Raum</th><th>Heizlast</th><th>braucht heute</th><th>nachher</th><th style="text-align:left">Eingriff</th></tr>${d.rooms.map(q => { const c = q.emitters.filter(e => e.action !== "bleibt"); return `<tr><td>${esc(q.room)}</td><td>${fmt(q.phi)} W</td><td>${fmt(q.theta_before)} °C</td><td>${fmt(q.theta_after)} °C</td><td style="text-align:left;white-space:normal">${c.length ? c.map(e => `${esc(e.name)}: ${TODO[e.action]}${e.action === "frei" ? "" : `, ${esc(e.new)}`}`).join("<br>") : "bleibt"}</td></tr>`; }).join("")}</table></div></div>
     <div><h4>So wird das Gerät eingestellt</h4><div class="tbl"><table class="var"><tr><th>Draußen</th>${d.curve.theta_e.map(t => `<td>${fmt(t)} °C</td>`).join("")}</tr><tr><th>Vorlauf</th>${d.curve.theta_v.map(t => `<td><b>${fmt(t)} °C</b></td>`).join("")}</tr></table></div>
       <p class="note">Das ist die Heizkurve. Spreizung ${fmt(d.spread)} K, das Gerät fördert ${fmt(d.pump.flow)} l/h${d.pump.head === null ? "" : ` gegen ${fmt(d.pump.head, 1)} m`}.${d.circuit_pumps.map(p => ` Pumpe ${esc(p.name)}: ${fmt(p.flow)} l/h bei ${fmt(p.head, 1)} m.`).join("")} Der Heizstab liefert ${fmt(100 * d.backup_share, 1)} % der Heizwärme.</p></div></div>
-    <p><button type="button" id="wpa-save" data-i="${i}">Als eigenes Haus übernehmen</button></p><p class="note">Schreibt neue Heizkörper, Rohre${d.separator ? ", Speicher" : ""} und Vorlauf in die Gebäudedatei. Danach rechnen alle Werkzeuge damit, auch der Abgleich.${val("zu") === "saniert" ? " Die Dämmmaßnahmen stehen nicht in der Datei, ohne sie sind die Heizkörper zu klein." : ""}</p><p class="warn" id="wpa-err" role="alert"></p>`;
+    <p><button type="button" id="wpa-save" data-i="${i}">Als eigenes Haus übernehmen</button></p><p class="note">Legt ein neues Haus mit den neuen Heizkörpern, Rohren${d.separator ? ", dem Speicher" : ""} und dem neuen Vorlauf an, wählt es oben aus und speichert es in diesem Browser. Das jetzige Haus bleibt erhalten.${val("zu") === "saniert" ? " Die Dämmmaßnahmen stehen nicht in der Datei, ohne sie sind die Heizkörper zu klein." : ""}</p><p class="warn" id="wpa-err" role="alert"></p>`;
 }
 let wpaNow = null;
 function wpaSelect(i) {
@@ -1374,8 +1374,11 @@ $("t-wpa").addEventListener("click", async e => {
     const r = JSON.parse(py.design_file(text, JSON.stringify(wpaNow.designs[+b.dataset.i].change)));
     if (r.error) throw new Error(r.error);
     $("ed-text").value = r.yaml;
-    if (!await window.HL.analyseText(r.yaml)) throw new Error($("ed-warn").textContent || "Das Haus ließ sich nicht rechnen.");
-    window.HL.openTool("hb", true);
+    const d = wpaNow.designs[+b.dataset.i], bare = window.HL.houseName(window.HL.house()).replace(/, WP \d+ °C( \(\d+\))?$/, ""), end = `, WP ${fmt(d.theta_v)} °C`;
+    const weak = val("zu") === "saniert";
+    if (!await window.HL.analyseText(r.yaml, {fresh: true, rebuilt: true, name: bare.slice(0, 56 - end.length).trim() + end, start: {heat: "wp", vl: d.theta_v}})) throw new Error($("ed-warn").textContent || "Das Haus ließ sich nicht rechnen.");
+    window.HL.guideHouse({go: "hb", run: true, label: "Hydraulischen Abgleich rechnen", why: "Der hydraulische Abgleich rechnet die Ventilwerte und die Pumpeneinstellung für den Umbau. Für die Förderung ist er Pflicht."},
+      `Eingetragen sind die neuen Heizkörper und Rohre, ${fmt(d.theta_v)} °C Vorlauf und die Wärmepumpe als Heizung.${weak ? " Die Dämmmaßnahmen stehen nicht in der Datei, ohne sie sind die Heizkörper zu klein." : ""}`);
   } catch (err) { if ($("wpa-err")) $("wpa-err").textContent = err.message; }
   finally { pyStatus(""); b.disabled = false; }
 });
@@ -1766,15 +1769,15 @@ window.HL.onRender();
 const kit = {TOOLS, ask, out, invalidate, axes, field, number, select, fig, badge, curve, key, readout, hrs};
 $("t-hb").addEventListener("click", e => { if (e.target.id === "hb-form") $("hz-edit").click(); });
 // buttons elsewhere on the page that lead to a tool, and addresses like #t-hb
-function go(id) {
-  window.HL.openTool(id);
+function go(id, now) {
+  window.HL.openTool(id, now);
   ([$("tabs"), $("t-" + id)].find(x => x.getClientRects().length) || $("werkzeuge")).scrollIntoView({behavior: "smooth"});
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-go]");
   if (!b) return;
   e.preventDefault();
-  go(b.dataset.go);
+  go(b.dataset.go, "now" in b.dataset);
   try { history.replaceState(history.state, "", "#t-" + b.dataset.go); } catch (err) {}
 });
 const fromHash = () => { const k = location.hash.slice(3); if (location.hash.startsWith("#t-") && LIST.some(([q]) => q === k)) go(k); };

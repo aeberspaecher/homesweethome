@@ -210,10 +210,11 @@ $("hf-save").addEventListener("click", () => work(async () => {
   for (const el of $("hf-circuits").querySelectorAll("input")) if (!el.checkValidity()) { el.reportValidity(); return; }
   const r = await call("write");
   $("ed-text").value = r.yaml;
-  if (!await window.HL.analyseText(r.yaml)) throw new Error($("ed-warn").textContent || "Das Haus ließ sich nicht rechnen.");
+  const own = window.HL.house().own;
+  if (!await window.HL.analyseText(r.yaml, {fresh: !own, rebuilt: true})) throw new Error($("ed-warn").textContent || "Das Haus ließ sich nicht rechnen.");
   house = window.HL.house();
   form = await call("read");
-  info("Übernommen. Das Haus steht jetzt oben in der Auswahl als eigenes Haus und unten als Gebäudedatei.");
+  info(`✓ ${own ? "Aktualisiert" : "Als eigenes Haus angelegt und oben ausgewählt"}: „${window.HL.houseName(house)}“. Es ist in diesem Browser gespeichert. Der Abgleich darunter rechnet schon mit Ihren Heizkörpern.`);
   window.HL.openTool("hb", true);
 }));
 // another house: its own heating; unsaved entries of the old one are gone, as in the editor

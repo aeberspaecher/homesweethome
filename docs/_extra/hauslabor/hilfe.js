@@ -150,7 +150,7 @@ const TOPICS = [
   <ol><li>Zuerst die ${L("heizkoerper", "Heizkörper und Stränge eintragen")}. Ohne sie rechnet das Werkzeug mit einem Vorschlag, und dann sagt die Liste wenig über Ihr Haus.</li>
   <li>„Auslegung suchen“ klicken. Die Felder dürfen bleiben, wie sie sind.</li>
   <li>In der Liste einen Umbau ansehen. Darunter steht, was zu tun ist, Raum für Raum.</li>
-  <li>„Als eigenes Haus übernehmen“ schreibt ihn in die Gebäudedatei. Danach zeigt ${L("hb", "Hydraulischer Abgleich")} Ventile und Pumpe dazu.</li></ol>
+  <li>„Als eigenes Haus übernehmen“ legt ein neues Haus mit dem Umbau an, etwa „Mein Haus, WP 55 °C“. Es ist sofort oben ausgewählt und in diesem Browser gespeichert, das bisherige Haus bleibt. Ein Kasten nennt den nächsten Schritt: ${L("hb", "Hydraulischer Abgleich")} rechnet Ventile und Pumpe dazu.</li></ol>
   <h4>So wird gesucht</h4>
   <ul><li><b>Heizkörper:</b> Für jeden Vorlauf bekommt jeder Raum den billigsten Eingriff, mit dem er warm wird: nichts, Verkleidung ab, Typ 22 oder 33 am selben Platz, breiterer Heizkörper.</li>
   <li><b>Rohre und Pumpe:</b> Jede Lösung wird abgeglichen. Zu enge Rohre werden ersetzt. Ein Trennspeicher kommt nur dazu, wenn das Wasser oder der Druck sonst nicht reicht.</li>
@@ -286,7 +286,7 @@ const TOPICS = [
   <li><b>Sonnenstrahlung</b> macht es genauer. Stündliche Werte für Stationen in ganz Deutschland gibt es kostenlos beim <a href="https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/" target="_blank">Deutschen Wetterdienst</a>, auch die Außentemperatur. Die Zip-Datei entpacken und die Datei „produkt_…“ öffnen.</li>
   <li>Eine Nachtabsenkung während der Messung hilft, weil sie zeigt, wie viel das Haus speichert.</li></ul>
   <p><b>Lesen:</b> Rote Marken heißen, dass die Messung noch zu kurz oder zu unruhig ist. Neben jedem Ergebnis steht, was die Gebäudedatei annimmt.</p>
-  <p class="h-tip">Die Dateien werden nicht gespeichert. „Oben mit diesem U-Wert rechnen“ stellt nur den Regler oben. Hintergrund in ${NB(101, "U-Wert messen")} und ${NB(331, "Hausmodell aus Messdaten")}.</p>`},
+  <p class="h-tip">Die Dateien werden nicht gespeichert. „Oben mit diesem U-Wert rechnen“ stellt nur den Regler oben. Der Kasten danach bietet an, die Einstellung als Variante zu speichern. Hintergrund in ${NB(101, "U-Wert messen")} und ${NB(331, "Hausmodell aus Messdaten")}.</p>`},
 {id: "report", g: "bericht", t: "Bericht drucken", tool: "report", k: "pdf drucken energieberater export", b: `
   <ol><li>Titel, Bearbeiter und Anmerkungen eintragen, wenn Sie mögen.</li>
   <li>„Fehlendes rechnen“ rechnet alle Werkzeuge mit den Angaben, die gerade dort stehen. Das dauert eine Weile. Den Verbrauch müssen Sie selbst eintragen.</li>
@@ -327,13 +327,13 @@ const TOPICS = [
   <li>Material und Dicke ändern. Die Schichten stehen von innen nach außen, ↑ schiebt nach innen, ✕ entfernt.</li>
   <li>„Schicht hinzufügen“ hängt außen eine an. „Balkenlage hinzufügen“ ist für Sparren oder Ständer mit Dämmung dazwischen. Dort stehen auch Balkenbreite und Achsabstand in cm.</li>
   <li>„Vorlagen“ setzt eine fertige Innenbekleidung vor den Aufbau oder zeichnet eine Ziegeldeckung ein.</li>
-  <li>„Ins Haus übernehmen“ stellt den Regler oben auf den neuen Wert. „Zurücksetzen“ holt den alten Aufbau zurück.</li></ol>
+  <li>„Ins Haus übernehmen“ stellt den Regler oben auf den neuen Wert. Der Kasten danach bietet an, die Einstellung als Variante zu speichern, sonst geht sie beim Wechsel des Hauses verloren. „Zurücksetzen“ holt den alten Aufbau zurück.</li></ol>
   <p><b>Lesen:</b> Im rechten Bild fällt Tauwasser aus, wo der blaue Dampfdruck die rote Sättigungslinie berührt. Unter dem Bild steht, ob es im Sommer wieder trocknet.</p>
   <p class="h-tip">Die Werkzeuge unter „Planen“ kennen den neuen Aufbau nicht. Dafür muss er in die ${L("editor", "Gebäudedatei")}. Zum Tauwasser: ${NB(110, "Tauwasser und Glaser-Verfahren")}.</p>`},
 {id: "editor", g: "selbst", t: "Gebäudedatei bearbeiten", at: "editor", k: "yaml json format räume text herunterladen", b: `
   <p>Die Gebäudedatei beschreibt das ganze Haus als Text: Standort, Aufbauten, Räume mit Flächen, Heizung.</p>
   <ol><li>Bei „Vorlage“ ein Beispiel laden oder das eigene Haus aus „In zwei Minuten“ weiterschreiben.</li>
-  <li>Text ändern. Einrückungen gehören zum Format, bitte Leerzeichen statt Tabulator.</li><li>„Rechnen“ klicken. Fehler und Hinweise stehen rot darunter.</li></ol>
+  <li>Text ändern. Einrückungen gehören zum Format, bitte Leerzeichen statt Tabulator.</li><li>„Rechnen“ klicken. Fehler und Hinweise stehen rot darunter. Klappt es, ist das Haus oben ausgewählt und gespeichert. Ein eigenes Haus mit demselben Namen wird dabei aktualisiert.</li></ol>
   <p>Farben helfen beim Lesen: Schlüssel blau, Zahlen rot, Texte grün, Kommentare grau. Sieht der Rest der Datei plötzlich anders aus, fehlt meist eine Klammer oder ein Anführungszeichen.</p>
   <p>„YAML herunterladen“ sichert den Text, „Ergebnis als JSON speichern“ das gerechnete Haus.</p>
   <p class="h-tip">Im Feld steht der zuletzt gerechnete Text. Er wechselt nicht mit, wenn Sie oben ein anderes Haus wählen. Das Format erklärt die <a href="../architektur.html" target="_blank">Seite zur Architektur</a>.</p>`},

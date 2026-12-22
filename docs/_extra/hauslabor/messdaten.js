@@ -147,10 +147,10 @@ function drawWall(r) {
     <div class="ws-res"><div><h4>Gemessene Temperaturen</h4><svg id="md-temp" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Gemessene Temperaturen">${a.g}${names.map(k => curve(a, s.t, s[k], COL[k], 1.8)).join("")}</svg><p class="legend">${names.map(k => key(COL[k], ROLES[k])).join("")}</p></div>
     <div><h4>U-Wert, wenn die Messung hier endete</h4><svg id="md-run" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="U-Wert über der Messdauer">${b.g}<rect x="${b.X(0)}" width="${b.X(end) - b.X(0)}" y="${b.Y(r.U_high)}" height="${b.Y(r.U_low) - b.Y(r.U_high)}" fill="var(--brick)" fill-opacity="0.14"/>${known ? `<line x1="${b.X(0)}" x2="${b.X(end)}" y1="${b.Y(r.U_file)}" y2="${b.Y(r.U_file)}" stroke="var(--ink)" stroke-dasharray="6 4"/>` : ""}${u.t.length > 1 ? curve(b, u.t, cut, "var(--brick)") : ""}</svg>
     <p class="legend">${key("var(--brick)", "gemessen, Fläche: wahrscheinlicher Bereich")}${known ? key("var(--ink)", "gestrichelt: Gebäudedatei") : ""}</p></div></div>
-    ${known && !example ? `<div class="ws-btns"><button type="button" id="md-apply">Oben mit diesem U-Wert rechnen</button></div>` : ""}
+    ${known && !example ? `<div class="ws-btns"><button type="button" id="md-apply">Oben mit diesem U-Wert rechnen</button></div><div class="guide" id="weiter-md" role="status" hidden></div>` : ""}
     <p class="note">${source(r)} ${r.method === "thermometer" ? `Thermometer-Methode: Der Wärmestrom folgt aus dem Temperatursprung an der Innenseite (${fmt(r.jump, 1)} K) mit dem üblichen Übergangswiderstand 0,13 m²K/W. In Wirklichkeit weicht er um etwa 20 % ab (Annahme), das steckt im Bereich.` : "Mittelwertmethode nach ISO 9869-1. Der Bereich enthält die rund 14 % Unsicherheit, die die Norm nennt, und den Fehler der Fühler."} Genau genommen gilt das Ergebnis nur für die Messstelle.</p>`);
   readout($("md-temp"), a, s.t, names.map(k => ({t: ROLES[k], v: s[k], c: COL[k]})), k => clock(r.first, s.t[k]), "°C");
-  $("md-apply")?.addEventListener("click", () => { window.HL.setU(r.name, r.U); $("md-apply").textContent = "Übernommen"; });
+  $("md-apply")?.addEventListener("click", () => { window.HL.setU(r.name, r.U); window.HL.guideSliders($("weiter-md"), `Übernommen: ${esc(r.label)} jetzt U ${fmt(r.U, 2)}.`); });
 }
 
 function drawHouse(r) {
