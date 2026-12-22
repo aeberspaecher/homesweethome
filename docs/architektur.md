@@ -409,6 +409,9 @@ Was gerechnet wird, steht überall dabei: `configText` (`werkzeuge.js`) beschrei
 Formular, über jedem Ergebnis (Stand beim Rechnen) und damit im Bericht. Abschnitte, die den Reglern folgen, bekommen ein
 Element mit `data-conf` (`drawConfig` in `index.html`).
 
+**Farben in der Gebäudedatei** (`editor.js`): ein kleiner Zerleger für YAML und JSON färbt eine Ebene hinter dem
+Textfeld, ohne fremde Bibliothek. Die Vorlagen darüber sind alle Beispielhäuser aus `data.js`.
+
 **Warnungen und Hinweise** (`hinweise.js`): eine reine Funktion aus Haus (`house_data`), Reglerstand und Grenzwerten, damit die
 Liste jedem Regler sofort folgt. Neue Bauphysik gehört nicht hinein: Feuchte, Heizlast und Sommer kommen mit dem Haus, die
 Eckentemperaturen (`hauslabor.corner_factors`, 2D-FEM) und die Grenzwerte mit Quelle aus `constants.py` über `DATA.limits`.
