@@ -514,13 +514,23 @@ def _synthetic_wind(hour, rain, seed, mean=3.0):
     return v*mean/v.mean(), np.mod(245.0 + (90.0 - 50.0*wet)*turn, 360.0)
 
 
+def _daily_wave(hour):
+    """Daily course between -1 at 5 h and +1 at 15 h: up in 10 hours, down in 14, joined by half cosines.
+
+    >>> [round(float(v), 2) for v in _daily_wave(np.array([5.0, 12.0, 15.0, 22.0, 24.0 + 5.0]))]
+    [-1.0, 0.59, 1.0, 0.0, -1.0]
+    """
+    up = (np.asarray(hour, dtype=float) - 5.0) % 24
+    return np.where(up < 10.0, -np.cos(np.pi*up/10.0), np.cos(np.pi*(up - 10.0)/14.0))
+
+
 def synthetic_year(latitude=51.0, longitude=10.0, theta_mean=9.5, amplitude_year=9.0,
                    amplitude_day=4.0, coldest_day=20, cloudiness=0.6, seed=0, name=None,
                    annual_rain=RAIN_ANNUAL_DE):
     """An illustrative hourly year with a German-like climate.
 
-    Temperature: annual sine (minimum on `coldest_day`) plus daily sine
-    (minimum at 5 h, maximum at 15 h) plus a slowly varying random weather
+    Temperature: annual sine (minimum on `coldest_day`) plus a daily wave
+    (minimum at 5 h, maximum at 15 h, `_daily_wave`) plus a slowly varying random weather
     term; radiation: clear sky reduced by a random daily cloud factor with
     mean `cloudiness`; rain: `annual_rain` mm on the cloudier days (see
     `with_rain`); wind: 3 m/s on average, mostly from the west to south-west,
@@ -531,7 +541,7 @@ def synthetic_year(latitude=51.0, longitude=10.0, theta_mean=9.5, amplitude_year
     hour = np.arange(HOURS_PER_YEAR, dtype=float)
     day = hour/24.0
     year = -amplitude_year*np.cos(2*np.pi*(day - coldest_day)/365.0)
-    daily = -amplitude_day*np.cos(2*np.pi*(hour % 24 - 5.0)/20.0)*(1 + 0.5*np.sin(2*np.pi*(day - 110)/365))
+    daily = amplitude_day*_daily_wave(hour)*(1 + 0.5*np.sin(2*np.pi*(day - 110)/365))
     # weather: AR(1) process on days (spells of a few days), std about 3.5 K,
     # interpolated to hours
     w = np.zeros(366)

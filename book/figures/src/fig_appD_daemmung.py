@@ -11,7 +11,7 @@ from homesweethome.assembly import Assembly, Layer
 from homesweethome.materials import default_db
 
 db = default_db()
-G_T = 95.0  # kKh, degree hours of the heating season (Chapter 5)
+G_T = 93.0  # kKh, degree hours of the heating season (Chapter 5)
 base = [Layer(db["kalkputz"], 0.015), Layer(db["hlz_1400"], 0.30), Layer(db["kalkzementputz"], 0.020)]
 ins = db["mineralwolle_035"]
 

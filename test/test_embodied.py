@@ -14,6 +14,6 @@ def test_layer_emission_by_hand():
 
 
 def test_carbon_payback_by_hand():
-    # U 1.4 -> 0.2 on gas: 1.2*95/0.9*0.24 = 30.4 kg/a
-    assert embodied.carbon_payback(30.4, 1.4, 0.2) == pytest.approx(30.4/(1.2*95/0.9*0.24))
+    # U 1.4 -> 0.2 on gas: 1.2*93/0.9*0.24 = 30.4 kg/a
+    assert embodied.carbon_payback(30.4, 1.4, 0.2) == pytest.approx(30.4/(1.2*93/0.9*0.24))
     assert embodied.carbon_payback(10.0, 0.5, 0.5) == float("inf")
