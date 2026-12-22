@@ -173,7 +173,7 @@ const TOPICS = [
   <li>In der Liste einen Umbau ansehen. Darunter steht, was zu tun ist, Raum für Raum.</li>
   <li>„Als eigenes Haus übernehmen“ legt ein neues Haus mit dem Umbau an, etwa „Mein Haus, WP 55 °C“. Es ist sofort oben ausgewählt und in diesem Browser gespeichert, das bisherige Haus bleibt. Ein Kasten nennt den nächsten Schritt: ${L("hb", "Hydraulischer Abgleich")} rechnet Ventile und Pumpe dazu.</li></ol>
   <h4>So wird gesucht</h4>
-  <ul><li><b>Heizkörper:</b> Für jeden Vorlauf bekommt jeder Raum den billigsten Eingriff, mit dem er warm wird: nichts, Verkleidung ab, Typ 22 oder 33 am selben Platz, breiterer Heizkörper.</li>
+  <ul><li><b>Heizkörper:</b> Für jeden Vorlauf bekommt jeder Raum den billigsten Eingriff, mit dem er warm wird: nichts, Verkleidung ab, Typ 22 oder 33 am selben Platz, breiterer Heizkörper. Wo ein dickerer Typ vorgeschlagen ist, steht dabei, welcher längere Heizkörper dasselbe leistet.</li>
   <li><b>Rohre und Pumpe:</b> Jede Lösung wird abgeglichen. Zu enge Rohre werden ersetzt. Ein Trennspeicher kommt nur dazu, wenn das Wasser oder der Druck sonst nicht reicht.</li>
   <li><b>Auswahl:</b> Übrig bleibt, was keine andere Lösung in Kosten und Strom zugleich schlägt.</li></ul>
   <h4>Lesen</h4>

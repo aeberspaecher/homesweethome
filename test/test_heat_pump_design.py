@@ -10,8 +10,8 @@ import yaml
 from homesweethome.browser import design_file, tool
 from homesweethome.building import example, from_dict
 from homesweethome.constants import PIPE_FRICTION_OLD
-from homesweethome.heat_pump_design import (COSTS, SPREAD, TOLERANCE, apply_design, choose_radiators, heat_pump_design,
-                                            hydraulics, options, radiator_cost, search)
+from homesweethome.heat_pump_design import (COSTS, SPREAD, TOLERANCE, WIDER_MAX, Option, apply_design, choose_radiators,
+                                            heat_pump_design, hydraulics, longer_radiator, options, radiator_cost, search)
 from homesweethome.heatload import heat_load
 from homesweethome.hvac import Emitter
 from homesweethome.hvac.placement import heat_pump_balance, segments
@@ -32,6 +32,38 @@ def found():
 def test_radiator_cost_by_hand():
     # 65 % fixed, 35 % with the output: 900 (0.65 + 0.35*3000/2000)
     assert radiator_cost(3000.0, 900.0) == pytest.approx(1057.5)
+
+
+def test_longer_radiator_by_hand():
+    def swap(t, length, **more):
+        return Option(Emitter.panel(t, 0.6, length), 900.0, "tausch", {"type": t, "height": 0.6, "length": length, **more})
+    # type 33: 2356 W/m, type 22: 1709 W/m, type 11: 1018 W/m
+    o = longer_radiator(Emitter.panel(11, 0.6, 1.2, "Kind"), swap(33, 1.2))      # 2827/1709 = 1.65 m
+    assert o.spec == {"type": 22, "height": 0.6, "length": 1.7} and o.emitter.name == "Kind"
+    assert o.cost == pytest.approx(radiator_cost(1.7*1709) + COSTS["anschluss"])
+    o = longer_radiator(Emitter.panel(11, 0.6, 1.0), swap(22, 1.0))              # 1709/1018 = 1.68 m
+    assert o.spec == {"type": 11, "height": 0.6, "length": 1.7}
+    # the installation reduces both alike
+    o = longer_radiator(Emitter.panel(22, 0.6, 1.0), swap(33, 1.0, installation=0.9))
+    assert o.emitter.phi_n == pytest.approx(0.9*1.4*1709) and o.spec["installation"] == 0.9
+    # no change of type, too long, nothing to replace
+    assert longer_radiator(Emitter.panel(22, 0.6, 1.0), swap(22, 1.4)) is None
+    assert longer_radiator(Emitter.panel(22, 0.6, 2.4), swap(33, 2.4)) is None
+    assert longer_radiator(Emitter.panel(22, 0.6, 1.0), Option(Emitter.panel(22, 0.6, 1.0))) is None
+
+
+def test_longer_radiators_do_the_same(found):
+    n = 0
+    for s in found.values():
+        old = {e.name: e for r in s.building.rooms for e in r.emitters}
+        for d in s.designs:
+            for name, o in d.changed.items():
+                x = longer_radiator(old[name], o)
+                if x is not None:
+                    n += 1
+                    assert x.emitter.phi_n >= o.emitter.phi_n - 1e-6
+                    assert o.spec["length"] < x.spec["length"] <= WIDER_MAX and x.spec["type"] < o.spec["type"]
+    assert n > 10
 
 
 def test_options_in_order_of_effort():

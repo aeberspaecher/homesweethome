@@ -53,6 +53,7 @@ True
 import copy
 import itertools
 import math
+import re
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -83,6 +84,8 @@ FIXED_SHARE = 0.65
 REFERENCE_OUTPUT = 2000.0
 #: Panel radiators offered as replacement, largest extra and total length in m.
 TYPES = ("22", "33")
+#: Flatter types for a longer radiator instead of a deeper one (`longer_radiator`).
+FLAT_TYPES = ("11", "22")
 WIDER = (0.2, 0.4, 0.6)
 WIDER_MAX = 3.0
 #: Factors on the rated output where the size of the old radiator is unknown, and the largest usual towel radiator in W.
@@ -174,6 +177,57 @@ def options(emitter, costs=None):
             best = o.emitter.phi_n
     # leaving it is always possible, even where taking off a cover costs nothing
     return front if front[0].action == "bleibt" else [out[0]] + front
+
+
+def longer_radiator(emitter, option, costs=None):
+    """A longer radiator that does the same as a new one of a deeper type.
+
+    The deeper type on the old connections is the cheaper choice of the search. Where there is room along
+    the wall, a longer radiator of a flatter type gives the same heat: one with at least the rated output
+    of `option`, of the same height, and not flatter than the present panel radiator.
+
+    Parameters
+    ----------
+    emitter : Emitter
+        The present radiator.
+    option : Option
+        The proposed one, from `options`.
+    costs : dict, optional
+        Replaces entries of `COSTS`.
+
+    Returns
+    -------
+    Option
+        The shortest such radiator, action "breiter"; None if the type does not change or the
+        radiator would be longer than `WIDER_MAX`.
+
+    Examples
+    --------
+    >>> old = Emitter.panel(22, 0.6, 1.0, "Kind")
+    >>> longer_radiator(old, options(old)[1]).emitter.label      # instead of type 33: 2356/1709 = 1.38 m
+    'Typ 22, 600 × 1400 mm'
+    """
+    spec = option.spec or {}
+    if "type" not in spec:
+        return None
+    c = {**COSTS, **(costs or {})}
+    present = re.match(r"Typ (\d+)", emitter.label)
+    flattest = int(present[1]) if present else int(FLAT_TYPES[0])
+    height = spec["height"]
+    wanted = Emitter.panel(spec["type"], height, spec["length"]).phi_n
+    found = []
+    for t in sorted({flattest, *map(int, FLAT_TYPES)}):
+        if flattest <= t < spec["type"]:
+            length = math.ceil(10*wanted/Emitter.panel(t, height, 1.0).phi_n - 1e-6)/10
+            found.append((length, t))
+    if not found or min(found)[0] > WIDER_MAX:
+        return None
+    length, t = min(found)
+    new = Emitter.panel(t, height, length, emitter.name)
+    cost = radiator_cost(new.phi_n, c["heizkoerper"]) + c["anschluss"]
+    if "installation" in spec:
+        new = new.installed(spec["installation"])
+    return Option(new, cost, "breiter", {**spec, "type": t, "length": length})
 
 
 def choose_radiators(building, thetas, costs=None, load=None):
@@ -463,7 +517,12 @@ def _emitter_need(emitters, phi, theta_i, spread):
     return _r(room_supply(phi, theta_i, emitters, spread)) if emitters else None
 
 
-def _as_dict(d, s, load):
+def _longer(emitter, option, costs):
+    o = longer_radiator(emitter, option, costs)
+    return None if o is None else {"new": o.emitter.description, "cost": _r(o.cost, 0)}
+
+
+def _as_dict(d, s, load, costs=None):
     o, b = d.result, s.building
     curve = HeatingCurve(o.theta_v, o.theta_v - d.spread, b.location.theta_e, 20.0)
     te = np.array([b.location.theta_e, -5.0, 0.0, 5.0, 10.0])
@@ -482,7 +541,8 @@ def _as_dict(d, s, load):
                       "gap": _r(max(gap, 0.0), 0) if swapped and b.room(r.name).use == "bad" else None,
                       "emitters": [{"name": e.name, "old": e.description, "new": d.choice[e.name].emitter.description,
                                     "action": d.choice[e.name].action, "cost": _r(d.choice[e.name].cost, 0),
-                                    "phi_n": _r(d.choice[e.name].emitter.phi_n, 0)} for e in direct]})
+                                    "phi_n": _r(d.choice[e.name].emitter.phi_n, 0),
+                                    "longer": _longer(e, d.choice[e.name], costs)} for e in direct]})
     pump = next((p for p in system_pumps(o, False) if p.name == "Gerät"), None)
     open_rooms = None if o.separator or o.flow_min <= 0 else rooms_to_keep_open(o.balance, o.flow_min)
     return {"tags": d.tags, "theta_v": _r(o.theta_v), "theta_r": _r(o.theta_r), "spread": _r(d.spread), "room": o.room,
@@ -532,7 +592,8 @@ def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=2
         has tags ("klein", "guenstig"), theta_v, theta_r, spread, room (that sets the supply), invest and its items (EUR),
         electricity and pumps (kWh/a), running (EUR/a), total (EUR), spf (heating), spf_total (with hot water), backup_share, separator, controllers, tight, narrow
         (pipes that stay with some friction), pipes (replaced ones), mixers, pump and circuit_pumps, flows in l/h, keep_open (emitters
-        without thermostat), curve, rooms with their emitters, circuits (as in `planning.heat_pump_circuits`) and change (for `apply_design`).
+        without thermostat), curve, rooms with their emitters (longer: `longer_radiator`
+        with its cost, or None), circuits (as in `planning.heat_pump_circuits`) and change (for `apply_design`).
     """
     if building.heating is None:
         raise ValueError("Das Haus nennt noch keine Heizkreise.")
@@ -562,7 +623,7 @@ def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=2
             "theta_max": _r(s.theta_max), "theta_hp": _r(float(theta_hp)), "limit": {"theta": s.limit[0], "room": s.limit[1]}, "years": int(years), "price": float(price), "spf_min": KFW458_SPF_MIN,
             "costs": {**COSTS, **(costs or {})}, "levels": {k: _r(v) for k, v in floor_levels(building).items()},
             "cold_rooms": [{"room": r.name, "phi": _r(r.phi_HL, 0)} for r in hl.rooms if r.name in rooms_without_emitter(building)],
-            "designs": [_as_dict(d, s, hl) for d in _thin(s.designs, most)]}
+            "designs": [_as_dict(d, s, hl, costs) for d in _thin(s.designs, most)]}
 
 
 def apply_design(data, change):
