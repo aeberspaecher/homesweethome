@@ -44,7 +44,7 @@ def test_measures_change_the_state(planner):
     assert decke.phi_HL < base.phi_HL and decke.Q_h < base.Q_h
     # bigger radiator in the bathroom lowers the supply temperature it needs
     b, rad, _ = planner.state_building(["Heizkörper"])
-    assert np.isclose(rad["Bad"], 2*planner.radiators["Bad"])
+    assert np.allclose([e.phi_n for e in rad["Bad"]], [2*e.phi_n for e in planner.radiators["Bad"]])
     assert supply_needed(b, rad)[0] <= supply_needed(b, planner.radiators)[0]
     # order of the names does not matter for a state
     assert planner.evaluate(["WP", "Decke"]) is planner.evaluate(["Decke", "WP"])
