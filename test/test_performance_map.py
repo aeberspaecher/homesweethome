@@ -6,9 +6,9 @@ import pytest
 from homesweethome.constants import HP_COLD_SLOPE
 from homesweethome.hvac import HeatingCurve, HeatPump, example_heat_pump, heat_pump_names, load_heat_pump
 from homesweethome.hvac.devices import from_dict
-from homesweethome.hvac.performance_map import TableMap, cop_carnot
+from homesweethome.hvac.performance_map import PointMap, TableMap, cop_carnot
 
-DATA = {"name": "Test", "supply_max": {-20: 55, -10: 65}, "source_min": -20,
+DATA = {"name": "Test", "supply_max": {-20: 55, -10: 65}, "source_min": -20, "part_load_gain": 0.0,
         "cop": {35: {-7: 3.0, 7: 5.0}, 55: {-7: 2.0}},
         "capacity_kW": {35: {-7: 8.0, 7: 10.0}, 55: {-7: 6.0, 7: 9.0}},
         "min_capacity_kW": {35: {-7: 2.0, 7: 3.0}}}
@@ -63,6 +63,28 @@ def test_bivalence_point_along_the_heating_curve():
     assert float(wp.capacity(cold, curve.supply(cold))) == pytest.approx(demand, rel=0.01)
 
 
+def test_part_load():
+    # measured at half load: 4.0; with g = 0.4 the unit has 4.0/1.2 at full load, 1.3*4.0/1.2 at a quarter
+    m = PointMap([(2, 35, 4.0, 4000)], {35: {2: 8000}}, min_capacity={35: {2: 2000}}, part_load_gain=0.4)
+    assert m.cop(2, 35) == pytest.approx(4.0/1.2)
+    assert m.cop(2, 35, 4000) == pytest.approx(4.0)
+    assert m.cop(2, 35, 2000) == pytest.approx(1.3*4.0/1.2)
+    assert m.cop(2, 35, 500) == pytest.approx(1.3*4.0/1.2)     # no gain below the smallest capacity
+    t = TableMap({35: {2: 4.0}}, {35: {2: 8000}}, cop_load={35: {2: 4000}}, part_load_gain=0.4)
+    assert t.cop(2, 35, 4000) == pytest.approx(4.0)
+
+
+def test_points_file():
+    d = {"supply_max": 70, "points": [[-7, 52, 2.2, 7.0], [7, 36, 4.8, 3.0]], "capacity_kW": {55: {-7: 7.0}}}
+    wp = from_dict(d)
+    assert wp.cop(36, 7, 3000) == pytest.approx(4.8, rel=1e-6)
+    assert wp.cop(52, -7) == pytest.approx(2.2, rel=1e-6)
+    with pytest.raises(ValueError, match="nicht beides"):
+        from_dict({**d, "cop": {35: {2: 4.0}}})
+    with pytest.raises(ValueError, match="nicht lesbar"):
+        from_dict({**d, "points": [[2, 35]]})
+
+
 def test_ground_source_file():
     wp = from_dict({"source": "ground", "supply_max": 65, "theta_ground": 2, "cop": {35: {0: 4.6, 5: 5.2}},
                     "capacity_kW": {35: {0: 8.0}}})
@@ -96,9 +118,17 @@ def test_own_file(tmp_path):
 def test_shipped_units(name):
     wp = example_heat_pump(name)
     assert wp.reference["title"] and wp.reference["url"].startswith("https://")
-    assert isinstance(wp.map, TableMap)
-    te = np.arange(-15.0, 16.0)
-    for tv in (35.0, 55.0):
-        assert np.all(np.diff(wp.cop(tv, te)) > 0)
-        assert np.all(wp.map.min_capacity(te, tv) < wp.capacity(te, tv))
+    te = np.array([-15.0, -7.0, 2.0, 7.0, 12.0])
+    for tv in (35.0, 45.0, 55.0):
+        cap = wp.capacity(te, tv)
+        cop = wp.cop(tv, te, cap/2)
+        assert np.all(cop[1:] > 0.97*cop[:-1])            # defrosting around A2 and scatter of the tests
+        assert np.all(wp.map.min_capacity(te, tv) < cap)
     assert np.all(wp.cop(35.0, te) > wp.cop(55.0, te))
+
+
+def test_points_of_the_shipped_units_agree():
+    """The part-load gain brings points at nearly the same temperatures to nearly the same efficiency."""
+    m = example_heat_pump("bosch_compress_5800i_12").map
+    at = (m.te == 2) & (m.tv == 35)
+    assert at.sum() == 2 and np.ptp(m.eta[at]) < 0.03

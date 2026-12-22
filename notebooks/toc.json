@@ -147,12 +147,13 @@
     },
     {
      "title": "Wärmepumpe",
-     "intro": "Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudesimulation; mit Photovoltaik: Eigenverbrauch, Speicher, Zähler; mit abgeglichenen Heizkreisen: Volumenstrom, Pumpe und das Geschoss des Innengeräts; der kleinste Umbau, der für ein Haus im Bestand reicht.",
+     "intro": "Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudesimulation; mit Photovoltaik: Eigenverbrauch, Speicher, Zähler; mit abgeglichenen Heizkreisen: Volumenstrom, Pumpe und das Geschoss des Innengeräts; der kleinste Umbau, der für ein Haus im Bestand reicht; Geräte von acht Herstellern im selben Haus und das eigene als YAML-Datei.",
      "notebooks": [
       "410_waermepumpe_im_bestand",
       "411_waermepumpe_und_pv",
       "412_waermepumpe_abgleich",
-      "413_waermepumpe_wenig_aufwand"
+      "413_waermepumpe_wenig_aufwand",
+      "414_waermepumpen_vergleich"
      ]
     },
     {

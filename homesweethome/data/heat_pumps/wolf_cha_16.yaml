@@ -1,0 +1,36 @@
+name: Wolf CHA-Monoblock 16/20
+source: air
+refrigerant: R290
+reference:
+  title: Wolf, Planungsinformation CHA-16/20, Dok. 4801847, Abschnitt 7.1 und 8.7.1
+  url: https://www.heima24.de/shop/images/products/media/pa-wolf-cha-16-20.pdf
+  retrieved: 2026-12-22
+supply_max: 70
+source_min: -22
+# Quelle, Vorlauf, COP, Last in kW
+points:
+  - [-10, 35, 2.6, 13.5]
+  - [-7, 34, 3.4, 12.0]
+  - [2, 30, 5.4, 7.3]
+  - [7, 27, 7.1, 6.3]
+  - [12, 24, 8.5, 7.1]
+  - [-10, 55, 1.9, 14.6]
+  - [-7, 52, 2.3, 12.9]
+  - [2, 42, 3.9, 7.8]
+  - [7, 36, 5.2, 5.9]
+  - [12, 30, 6.6, 6.8]
+  - [-7, 35, 3.0, 16.7]
+  - [-7, 45, 2.5, 16.1]
+  - [-7, 55, 2.1, 15.9]
+  - [-7, 65, 1.6, 14.3]
+  - [-7, 35, 3.2, 11.9]
+  - [2, 35, 4.6, 9.9]
+  - [7, 35, 5.7, 7.3]
+capacity_kW:
+  35: {-7: 16.7}
+  45: {-7: 16.1}
+  55: {-7: 15.9}
+  65: {-7: 14.3}
+min_capacity_kW:
+  35: {7: 6.3, 12: 7.1}
+  55: {7: 5.9, 12: 6.8}

@@ -1,0 +1,32 @@
+name: Bosch Compress 5800i AW, 4 OR-S
+source: air
+refrigerant: R290
+reference:
+  title: Bosch, Produktblatt 6721111592 (2025/09), Punkte nach DIN EN 14825; größte Leistung bei A2 und A7 aus dem Datenblatt Compress 5800i AW (09-2026)
+  url: https://nefit-nl-nl-b.boschhc-documents.com/download/pdf/file/6721111592
+  retrieved: 2026-12-22
+note: "Im Heizbetrieb höchstens 60 °C (Meier Tobler; Buderus WLW176i, Planungsunterlage 2024/04). Das spanische Datenblatt nennt 75 °C."
+supply_max: 60
+source_min: -20
+# aus Prüfpunkten bei A2/W30 bis W35 (10 und 12 OR-T auch A7/W35) mit großer und kleiner Last
+part_load_gain: 0.6
+# Quelle, Vorlauf, COP, Last in kW
+points:
+  - [-10, 35, 2.7, 3.63]
+  - [-7, 34, 2.89, 3.91]
+  - [2, 30, 4.48, 2.48]
+  - [7, 27, 6.17, 1.73]
+  - [12, 24, 7.43, 1.97]
+  - [-10, 55, 1.84, 3.15]
+  - [-7, 52, 2.12, 3.55]
+  - [2, 42, 3.24, 2.26]
+  - [7, 36, 4.37, 1.55]
+  - [12, 30, 5.41, 1.83]
+  - [2, 35, 3.19, 4.29]
+  - [7, 35, 4.54, 3.22]
+capacity_kW:
+  35: {-15: 2.97, -7: 3.9, 2: 4.3, 7: 4.99}
+  55: {-10: 3.15, -7: 3.55, 2: 3.9, 7: 4.53}
+  65: {2: 4.2, 7: 4.8}
+min_capacity_kW:
+  35: {7: 1.73, 12: 1.97}

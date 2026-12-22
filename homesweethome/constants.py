@@ -553,6 +553,10 @@ HP_MIN_MODULATION = 0.3
 #: Relative loss of capacity per K below the coldest point of a datasheet, air/water (assumption;
 #: 0.025 between -7 and -15 degC for the same unit).
 HP_COLD_SLOPE = 0.025
+#: Part-load gain g of an inverter unit: at the load fraction r its COP is larger than at full load by the
+#: factor 1 + g (1 - r). Derived from LG, product data MFL66101130, 03/2024, p. 18 and 21: the 9 kW and the
+#: 16 kW unit share the compressor; COP 3.44 against 3.09 at A-7/W35 and 4.90 against 4.30 at A7/W35.
+HP_PART_LOAD_GAIN = 0.3
 #: Immission guide values of the TA Lärm (6.1), dB(A), day (6 to 22 h) and
 #: night (22 to 6 h), at the most affected window of a neighbour.
 TA_LAERM = {"reines Wohngebiet": (50.0, 35.0), "allgemeines Wohngebiet": (55.0, 40.0),

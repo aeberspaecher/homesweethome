@@ -167,9 +167,11 @@ class HeatPump:
         theta_e = np.asarray(theta_e, float)
         return theta_e if self.source == "air" else np.full_like(theta_e, self.theta_ground)
 
-    def cop(self, theta_supply, theta_e):
-        """COP at a supply temperature and outside temperature (degC)."""
-        return self.map.cop(self.source_temperature(theta_e), theta_supply)
+    def cop(self, theta_supply, theta_e, load=None):
+        """COP at a supply and outside temperature (degC) and a load (W; None for full capacity).
+
+        The load matters only with the `performance` data of a product."""
+        return self.map.cop(self.source_temperature(theta_e), theta_supply, load)
 
     def capacity(self, theta_e, theta_supply=35.0):
         """Largest heating power in W at the outside and supply temperature (degC)."""
@@ -224,7 +226,7 @@ class HeatPump:
         hp = np.minimum(demand, cap)
         backup = np.minimum(demand - hp, self.backup_max)
         unmet = demand - hp - backup
-        steady = pmap.cop(source, reached)
+        steady = pmap.cop(source, reached, hp)
         p_min = np.where(too_hot, 0.0, pmap.min_capacity(source, reached))
         cycling = (hp > 0) & (hp < p_min)
         cr = np.where(cycling, hp/np.maximum(p_min, 1e-9), 1.0)

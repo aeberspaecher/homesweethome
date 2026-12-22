@@ -1,0 +1,26 @@
+name: Nibe S2125-16
+source: air
+refrigerant: R290
+reference:
+  title: NIBE, Installateurhandbuch S2125, IHB DE 2421-1, S. 56 und 64
+  url: https://assetstore.nibe.se/hcms/v2.3/entity/document/887685/storage/ODg3Njg1LzAvbWFzdGVy
+  retrieved: 2026-12-22
+note: Die größte Leistung steht im Handbuch nur als Diagramm (S. 52); verwendet ist der Wert bei −10 °C.
+supply_max: {-25: 65, -10: 75}
+source_min: -25
+# Quelle, Vorlauf, COP, Last in kW
+points:
+  - [-10, 55, 2.16, 10.5]
+  - [-7, 52, 2.49, 9.6]
+  - [2, 42, 4.07, 5.8]
+  - [7, 36, 5.25, 5.1]
+  - [12, 30, 6.25, 5.7]
+  - [-7, 35, 2.77, 10.31]
+  - [2, 35, 4.66, 6.58]
+  - [2, 45, 3.68, 6.65]
+  - [7, 35, 5.55, 5.1]
+  - [7, 45, 4.12, 4.85]
+capacity_kW:
+  55: {-10: 10.5}
+min_capacity_kW:
+  35: {7: 5.1, 12: 5.7}

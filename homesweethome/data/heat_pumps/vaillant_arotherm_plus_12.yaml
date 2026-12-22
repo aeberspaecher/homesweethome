@@ -1,0 +1,25 @@
+name: Vaillant aroTHERM plus VWL 125/8.1 A 400V
+source: air
+refrigerant: R290
+reference:
+  title: Vaillant, ErP-Datenblatt aroTHERM plus 8000049208_01, 30.03.2026; Leistung bei A-7 und Punkte nach EN 14511 aus dem Technischen Datenblatt 3.1.4
+  url: https://www.vaillant.de/api/download/product/de/erp-datenblatt_arotherm-plus_782705.pdf
+  retrieved: 2026-12-22
+supply_max: {-20: 60, -7: 68, 2: 75}
+source_min: -25
+# Quelle, Vorlauf, COP, Last in kW
+points:
+  - [-10, 55, 1.86, 11.2]
+  - [-7, 52, 2.25, 10.1]
+  - [2, 42, 3.77, 6.1]
+  - [7, 36, 5.17, 4.7]
+  - [12, 30, 6.51, 5.5]
+  - [-7, 35, 2.7, 12.1]
+  - [2, 35, 4.4, 5.8]
+  - [7, 35, 5.4, 5.7]
+  - [-7, 55, 2.0, 12.0]
+capacity_kW:
+  35: {-7: 12.1}
+  55: {-10: 11.2, -7: 12.0}
+min_capacity_kW:
+  35: {-7: 4.0, 7: 4.7, 12: 5.5}
