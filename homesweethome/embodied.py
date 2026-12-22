@@ -44,7 +44,7 @@ def layer_emission(material, thickness, area=1.0, gwp=None):
     return g*material.rho*thickness*area/1000.0
 
 
-def carbon_payback(embodied, U_before, U_after, area=1.0, degree_hours=95.0, efficiency=0.9,
+def carbon_payback(embodied, U_before, U_after, area=1.0, degree_hours=93.0, efficiency=0.9,
                    carrier="gas"):
     """Years until the emissions saved by a lower U-value repay the embodied emission.
 
@@ -55,7 +55,7 @@ def carbon_payback(embodied, U_before, U_after, area=1.0, degree_hours=95.0, eff
     U_before, U_after : float
         W/(m^2 K).
     degree_hours : float
-        Heating degree hours G_t in kKh (Chapter 5: about 95 in central Germany).
+        Heating degree hours G_t in kKh (Chapter 5: about 93 in central Germany).
     efficiency : float
         Annual efficiency of the heat generator (a heat pump: its seasonal performance factor).
     carrier : str
@@ -63,8 +63,8 @@ def carbon_payback(embodied, U_before, U_after, area=1.0, degree_hours=95.0, eff
 
     Examples
     --------
-    >>> round(carbon_payback(100.0, 1.0, 0.5), 3)   # 47.5 kWh/a heat, 52.8 kWh gas, 12.7 kg/a
-    7.895
+    >>> round(carbon_payback(100.0, 1.0, 0.5), 3)   # 46.5 kWh/a heat, 51.7 kWh gas, 12.4 kg/a
+    8.065
     """
     saved = (U_before - U_after)*area*degree_hours/efficiency*CO2_FACTOR[carrier]
     return embodied/saved if saved > 0 else float("inf")

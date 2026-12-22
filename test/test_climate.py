@@ -139,8 +139,9 @@ def test_rain_leaves_the_other_columns_unchanged():
     a, b = synthetic_year(annual_rain=500.0), synthetic_year(annual_rain=1000.0)
     for k in ("theta_e", "phi_e", "beam", "diffuse"):
         assert np.array_equal(getattr(a, k), getattr(b, k))
-    # reference values of the year without rain (before rain was added)
-    assert a.theta_e.mean() == pytest.approx(8.934636, abs=1e-6)
+    # reference values of the year without rain; the mean temperature belongs to
+    # the daily wave without a jump at midnight (with the jump it was 8.934636)
+    assert a.theta_e.mean() == pytest.approx(9.162079, abs=1e-6)
     assert a.global_horizontal.sum()/1000 == pytest.approx(1090.192, abs=1e-3)
 
 
@@ -155,3 +156,14 @@ def test_with_rain_on_a_test_reference_year(tmp_path):
     r = with_rain(c, 850.0, seed=2)
     assert r.rain.sum() == pytest.approx(850.0)
     assert np.array_equal(r.theta_e, c.theta_e) and r.driving_rain(270).sum() > 0
+
+
+def test_synthetic_temperature_has_no_jump_at_midnight():
+    from homesweethome.climate import standard_year
+    th = standard_year("mittel").theta_e
+    step = np.abs(np.diff(th))
+    at_midnight = step[23::24]
+    # the wave falls through midnight, slower than it rises in the morning
+    assert at_midnight.max() < step.max() and step.max() < 2.0
+    day = th[24*200:24*201]
+    assert day.argmin() in (4, 5, 6) and day.argmax() in (14, 15, 16)

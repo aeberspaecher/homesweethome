@@ -105,7 +105,7 @@ Sonne als ein leichtes, weil es die Wärme des Tages in die Nacht trägt.
 \begin{hebelbox}{im Winter die Sonne hereinlassen}
 Rollläden, Jalousien oder schwere Vorhänge, die auch tagsüber geschlossen bleiben, verschenken
 die Sonne. Im Beispielhaus kostet dauernde Verschattung mit $F_c = 0{,}3$ rund
-\SI{4050}{\kWh} Heizwärme im Jahr, \SI{11}{\percent}, vor allem im Frühjahr und Herbst. Richtig
+\SI{3960}{\kWh} Heizwärme im Jahr, \SI{11}{\percent}, vor allem im Frühjahr und Herbst. Richtig
 herum gemacht, nachts zu und tagsüber auf, spart das Haus knapp \SI{3}{\percent}
 (\notebook{310}).
 \end{hebelbox}
@@ -116,18 +116,18 @@ Integriert man die Verluste über das Jahr, braucht man nur das Zeitintegral der
 Temperaturdifferenz. Die \emph{Gradtagzahl\index{gradtagzahl@Gradtagzahl}} $G_{20/15}$ summiert
 $(\SI{20}{\celsius} - \bar\theta_e)$ über alle Tage, deren Mitteltemperatur
 $\bar\theta_e$ unter der Heizgrenze von \SI{15}{\celsius} liegt. Für das
-Klima dieses Buchs (\cref{ch:klimadaten}) sind es \SI{3825}{\kelvin\day} an 275
+Klima dieses Buchs (\cref{ch:klimadaten}) sind es \SI{3742}{\kelvin\day} an 269
 Heiztagen. Ohne Gewinne wäre der Jahresbedarf
 \begin{equation}
   Q \approx H\,G_{20/15}\cdot\SI{24}{\hour\per\day}
-  = \SI{521}{\watt\per\kelvin}\cdot\SI{3825}{\kelvin\day}\cdot\SI{24}{\hour\per\day}
-  \approx \SI{48000}{\kWh} .
+  = \SI{521}{\watt\per\kelvin}\cdot\SI{3742}{\kelvin\day}\cdot\SI{24}{\hour\per\day}
+  \approx \SI{46800}{\kWh} .
 \end{equation}
-Die Simulation (\cref{ch:rc_modelle}) ergibt \SI{36700}{\kWh} oder
-\SI{285}{\kWh\per\square\metre} im Jahr; die Sonne liefert dabei
+Die Simulation (\cref{ch:rc_modelle}) ergibt \SI{36000}{\kWh} oder
+\SI{279}{\kWh\per\square\metre} im Jahr; die Sonne liefert dabei
 \SI{8100}{\kWh}, die internen Quellen \SI{3400}{\kWh}.
-Zieht man beide vom Gradtagzahlwert ab, bleiben \SI{36300}{\kWh},
-ein Prozent unter der Simulation. Die einfache Rechnung ist also gut, wenn man
+Zieht man beide vom Gradtagzahlwert ab, bleiben \SI{35300}{\kWh},
+zwei Prozent unter der Simulation. Die einfache Rechnung ist also gut, wenn man
 die Gewinne nicht vergisst; der Rest steckt in der Heizgrenze, die selbst schon
 ein Teil der Gewinne ist, und im Ausnutzungsgrad.
 
@@ -135,7 +135,7 @@ ein Teil der Gewinne ist, und im Ausnutzungsgrad.
 Sonne und innere Quellen im Januar nur acht Prozent der Verluste, im April
 knapp ein Drittel. Nach der Sanierung mit \SI{14}{\centi\metre} Fassadendämmung,
 gedämmter oberster Geschossdecke und Dreischeibenfenstern sinkt der Bedarf auf
-\SI{9000}{\kWh} (\SI{70}{\kWh\per\square\metre}); die
+\SI{9300}{\kWh} (\SI{72}{\kWh\per\square\metre}); die
 Gewinne decken nun im Januar ein Fünftel und im April mehr als die Hälfte, und
 von Mai bis September braucht das Haus fast keine Heizwärme mehr. Die solaren
 Gewinne selbst sinken dabei um ein Drittel, weil Dreifachglas weniger Sonne
@@ -153,7 +153,7 @@ durchlässt; ihr Anteil an der Bilanz aber steigt.
 \end{figure}
 
 Wohin die Wärme geht, zeigt \cref{fig:ch05_sankey} für die Monate mit Heizbetrieb.
-Im Bestand fließen rund \SI{48}{\mega\watt\hour} hinein und wieder hinaus, drei
+Im Bestand fließen gut \SI{47}{\mega\watt\hour} hinein und wieder hinaus, drei
 Fünftel davon allein durch die ungedämmten Wände; Lüftung und Fenster folgen
 mit je etwa \SI{6}{\mega\watt\hour} bis \SI{7}{\mega\watt\hour}. Nach der
 Sanierung schrumpft der Wandstrom auf ein Sechstel, und die Lüftung wird zum
@@ -198,11 +198,11 @@ Anlagen~4 und~9 des GModG: $f_\mathrm{P} = 1{,}1$ und $f_\mathrm{CO_2} =
 Die \emph{Endenergie\index{endenergie@Endenergie}} $Q_\mathrm{E}$ ist, was der Zähler misst und die Rechnung
 zeigt. Nach ihr richtet sich die Effizienzklasse des Energieausweises
 (\cref{tab:effizienzklassen}). Das Beispielhaus braucht im Bestand
-\SI{330}{\kWh\per\square\metre} Erdgas und liegt damit in Klasse~H, der
+\SI{324}{\kWh\per\square\metre} Erdgas und liegt damit in Klasse~H, der
 schlechtesten; nach Sanierung und Wechsel zur Wärmepumpe sind es
 \SI{29}{\kWh\per\square\metre} Strom, Klasse~A+. Die Emissionen sinken
-von \SI{10.2}{} auf \SI{2.1}{\tonne} CO$_2$ im Jahr, die Kosten von rund
-\num{4700} auf \num{1000}~Euro (\cref{ch:sanierung}).
+von \SI{10.0}{} auf \SI{2.1}{\tonne} CO$_2$ im Jahr, die Kosten von rund
+\num{4600} auf \num{1000}~Euro (\cref{ch:sanierung}).
 
 \begin{table}[t]
   \centering
