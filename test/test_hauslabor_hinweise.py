@@ -141,8 +141,9 @@ def test_ceiling_below_the_attic_and_year_of_a_quick_house():
 def test_empty_neighbour():
     h = json.loads(json.dumps(DATA["houses"]["einfamilienhaus_1965"]))
     h["heatload"]["rooms"][0]["elements"].append({"construction": "trennwand", "to": "neighbour", "A": 50.0, "U": 1.0, "H": 0.0, "ref": "e"})
-    # 50 m^2 * 1 W/(m^2 K) * 0.5 * 32 K = 0.8 kW
-    assert "0,8 kW" in hints(h)["nachbar"]["why"]
+    # 50 m^2 * 1 W/(m^2 K) * 0.7 * 32 K = 1.1 kW; the house may bring its own factor
+    assert "1,1 kW" in hints(h)["nachbar"]["why"]
+    assert "0,8 kW" in hints({**h, "neighbour": {"b_empty": 0.5}})["nachbar"]["why"]
 
 
 def test_orientations_of_the_constructions():

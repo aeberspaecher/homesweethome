@@ -161,9 +161,9 @@ function hints(h, st, x) {
   if (cellar.length) add("keller", "tipp", false, "Kalten Keller im Sommer nicht einfach lüften",
     "Warme Sommerluft bringt Wasser mit, das an kühlen Kellerwänden hängen bleibt." + (cellar.some(better) ? " Mit gedämmter Kellerdecke wird der Keller noch etwas kühler." : ""),
     ["Nur lüften, wenn die Luft draußen trockener ist, meist nachts und früh am Morgen."], [["cellar", "Keller lüften"]]);
-  const party = elements.filter(e => e.to === "neighbour" && !(e.H > 0)), extra = party.reduce((a, e) => a + e.A * e.U * 0.5 * (20 - h.theta_e), 0);
+  const party = elements.filter(e => e.to === "neighbour" && !(e.H > 0)), b = (h.neighbour && h.neighbour.b_empty) || 0.7, extra = party.reduce((a, e) => a + e.A * e.U * b * (20 - h.theta_e), 0);
   if (extra > 0) add("nachbar", "tipp", false, "Leer stehendes Nachbarhaus kostet Wärme",
-    `Die Rechnung nimmt an, dass nebenan geheizt wird. Steht das Nachbarhaus leer und kühlt halb aus, steigt die Heizlast um etwa ${de(extra / 1000, 1)} kW.`,
+    `Die Rechnung nimmt an, dass nebenan geheizt wird. Steht dort alles leer und kalt, steigt die Heizlast um bis zu ${de(extra / 1000, 1)} kW.`,
     ["Beim Auslegen der Heizung mitdenken, wenn ein Leerstand absehbar ist."]);
 
   return out.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || b.set - a.set);
