@@ -36,7 +36,7 @@ import numpy as np
 from .climate import STANDARD_YEARS, standard_year
 from .constants import OVERHEATING_LIMIT, THETA_SUMMER
 from .constants import RHO_CP_AIR
-from .heatload import heat_load
+from .heatload import heat_load, unheated_temperatures
 from .simulation import simulate
 
 #: Component group of each construction name used in the example buildings.
@@ -212,15 +212,17 @@ def heat_load_details(building, hl=None):
         for its use), area, volume, n_min, openings (windows and doors to the
         outside), e (shielding coefficient), V_inf, V_min (m^3/h), phi_RH, and
         elements (name, construction, to, A, U, H in W/K, ref). Unheated rooms
-        are listed with their temperature and no elements.
+        are listed with their temperature (from the heat balance of
+        `heatload.unheated_temperatures` unless the file gives it) and no elements.
     """
     from .constants import THETA_INT
     hl = hl or heat_load(building)
     loads = {r.name: r for r in hl.rooms}
+    theta_u = unheated_temperatures(building)
     rooms = []
     for r in building.rooms:
         d = {"name": r.name, "floor": r.floor, "use": r.use, "heated": bool(r.heated),
-             "theta": r.theta, "theta_norm": THETA_INT.get(r.use, 20.0),
+             "theta": round(theta_u.get(r.name, r.theta), 2), "theta_norm": THETA_INT.get(r.use, 20.0),
              "area": round(r.area, 3), "volume": round(r.volume, 3), "n_min": r.n_min,
              "openings": r.exposed_openings()}
         L = loads.get(r.name)
@@ -359,7 +361,7 @@ def floor_plans(building, hl=None):
         One entry per floor in order of appearance: name, width and height of
         the plan (m), scaled (True when drawn to scale from the room outlines,
         else schematic, see `plotting.floor_geometry`), side (the larger of
-        width and height; for older pages), below (name and poly of the rooms
+        width and height; for older pages), below (name, poly and label point of the rooms
         further down that this floor leaves uncovered, such as a lower
         extension) and rooms, each with name, area
         (m^2), theta (degC), heated, phi (heat load in W), poly (corners, m,
@@ -372,6 +374,7 @@ def floor_plans(building, hl=None):
     hl = hl or heat_load(building)
     phi = {r.name: float(r.phi_T + r.phi_V + r.phi_RH) for r in hl.rooms}
     out = []
+    theta_u = unheated_temperatures(building)
     frame, below = plan_frame(building.rooms), rooms_below(building)
     for fl in dict.fromkeys(r.floor for r in building.rooms):
         rooms = [r for r in building.rooms if r.floor == fl]
@@ -381,7 +384,7 @@ def floor_plans(building, hl=None):
             gr = g["rooms"][r.name]
             xs, ys = [p[0] for p in gr["poly"]], [p[1] for p in gr["poly"]]
             entries.append({
-                "name": r.name, "area": r.area, "theta": r.theta, "heated": r.heated,
+                "name": r.name, "area": r.area, "theta": round(theta_u.get(r.name, r.theta), 1), "heated": r.heated,
                 "phi": round(phi.get(r.name, 0.0)),
                 "poly": gr["poly"], "outer": gr["outer"], "label": gr["label"], "clear": gr["clear"],
                 "marks": gr["windows"],

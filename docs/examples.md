@@ -117,6 +117,7 @@ Raumweise Heizlast nach dem Verfahren der DIN EN 12831-1, Sanierungsschritte, WÃ
 - {doc}`300 Heizlast nach DIN EN 12831-1 <notebooks/300_heizlast>`
 - {doc}`301 Unsicherheit der Heizlast <notebooks/301_unsicherheit_der_heizlast>`
 - {doc}`302 Altbau mit ausgebautem Dach <notebooks/302_altbau_mit_dachgeschoss>`
+- {doc}`303 Ãœbungshaus 1995 mit Anbau <notebooks/303_uebungshaus_1995>`
 
 ### Dynamische Simulation
 
@@ -151,6 +152,7 @@ PMV und PPD nach DIN EN ISO 7730, Strahlungsasymmetrie und Kaltluftabfall am Fen
 notebooks/300_heizlast
 notebooks/301_unsicherheit_der_heizlast
 notebooks/302_altbau_mit_dachgeschoss
+notebooks/303_uebungshaus_1995
 notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
 notebooks/320_luftdichtheit
