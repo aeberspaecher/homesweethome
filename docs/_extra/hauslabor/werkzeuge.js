@@ -192,11 +192,14 @@ function panel(id, title, lede, form, button = "Rechnen", extra = "") {
 }
 const F_C = [["aussen_jalousie", "Raffstore außen (F_c 0,25)"], ["aussen_rollladen", "Rollladen außen (F_c 0,30)"],
              ["aussen_markise", "Markise (F_c 0,40)"], ["innen_jalousie", "Jalousie innen (F_c 0,75)"]];
+// heatings to compare: key, name, investment and maintenance (heating_comparison.HEATINGS, a test keeps them equal)
+const HEAT = [["gas", "Gaskessel", 13000, 280], ["waermepumpe", "Wärmepumpe", 30000, 150], ["hybrid", "Gas-Hybrid", 26000, 380], ["pellets", "Pellets", 35000, 450], ["fernwaerme", "Fernwärme", 12000, 100]];
 // One line per tool: key and title. Its group is that of the help topic with the same key (g in hilfe.js),
 // the order here is the order within the group.
 const LIST = [
   ["plan", "Sanierungsfahrplan"],
   ["levers", "Kleine Hebel"],
+  ["heat", "Heizungen im Vergleich"],
   ["hp", "Wärmepumpe und PV"],
   ["hb", "Wärmepumpe und Abgleich"],
   ["cold", "Auskühlen und Aufheizen"],
@@ -241,6 +244,18 @@ $("panels").innerHTML =
   panel("use", "Verbrauch abgleichen", "Passt das Modell zu Ihrer Rechnung? Alte Häuser brauchen meist deutlich weniger als berechnet, weil nicht jeder Raum 20 °C hat.",
     `<div class="ws-top">${number("us-q", "Verbrauch im Jahr", 30000, 1, 1000000, 1, "am besten das Mittel aus drei Jahren")}
      ${select("us-u", "Einheit", [["gas_kwh", "kWh Gas laut Rechnung"], ["gas_m3", "m³ Gas"], ["oel_l", "Liter Heizöl"]])}${check("us-w", "Warmwasser ist dabei", true)}</div>`) +
+  panel("heat", "Heizungen im Vergleich", "Der Kessel muss raus, was kommt hinein? Jede Heizung mit Anschaffung, Förderung, Energie, Wartung und CO₂ für dieses Haus.",
+    `<div class="tbl"><table class="var" id="ht-table"><thead><tr><th>Heizung</th><th>Anschaffung, €</th><th>Wartung, €/Jahr</th></tr></thead><tbody>${HEAT.map(([k, t, inv, m]) => `<tr><td>${check("ht-on-" + k, t, true)}</td>
+      <td><input type="number" id="ht-inv-${k}" value="${inv}" min="0" step="500" style="width:7em" aria-label="Anschaffung ${t}"></td><td><input type="number" id="ht-m-${k}" value="${m}" min="0" step="10" aria-label="Wartung ${t}"></td></tr>`).join("")}</tbody></table></div>
+     <p class="note" style="margin-top:6px">Grobe Richtwerte für ein Einfamilienhaus, Anschaffung mit Einbau vor Förderung, Wartung mit Schornsteinfeger. Bitte Angebote eintragen. Fernwärme nur ankreuzen, wenn es ein Netz gibt.</p>
+     <h4>Preise</h4><div class="ws-top">${number("ht-gas", "Gas, ct/kWh", 12, 1, 100, 0.1, "wie auf der Rechnung, mit CO₂-Preis")}${number("ht-strom", "Strom für die Wärmepumpe, ct/kWh", 27.4, 1, 100, 0.1)}
+     ${number("ht-pellets", "Pellets, ct/kWh", 9, 1, 100, 0.1, "9 ct sind rund 450 € je Tonne")}${number("ht-fern", "Fernwärme, ct/kWh", 15.6, 1, 100, 0.1, "mit Grundpreis")}
+     ${number("ht-esc", "Energie wird teurer, % im Jahr", 0, -5, 15, 0.5, "über die Inflation hinaus")}${number("ht-y", "Betrachtete Jahre", 20, 1, 40, 1)}</div>
+     <h4>Förderung (KfW 458)</h4><div class="ws-top">${select("ht-date", "Antrag", [["2027-01-15", "bis Januar 2027"], ["2027-03-01", "Februar bis Juni 2027"], ["2027-07-15", "Juli 2027"], ["2027-09-01", "August 2027 bis Januar 2028"], ["2028-03-01", "Februar bis Juli 2028"], ["2028-09-01", "August 2028 bis Januar 2029"], ["", "keine Förderung"]], "2027-03-01")}
+     ${select("ht-inc", "Zu versteuerndes Einkommen im Haushalt", [["", "über 50.000 €"], ["50000", "40.001 bis 50.000 €"], ["40000", "30.001 bis 40.000 €"], ["30000", "bis 30.000 €"]], "", "mit einem Kind unter 18 Jahren 10.000 € abziehen")}
+     ${check("ht-own", "Ich wohne selbst im Haus", true)}${check("ht-old", "Alte Heizung: Öl, oder Gas ab 20 Jahre", true)}${check("ht-eu", "Wärmepumpe aus der EU", true)}</div>
+     <h4>Heizkörper für die Wärmepumpe</h4><div class="ws-top">${number("ht-tv", "Vorlauf höchstens, °C", 55, 35, 60, 1, "Räume, die mehr brauchen, bekommen größere Heizkörper")}${number("ht-rad", "Größere Heizkörper, € je Raum", 900, 0, 10000, 50)}</div>`,
+    "Heizungen vergleichen") +
   panel("hp", "Wärmepumpe und Photovoltaik", "Welche Größe passt, wie oft hilft der Heizstab, was hört der Nachbar, und wie viel Strom kommt vom Dach?",
     `<div class="ws-top">${field("hp-kw", "Leistung bei A2/W35, kW", `<input type="number" id="hp-kw" min="1" max="100" step="0.5" placeholder="Vorschlag">`, "leer: Vorschlag der Rechnung")}
      ${number("hp-lw", "Schallleistung nachts, dB(A)", 55, 30, 80, 1, "Datenblatt")}${number("hp-r", "Abstand zum Nachbarfenster, m", 6, 1, 100, 0.5)}
@@ -303,7 +318,7 @@ function invalidate(ids = LIST.map(([k]) => k)) {
   token++;
   for (const k of ids) if (TOOLS[k]) { results[k] = false; out(k, ""); $("t-" + k + "-err").textContent = ""; }
 }
-$("zu").addEventListener("change", () => invalidate(["summer", "week", "cold", "mould", "range", "hp", "hb", "air", "levers"]));
+$("zu").addEventListener("change", () => invalidate(["summer", "week", "cold", "mould", "range", "heat", "hp", "hb", "air", "levers"]));
 
 // ---- roadmap ---------------------------------------------------------------------------
 let ms = [];
@@ -337,7 +352,7 @@ $("m-table").addEventListener("click", e => {
   [ms[i], ms[j]] = [ms[j], ms[i]];
   drawMeasures(); invalidate(["plan"]);
 });
-function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "cold", "mould", "range", "hp", "hb", "air", "levers"] : ["plan"]); }
+function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "cold", "mould", "range", "heat", "hp", "hb", "air", "levers"] : ["plan"]); }
 for (const id of ["m-gap", "m-hor", "m-sub", "m-isfp"]) $(id).addEventListener("change", () => invalidate(["plan"]));
 
 const plannerParams = () => {
@@ -631,6 +646,48 @@ TOOLS.use = {title: "Verbrauch abgleichen",
     $("us-apply").addEventListener("click", () => { window.HL.setFactor(useFactor); $("us-apply").textContent = "Angepasst"; });
   }};
 
+// ---- heatings side by side --------------------------------------------------------------------------
+const HEAT_THE = {gas: "der Gaskessel", waermepumpe: "die Wärmepumpe", hybrid: "die Gas-Hybridheizung", pellets: "die Pelletheizung", fernwaerme: "die Fernwärme"};
+const heatColour = k => `var(--h-${k})`;
+TOOLS.heat = {title: "Heizungen im Vergleich",
+  run: () => {
+    const systems = {}, ct = (id, d) => (numOf(id) ?? d) / 100;
+    for (const [k, , inv, m] of HEAT) if ($("ht-on-" + k).checked) systems[k] = {invest: numOf("ht-inv-" + k) ?? inv, maintenance: numOf("ht-m-" + k) ?? m};
+    return ask("compare_heating", {...climate(), ...renovated(), systems, prices: {gas: ct("ht-gas", 12), strom: ct("ht-strom", 27.4), pellets: ct("ht-pellets", 9), fernwaerme: ct("ht-fern", 15.6)},
+      escalation: ct("ht-esc", 0), years: numOf("ht-y") || 20, scenario: val("k-szen"), theta_max: numOf("ht-tv") ?? 55, radiator: numOf("ht-rad") ?? 900,
+      subsidy: val("ht-date") !== "", date: val("ht-date") || "2027-03-01", taxable_income: val("ht-inc") ? +val("ht-inc") : null, owner_occupier: $("ht-own").checked, replaces_fossil: $("ht-old").checked, eu_heat_pump: $("ht-eu").checked});
+  },
+  draw(r) {
+    const S = [...r.systems].sort((a, b) => a.total - b.total), n = r.years.length, by = Object.fromEntries(S.map(s => [s.key, s])), wp = by.waermepumpe, hy = by.hybrid, eur = v => fmt(v) + " €";
+    const the = s => HEAT_THE[s.key], The = s => the(s)[0].toUpperCase() + the(s).slice(1), about = v => `rund ${fmt(Math.round(v / 1000))}.000 €`;      // guide values: thousands are enough in the text
+    const max = Math.max(...S.map(s => s.total)), cm = Math.max(...S.map(s => s.co2), 0.1), top = 1.08 * max / 1000, W = 640, Hh = 300;
+    const xs = [...Array(n + 1).keys()], a = axes(W, Hh, 0, n, 0, top, `Jahre ab ${r.years[0]}`, "Tsd. €", 50);
+    const close = S.length > 1 && S[1].total - S[0].total < 0.05 * S[0].total, last = S[S.length - 1], k = wp ? Object.keys(wp.rooms).length : 0;
+    const say = [S.length === 1 ? `${The(S[0])} kostet über ${n} Jahre ${about(S[0].total)}.`
+      : close ? `${The(S[0])} und ${the(S[1])} liegen über ${n} Jahre fast gleichauf (${about(S[0].total)} und ${about(S[1].total)}). So kleine Unterschiede sagen bei geschätzten Preisen nichts.`
+      : `Am günstigsten über ${n} Jahre ist ${the(S[0])} mit ${about(S[0].total)}. Danach kommt ${the(S[1])} mit ${about(S[1].total)}${S.length > 2 ? `, am teuersten ist ${the(last)} mit ${about(last.total)}` : ""}.`];
+    if (wp && by.gas) say.push(r.break_even === null ? "Der Gaskessel bleibt auch bei geschenktem Strom günstiger als die Wärmepumpe."
+      : `Wärmepumpe und Gaskessel kosten gleich viel, wenn der Strom für die Wärmepumpe ${fmt(100 * r.break_even)} ct/kWh kostet. Eingetragen sind ${fmt(100 * r.prices.strom, 1)} ct.`);
+    if (wp) say.push(k ? `Für höchstens ${fmt(r.theta_max)} °C Vorlauf ${k === 1 ? "braucht ein Raum einen größeren" : `brauchen ${k} Räume größere`} Heizkörper${k > 4 ? "" : `: ${Object.entries(wp.rooms).map(([q, f]) => `${esc(q)} (× ${fmt(f, 1)})`).join(", ")}`}.` : `Die Heizkörper reichen für die Wärmepumpe, nötig sind ${fmt(wp.theta_v)} °C Vorlauf.`);
+    const fuel = {gas: "Gas", strom: "Strom", pellets: "Pellets", fernwaerme: "Fernwärme"}, schema = (f, t, alt) => `<div><h4>${t} (Beispielschema)</h4><img class="schema" src="${f}" alt="${alt}"></div>`;
+    out("heat", `<p class="verdict">${say.join(" ")}</p>
+      <div class="ws-res"><div><h4>Kosten über ${n} Jahre, Tausend €</h4><p class="legend">Heller Teil: Anschaffung nach Förderung. Kräftiger Teil: Energie und Wartung.</p>
+      ${S.map(s => `<div class="stack"><span>${s.label}</span><div title="${s.label}: Anschaffung ${eur(s.net)}, Betrieb ${eur(s.total - s.net)}"><i style="width:${100 * s.net / max}%;background:${heatColour(s.key)}"></i><i style="width:${100 * (s.total - s.net) / max}%;background:${heatColour(s.key)}"></i></div><em>${fmt(s.total / 1000)}</em></div>`).join("")}
+      <h4>CO₂ über ${n} Jahre, Tonnen</h4>${S.map(s => `<div class="stack"><span>${s.label}</span><div title="${s.label}: ${fmt(s.co2)} t CO₂"><i style="width:${100 * s.co2 / cm}%;background:${heatColour(s.key)};opacity:1;border-radius:0 4px 4px 0"></i></div><em>${fmt(s.co2)}</em></div>`).join("")}</div>
+      <div><h4>Aufsummierte Kosten Jahr für Jahr</h4><svg id="ht-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Aufsummierte Kosten der Heizungen über die Jahre">${a.g}${S.map(s => curve(a, xs, s.cumulative.map(v => v / 1000), heatColour(s.key), 2.5)).join("")}</svg>
+      <p class="legend">${S.map(s => key(heatColour(s.key), s.label)).join("")}</p>${S.length > 1 ? `<p class="note">Wo sich zwei Linien kreuzen, hat die teurere Anschaffung sich bezahlt gemacht.</p>` : ""}</div></div>
+      <div class="tbl"><table class="var plain"><thead><tr><th>Heizung</th><th>Anschaffung</th><th>Förderung</th><th>selbst zu zahlen</th><th>Energie im 1. Jahr</th><th>Energie im letzten Jahr</th><th>Wartung im Jahr</th><th>Summe ${n} Jahre</th><th>Summe je nach CO₂-Preis</th><th>CO₂</th></tr></thead><tbody>
+      ${S.map(s => `<tr><td>${s.label}${s.extra ? "<br><small>mit größeren Heizkörpern</small>" : ""}</td><td>${eur(s.invest + s.extra)}</td><td>${s.subsidy ? eur(s.subsidy) : "keine"}</td><td>${eur(s.net)}</td><td>${eur(s.energy_cost[0])}</td><td>${eur(s.energy_cost[1])}</td><td>${eur(s.maintenance)}</td><td><b>${eur(s.total)}</b></td>
+        <td>${s.range[1] - s.range[0] > 1 ? `${fmt(s.range[0] / 1000)} bis ${fmt(s.range[1] / 1000)} Tsd. €` : "gleich"}</td><td>${fmt(s.co2)} t</td></tr>`).join("")}</tbody></table></div>
+      <h4>Was die Heizungen im Jahr verbrauchen</h4><div class="tbl"><table class="var plain"><thead><tr><th>Heizung</th><th style="text-align:left">Verbrauch</th><th style="text-align:left">Auslegung</th></tr></thead><tbody>
+      ${S.map(s => `<tr><td>${s.label}</td><td style="text-align:left">${Object.entries(s.energy).map(([q, v]) => `${kwh(v)} ${fuel[q]}`).join(", ")}</td><td style="text-align:left;white-space:normal">${s.power ? `Wärmepumpe ${fmt(s.power, 1)} kW, Jahresarbeitszahl ${fmt(s.spf, 1)}, Vorlauf ${fmt(s.theta_v)} °C${s.key === "hybrid" ? `. Sie deckt ${fmt(100 * s.share)} % der Heizwärme, den Rest der Gaskessel` : ""}` : `Heizlast ${fmt(r.phi_HL / 1000, 1)} kW`}</td></tr>`).join("")}</tbody></table></div>
+      ${wp || hy ? `<div class="ws-res">${wp ? schema("schema_wp.svg", "Wärmepumpe allein", "Hydraulikschema: Wärmepumpe mit Heizkörpern und Fußbodenheizung, Rohre nach Wassertemperatur gefärbt") : ""}${hy ? schema("schema_hybrid.svg", "Gas-Hybrid: Die Wärmepumpe wärmt vor, der Kessel heizt nach", "Hydraulikschema: kleine Wärmepumpe und Gaskessel hintereinander vor den Heizkörpern, Rohre nach Wassertemperatur gefärbt") : ""}</div>` : ""}
+      <p class="note">${stateText()}${val("zu") === "saniert" ? ", die Kosten der Maßnahmen sind nicht dabei" : ""}. Heizwärme ${kwh(r.Q_h)}, Warmwasser pauschal ${kwh(r.Q_w)} im Jahr. Der Verbrauch ist gerechnet, sparsame Bewohner brauchen oft weniger, dann rücken die Heizungen zusammen. Summen ohne Zins, für alle dieselbe Laufzeit. CO₂-Preis nach dem Szenario unter „Kosten über die Jahre“ (${esc($("k-szen").selectedOptions[0].text)}).
+      Ein neuer Gaskessel muss ab 2029 einen steigenden Anteil Biogas verbrennen (GModG § 43), angenommen sind dafür 6 ct/kWh Aufpreis. Strom und Fernwärme werden bis 2045 sauberer (Annahme).
+      ${val("ht-date") ? `Förderung nach dem KfW-Merkblatt 458 (Stand September 2026) für eine Wohnung, auf höchstens ${eur(r.cap)} Kosten, beim Hybrid nur für den Teil der Wärmepumpe. Ab 2027 bekommen Wärmepumpen von außerhalb der EU 15 Punkte weniger. Der 1. Juli 2027 dafür ist erst ein Entwurf.` : "Ohne Förderung gerechnet."} Mehr in <a href="../notebooks/440_heizungen_im_vergleich.html">Notebook 440 (Heizungen im Vergleich)</a>.</p>`);
+    readout($("ht-chart"), a, xs, S.map(s => ({t: s.label, v: s.cumulative.map(v => v / 1000), c: heatColour(s.key)})), i => i ? `nach ${i} ${i === 1 ? "Jahr" : "Jahren"}` : "Anschaffung", "Tsd. €");
+  }};
+
 // ---- heat pump and photovoltaics -------------------------------------------------------------------
 TOOLS.hp = {title: "Wärmepumpe und PV",
   run: () => ask("heat_pump_check", {...climate(), ...renovated(), power: numOf("hp-kw"), L_W: numOf("hp-lw"), distance: numOf("hp-r"), place: val("hp-pl"), area_type: val("hp-ge"),
@@ -811,12 +868,13 @@ const READ = {
   mould: "An Ecken und Anschlüssen ist die Wand innen kälter als in der Fläche. Die Bilder zeigen Schnitte durch das Bauteil mit der Temperatur im Inneren, bei 20 °C im Raum und −5 °C draußen. Unter 12,6 °C an der Oberfläche kann bei 50 % Raumfeuchte Schimmel wachsen.",
   range: "U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Dafür wurde sie viele Male mit zufällig veränderten Werten gerechnet. Das erste Bild zeigt, welche Heizlasten dabei wie oft herauskamen, zwischen den blauen Linien liegen 90 von 100. Das zweite zeigt, welches Nachmessen die Unsicherheit am stärksten verkleinert.",
   use: "Passt die Rechnung zum tatsächlichen Verbrauch? Die rote Linie zeigt den gerechneten Verbrauch, wenn alle Räume wärmer oder kühler sind als in der Norm (0 heißt: Normtemperatur). Wo sie die gestrichelte Linie trifft, stimmen Rechnung und Verbrauch überein.",
+  heat: "Welche neue Heizung kostet über die Jahre am wenigsten, und wie viel CO₂ verursacht sie? Der helle Teil der Balken ist die Anschaffung nach Förderung, der kräftige Teil Energie und Wartung. Im Liniendiagramm beginnt jede Heizung bei ihrer Anschaffung. Je flacher die Linie steigt, desto billiger ist der Betrieb.",
   hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
   hb: "Passen Heizkörper, Rohre und Ventile zur Wärmepumpe? Sie braucht viel Wasser, abgeglichene Heizkörper nehmen wenig. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Innengerät zu den Heizkörpern kommt und wie viel jeder bekommt.",
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
 const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", week: "Hitzewoche", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", range: "Sicherheit der Heizlast",
-  use: "Rechnung und Verbrauch", hp: "Wärmepumpe und Photovoltaik", hb: "Wärmepumpe und hydraulischer Abgleich", air: "Lüftung und Feuchte"};
+  use: "Rechnung und Verbrauch", heat: "Heizungen im Vergleich", hp: "Wärmepumpe und Photovoltaik", hb: "Wärmepumpe und hydraulischer Abgleich", air: "Lüftung und Feuchte"};
 // one line per tool for the first page
 const SUM = {
   plan(r) { const a = r.steps[0], b = r.steps[r.steps.length - 1], n = Object.values(r.notes), c = n.reduce((s, x) => s + x.cost, 0), g = n.reduce((s, x) => s + x.subsidy, 0);
@@ -827,6 +885,7 @@ const SUM = {
   mould(r) { const b = r.details.filter(d => !d.ok); return b.length ? `Zu kalt sind bei −5 °C draußen: ${b.map(d => `${esc(d.name)} (${fmt(d.theta_si, 1)} °C)`).join(", ")}. Nötig sind 12,6 °C.` : "Alle geprüften Anschlüsse bleiben warm genug."; },
   range: r => `Die Heizlast liegt mit 90 % Sicherheit zwischen ${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW.`,
   use: r => `Der gemessene Verbrauch beträgt ${fmt(100 * r.ratio)} % des gerechneten.`,
+  heat(r) { const S = [...r.systems].sort((a, b) => a.total - b.total); return `Über ${r.years.length} Jahre kostet mit Anschaffung, Förderung, Energie und Wartung: ${S.map(s => `${s.label} ${fmt(s.total / 1000)} Tsd. €`).join(", ")}.`; },
   hp: r => `Eine Wärmepumpe mit ${fmt(r.power, 1)} kW erreicht die Jahresarbeitszahl ${fmt(r.spf_total, 1)} bei ${fmt(r.theta_v)} °C Vorlauf am kältesten Tag.`,
   hb: r => `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator && !r.separator_file ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`,
   air: r => r.needed ? "Die Fugen allein halten das Haus nicht trocken, eine lüftungstechnische Maßnahme ist nötig." : "Die Luft durch die Fugen reicht rechnerisch für den Feuchteschutz.",
@@ -842,6 +901,7 @@ function inputsOf(k) {
     return row(c.innerHTML.trim(), esc(v));
   });
   if (k === "plan") rows.push(row("Gaspreis, ct/kWh", fmt(numOf("p-gas") || 11, 1)), row("Strompreis für die Wärmepumpe, ct/kWh", fmt(numOf("p-strom") || 27, 1)), row("CO₂-Preis ab 2028", esc($("k-szen").selectedOptions[0].text)));
+  if (k === "heat") rows.push(...HEAT.filter(([q]) => $("ht-on-" + q).checked).map(([q, t]) => row(t, `${fmt(numOf("ht-inv-" + q) || 0)} €, Wartung ${fmt(numOf("ht-m-" + q) || 0)} €/Jahr`)), row("CO₂-Preis ab 2028", esc($("k-szen").selectedOptions[0].text)));
   if (!["plan", "use"].includes(k)) rows.unshift(row("Gerechnet für", val("zu") === "saniert" ? "Haus nach den Maßnahmen" : "Haus heute"));
   return `<h4>Eingaben</h4><div class="in">${rows.join("")}</div>`;
 }
@@ -881,8 +941,10 @@ $("re-print").addEventListener("click", async () => {
 
 // ---- changes of house and climate -----------------------------------------------------------------------------
 for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"],
+  heat: [...HEAT.flatMap(([k]) => ["ht-on-" + k, "ht-inv-" + k, "ht-m-" + k]), "ht-gas", "ht-strom", "ht-pellets", "ht-fern", "ht-esc", "ht-y", "ht-date", "ht-inc", "ht-own", "ht-old", "ht-eu", "ht-tv", "ht-rad"],
   hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-p", "hp-fi"], hb: ["hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
+$("k-szen").addEventListener("change", () => invalidate(["heat"]));
 for (const id of ["p-gas", "p-strom", "k-szen"]) $(id).addEventListener("change", () => invalidate(["plan"]));
 let seen = null, seenClimate = null;
 window.HL.onRender = () => {

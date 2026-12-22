@@ -20,8 +20,9 @@ Python objects:
 * `quick_house` turns a dozen numbers into a building file.
 * `tool` answers one of the planning questions of `homesweethome.planning`
   (renovation roadmap, summer, thermal bridges, spread of the heat load,
-  consumption, heat pump, ventilation) or of `homesweethome.thermal_response`
-  (heat wave, cooling down and heating up) for a building file.
+  consumption, heat pump, ventilation), of `homesweethome.thermal_response`
+  (heat wave, cooling down and heating up) or of `homesweethome.heating_comparison`
+  (gas, heat pump, hybrid, pellets, district heating) for a building file.
 
 Everything runs on the user's device; nothing is sent anywhere.
 
@@ -257,7 +258,8 @@ def tool(name, text, params="{}"):
     name : str
         "summer", "cold_corners", "heat_load_range", "consumption_check",
         "heat_pump_check", "heat_pump_circuits", "ventilation_check" or
-        "small_levers" (functions of `homesweethome.planning`), "heat_week" or
+        "small_levers" (functions of `homesweethome.planning`), "compare_heating"
+        (`homesweethome.heating_comparison`), "heat_week" or
         "cooling_down" (`homesweethome.thermal_response`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders".
     text : str
@@ -274,7 +276,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import planning, thermal_response
+    from . import heating_comparison, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -289,15 +291,16 @@ def tool(name, text, params="{}"):
             return json.dumps(_clean(r), ensure_ascii=False)
         dynamic = name in ("heat_week", "cooling_down")
         if not dynamic and name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
-                        "heat_pump_check", "heat_pump_circuits", "ventilation_check", "small_levers"):
+                        "heat_pump_check", "heat_pump_circuits", "ventilation_check", "small_levers", "compare_heating"):
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
         if renovated:
             planner, _ = _planner(text, json.dumps({"measures": renovated}, sort_keys=True))
             b, radiators, _ = planner.state_building(list(planner.measures))
-            if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down"):
+            if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down", "compare_heating"):
                 p["radiators"] = radiators
-        return json.dumps(_clean(getattr(thermal_response if dynamic else planning, name)(b, **p)), ensure_ascii=False)
+        module = thermal_response if dynamic else heating_comparison if name == "compare_heating" else planning
+        return json.dumps(_clean(getattr(module, name)(b, **p)), ensure_ascii=False)
     except KeyError as err:
         return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
     except (ValueError, TypeError) as err:

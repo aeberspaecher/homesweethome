@@ -5,6 +5,8 @@ docs/_extra/hauslabor/:
 
 - schema_wp.svg, for the heat pump tool: a heat pump that feeds two radiators and a
   floor heating directly.
+- schema_hybrid.svg, for the comparison of heatings: a small heat pump preheats the return,
+  the gas boiler heats up the rest (the system of notebook 440 (Heizungen im Vergleich)).
 - schema_hahnblock.svg, for the help: a radiator on a one-pipe valve block whose bypass
   feeds the radiators of the storey above.
 
@@ -41,6 +43,22 @@ fig.colorbar(sm, ax=ax, orientation="horizontal", shrink=0.5, pad=0.08, aspect=3
 OUT = Path(__file__).resolve().parent.parent/"docs"/"_extra"/"hauslabor"
 fig.savefig(OUT/"schema_wp.svg", bbox_inches="tight", metadata={"Date": None})
 
+# gas hybrid on a cold day: the heat pump warms the return, the boiler adds the last kelvins
+net = HydraulicNetwork("Gas-Hybridheizung")
+net.add_branch("Wärmepumpe", "R", "M", Pipe(4, 0.025, zeta=6), Pump(H0=6, Q0=2.6, mode="constant", setting=3.0),
+               source=Source(60.0, phi_max=5000, name="Wärmepumpe"))
+net.add_branch("Gaskessel", "M", "V", Pipe(2, 0.025, zeta=4), source=Source(65.0, name="Gaskessel"))
+nodes = {"R": (0, 0), "M": (0, 1.5), "V": (0, 3.0)}
+for k, (name, phi) in enumerate([("Wohnen", 4500), ("Bad", 2500), ("Schlafen", 3500)], start=1):
+    net.add_branch(name, f"V{k}", f"R{k}", Valve(0.6), emitter=Emitter.radiator(phi, name=name))
+    net.add_branch(f"VL{k}", "V" if k == 1 else f"V{k-1}", f"V{k}", Pipe(5, 0.020))
+    net.add_branch(f"RL{k}", f"R{k}", "R" if k == 1 else f"R{k-1}", Pipe(5, 0.020))
+    nodes[f"V{k}"], nodes[f"R{k}"] = (3.5*k, 3.0), (3.5*k, 0)
+fig, ax = plt.subplots(figsize=(10, 4.2))
+sm = draw_network(ax, net, {"nodes": nodes, "paths": {}}, net.solve())
+fig.colorbar(sm, ax=ax, orientation="horizontal", shrink=0.5, pad=0.08, aspect=30, label="Wassertemperatur [°C]")
+fig.savefig(OUT/"schema_hybrid.svg", bbox_inches="tight", metadata={"Date": None})
+
 # one-pipe block: the radiator between H1 and H2, beside it the bypass, behind it the riser
 net = HydraulicNetwork("Hahnblock mit Steigleitung")
 net.add_branch("Gerät", "R", "V", Pipe(8, 0.020, zeta=8),
@@ -68,4 +86,4 @@ ax.annotate("Bypass", (6, 2.8), (6, 3.9), ha="center", va="bottom", fontsize=11,
             arrowprops={"arrowstyle": "-", "lw": 0.8})
 fig.colorbar(sm, ax=ax, orientation="horizontal", shrink=0.5, pad=0.06, aspect=30, label="Wassertemperatur [°C]")
 fig.savefig(OUT/"schema_hahnblock.svg", bbox_inches="tight", metadata={"Date": None})
-print("wrote", OUT/"schema_wp.svg", OUT/"schema_hahnblock.svg")
+print("wrote", OUT/"schema_wp.svg", OUT/"schema_hybrid.svg", OUT/"schema_hahnblock.svg")
