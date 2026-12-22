@@ -56,6 +56,7 @@ Gebäude
    homesweethome.identification
    homesweethome.airtightness
    homesweethome.comfort
+   homesweethome.comfort_map
    homesweethome.renovation
    homesweethome.planning
    homesweethome.thermal_response

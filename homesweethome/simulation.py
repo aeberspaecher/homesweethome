@@ -467,8 +467,9 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
         irradiance on the window exceeds `shading_threshold` (W/m^2).
     night_ventilation : float, optional
         Increased air change in 1/h during `night_hours` (start, end) in
-        every room whose air is warmer than `night_threshold` and than the
-        outside air (window ventilation, DIN 4108-2).
+        every room whose air is warmer than `night_threshold` (one value, or
+        an array with one per room) and than the outside air (window
+        ventilation, DIN 4108-2).
     setback : (float, (int, int)), optional
         Night setback: the heating set point is lowered by the first value
         in K during the hours (start, end) of the second, e.g. (4.0, (22, 6)).

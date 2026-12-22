@@ -211,6 +211,16 @@ table.plain tbody tr{cursor:default}table.plain th{white-space:normal;vertical-a
 .tscale i{display:block;height:12px;border-radius:3px;background:linear-gradient(90deg,#1f4e79 0,#7fb0de 36%,#f5f0e8 70.4%,#f0b48a 84%,#b5452b 100%)}
 .tscale div{position:relative;height:1.4em}.tscale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .schema{width:100%;background:#fff;border-radius:8px;padding:8px}
+.cm-grid{display:grid;grid-template-columns:minmax(6em,9em) minmax(0,1fr) 9.5em;gap:6px 10px;align-items:center;font-size:14px;margin:6px 0 12px}
+.cm-grid.head{font-weight:600;color:var(--mute);font-size:13px;margin-bottom:0}
+.cm-strip{position:relative;cursor:crosshair}.cm-strip img{display:block;width:100%;height:36px;image-rendering:pixelated}
+.cm-strip i{position:absolute;top:-3px;bottom:-3px;border-left:2px solid var(--ink);pointer-events:none}
+.cm-grid span.on{font-weight:800}.cm-grid em{font-style:normal;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.cm-mon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));text-align:center;overflow:hidden}
+.cm-ctl{align-items:end}.cm-ctl label{font-weight:600;font-size:14px;flex:1 1 180px}.cm-ctl input[type=range]{display:block;width:100%;height:36px;accent-color:var(--brick)}.cm-ctl select{display:block;width:100%;margin-top:4px}
+.cm-now{min-height:4.6em}
+#cm-map{cursor:crosshair}
+@media(max-width:600px){.cm-grid{grid-template-columns:5.6em minmax(0,1fr)}.cm-grid em{grid-column:2;margin-top:-4px}.cm-grid.head em{display:none}.cm-mon{font-size:10px}}
 #bericht{display:none}
 @media print{
 @page{margin:14mm 14mm 16mm;@bottom-left{content:"Hauslabor, homesweethome";font:8pt sans-serif;color:#666}@bottom-right{content:"Seite " counter(page) " von " counter(pages);font:8pt sans-serif;color:#666}}
@@ -237,7 +247,8 @@ body.druck{background:#fff}
 #bericht .in div{display:flex;justify-content:space-between;gap:8pt;border-bottom:1px solid var(--line);padding:2pt 0}
 #bericht .in span{color:var(--mute);min-width:0}#bericht .in b{font-weight:600;text-align:right}
 #bericht ul{margin:4pt 0;padding-left:14pt}#bericht li{margin:5pt 0}
-#bericht .keep{break-inside:avoid}
+#bericht .keep,#bericht .cm-grid{break-inside:avoid}
+#bericht .cm-strip img{height:20pt}
 #bericht dl{columns:2;column-gap:18pt;font-size:9pt;margin:6pt 0}#bericht dt{font-weight:700;break-after:avoid}#bericht dd{margin:0 0 6pt;break-inside:avoid}
 #bericht .parts{grid-template-columns:repeat(2,minmax(0,1fr))}
 #bericht *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -636,8 +647,53 @@ function planCompat(f) {
   });
   return {...f, width: S, height: S, scaled: false, rooms};
 }
+const floorTitle = n => (/^-?\d+$/.test(n) ? "Ebene " : "") + esc(n);
+// the storeys of a house that can be drawn
+const planFloors = h => (h.floors || []).filter(f => f && (num(f.side) || num(f.width)) && Array.isArray(f.rooms)).map(planCompat);
+// One storey as SVG. look(room) gives fill, ink, title, short (the value in narrow rooms), lines (below the
+// name in wide rooms: size, weight, text) and mark (outline of a chosen room).
+function floorSvg(f, look, label) {
+  const W = f.width ?? f.side, Hm = f.height ?? f.side, k = 300 / Math.max(W, Hm, 1e-9);
+  const X = x => x * k, Y = y => (Hm - y) * k;
+  const ok = r => Array.isArray(r.poly) && r.poly.length > 2 && r.poly.every(p => num(p[0]) && num(p[1]));
+  const rs = f.rooms.filter(ok);
+  const rooms = rs.map(r => {
+    const {fill, ink, title, short, lines} = look(r);
+    const pts = r.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ");
+    const xs = r.poly.map(p => p[0]), ys = r.poly.map(p => p[1]);
+    const w = (Math.max(...xs) - Math.min(...xs)) * k, hgt = (Math.max(...ys) - Math.min(...ys)) * k;
+    const [lx, ly] = Array.isArray(r.label) ? r.label : [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    const cx = X(lx), cl = (num(r.clear) ? r.clear : Math.min(w, hgt) / k) * k;
+    const small = cl < 52 || w < 70, mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const inside = (x, y) => r.poly.reduce((c, a, i) => { const b = r.poly[(i + 1) % r.poly.length]; return (a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) ? !c : c; }, false);
+    const cy = Y(small && w < hgt && inside(lx, mid) ? mid : ly);      // upright text has the most room at half height
+    const txt = small
+      ? `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="${ink}" ${w < hgt ? `transform="rotate(-90 ${cx} ${cy})"` : ""}>${esc(r.name)}${short ? ": " + short : ""}</text>`
+      : `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">${esc(r.name)}</text>
+         ${lines.map(([size, weight, text], i) => `<text x="${cx}" y="${cy + 3 + 19 * i}" text-anchor="middle" font-size="${size}" font-weight="${weight}" fill="${ink}">${text}</text>`).join("")}`;
+    return `<polygon points="${pts}" data-room="${esc(r.name)}" fill="${fill}" stroke="#3d3a36" stroke-width="1"><title>${esc(title)}</title></polygon>${txt}`;
+  }).join("");
+  const walls = rs.map(r => r.poly.map((p, i) => {
+    if (!(r.outer || [])[i]) return "";
+    const p2 = r.poly[(i + 1) % r.poly.length];
+    return `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(p2[0])}" y2="${Y(p2[1])}" stroke="#1d1a17" stroke-width="5" stroke-linecap="square"/>`;
+  }).join("")).join("");
+  const windows = rs.flatMap(r => (r.marks || []).filter(m => m.every(num)).map(([x0, y0, x1, y1]) =>
+    `<line x1="${X(x0)}" y1="${Y(y0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="#5ba3d0" stroke-width="9"/>`)).join("");
+  const below = (f.below || []).filter(q => ok(q) && Array.isArray(q.label)).map(q => {        // lower parts of the house this storey leaves uncovered
+    const c = q.label;
+    const span = [0, 1].map(j => (Math.max(...q.poly.map(p => p[j])) - Math.min(...q.poly.map(p => p[j]))) * k), up = span[0] < 80 && span[1] > span[0];
+    return `<polygon points="${q.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="5 4"/>
+      <text x="${X(c[0])}" y="${Y(c[1])}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="var(--mute)"${up ? ` transform="rotate(-90 ${X(c[0])} ${Y(c[1])})"` : ""}><tspan x="${X(c[0])}" dy="-0.6em">darunter:</tspan><tspan x="${X(c[0])}" dy="1.25em">${esc(q.name)}</tspan></text>`;
+  }).join("");
+  const chosen = rs.filter(r => look(r).mark).map(r => `<polygon points="${r.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="#1d1a17" stroke-width="4" stroke-dasharray="9 5" pointer-events="none"/>`).join("");
+  const vw = X(W), vh = Y(0);
+  return `<svg viewBox="-8 -8 ${vw + 46} ${vh + 16}" role="img" aria-label="${esc(label)}">${below}${rooms}${walls}${windows}${chosen}
+    <path d="M${vw + 22} 70 l0 -40 m-7 10 l7 -10 l7 10" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+    <text x="${vw + 22}" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg>`;
+}
 function drawPlans(h, phiOf = r => r.phi) {
-  const fl = (h.floors || []).filter(f => f && (num(f.side) || num(f.width)) && Array.isArray(f.rooms)).map(planCompat);
+  const fl = planFloors(h);
   $("haus-info").hidden = !fl.length && !(h.constructions || []).length;
   $("plans").hidden = !fl.length;
   const schema = fl.some(f => !f.scaled);
@@ -651,48 +707,14 @@ function drawPlans(h, phiOf = r => r.phi) {
   $("scale-lo").textContent = fmt(lo) + " W/m²";
   $("scale-hi").textContent = fmt(hi) + " W/m²";
   $("plans").innerHTML = fl.map(f => {
-    const W = f.width ?? f.side, Hm = f.height ?? f.side, k = 300 / Math.max(W, Hm, 1e-9);
-    const X = x => x * k, Y = y => (Hm - y) * k;
-    const ok = r => Array.isArray(r.poly) && r.poly.length > 2 && r.poly.every(p => num(p[0]) && num(p[1]));
-    const rs = f.rooms.filter(ok);
-    const rooms = rs.map(r => {
-      const q = r.heated && r.area > 0 ? r.phi / r.area : null;
-      const t = q == null ? null : (q - lo) / Math.max(hi - lo, 1e-9);
-      const fill = t == null ? "#dddddd" : heat(0.08 + 0.92 * t), ink = t != null && t > 0.6 ? "#fff" : "#1d1a17";
-      const pts = r.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ");
-      const xs = r.poly.map(p => p[0]), ys = r.poly.map(p => p[1]);
-      const w = (Math.max(...xs) - Math.min(...xs)) * k, hgt = (Math.max(...ys) - Math.min(...ys)) * k;
-      const [lx, ly] = Array.isArray(r.label) ? r.label : [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-      const cx = X(lx), cl = (num(r.clear) ? r.clear : Math.min(w, hgt) / k) * k;
-      const small = cl < 52 || w < 70, mid = (Math.min(...ys) + Math.max(...ys)) / 2;
-      const inside = (x, y) => r.poly.reduce((c, a, i) => { const b = r.poly[(i + 1) % r.poly.length]; return (a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) ? !c : c; }, false);
-      const cy = Y(small && w < hgt && inside(lx, mid) ? mid : ly);      // upright text has the most room at half height
-      const txt = small
-        ? `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="${ink}" ${w < hgt ? `transform="rotate(-90 ${cx} ${cy})"` : ""}>${esc(r.name)}${q != null ? ": " + fmt(q) : ""}</text>`
-        : `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">${esc(r.name)}</text>
-           <text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="12" fill="${ink}">${fmt(r.area)} m², ${fmt(r.theta)} °C</text>
-           ${q != null ? `<text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="14" font-weight="800" fill="${ink}">${fmt(q)} W/m²</text>` : ""}`;
-      return `<polygon points="${pts}" data-room="${esc(r.name)}" fill="${fill}" stroke="#3d3a36" stroke-width="1"><title>${esc(r.name)}: ${fmt(r.phi)} W Heizlast</title></polygon>${txt}`;
-    }).join("");
-    const walls = rs.map(r => r.poly.map((p, i) => {
-      if (!(r.outer || [])[i]) return "";
-      const p2 = r.poly[(i + 1) % r.poly.length];
-      return `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(p2[0])}" y2="${Y(p2[1])}" stroke="#1d1a17" stroke-width="5" stroke-linecap="square"/>`;
-    }).join("")).join("");
-    const windows = rs.flatMap(r => (r.marks || []).filter(m => m.every(num)).map(([x0, y0, x1, y1]) =>
-      `<line x1="${X(x0)}" y1="${Y(y0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="#5ba3d0" stroke-width="9"/>`)).join("");
-    const below = (f.below || []).filter(q => ok(q) && Array.isArray(q.label)).map(q => {        // lower parts of the house this storey leaves uncovered
-      const c = q.label;
-      const span = [0, 1].map(j => (Math.max(...q.poly.map(p => p[j])) - Math.min(...q.poly.map(p => p[j]))) * k), up = span[0] < 80 && span[1] > span[0];
-      return `<polygon points="${q.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="5 4"/>
-        <text x="${X(c[0])}" y="${Y(c[1])}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="var(--mute)"${up ? ` transform="rotate(-90 ${X(c[0])} ${Y(c[1])})"` : ""}><tspan x="${X(c[0])}" dy="-0.6em">darunter:</tspan><tspan x="${X(c[0])}" dy="1.25em">${esc(q.name)}</tspan></text>`;
-    }).join("");
     const kw = f.rooms.reduce((a, r) => a + (num(r.phi) ? r.phi : 0), 0) / 1000;
-    const vw = X(W), vh = Y(0);
-    return `<div><h3>${/^-?\d+$/.test(f.name) ? "Ebene " : ""}${esc(f.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(kw, 1)} kW${f.scaled ? "" : " · Schema"}</span></h3>
-      <svg viewBox="-8 -8 ${vw + 46} ${vh + 16}" role="img" aria-label="Grundriss ${esc(f.name)}">${below}${rooms}${walls}${windows}
-      <path d="M${vw + 22} 70 l0 -40 m-7 10 l7 -10 l7 10" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
-      <text x="${vw + 22}" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg></div>`;
+    const look = r => {
+      const q = r.heated && r.area > 0 ? r.phi / r.area : null, t = q == null ? null : (q - lo) / Math.max(hi - lo, 1e-9);
+      return {fill: t == null ? "#dddddd" : heat(0.08 + 0.92 * t), ink: t != null && t > 0.6 ? "#fff" : "#1d1a17", title: `${r.name}: ${fmt(r.phi)} W Heizlast`,
+              short: q == null ? "" : fmt(q), lines: [[12, 400, `${fmt(r.area)} m², ${fmt(r.theta)} °C`], ...(q == null ? [] : [[14, 800, `${fmt(q)} W/m²`]])]};
+    };
+    return `<div><h3>${floorTitle(f.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(kw, 1)} kW${f.scaled ? "" : " · Schema"}</span></h3>
+      ${floorSvg(f, look, "Grundriss " + f.name)}</div>`;
   }).join("");
 }
 
@@ -1508,7 +1530,7 @@ function render() {
 
 // what werkzeuge.js (planning tools, quick house, report) needs from this page
 window.HL = {
-  $, fmt, esc, axes, path, python, paint, pyStatus, analyseText, setFactor, data: DATA,
+  $, fmt, esc, axes, path, planFloors, floorSvg, floorTitle, python, paint, pyStatus, analyseText, setFactor, data: DATA,
   state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s),
   roomTemps: () => H[s.house].heatload ? hlCompute(H[s.house].heatload, hlTemps(s.house)).th : {},
   hasSource: () => !H[s.house].own || !!H[s.house].source,
