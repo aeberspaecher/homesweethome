@@ -42,7 +42,7 @@ const TOPICS = [
   <p><b>Das Wichtigste:</b> Im Formular ist die Reihenfolge das Rohr. Alles, was im selben Strang <em>nach</em> dem Hahnblock steht, hängt an seinem Bypass. In der Skizze kann man nichts anklicken oder ziehen, sie zeichnet nur mit.</p>
   <img class="h-schema" src="schema_hahnblock.svg" alt="Hydraulikschema: Im 1. Obergeschoss sitzt ein Heizkörper am Hahnblock, der Bypass speist zwei Heizkörper im 2. Obergeschoss">
   <p>Beispiel: Ein Heizkörper im 1. Obergeschoss sitzt am Hahnblock, der Bypass speist das 2. Obergeschoss.</p>
-  <ol><li>Unter „Planen“ bei „Heizen“ das Werkzeug „Wärmepumpe und Abgleich“ wählen und „Heizkörper und Stränge eintragen“ aufklappen.</li>
+  <ol><li>Unter „Planen“ bei „Heizen“ das Werkzeug „Hydraulischer Abgleich“ wählen und „Heizkörper und Stränge eintragen“ aufklappen.</li>
   <li>Stehen die Heizkörper schon in einem anderen Strang, dort mit ✕ löschen. Sonst zählen sie doppelt.</li>
   <li>Im Heizkreis der Heizkörper auf „Weiteren Strang anlegen“ klicken und ihm einen Namen geben, etwa „Hahnblock und 2. OG“.</li>
   <li>In der ersten Zeile den Raum im 1. OG wählen und „Anschluss“ auf „Hahnblock“ stellen. „Anteil Heizkörper“ und „kvs Hahnblock“ stehen im Datenblatt, voreingestellt sind übliche Werte.</li>
@@ -199,16 +199,18 @@ const TOPICS = [
   <li><b>Schallleistung nachts:</b> steht im Datenblatt. Mit Abstand, Aufstellung und Gebiet wird daraus der Pegel am Nachbarfenster.</li>
   <li><b>Photovoltaik, Batterie, Haushaltsstrom:</b> 0 eintragen, was es nicht gibt.</li><li><b>Preise:</b> gelten nur für dieses Werkzeug.</li></ul>
   <p><b>Lesen:</b> Unter dem Bivalenzpunkt reicht die Wärmepumpe nicht mehr allein, dann hilft der Heizstab. Ist der Vorlauf höher als 55 °C, lohnt sich ein Blick auf den Raum, der ihn bestimmt.</p>
-  <p class="h-tip">Ob auch Rohre und Heizkörper passen, zeigt ${L("hb", "Wärmepumpe und Abgleich")}. Mehr in ${NB(410, "Wärmepumpe im Bestand")} und ${NB(411, "Wärmepumpe und PV")}.</p>`},
-{id: "hb", g: "heizen", t: "Wärmepumpe und Abgleich", tool: "hb", k: "hydraulischer abgleich volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät", b: `
-  <p>Passt das Wasser der Heizkreise zur Wärmepumpe? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen.</p>
+  <p class="h-tip">Ob auch Rohre und Heizkörper passen, zeigt ${L("hb", "Hydraulischer Abgleich")}. Mehr in ${NB(410, "Wärmepumpe im Bestand")} und ${NB(411, "Wärmepumpe und PV")}.</p>`},
+{id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät", b: `
+  <p>Bekommt jeder Heizkörper das Wasser, das er braucht? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel.</p>
   <ol><li>Zuerst ${L("heizkoerper", "Heizkörper und Stränge eintragen")}, falls das Haus noch keine hat.</li>
-  <li>Wählen, wo das Innengerät steht. So lassen sich Geschosse vergleichen, ohne das Haus zu ändern.</li>
+  <li>Wärmeerzeuger wählen: Wärmepumpe oder Gas-Brennwertkessel. Spreizung und Restförderhöhe springen auf übliche Werte.</li>
+  <li>Wählen, wo das Gerät steht. So lassen sich Geschosse vergleichen, ohne das Haus zu ändern.</li>
   <li>Den Rest dürfen Sie leer lassen. Mindestvolumenstrom und Restförderhöhe stehen im Datenblatt.</li></ol>
   <h4>Lesen</h4>
-  <ul><li><b>Vier Marken oben:</b> Rot heißt, daran scheitert es. Die Liste darunter sagt, was hilft.</li>
+  <ul><li><b>Marken oben:</b> Rot heißt, daran scheitert es. Die Liste darunter sagt, was hilft.</li>
   <li><b>Strangschema:</b> Unter jedem Heizkörper stehen Volumenstrom und Ventilwert k<sub>v</sub>. Dicke Linien sind dicke Rohre. Gelb heißt enges Rohr oder kritisches Ventil.</li>
-  <li><b>„Einstellwerte aller Ventile“</b> aufklappen: Mit dem k<sub>v</sub>-Wert findet man in der Tabelle des Herstellers die Voreinstellung.</li></ul>
+  <li><b>„Einstellwerte aller Ventile“</b> aufklappen: Mit dem k<sub>v</sub>-Wert findet man in der Tabelle des Herstellers die Voreinstellung.</li>
+  <li><b>Gaskessel:</b> Unter etwa 49 °C Rücklauf kondensiert Wasserdampf aus dem Abgas, das ist der Brennwert. Der Wirkungsgrad bezieht sich auf den Heizwert und darf deshalb über 100 % liegen.</li></ul>
   <p class="h-tip">Ein Heizkörper am Hahnblock: ${L("bypass", "so geht es")}. Hintergrund in ${NB(412, "Wärmepumpe und hydraulischer Abgleich")}.</p>`},
 {id: "dhw", g: "heizen", t: "Warmwasser und Zirkulation", tool: "dhw", k: "zirkulationspumpe legionellen speicher boiler zeitschaltuhr taster warmhalteverlust trinkwasser hygiene dusche rohre dämmen w 551", b: `
   <p>Wie viel Wärme verlieren Speicher und Rohre, wie lange muss die Pumpe laufen, und ist das Wasser heiß genug?</p>
