@@ -222,7 +222,8 @@ class HeatPump:
             cannot reach the supply temperature; the back-up heater then does all the
             work), and the totals Q (kWh, demand), W (kWh), spf (seasonal performance factor
             including the back-up heater), backup_share, unmet_heat (kWh, beyond
-            `backup_max`), cycling_hours and cycling_loss (kWh of electricity).
+            `backup_max`), cycling_hours, cycling_loss (kWh of electricity) and minimum (W per hour, the
+            smallest capacity; 0 where the unit does not run).
         """
         demand = np.asarray(demand, float)
         theta_e = np.asarray(theta_e, float)
@@ -249,7 +250,7 @@ class HeatPump:
                     Q=Q, W=W, spf=(Q - missing)/W if W > 0 else np.nan,
                     backup_share=backup.sum()/max(demand.sum(), 1e-9), unmet_heat=missing,
                     cycling=cycling, cycling_hours=int(cycling.sum()), too_hot=too_hot & (demand > 0),
-                    cycling_loss=float((w_hp - hp/steady).sum())/1000.0)
+                    cycling_loss=float((w_hp - hp/steady).sum())/1000.0, minimum=p_min)
 
 
 def sound_pressure_level(L_W, distance, place="frei"):

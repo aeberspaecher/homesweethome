@@ -8,7 +8,7 @@ window.HILFE = (() => {
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 304: "304_stadthaus_1905", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
-  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
+  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 415: "415_speicher_und_takten", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 621: "621_keller_und_sockel"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
@@ -145,11 +145,16 @@ const TOPICS = [
   <p>Mit „nach den Maßnahmen“ sehen Sie den Vergleich im sanierten Haus. Die Sanierung selbst ist in den Summen nicht enthalten.</p>
   <img class="h-schema" src="schema_hybrid.svg" alt="Hydraulikschema der Gas-Hybridheizung: Die Wärmepumpe wärmt den Rücklauf vor, der Gaskessel heizt nach">
   <p class="h-tip">Größe, Schall und Strom der Wärmepumpe: ${L("hp", "Wärmepumpe und PV")}. Hintergrund in ${NB(440, "Heizungen im Vergleich")}.</p>`},
-{id: "wpv", g: "heizen", t: "Wärmepumpen vergleichen", tool: "wpv", k: "bosch compress 5800i lambda lg nibe panasonic vaillant viessmann wolf datenblatt cop jahresarbeitszahl takten bivalenzpunkt heizstab eigene gerät yaml laden kennlinie hersteller", b: `
+{id: "wpv", g: "heizen", t: "Wärmepumpen vergleichen", tool: "wpv", k: "bosch compress 5800i lambda lg nibe panasonic vaillant viessmann wolf datenblatt cop jahresarbeitszahl takten starts laufzeit pufferspeicher puffer heizwasser trennspeicher reihe warmwasserspeicher trinkwasser bivalenzpunkt heizstab eigene gerät yaml laden kennlinie hersteller", b: `
   <p>Wie viel Strom brauchen echte Geräte in diesem Haus, und welches ist zu klein oder zu groß?</p>
   <ol><li>„Geräte vergleichen“ klicken. Gezeigt werden mitgelieferte Geräte, deren Leistung zum Haus passt, und alle eigenen.</li>
   <li>In der Tabelle ein Gerät ansehen: Dann steht im Diagramm, wann seine Leistung reicht und wann es taktet.</li>
   <li>„Mit diesem Gerät auslegen“ trägt es bei ${L("wpa", "Wärmepumpe auslegen")} ein.</li></ol>
+  <h4>Zwei Speicher, zwei Aufgaben</h4>
+  <ul><li><b>Pufferspeicher (Heizwasser):</b> Wasser aus dem Heizkreis. Er macht die Läufe länger, wenn das Gerät taktet: Doppelt so viel Wasser heißt halb so viele Starts. Dafür verliert er etwas Wärme.</li>
+  <li><b>Warmwasserspeicher (Trinkwasser):</b> Wasser für Dusche und Hähne. Auf das Takten beim Heizen hat er keinen Einfluss.</li>
+  <li><b>In Reihe oder parallel:</b> Im Rücklauf kostet der Puffer kaum Strom. Als Trennspeicher mischt er oft Vor- und Rücklauf, dann muss die Wärmepumpe heißer laufen.</li>
+  <li><b>Sternchen am Gerät:</b> Die kleinste Leistung ist geschätzt, die Starts sind dann nur ein Anhalt.</li></ul>
   <h4>Eigene Wärmepumpe laden</h4>
   <ul><li>„Eigene Wärmepumpe laden“ aufklappen. In der Vorlage die Werte aus dem Datenblatt eintragen oder eine Datei öffnen.</li>
   <li><b>Prüfpunkte:</b> A−7/W35 heißt −7 °C draußen und 35 °C Vorlauf. Dazu gehören der COP und die Leistung, bei der er gemessen ist. Drei bis fünf Punkte genügen.</li>
@@ -159,8 +164,8 @@ const TOPICS = [
   <ul><li><b>Viel Heizstab:</b> Das Gerät ist zu klein, oder der Vorlauf ist höher, als es kann. Dann helfen größere Heizkörper mehr als ein größeres Gerät.</li>
   <li><b>Taktet oft:</b> Die kleinste Leistung ist größer als der Bedarf an milden Tagen. Das kostet etwas Strom und Lebensdauer.</li>
   <li><b>Kühles, mittleres, mildes Jahr:</b> derselbe Vergleich in den drei Klimajahren. Die übrigen Zahlen gelten für das oben gewählte Jahr.</li></ul>
-  <img class="h-schema" src="schema_wp.svg" alt="Hydraulikschema: Wärmepumpe mit Heizkörpern und Fußbodenheizung">
-  <p class="h-tip">Unterschiede unter 5 % sagen nichts. Woher die Werte kommen, steht bei jedem Gerät und in ${NB(414, "Wärmepumpen im Vergleich")}.</p>`},
+  <img class="h-schema" src="schema_speicher.svg" alt="Hydraulikschema: Wärmepumpe mit Warmwasserspeicher für Trinkwasser und Pufferspeicher für Heizwasser im Rücklauf">
+  <p class="h-tip">Unterschiede unter 5 % sagen nichts. Woher die Werte kommen, steht bei jedem Gerät und in ${NB(414, "Wärmepumpen im Vergleich")}. Zu den Speichern: ${NB(415, "Speicher und Takten")}.</p>`},
 {id: "wpa", g: "heizen", t: "Wärmepumpe auslegen", tool: "wpa", k: "altbau bestand heizkörper tauschen größere vorlauftemperatur 55 grad senken niedertemperatur rohre trennspeicher pufferspeicher weiche mischer gerätegröße minimal förderung jaz r290 propan", b: `
   <p>Welche Eingriffe an der alten Heizung sind für eine Wärmepumpe wirklich nötig, und welche lohnen sich?</p>
   <ol><li>Zuerst die ${L("heizkoerper", "Heizkörper und Stränge eintragen")}. Ohne sie rechnet das Werkzeug mit einem Vorschlag, und dann sagt die Liste wenig über Ihr Haus.</li>
