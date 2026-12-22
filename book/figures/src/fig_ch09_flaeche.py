@@ -40,7 +40,7 @@ klima = synthetic_year(latitude=51, longitude=10)
 sim = simulate(saniert, klima)
 wp = HeatPump(phi_nominal=5000)
 faelle = [(r"Heizk\"orper 50/42", HeatingCurve(50, 42, -12)),
-          (r"drei getauscht 45/38", HeatingCurve(45, 38, -12)),
+          (r"zwei getauscht 46/39", HeatingCurve(46, 39, -12)),
           (r"Fu{\ss}boden 35/30", HeatingCurve(35, 30, -12, n=1.1))]
 jaz = [seasonal_performance(sim, wp, c)["spf"] for _, c in faelle]
 a2.barh(np.arange(3), jaz, color=[bs.GREY, bs.SKY, bs.BLUE], height=0.6)

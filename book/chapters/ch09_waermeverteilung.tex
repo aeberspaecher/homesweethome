@@ -121,8 +121,8 @@ Sanierung genügen in den meisten Räumen 40 bis \SI{50}{\watt\per\square\metre}
 und erst dann trägt eine Fußbodenheizung das Haus allein. Dass sie sich lohnt,
 zeigt die Wärmepumpe: Mit 35/30 statt 50/42 steigt ihre Jahresarbeitszahl\index{jahresarbeitszahl@Jahresarbeitszahl} im
 sanierten Haus von $3{,}2$ auf $3{,}9$, der Strom sinkt um ein Fünftel
-(\cref{fig:ch09_flaeche}b). Drei größere Heizkörper in den kritischen Räumen
-bringen ein Drittel davon für einen Bruchteil der Kosten; nachgerüstete
+(\cref{fig:ch09_flaeche}b). Zwei größere Heizkörper in den kritischen Räumen
+bringen ein Fünftel davon für einen Bruchteil der Kosten; nachgerüstete
 Dünnschicht- oder Fräsysteme lohnen sich vor allem, wenn der Boden ohnehin neu
 gemacht wird (\notebook{410}).
 \end{asidebox}
@@ -175,13 +175,30 @@ Luftwechsel, wenig Wand für einen Heizkörper. Löst man \eqref{eq:heizkoerper}
 jeden Raum nach der Vorlauftemperatur auf, die seine Heizlast deckt, ist das
 Maximum über alle Räume die nötige Vorlauftemperatur des Hauses.
 
-Für das Beispielhaus mit Heizkörpern, die bei 70/55 für die Heizlast des Bestands
-bemessen sind, braucht das Bad bei \SI{-12}{\celsius} rund \SI{66}{\celsius}.
-Nach der Sanierung der Hülle sinkt die Heizlast auf ein Drittel; dieselben
-Heizkörper kommen dann mit \SI{45}{\celsius} aus (\cref{ch:sanierung}). Das ist
+Die Heizung des Beispielhauses (\cref{fig:ch09_haus1965}) ist erfunden, ihre Geschichte aber
+typisch. 1965 bekam das Haus Gliederheizkörper für 90/70, ausgelegt für Einfachglas und
+eine ungedämmte oberste Decke, dazu mit Reserve. Neue Fenster und etwas Dämmung\index{daemmung@Dämmung} auf der Decke haben die
+Heizlast seither gesenkt, und die meisten Räume kommen heute bei \SI{-12}{\celsius} mit 60 bis
+\SI{64}{\celsius} aus. Zwei Umbauten haben die Reserve aufgezehrt: Im Bad ersetzte ein schwächerer
+Handtuchheizkörper einen der beiden Heizkörper, in der Küche wich der alte einem
+flachen vom Typ~11. Das Bad braucht jetzt \SI{69.6}{\celsius}, die Küche
+\SI{66.9}{\celsius}, und das ganze Haus richtet sich nach dem Bad.
+
+Nach der Sanierung der Hülle sinkt die Heizlast auf rund ein Drittel; dieselben
+Heizkörper kommen dann mit \SI{49}{\celsius} aus (\cref{ch:sanierung}). Das ist
 der wichtigste Satz für jeden, der eine Wärmepumpe im Bestand plant: Man braucht
 nicht unbedingt neue Heizkörper, wenn man die Heizlast senkt, und oft genügt es,
 die zwei oder drei kritischen Heizkörper zu tauschen.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch09_haus1965}
+  \caption{Die Heizung des Beispielhauses von 1965, abgeglichen bei \SI{70}{\celsius} Vorlauf. Oben
+    der Ring im Erdgeschoss mit gleichsinnigem Rücklauf, unten der Zweirohrstrang im Obergeschoss, an dessen Ende
+    das Bad hängt (Fe.: am Fenster, Ht.: Handtuchheizkörper). Die knappen Heizkörper im Bad brauchen viel Wasser und geben es mit
+    \SI{62}{\celsius} zurück (\notebook{400}).}
+  \label{fig:ch09_haus1965}
+\end{figure}
 
 \begin{example}{Reicht der Heizkörper?}
 Ein Bad mit \SI{24}{\celsius} und einer Heizlast von \SI{900}{\watt} hat einen
@@ -203,13 +220,13 @@ Heizkörpern nach Typ und Größe und zwei Heizkreisen.
 \end{computebox}
 
 \begin{hebelbox}{nur die kritischen Heizkörper tauschen}
-Mit den vorhandenen Heizkörpern von \notebook{400} braucht das Beispielhaus im
-Bestand \SI{69.7}{\celsius} Vorlauf, nach der Hüllsanierung \SI{49.5}{\celsius}.
-Tauscht man jeweils nur den Heizkörper des kritischen Raums gegen einen mit dem
-1,5-fachen der Normleistung, sinkt der Vorlauf im Bestand nach drei Heizkörpern nur
-auf \SI{66.3}{\celsius}, weil viele Räume dicht beieinanderliegen. Im sanierten Haus
-sind es nach drei Heizkörpern \SI{44.4}{\celsius} und nach fünf \SI{43.7}{\celsius}.
-Den kritischen Raum findet man kostenlos: an kalten Tagen die Heizkurve absenken, bis
+Das Beispielhaus braucht im Bestand \SI{69.6}{\celsius} Vorlauf, nach der Hüllsanierung
+\SI{49.2}{\celsius} (\notebook{400}). Ein Heizkörper vom Typ~33 statt des Handtuchheizkörpers im Bad senkt
+das auf \SI{66.9}{} und \SI{48.2}{\celsius}, dazu ein Typ~22 statt des Typ~11 in der Küche auf
+\SI{63.9}{} und \SI{46.1}{\celsius}. Danach liegen die Räume dicht beieinander, und jeder weitere
+Tausch bringt wenig. Auch die Reihenfolge zählt: Im Wohnzimmer stehen die Heizkörper hinter Verkleidungen.
+Nimmt man sie zuerst ab, ändert sich nichts, weil das Bad bremst; nach Bad und Küche bringt derselbe
+Handgriff im Bestand noch \SI{0.8}{\kelvin}. Den kritischen Raum findet man kostenlos: an kalten Tagen die Heizkurve absenken, bis
 der erste Raum nicht mehr warm wird.
 \end{hebelbox}
 
