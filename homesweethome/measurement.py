@@ -30,7 +30,9 @@ Two ways to measure the thermal transmittance of an existing wall:
 climate with the finite-volume model of `homesweethome.transient`, so the
 methods can be tried against a wall whose U-value is known. `read_logger`
 reads the CSV files of common data loggers (semicolon or comma separated,
-decimal comma or point, German or ISO date formats).
+decimal comma or point, German or ISO date formats). For files of unknown
+layout see `homesweethome.logger`, for the evaluation of a user's own files
+`homesweethome.field_data`.
 
 References
 ----------

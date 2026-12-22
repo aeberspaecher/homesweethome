@@ -35,6 +35,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.optimize import least_squares
+from scipy.signal import lfilter
 
 HOUR = 3600.0
 
@@ -97,19 +98,19 @@ class RC2:
         te = np.asarray(theta_e, float)
         ph = np.asarray(phi_h, float)
         I = np.zeros_like(te) if irradiance is None else np.asarray(irradiance, float)
-        n = len(te)
         Ci, Cm = self.C_i/dt, self.C_m/dt
         M = np.array([[Ci + self.H_ie + self.H_im, -self.H_im],
                       [-self.H_im, Cm + self.H_im + self.H_me]])
-        Minv = np.linalg.inv(M)
-        x = np.array([theta0, theta0 if theta_m0 is None else theta_m0], float)
-        out = np.empty((n, 2))
-        for k in range(n):
-            q = self.A_sol*I[k]
-            b = np.array([Ci*x[0] + self.H_ie*te[k] + ph[k] + self.phi_0 + self.f_i*q,
-                          Cm*x[1] + self.H_me*te[k] + (1 - self.f_i)*q])
-            x = Minv @ b
-            out[k] = x
+        q = self.A_sol*I
+        b = np.array([self.H_ie*te + ph + self.phi_0 + self.f_i*q, self.H_me*te + (1 - self.f_i)*q])
+        # x_k = M^-1 (C x_{k-1} + b_k). With y = C^(1/2) x the step matrix is symmetric, so its two
+        # modes decay independently, each a first-order filter.
+        root = np.sqrt([Ci, Cm])
+        w, V = np.linalg.eigh(M/np.outer(root, root))
+        y0 = V.T @ (root*np.array([theta0, theta0 if theta_m0 is None else theta_m0], float))
+        g = (V/root[:, None]).T @ b
+        y = np.array([lfilter([1/wk], [1.0, -1/wk], gk, zi=[yk/wk])[0] for wk, gk, yk in zip(w, g, y0, strict=True)])
+        out = ((V/root[:, None]) @ y).T
         return out[:, 0], out[:, 1]
 
     def heating(self, theta_e, set_point, irradiance=None, max_power=np.inf, dt=HOUR, warmup=168):
