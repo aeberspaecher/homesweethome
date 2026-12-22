@@ -13,14 +13,15 @@ Python objects:
   and mould checks) together with the problems `Building.check` finds.
 * `assembly_report` evaluates one construction spec as in the YAML file
   (layers, window or U): U-value per DIN EN ISO 6946 with its error estimate,
-  temperature profile, Glaser method of DIN 4108-3 and the mould check of
-  DIN 4108-2.
+  temperature profile, Glaser method of DIN 4108-3, the mould check of
+  DIN 4108-2 and time shift and damping of DIN EN ISO 13786.
 * `catalogue` lists what the page offers in its editors: materials, glazings,
   frames and spacers, and the component types with default U-values.
 * `quick_house` turns a dozen numbers into a building file.
 * `tool` answers one of the planning questions of `homesweethome.planning`
   (renovation roadmap, summer, thermal bridges, spread of the heat load,
-  consumption, heat pump, ventilation) for a building file.
+  consumption, heat pump, ventilation) or of `homesweethome.thermal_response`
+  (heat wave, cooling down and heating up) for a building file.
 
 Everything runs on the user's device; nothing is sent anywhere.
 
@@ -127,8 +128,10 @@ def assembly_report(spec, kind=None, theta_i=20.0, theta_e=-5.0):
         JSON with U (W/(m^2 K)) and, for layered constructions, R_T, U_error,
         R_si, R_se, thickness, mass (kg/m^2), heat_capacity (kJ/(m^2 K)),
         sd (m), sections (fraction, label, U), layers (name, d, R or None,
-        sd), profile (x, theta of the section with the largest area share)
-        and moisture (`hauslabor.moisture_checks`). For windows U_w, U_g,
+        sd), profile (x, theta of the section with the largest area share),
+        moisture (`hauslabor.moisture_checks`) and dynamic
+        (`thermal_response.component_day` with 15 to 65 degC on the outside of a roof, 15 to 45 degC
+        otherwise; None for floors and components on the ground). For windows U_w, U_g,
         U_f, g and the window area. On a bad spec, JSON with "error".
     """
     try:
@@ -167,7 +170,12 @@ def assembly_report(spec, kind=None, theta_i=20.0, theta_e=-5.0):
                  "sd": float(sd[k])} for k, l in enumerate(a.layers)],
         profile={"x": prof.x, "theta": prof.theta, "theta_i": theta_i, "theta_e": theta_e},
         moisture=moisture_checks(a, kind, detail=True),
+        dynamic=None,
     )
+    if a.heat_flow != "down" and a.outside != "ground":
+        from .thermal_response import component_day
+        hot_roof = a.heat_flow == "up" and a.outside != "unheated"
+        out["dynamic"] = component_day(a, outside=(15.0, 65.0 if hot_roof else 45.0))
     return json.dumps(_clean(out), ensure_ascii=False)
 
 
@@ -249,12 +257,13 @@ def tool(name, text, params="{}"):
     name : str
         "summer", "cold_corners", "heat_load_range", "consumption_check",
         "heat_pump_check", "heat_pump_circuits", "ventilation_check" or
-        "small_levers" (functions of `homesweethome.planning`), or for the roadmap "plan_state" (evaluates one
+        "small_levers" (functions of `homesweethome.planning`), "heat_week" or
+        "cooling_down" (`homesweethome.thermal_response`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders".
     text : str
         The building as YAML or JSON.
     params : str
-        JSON of the keywords of the function. For the eight questions
+        JSON of the keywords of the function. For the questions
         "renovated" may give the specs of measures done before
         (`planning.make_measures`). For the roadmap: "planner" (keywords of
         `planning.make_planner`), "done" (names, for "plan_state"), "order"
@@ -265,7 +274,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import planning
+    from . import planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -278,16 +287,17 @@ def tool(name, text, params="{}"):
             else:
                 r = planning.order_result(planner, **p.get("horizon", {}))
             return json.dumps(_clean(r), ensure_ascii=False)
-        if name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
+        dynamic = name in ("heat_week", "cooling_down")
+        if not dynamic and name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
                         "heat_pump_check", "heat_pump_circuits", "ventilation_check", "small_levers"):
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
         if renovated:
             planner, _ = _planner(text, json.dumps({"measures": renovated}, sort_keys=True))
             b, radiators, _ = planner.state_building(list(planner.measures))
-            if name in ("heat_pump_check", "heat_pump_circuits"):
+            if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down"):
                 p["radiators"] = radiators
-        return json.dumps(_clean(getattr(planning, name)(b, **p)), ensure_ascii=False)
+        return json.dumps(_clean(getattr(thermal_response if dynamic else planning, name)(b, **p)), ensure_ascii=False)
     except KeyError as err:
         return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
     except (ValueError, TypeError) as err:

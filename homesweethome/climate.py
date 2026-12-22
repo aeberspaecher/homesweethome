@@ -604,6 +604,67 @@ def standard_year(kind="mittel", seed=0):
     return replace(c, theta_e=c.theta_e + (p["theta_mean"] - float(c.theta_e.mean())))
 
 
+def heat_wave(peak=34.0, night=20.0, days=5, before=21, after=3, normal=(24.0, 13.0), first_day=196,
+              latitude=51.0, longitude=10.0):
+    """A run of hot, clear days after ordinary summer weather, for a summer check.
+
+    Every day has its minimum at 5 h and its maximum at 15 h, joined by cosines. The first
+    `before` days have the maximum and minimum `normal`; the hot days follow at once, then
+    `after` ordinary days. The sky is clear (`clear_sky`) on the hot days; on the others
+    40 % of the direct sun is missing, half of it comes back as diffuse light. The water
+    content of the air stays the same (dew point 13 degC, at most the night minimum).
+
+    Parameters
+    ----------
+    peak, night : float
+        Highest and lowest temperature of a hot day, degC.
+    days, before, after : int
+        Number of hot days and of the ordinary days around them.
+    normal : (float, float)
+        Highest and lowest temperature of the ordinary days, degC.
+    first_day : int
+        Day of the year of the first hot day (0 = 1 January; 196 = 16 July).
+    latitude, longitude : float
+        Degrees north and east.
+
+    Returns
+    -------
+    ClimateData
+        24*(before + days + after) hours; meta["hot"] is the slice of the hot days.
+
+    Examples
+    --------
+    >>> c = heat_wave(peak=35.0, night=21.0, days=4)
+    >>> hot = c.theta_e[c.meta["hot"]]
+    >>> len(hot), float(hot.max()), float(hot.min())
+    (96, 35.0, 21.0)
+    """
+    from .moisture import saturation_pressure
+    if not peak > night:
+        raise ValueError("Der heißeste Wert des Tages muss über dem der Nacht liegen.")
+    if days < 1 or before < 0 or after < 0:
+        raise ValueError("Es braucht mindestens einen heißen Tag.")
+    n = before + days + after
+    hot = np.zeros(n, dtype=bool)
+    hot[before:before + days] = True
+    high, low = np.where(hot, peak, normal[0]), np.where(hot, night, normal[1])
+    # turning points: 15 h of the day before, then 5 h and 15 h of every day, 5 h of the day after
+    at = np.r_[-9.0, np.ravel([[24*d + 5.0, 24*d + 15.0] for d in range(n)]), 24.0*n + 5.0]
+    value = np.r_[high[0], np.ravel(np.column_stack([low, high])), low[-1]]
+    h = np.arange(24*n, dtype=float)
+    k = np.searchsorted(at, h, side="right") - 1
+    s = (h - at[k])/(at[k + 1] - at[k])
+    theta = value[k] + (value[k + 1] - value[k])*0.5*(1.0 - np.cos(np.pi*s))
+    hour = h + 24.0*(first_day - before)
+    beam, diffuse = clear_sky(hour + 0.5, latitude, longitude)
+    cloud = np.repeat(np.where(hot, 0.0, 0.4), 24)
+    p = float(saturation_pressure(min(13.0, low.min())))
+    return ClimateData(hour=hour, theta_e=theta, phi_e=np.minimum(p/saturation_pressure(theta), 1.0),
+                       beam=beam*(1 - cloud), diffuse=diffuse + 0.5*beam*cloud, latitude=latitude,
+                       longitude=longitude, name=f"Hitzewelle, {days} Tage bis {peak:g} °C",
+                       meta={"hot": slice(24*before, 24*(before + days))})
+
+
 def period_means(hours, values, period=168):
     """Means of an hourly series over consecutive periods (default: weeks).
 

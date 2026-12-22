@@ -11,6 +11,7 @@
 # - Oben Heizkörper, unten im L Fußbodenheizung: zwei Heizkreise. Das Bad ist knapp bemessen.
 # Umrisse: Innenmaße in m, x nach Osten, y nach Norden, Nullpunkt an der Südwestecke
 # des Haupthauses außen. Hüllflächen in Außenmaßen, geteilt in der Mitte der Innenwände.
+# Geschossdecke: Fläche, auf der sich die Umrisse zweier Räume decken; sie speichert im Sommer Wärme.
 name: Einfamilienhaus 1995 mit Anbau (Bestand)
 location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
 n50: 4.0
@@ -40,6 +41,11 @@ assemblies:
       - [pe_folie, 0.0002]
       - {d: 0.16, frame: nadelholz, infill: steinwolle_040, frame_width: 0.08, spacing: 0.70}
       - [spanplatte, 0.022]
+  geschossdecke:                 # von unten nach oben, in beiden Räumen dieselbe
+    name: Stahlbetondecke mit schwimmendem Estrich
+    heat_flow: up
+    outside: unheated
+    layers: [[gipsputz, 0.01], [stahlbeton, 0.18], [eps_t_045, 0.03], [pe_folie, 0.0002], [zementestrich, 0.05]]
   flachdach:
     name: Flachdach des Anbaus, nicht belüftet, 18 cm Mineralwolle
     heat_flow: up
@@ -79,6 +85,8 @@ rooms:
       - {assembly: flachdach, area: 26.01, to: outside, tilt: 0}
       - {assembly: bodenplatte, area: 26.01, to: ground, tilt: 0}
       - {assembly: kellerdecke, area: 22.41, to: unheated, b_u: 0.5, tilt: 0}
+      - {assembly: geschossdecke, area: 13.47, to: Schlafen, tilt: 0}
+      - {assembly: geschossdecke, area: 5.36, to: Kind 1, tilt: 0}
   - name: Küche
     use: kueche
     floor: EG
@@ -93,6 +101,8 @@ rooms:
       - {assembly: fenster, area: 1.56, to: outside, orientation: E}
       - {assembly: innenwand, area: 9.9, to: Wohnen-Essen}
       - {assembly: kellerdecke, area: 17.19, to: unheated, b_u: 0.5, tilt: 0}
+      - {assembly: geschossdecke, area: 4.13, to: Kind 1, tilt: 0}
+      - {assembly: geschossdecke, area: 9.92, to: Kind 2, tilt: 0}
   - name: Gast
     use: wohnen
     floor: EG
@@ -105,6 +115,10 @@ rooms:
       - {assembly: fenster, area: 1.56, to: outside, orientation: E}
       - {assembly: aussenwand, area: 11.03, to: outside, orientation: N}
       - {assembly: kellerdecke, area: 17.17, to: unheated, b_u: 0.5, tilt: 0}
+      - {assembly: geschossdecke, area: 0.77, to: Kind 2, tilt: 0}
+      - {assembly: geschossdecke, area: 10.20, to: Arbeiten, tilt: 0}
+      - {assembly: geschossdecke, area: 1.25, to: Bad, tilt: 0}
+      - {assembly: geschossdecke, area: 1.12, to: Flur OG, tilt: 0}
   - name: WC
     use: wc
     floor: EG
@@ -116,6 +130,8 @@ rooms:
       - {assembly: aussenwand, area: 5.66, to: outside, orientation: N}
       - {assembly: fenster, area: 0.50, to: outside, orientation: N}
       - {assembly: kellerdecke, area: 7.35, to: unheated, b_u: 0.5, tilt: 0}
+      - {assembly: geschossdecke, area: 5.41, to: Bad, tilt: 0}
+      - {assembly: geschossdecke, area: 0.58, to: Flur OG, tilt: 0}
   - name: Flur EG
     use: flur
     floor: EG
@@ -129,6 +145,10 @@ rooms:
       - {assembly: wand_geraeteraum, area: 7.62, to: Geräteraum}
       - {assembly: innenwand, area: 18.7, to: Wohnen-Essen}
       - {assembly: kellerdecke, area: 20.88, to: unheated, b_u: 0.5, tilt: 0}
+      - {assembly: geschossdecke, area: 1.04, to: Schlafen, tilt: 0}
+      - {assembly: geschossdecke, area: 0.69, to: Kind 1, tilt: 0}
+      - {assembly: geschossdecke, area: 0.73, to: Bad, tilt: 0}
+      - {assembly: geschossdecke, area: 14.19, to: Flur OG, tilt: 0}
   - name: Geräteraum
     use: abstell
     floor: EG
@@ -156,6 +176,8 @@ rooms:
       - {assembly: aussenwand, area: 10.65, to: outside, orientation: W}       # über dem Anbaudach
       - {assembly: fenster, area: 1.56, to: outside, orientation: W}
       - {assembly: oberste_decke, area: 17.70, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: geschossdecke, area: 13.47, to: Wohnen-Essen, tilt: 0}
+      - {assembly: geschossdecke, area: 1.04, to: Flur EG, tilt: 0}
   - name: Kind 1
     use: kind
     floor: OG
@@ -167,6 +189,9 @@ rooms:
       - {assembly: aussenwand, area: 5.85, to: outside, orientation: S}
       - {assembly: fenster, area: 2.16, to: outside, orientation: S}
       - {assembly: oberste_decke, area: 12.47, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: geschossdecke, area: 5.36, to: Wohnen-Essen, tilt: 0}
+      - {assembly: geschossdecke, area: 4.13, to: Küche, tilt: 0}
+      - {assembly: geschossdecke, area: 0.69, to: Flur EG, tilt: 0}
   - name: Kind 2
     use: kind
     floor: OG
@@ -180,6 +205,8 @@ rooms:
       - {assembly: aussenwand, area: 10.65, to: outside, orientation: E}
       - {assembly: fenster, area: 1.56, to: outside, orientation: E}
       - {assembly: oberste_decke, area: 13.43, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: geschossdecke, area: 9.92, to: Küche, tilt: 0}
+      - {assembly: geschossdecke, area: 0.77, to: Gast, tilt: 0}
   - name: Arbeiten
     use: arbeiten
     floor: OG
@@ -193,6 +220,7 @@ rooms:
       - {assembly: aussenwand, area: 9.35, to: outside, orientation: N}
       - {assembly: innenwand, area: 7.35, to: Bad}
       - {assembly: oberste_decke, area: 12.63, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: geschossdecke, area: 10.20, to: Gast, tilt: 0}
   - name: Bad
     use: bad
     floor: OG
@@ -206,6 +234,9 @@ rooms:
       - {assembly: innenwand, area: 15.35, to: Flur OG}
       - {assembly: innenwand, area: 7.35, to: Arbeiten}
       - {assembly: oberste_decke, area: 9.41, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: geschossdecke, area: 1.25, to: Gast, tilt: 0}
+      - {assembly: geschossdecke, area: 5.41, to: WC, tilt: 0}
+      - {assembly: geschossdecke, area: 0.73, to: Flur EG, tilt: 0}
   - name: Flur OG
     use: flur
     floor: OG
@@ -219,6 +250,9 @@ rooms:
       - {assembly: aussenwand, area: 11.59, to: outside, orientation: W}       # über dem Anbaudach
       - {assembly: innenwand, area: 15.35, to: Bad}
       - {assembly: oberste_decke, area: 19.36, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: geschossdecke, area: 1.12, to: Gast, tilt: 0}
+      - {assembly: geschossdecke, area: 0.58, to: WC, tilt: 0}
+      - {assembly: geschossdecke, area: 14.19, to: Flur EG, tilt: 0}
 # Niedertemperaturkessel im Keller, zwei Kreise: Heizkörper direkt, der Boden im
 # Wohn-Ess-Bereich über einen Mischer. Je Strang [Name, Rohrlänge ab dem vorigen in m,
 # ggf. Innendurchmesser ab hier in m].
