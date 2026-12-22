@@ -194,7 +194,7 @@ const TOPICS = [
   <li>„Fehlendes rechnen“ rechnet alle Werkzeuge mit den Angaben, die gerade dort stehen. Das dauert eine Weile. Den Verbrauch müssen Sie selbst eintragen.</li>
   <li>„Bericht drucken“ öffnet den Druckdialog. Dort lässt sich der Bericht als PDF speichern.</li></ol>
   <p>Der Bericht enthält Grundrisse, Bauteile, Heizlast je Raum und jedes gerechnete Werkzeug mit Erklärung. „Kleine Hebel“ und die Regler oben sind nicht dabei.</p>`},
-{id: "levers", g: "sanieren", t: "Kleine Hebel", tool: "levers", k: "sparen ohne sanierung duschkopf rohre dämmen nachtabsenkung", b: `
+{id: "hebel", g: "sanieren", t: "Kleine Hebel", at: "lv-box", open: ["lv-box"], k: "sparen ohne sanierung duschkopf rohre dämmen nachtabsenkung", b: `
   <p>Was bringt es, ohne große Sanierung: ein Grad weniger, Rohre dämmen, neue Pumpe, Duschkopf? Heizung, Personen, Rohrlängen und Preise eintragen, dann „Kleine Hebel rechnen“.</p>
   <p><b>Lesen:</b> Oben steht, was eine eingesparte Kilowattstunde am wenigsten kostet. Jeder Hebel ist allein gerechnet, der erste Satz nennt die Ersparnis aller zusammen.</p>`},
 // ---- plans, parts, radiators ---------------------------------------------------------------------------------

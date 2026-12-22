@@ -196,7 +196,6 @@ const F_C = [["aussen_jalousie", "Raffstore außen (F_c 0,25)"], ["aussen_rollla
 // the order here is the order within the group.
 const LIST = [
   ["plan", "Sanierungsfahrplan"],
-  ["levers", "Kleine Hebel"],
   ["hp", "Wärmepumpe und PV"],
   ["hb", "Wärmepumpe und Abgleich"],
   ["cold", "Auskühlen und Aufheizen"],
@@ -222,11 +221,6 @@ $("panels").innerHTML =
      <div class="ws-top" style="margin-top:12px">${number("m-gap", "Jahre zwischen zwei Schritten", 2, 1, 10, 1)}${number("m-hor", "Betrachtete Jahre", 20, 5, 40, 1)}
      ${check("m-sub", "Förderung einrechnen", true)}${check("m-isfp", "mit iSFP", false)}</div>`,
     "Fahrplan rechnen", `<button type="button" class="go" id="m-orders">Beste Reihenfolge suchen</button>`) +
-  panel("levers", "Kleine Hebel: was ohne Sanierung geht", "Was bringt es, ohne Gerüst und Kredit: ein Grad weniger, Nachtabsenkung, Rollläden, Pumpe, Decke selbst dämmen, Duschkopf, Rohre und Bodentreppe? Jeder Hebel wird allein gegen das Haus gerechnet und nach den Kosten einer eingesparten Kilowattstunde sortiert.",
-    `<div class="ws-top">${select("lv-h", "Heizung", [["gas", "Gaskessel"], ["waermepumpe", "Wärmepumpe"]], "gas")}${number("lv-p", "Personen, die duschen", 3, 0, 20, 1)}
-  ${number("lv-r", "Ungedämmte Heizungsrohre im Keller, m", 0, 0, 500, 1, "Vor- und Rücklauf zusammen")}${number("lv-z", "Ungedämmte Zirkulationsleitung, m", 0, 0, 500, 1, "läuft Tag und Nacht; 0: keine")}
-  ${number("lv-g", "Gaspreis, ct/kWh", 11, 1, 100, 0.5)}${number("lv-s", "Strompreis, ct/kWh", 32, 1, 100, 0.5)}</div>`,
-    "Kleine Hebel rechnen") +
   panel("summer", "Sommerhitze", "Wie heiß werden die Zimmer, und was bringen Sonnenschutz und offene Fenster in der Nacht?",
     `<div class="ws-top">${select("su-f", "Sonnenschutz", F_C)}${number("su-n", "Luftwechsel nachts, 1/h", 2, 0.5, 10, 0.5, "gekippt etwa 1 bis 2, Querlüften bis 5")}</div>`) +
   panel("week", "Hitzewoche im Zimmer", "Ein paar heiße, klare Tage hintereinander: Wie warm wird das Zimmer, woher kommt die Hitze, und was hilft? Verglichen werden Sonnenschutz, offene Fenster in der Nacht, schwere Bauteile innen und Holzfaser im Dach.",
@@ -295,10 +289,12 @@ function show(id) {
     $("tab-" + k).setAttribute("aria-selected", String(k === id));
     $("tab-" + k).tabIndex = k === id ? 0 : -1;
   }
+  $("lv-box").hidden = g !== "sanieren";
   $("zu-box").hidden = AS_IS.includes(id) || id === "report";
   if (id === "report") reportList();
 }
-$("groups").addEventListener("click", e => { const b = e.target.closest("[data-group]"); if (b) show(lastIn[b.dataset.group] || toolsIn(b.dataset.group)[0]); });
+const showGroup = g => { const k = lastIn[g] || toolsIn(g)[0]; if (k) show(k); };
+$("groups").addEventListener("click", e => { const b = e.target.closest("[data-group]"); if (b) showGroup(b.dataset.group); });
 $("tabs").addEventListener("click", e => { const t = e.target.closest("[data-tab]"); if (t) show(t.dataset.tab); });
 $("tabs").addEventListener("keydown", e => {
   const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
@@ -312,7 +308,7 @@ $("panels").addEventListener("click", e => { const b = e.target.closest("[data-r
 const renovated = () => val("zu") === "saniert" ? {renovated: measureSpecs()} : {};
 const climate = () => ({climate: window.HL.state().klima || "mittel"});
 const stateText = () => val("zu") === "saniert" ? `Haus nach den Maßnahmen ${measureSpecs().map(m => esc(m.label)).join(", ") || "(keine angehakt)"}` : "Haus heute, ohne Maßnahmen";
-function invalidate(ids = LIST.map(([k]) => k)) {
+function invalidate(ids = [...LIST.map(([k]) => k), "levers"]) {
   token++;
   for (const k of ids) if (TOOLS[k]) { results[k] = false; out(k, ""); $("t-" + k + "-err").textContent = ""; }
 }
@@ -825,7 +821,13 @@ TOOLS.cellar = {title: "Keller lüften",
     readout($("ce-svg"), a, xs, S, i => MON[i], "%");
   }};
 
-// ---- small levers (not in the report) ------------------------------------------------------------------
+// ---- small levers (collapsed below the group "Sanieren", not in the report) ------------------------------
+$("lv-body").innerHTML = `<p class="lede" style="margin-top:0">Was bringt es, ohne Gerüst und Kredit: ein Grad weniger, Nachtabsenkung, Rollläden, Pumpe, Decke selbst dämmen, Duschkopf, Rohre und Bodentreppe? Jeder Hebel wird allein gegen das Haus gerechnet und nach den Kosten einer eingesparten Kilowattstunde sortiert.</p>
+  <div class="ws-top">${select("lv-h", "Heizung", [["gas", "Gaskessel"], ["waermepumpe", "Wärmepumpe"]], "gas")}${number("lv-p", "Personen, die duschen", 3, 0, 20, 1)}
+  ${number("lv-r", "Ungedämmte Heizungsrohre im Keller, m", 0, 0, 500, 1, "Vor- und Rücklauf zusammen")}${number("lv-z", "Ungedämmte Zirkulationsleitung, m", 0, 0, 500, 1, "läuft Tag und Nacht; 0: keine")}
+  ${number("lv-g", "Gaspreis, ct/kWh", 11, 1, 100, 0.5)}${number("lv-s", "Strompreis, ct/kWh", 32, 1, 100, 0.5)}</div>
+  <div class="ws-btns"><button type="button" class="go" id="lv-go">Kleine Hebel rechnen</button></div>
+  <p class="warn" id="t-levers-err" role="alert"></p><div id="t-levers-out"></div>`;
 TOOLS.levers = {title: "Kleine Hebel",
   run: () => ask("small_levers", {...climate(), ...renovated(), heating: val("lv-h"), persons: numOf("lv-p") ?? 3, cellar_pipes: numOf("lv-r") || 0,
     circulation: numOf("lv-z") || 0, gas: (numOf("lv-g") ?? 11) / 100, electricity: (numOf("lv-s") ?? 32) / 100}),
@@ -836,12 +838,14 @@ TOOLS.levers = {title: "Kleine Hebel",
       ${L.map(x => `<tr><td>${esc(x.label)}<br><small>${esc(x.note)}</small></td><td>${x.cost ? fmt(x.cost) + " €" : "nichts"}</td><td>${kwh(x.final)}</td><td>${fmt(x.euro)}</td><td>${x.ct === null ? "–" : fmt(x.ct, 1)}</td><td>${x.payback === null ? "–" : x.payback < 0.1 ? "sofort" : fmt(x.payback, 1) + " Jahre"}</td></tr>`).join("")}</tbody></table></div>
       <h4>Eingesparte Endenergie je Hebel</h4>${L.map(x => `<div class="bar"><span>${esc(x.label)}</span><i style="width:${100 * Math.max(x.final, 0) / m}%"></i><em>${fmt(x.final)} kWh</em></div>`).join("")}
       <p class="note">${stateText()}. Jeder Hebel ist allein gerechnet, zusammen wirken sie etwas weniger als die Summe: Die erste Zeile oben rechnet sie gemeinsam. Kosten sind grobe Annahmen mit Eigenleistung; die Kosten je Kilowattstunde verteilen sie auf 15 Jahre bei 3 % Zins. Lüfter gegen Schimmel kosten Energie und stehen deshalb nicht in der Liste. Hergeleitet sind alle Hebel in den Exkursen „Kleiner Aufwand, guter Hebel“ der Notebooks, etwa <a href="../notebooks/600_sanierungsfahrplan.html">Notebook 600 (Sanierungsfahrplan)</a>.</p>`);
+    $("lv-sum").textContent = `· zusammen ${fmt(t.final)} kWh im Jahr`;
   }};
+$("lv-go").addEventListener("click", () => run("levers"));
 for (const id of ["lv-h", "lv-p", "lv-r", "lv-z", "lv-g", "lv-s"]) $(id).addEventListener("change", () => invalidate(["levers"]));
 
 // ---- report ----------------------------------------------------------------------------------------------
 const hasCircuits = () => { const z = window.HL.house().heating; return !!z && Array.isArray(z.circuits) && z.circuits.length > 0; };
-const reportable = LIST.map(([k]) => k).filter(k => k !== "report" && k !== "levers");
+const reportable = LIST.map(([k]) => k).filter(k => k !== "report");
 const title = k => LIST.find(([x]) => x === k)[1];
 function reportList() {
   const done = reportable.filter(k => results[k]), open = reportable.filter(k => !results[k] && (k !== "hb" || hasCircuits()));
@@ -965,5 +969,5 @@ window.HL.onRender = () => {
 };
 show("plan");
 window.HL.onRender();
-Object.assign(window.HL, {floorName, byLevel, riserDiagram, openTool(id, go) { $("werkzeuge")._open?.(); show(id); if (go) run(id); }});
+Object.assign(window.HL, {showGroup, floorName, byLevel, riserDiagram, openTool(id, go) { $("werkzeuge")._open?.(); show(id); if (go) run(id); }});
 })();
