@@ -198,18 +198,21 @@ const LIST = [
   ["plan", "Sanierungsfahrplan"],
   ["hp", "Wärmepumpe und PV"],
   ["hb", "Hydraulischer Abgleich"],
+  ["dhw", "Warmwasser und Zirkulation"],
   ["cold", "Auskühlen und Aufheizen"],
   ["summer", "Sommerhitze"],
   ["week", "Hitzewoche im Zimmer"],
   ["comfort", "Behaglichkeit"],
   ["mould", "Schimmel an Ecken"],
   ["air", "Lüftung"],
+  ["cellar", "Keller lüften"],
   ["range", "Wie sicher ist die Heizlast?"],
   ["use", "Verbrauch abgleichen"],
   ["report", "Bericht"]
 ];
 const {TOOL_GROUPS, WORDS, get: topic} = window.HILFE;          // groups and terms are in hilfe.js
 const groupOf = k => topic(k).g, toolsIn = g => LIST.filter(([k]) => groupOf(k) === g).map(([k]) => k);
+const AS_IS = ["plan", "use", "dhw", "cellar"];          // tools that do not ask for the house after the measures
 const lastIn = {};           // group -> the tool last shown in it
 $("groups").innerHTML = TOOL_GROUPS.map(([g, t, q]) => `<button type="button" data-group="${g}"><b>${t}</b><small>${q}</small></button>`).join("");
 $("tabs").innerHTML = LIST.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="t-${k}" data-tab="${k}">${t}</button>`).join("");
@@ -259,9 +262,33 @@ $("panels").innerHTML =
      ${field("hb-q", "Mindestvolumenstrom, l/h", `<input type="number" id="hb-q" min="50" max="10000" step="10" placeholder="80 je kW">`, "Datenblatt der Wärmepumpe")}
      ${number("hb-h", "Restförderhöhe der Pumpe, m", 4.6, 0.5, 15, 0.1, "Datenblatt")}
      ${field("hb-l", "Leitung außen bis innen, m", `<input type="number" id="hb-l" min="0.5" max="100" step="0.5" placeholder="5 m + Höhe">`, "einfache Länge")}</div>`) +
+  panel("dhw", "Warmwasser und Zirkulation", "Wie viel Wärme geht in Speicher und Rohren verloren, wie lange muss die Pumpe laufen, und ist das Wasser heiß genug gegen Legionellen?",
+    `<div class="ws-top">${select("wa-h", "Warmwasser kommt von", [["gas", "Gaskessel"], ["waermepumpe", "Wärmepumpe"], ["strom", "Heizstab, direkt mit Strom"]], "gas")}
+     ${number("wa-p", "Personen", 3, 0, 50, 1)}${number("wa-l", "Liter je Person und Tag", 45, 0, 300, 5, "bei 40 °C: sparsam 30, mit Badewanne 70")}
+     ${number("wa-v", "Speicher, Liter", 300, 0, 2000, 10, "0: Durchlauferhitzer oder Kombitherme")}
+     ${select("wa-k", "Zustand des Speichers", [["A", "sehr gut, Klasse A"], ["B", "gut, Klasse B"], ["C", "üblich, Klasse C"], ["D", "älter, etwa wie Klasse D"], ["E", "alt, etwa wie Klasse E"]], "C", "steht auf dem Energielabel")}
+     ${field("wa-s", "Warmhalteverlust, W", `<input type="number" id="wa-s" min="0" max="1000" step="1" placeholder="nach Klasse">`, "Datenblatt; kWh je 24 h mal 42")}
+     ${number("wa-t", "Temperatur im Speicher, °C", 60, 40, 80, 1)}${select("wa-o", "Der Speicher steht", [["keller", "im unbeheizten Keller"], ["wohnung", "in einem beheizten Raum"]], "keller")}
+     ${number("wa-m", "Leitung bis zum fernsten Hahn, m", 12, 1, 200, 1, "einfacher Weg")}${number("wa-mk", "davon im unbeheizten Keller, m", 6, 0, 200, 1)}
+     ${select("wa-d", "Rohr, innen", [["0.013", "13 mm (Kupfer 15 × 1)"], ["0.016", "16 mm (Kupfer 18 × 1)"], ["0.02", "20 mm (Kupfer 22 × 1)"], ["0.025", "25 mm (Kupfer 28 × 1,5)"]], "0.016")}
+     ${select("wa-i", "Dämmung der Rohre", [["0", "keine"], ["0.009", "dünn, etwa 9 mm"], ["", "wie vorgeschrieben (20 oder 30 mm)"], ["0.04", "dick, 40 mm"]], "0.009")}
+     ${select("wa-z", "Zirkulationspumpe", [["24", "läuft rund um die Uhr"], ["16", "läuft von 6 bis 22 Uhr"], ["6", "läuft morgens und abends"], ["eigen", "läuft zu eigenen Zeiten"], ["taster", "läuft auf Knopfdruck"], ["keine", "gibt es nicht"]], "24")}
+     ${number("wa-w", "Leistung der Pumpe, W", 15, 0, 200, 1, "neu 3 bis 8, alt 20 bis 60")}</div>
+     <div id="wa-uhr"><h4 id="wa-uhr-t">Zeitschaltuhr: In diesen Stunden läuft die Pumpe</h4><div class="uhr" role="group" aria-labelledby="wa-uhr-t">${[...Array(24).keys()].map(h => `<button type="button" data-h="${h}" aria-pressed="true" aria-label="${h} bis ${h + 1} Uhr">${h}</button>`).join("")}</div></div>`) +
   panel("air", "Lüftung nach dem Fenstertausch", "Neue Fenster machen das Haus dicht. Reichen die Fugen noch, damit es nicht schimmelt, oder braucht es ein Lüftungskonzept?",
     `<div class="ws-top">${number("ai-p", "Personen", 3, 1, 20, 1)}${field("ai-m", "Feuchte am Tag, kg", `<input type="number" id="ai-m" min="0" max="60" step="0.5" placeholder="2 je Person">`, "Atmen, Kochen, Duschen, Wäsche")}
      ${field("ai-n", "Luftdichtheit n<sub>50</sub>, 1/h", `<input type="number" id="ai-n" min="0.2" max="20" step="0.5">`, "dicht 1 bis 3, Altbau 5 bis 10")}</div>`) +
+  panel("cellar", "Keller lüften, ja oder nein?", "Im Sommer holt offenes Lüften oft Wasser in den Keller, statt ihn zu trocknen: Warme Luft bringt viel Wasser mit und kühlt an den Wänden ab. Vier Messwerte genügen für die Antwort.",
+    `<h4>Jetzt</h4><div class="ws-top now">${number("ce-ti", "Keller, °C", 16, -5, 35, 0.5)}${number("ce-pi", "Feuchte im Keller, %", 75, 5, 100, 1)}
+     ${number("ce-te", "Draußen, °C", 27, -25, 45, 0.5, "im Schatten")}${number("ce-pe", "Feuchte draußen, %", 50, 5, 100, 1, "Thermometer oder Wetterbericht")}
+     ${field("ce-tw", "Kälteste Kellerwand, °C", `<input type="number" id="ce-tw" min="-10" max="35" step="0.5" placeholder="2 unter der Luft">`, "Infrarotthermometer, sonst leer")}</div>
+     <div id="ce-now" aria-live="polite"></div>
+     <h4 style="margin-top:26px">Übers ganze Jahr</h4><p class="note" style="margin-top:0">Wann trocknet Lüften in Ihrem Klimajahr, und welche Gewohnheit hält den Keller am trockensten?</p>
+     <div class="ws-top">${number("ce-w", "Keller im Winter, °C", 9, -5, 25, 0.5, "kälteste Zeit")}${number("ce-s", "Keller im Sommer, °C", 17, 0, 30, 0.5, "wärmste Zeit")}
+     ${field("ce-a", "Kellerfläche, m²", `<input type="number" id="ce-a" min="1" max="2000" step="1" placeholder="aus dem Haus">`, "leer: Fläche der Kellerdecke")}
+     ${number("ce-g", "Wasser aus Wänden und Boden, l am Tag", 1, 0, 50, 0.1, "geschätzt: trocken unter 0,3, feuchter Altbau 1 bis 5")}
+     ${number("ce-n", "Luftwechsel bei offenem Fenster, 1/h", 2, 0.1, 20, 0.1, "ein Kippfenster etwa 0,5, quer gelüftet 2 bis 5")}</div>`,
+    "Kellerjahr rechnen") +
   `<div class="tool" id="t-report" role="tabpanel" aria-labelledby="tab-report" hidden><h3>Druckbarer Bericht</h3>
     <p class="lede">Haus, Grundrisse, Bauteile und alle gerechneten Werkzeuge auf wenigen Seiten. Im Druckdialog lässt sich der Bericht als PDF speichern.</p>
     <div class="ws-top">${field("re-t", "Titel", `<input type="text" id="re-t" maxlength="80" placeholder="Name des Hauses">`)}${field("re-b", "Bearbeitet von", `<input type="text" id="re-b" maxlength="80">`)}</div>
@@ -283,7 +310,7 @@ function show(id) {
     $("tab-" + k).tabIndex = k === id ? 0 : -1;
   }
   $("lv-box").hidden = g !== "sanieren";
-  $("zu-box").hidden = id === "plan" || id === "use" || id === "report";
+  $("zu-box").hidden = AS_IS.includes(id) || id === "report";
   if (id === "report") reportList();
 }
 const showGroup = g => { const k = lastIn[g] || toolsIn(g)[0]; if (k) show(k); };
@@ -940,6 +967,81 @@ TOOLS.hb = {title: "Hydraulischer Abgleich",
       <p class="note">${stateText()}. ${here && r.floor !== r.floor_file ? `In der Gebäudedatei beginnen die Stränge im ${esc(floorName(r.floor_file))}. Für das ${esc(floorName(r.floor))} bleiben die Rohre liegen, das Gerät wird dort an die Stränge angeschlossen.` : `Die Stränge stehen so in der Gebäudedatei.`} Abgleich nach Verfahren B für den kältesten Tag. Vordruck ${fmt(r.pressure.precharge, 1)} bar, kalt füllen auf ${fmt(r.pressure.fill, 1)} bar. ${gas ? "Der Wirkungsgrad gilt für gleitenden Vorlauf nach Heizkurve und abgeglichene Ventile, ohne Bereitschaftsverluste und Warmwasser; in der Praxis sind es meist 2 bis 4 Prozentpunkte weniger. Vorplanung mit typischen Werten: Warmwasser, Abgasweg und Kondensat prüft der Fachbetrieb." : `Leitung nach außen mit ${fmt(r.line_d)} mm innen, nur bei Monoblock-Geräten fließt dort Heizwasser. Vorplanung mit typischen Werten: Warmwasser, Abtauvolumen und Kondensat prüft der Fachbetrieb.`}</p>`);
   }};
 
+// ---- hot water and circulation ---------------------------------------------------------------------------
+const PUMP_HOURS = {24: [...Array(24).keys()], 16: [...Array(16).keys()].map(h => h + 6), 6: [6, 7, 8, 18, 19, 20]};
+const clockButtons = [...$("wa-uhr").querySelectorAll("[data-h]")], pumpHours = () => clockButtons.filter(b => b.getAttribute("aria-pressed") === "true").map(b => +b.dataset.h);
+function pumpForm() {
+  const z = val("wa-z"), h = PUMP_HOURS[z];
+  if (h) for (const b of clockButtons) b.setAttribute("aria-pressed", String(h.includes(+b.dataset.h)));
+  $("wa-uhr").hidden = z === "taster" || z === "keine";
+  $("wa-w").closest("label").hidden = z === "keine";
+}
+$("wa-z").addEventListener("change", pumpForm);
+$("wa-uhr").addEventListener("click", e => {
+  const b = e.target.closest("[data-h]");
+  if (!b) return;
+  b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+  $("wa-z").value = "eigen";
+  invalidate(["dhw"]);
+});
+$("t-dhw").querySelector(".ws-top").addEventListener("change", () => invalidate(["dhw"]));
+// a house on the ground has no cellar for tank and pipes
+function cellarDefaults(h) {
+  const cellar = (h.constructions || []).some(c => c.group === "boden" && /keller/i.test(`${c.label} ${c.name}`));
+  $("wa-o").value = cellar ? "keller" : "wohnung";
+  $("wa-mk").value = cellar ? Math.min(6, numOf("wa-m") ?? 6) : 0;
+}
+pumpForm();
+TOOLS.dhw = {title: "Warmwasser und Zirkulation",
+  run: () => ask("hot_water", {...climate(), heating: val("wa-h"), persons: numOf("wa-p") ?? 3, litres: numOf("wa-l") ?? 45, volume: numOf("wa-v") ?? 0, energy_class: val("wa-k"),
+    standing_loss: numOf("wa-s"), theta_store: numOf("wa-t") ?? 60, store_in_cellar: val("wa-o") === "keller", length: numOf("wa-m") ?? 12, cellar_length: numOf("wa-mk") ?? 0,
+    diameter: +val("wa-d"), insulation: val("wa-i") === "" ? null : +val("wa-i"), pump: ["taster", "keine"].includes(val("wa-z")) ? val("wa-z") : "stunden", hours: pumpHours(),
+    pump_power: numOf("wa-w") ?? 15, gas: (numOf("p-gas") || 11) / 100, electricity: (numOf("p-strom") || 27) / 100}),
+  draw(r) {
+    const h = r.hygiene, d = r.day, loop = r.circulation !== "keine", lost = r.heat - r.useful, T = h.theta_store, tank = r.standing_loss > 0;
+    const best = r.levers.find(x => x.euro > 0), all = r.together, W = 640, Hh = 290, hi = Math.ceil(T / 10) * 10 + 5;
+    const parts = [["kommt am Hahn an", r.useful, "var(--cold)"], ["verliert der Speicher", r.store], ["verlieren Rohre im Keller", r.pipe_cellar], ["verlieren Rohre in der Wohnung", r.pipe_heated]].filter(p => p[1] > 0), pm = Math.max(...parts.map(p => p[1]), 1);
+    const a = axes(W, Hh, 0, 24, 10, hi, "Uhrzeit", "°C", 40);
+    const zone = `<rect x="${a.X(0)}" y="${a.Y(45)}" width="${a.X(24) - a.X(0)}" height="${a.Y(25) - a.Y(45)}" fill="var(--mute)" opacity="0.16"/><text x="${a.X(7)}" y="${a.Y(25) - 6}" font-size="12" fill="var(--ink)" stroke="var(--panel)" stroke-width="4" paint-order="stroke">25 bis 45 °C: Hier vermehren sich Legionellen</text>`;
+    a.g = a.g.replace(/<text x="[^"]*" y="[^"]*" text-anchor="middle"[^>]*>[^<]*<\/text>/g, "") + [0, 6, 12, 18, 24].map(t => `<text x="${a.X(t)}" y="${Hh - 18}" text-anchor="middle" font-size="12" fill="var(--mute)">${t}</text>`).join("") + `<text x="${W / 2}" y="${Hh - 4}" text-anchor="middle" font-size="12" fill="var(--mute)">Uhrzeit</text>`;
+    // runs of the pump as bars along the upper edge
+    let runs = "", from = null;
+    [...d.pump, false].forEach((on, i) => {
+      const x = i / 12;
+      if (on && from === null) from = x;
+      if (!on && from !== null) { runs += `<rect x="${a.X(from).toFixed(1)}" y="${a.Y(hi) + 2}" width="${Math.max(a.X(x) - a.X(from), 3).toFixed(1)}" height="7" fill="#d99a3d"/>`; from = null; }
+    });
+    const luke = Math.max(...Object.values(h.lukewarm)), one = v => fmt(v, v % 1 ? 1 : 0), marks = [], say = [];
+    marks.push(badge(h.storage_ok, `${fmt(T)} °C ${tank ? "im Speicher" : "am Austritt"}`));
+    if (!h.storage_ok) say.push(`${fmt(T)} °C sind zu wenig. ${h.large ? "Vorgeschrieben" : "Empfohlen"} sind mindestens ${fmt(h.required_storage)} °C${loop && !h.large ? ", weil das Wasser im Kreis läuft und dabei abkühlt" : ""}.${r.raise ? ` Das kostet ${fmt(-r.raise.euro)} € mehr im Jahr. Hier zu sparen lohnt das Risiko nicht.` : ""}`);
+    else if (T < 60) say.push(`${fmt(T)} °C reichen nur, weil die Leitung kurz ist und keine Zirkulation daran hängt. Wer sichergehen will, stellt 60 °C ein.`);
+    if (loop) {
+      marks.push(badge(h.return_ok, `Rücklauf ${fmt(h.theta_return)} °C`));
+      if (h.storage_ok && !h.return_ok) say.push("Im Rücklauf der Zirkulation sollten mindestens 55 °C ankommen.");
+      marks.push(h.off_ok || h.large ? badge(h.off_ok, `Pumpe steht ${one(h.off_hours)} h am Tag`) : `<span class="badge">Pumpe steht ${one(h.off_hours)} h am Tag</span>`);
+      if (!h.off_ok) say.push(h.large ? `In einer großen Anlage darf die Pumpe höchstens 8 Stunden am Tag stehen.` : `Die Regel „höchstens 8 Stunden Pause“ gilt für große Anlagen. In Ihrer kleinen ist eine längere Pause vertretbar, solange täglich warmes Wasser fließt.`);
+    }
+    marks.push(h.large ? badge(false, "zählt als große Anlage") : badge(true, "kleine Anlage"));
+    say.push(`Die Leitung bis zum fernsten Hahn fasst ${fmt(h.pipe_litres, 1)} l. ${h.large ? `Über 3 l in der Leitung oder 400 l im Speicher gelten die strengeren Regeln für große Anlagen: 60 °C am Speicher, 55 °C im Rücklauf, höchstens 8 Stunden Pumpenpause.${loop ? "" : h.pipe_litres > 3 ? " Zu einer so langen Leitung gehört eine Zirkulation, oder ein eigener Durchlauferhitzer am fernsten Hahn." : ""} In einem Ein- oder Zweifamilienhaus gibt es keine Prüfpflicht, die Temperaturen gelten trotzdem. In vermieteten größeren Häusern kommt die Untersuchung auf Legionellen dazu.` : "Bis 3 l in der Leitung und 400 l im Speicher ist die Anlage klein. Dann geht es auch ohne Zirkulation."}`);
+    if (luke >= 1) say.push(`Zwischen den Zapfungen ist die Leitung rund ${fmt(luke)} Stunden am Tag lauwarm. Jede Zapfung spült sie. Nach dem Urlaub das Wasser an jedem Hahn erst heiß ablaufen lassen.`);
+    const bm = Math.max(...r.levers.map(x => x.euro), all ? all.euro : 0, 1), row = (x, cls = "") => `<tr${cls}><td>${esc(x.label)}${x.parts ? `<br><small>${esc(list(x.parts))}</small>` : ""}</td><td>${kwh(x.final)}</td><td>${fmt(x.euro)}</td><td>${x.invest ? fmt(x.invest) + " €" : "nichts"}</td><td>${!x.invest ? "sofort" : x.payback === null || x.payback > 50 ? "über 50 Jahre" : fmt(x.payback, 1) + " Jahre"}</td></tr>`;
+    const bar = (x, c = "") => `<div class="bar"><span>${esc(x.label)}</span><i${c} style="width:${100 * Math.max(x.euro, 0) / bm}%"></i><em>${fmt(x.euro)} €</em></div>`, off = r.levers.find(x => x.key === "pump_off");
+    out("dhw", `<p class="verdict">${r.useful ? `<b>Von 100 kWh Wärme für das Warmwasser kommen ${fmt(100 * r.efficiency)} am Hahn an.</b> ` : ""}Speicher und Rohre verlieren ${kwh(lost)} im Jahr.${best ? ` Am meisten spart: ${esc(best.label)} (${fmt(best.euro)} € im Jahr).` : " Hier ist nicht mehr viel zu holen."}${h.storage_ok ? "" : " <b>Das Wasser ist aber nicht heiß genug gegen Legionellen.</b>"}</p>
+      <div class="figs">${fig(fmt(r.cost) + " €", "kostet das Warmwasser im Jahr", loop ? `davon Strom der Pumpe ${kwh(r.pump_energy)}` : "")}${fig(kwh(lost), "Verlust im Jahr", r.gain ? `davon heizen ${kwh(r.gain)} im Winter mit` : "")}${loop ? fig(one(r.hours) + " h", "läuft die Pumpe am Tag", `nötig sind ${fmt(r.flow)} l/h`) : fig(fmt(r.waste / 1000, 1) + " m³", "laufen im Jahr kalt ab", "bis das Wasser warm ist")}${fig(fmt(r.wait) + " s", loop ? "Wartezeit ohne Pumpe" : "Wartezeit am fernsten Hahn", "wenn die Leitung kalt ist")}</div>
+      <div class="ws-res"><div><h4>Wohin die Wärme geht, kWh im Jahr</h4>${parts.map(([t, v, c]) => `<div class="bar"><span>${t}</span><i style="width:${100 * v / pm}%${c ? `;background:${c}` : ""}"></i><em>${fmt(v)}</em></div>`).join("")}
+      <h4>Hygiene</h4><p>${marks.join(" ")}</p><ul class="verdict">${say.map(t => `<li>${t}</li>`).join("")}</ul></div>
+      <div><h4>Die Leitung über den Tag</h4><svg id="wa-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Temperatur in der Warmwasserleitung über den Tag">${a.g}${runs}${d.return ? curve(a, d.hour, d.return, "var(--cold)", 2) : ""}${curve(a, d.hour, d.supply, "var(--brick)")}${zone}</svg>
+      <p class="legend">${key("var(--brick)", "Leitung zum Hahn")}${d.return ? key("var(--cold)", "Rücklauf der Zirkulation") + key("#d99a3d", "Pumpe läuft") : ""}</p>
+      <p class="note">Mittel über die ganze Länge. Neunmal am Tag wird gezapft, dann ist die Leitung heiß. Dazwischen kühlt sie aus.</p></div></div>
+      ${r.levers.length ? `<div class="ws-res"><div><h4>Was spart wie viel? Euro im Jahr</h4>${r.levers.map(x => bar(x)).join("")}${all ? bar(all, ' class="v"') : ""}</div>
+      <div><h4>So ist die Anlage gedacht (Beispielschema)</h4><img class="schema" src="schema_warmwasser.svg" alt="Hydraulikschema: Speicher, Warmwasserleitung zu Küche und Bad, Zirkulation mit Pumpe zurück zum Speicher"></div></div>
+      <div class="tbl"><table class="var plain"><thead><tr><th>Maßnahme</th><th>spart im Jahr</th><th>€ im Jahr</th><th>Kosten</th><th>Amortisation</th></tr></thead><tbody>${r.levers.map(x => row(x)).join("")}${all ? row(all, ' class="sel"') : ""}</tbody></table></div>
+      ${off ? `<p class="note">Ohne Zirkulation dauert es am fernsten Hahn rund ${fmt(r.wait)} Sekunden, bis das Wasser warm ist, und im Jahr laufen bis zu ${fmt(off.waste / 1000)} m³ ungenutzt ab. Das Wasser selbst ist nicht mitgerechnet. Die stillgelegte Leitung muss am Abzweig abgetrennt werden, sonst steht darin Wasser.</p>` : ""}` : `<h4>So ist die Anlage gedacht (Beispielschema)</h4><img class="schema" style="max-width:640px" src="schema_warmwasser.svg" alt="Hydraulikschema: Speicher, Warmwasserleitung zu Küche und Bad, Zirkulation mit Pumpe zurück zum Speicher">`}
+      <p class="note">Die Sanierung der Hülle ändert daran nichts, deshalb gilt die Rechnung für das Haus heute und danach. Jede Maßnahme ist allein gerechnet, „Zusammen“ alle, die sich in 30 Jahren bezahlt machen${all && r.levers.some(x => x.key === "pump_off") ? ", die Zirkulation bleibt dabei erhalten" : ""}. Kosten sind grobe Annahmen, Rohre in Eigenleistung. Preise für Gas und Strom kommen von den Reglern oben. Verluste in beheizten Räumen zählen an Tagen unter 15 °C als Heizwärme und sind bei Kosten und Ersparnis abgezogen. ${{gas: "Kessel mit 90 % Wirkungsgrad.", waermepumpe: "Wärmepumpe mit 5 K mehr Vorlauf als Speichertemperatur, Heizwärme bei 45 °C.", strom: "Heizstab, jede kWh Wärme braucht 1 kWh Strom."}[r.heating]} Keller 15 °C, Rücklauf 5 K kühler als der Speicher in einem Rohr von 13 mm. Abzweige zu den anderen Hähnen fehlen. ${tank ? `Warmhalteverlust des Speichers ${fmt(r.standing_loss)} W bei 45 K Unterschied${numOf("wa-s") === null ? ", der schlechteste Wert der Klasse" : ""}. ` : ""}Temperaturen nach DVGW W 551. Mehr in <a href="../notebooks/430_trinkwarmwasser.html">Notebook 430 (Trinkwarmwasser)</a>.</p>`);
+    readout($("wa-svg"), a, d.hour, [{t: "zum Hahn", v: d.supply, c: "var(--brick)"}, ...(d.return ? [{t: "Rücklauf", v: d.return, c: "var(--cold)"}] : [])],
+      k => `${Math.floor(k / 12)}:${String(k % 12 * 5).padStart(2, "0")} Uhr${d.pump[k] ? ", Pumpe läuft" : ""}`, "°C");
+  }};
+
 // ---- ventilation -------------------------------------------------------------------------------------
 TOOLS.air = {title: "Lüftung",
   run: () => ask("ventilation_check", {...climate(), ...renovated(), persons: numOf("ai-p"), moisture: numOf("ai-m"), n50: numOf("ai-n")}),
@@ -956,6 +1058,49 @@ TOOLS.air = {title: "Lüftung",
       <p class="note">Feuchteschutz: genug gegen Schimmel, auch wenn niemand da ist. Reduziert: Bewohner zeitweise abwesend. Nennlüftung: alle da, normaler Betrieb. Intensiv: Kochen, Waschen, Gäste.</p>
       <p class="verdict">Nennlüftung kostet im Jahr ${kwh(r.heat.without)} Wärme. Eine Anlage mit ${fmt(100 * r.heat.recovery)} % Wärmerückgewinnung senkt das auf ${kwh(r.heat.with)} und braucht ${kwh(r.heat.fan)} Strom. Sind alle zu Hause, stellt sich ein CO₂-Gehalt von rund ${fmt(r.co2.NL)} ppm ein (bei reduzierter Lüftung ${fmt(r.co2.RL)}, Leitwert ${fmt(r.co2.guide)}).</p></div></div>
       <p class="note">${stateText()}, n<sub>50</sub> ${fmt(r.n50, 1)}, ${fmt(r.moisture, 1)} kg Feuchte am Tag. Vereinfacht: Die Luft ist im ganzen Haus gemischt, die Fugen bringen übers Jahr n<sub>50</sub> × 0,07. An windstillen Tagen ist es weniger, im geschlossenen Schlafzimmer steht die Luft schlechter. Ein Lüftungskonzept ist nach DIN 1946-6 fällig, wenn im Einfamilienhaus mehr als ein Drittel der Fenster getauscht oder der Dachfläche abgedichtet wird.</p>`);
+  }};
+
+// ---- airing the cellar ------------------------------------------------------------------------------------
+// the answer for this moment comes from keller.js, at once and without Python
+function cellarNow() {
+  const ids = ["ce-ti", "ce-pi", "ce-te", "ce-pe"], v = ids.map(numOf), wall = numOf("ce-tw"), box = $("ce-now");
+  if (v.some(x => x === null) || [...ids, "ce-tw"].some(id => !$(id).checkValidity())) { box.innerHTML = `<p class="note">Bitte alle vier Werte eintragen, die Feuchte zwischen 5 und 100 %.</p>`; return; }
+  const [ti, pi, te, pe] = v, r = window.airingNow(ti, pi / 100, te, pe / 100, wall ?? undefined), g = fmt(Math.abs(r.water), 1), mixed = fmt(100 * r.phi_mixed);
+  const head = {yes: "✓ Ja, lüften trocknet", no: "✕ Nein, Fenster zu", even: "≈ Bringt gerade nichts"}[r.answer];
+  const fate = r.phi_mixed >= 1 ? "Im Keller abgekühlt könnte die Außenluft ihr Wasser nicht mehr halten, es schlägt sich nieder" : `Im Keller hätte die Außenluft ${mixed} % Feuchte`;
+  const why = {yes: `${fate}. Jeder Kubikmeter getauschte Luft trägt ${g} g Wasser hinaus.${te < 5 ? " Kurz und kräftig lüften, sonst kühlen die Wände aus." : ""}`,
+    no: `${fate}. Jeder Kubikmeter getauschte Luft bringt ${g} g Wasser herein.`,
+    even: `${fate}, fast wie jetzt. Der Unterschied ist kleiner als die Messgenauigkeit üblicher Geräte.`}[r.answer];
+  const wet = r.answer !== "yes" && r.condenses ? ` An der kältesten Wand (${fmt(r.theta_wall, 1)} °C) gibt es Tauwasser.` : "";
+  box.innerHTML = `<p class="verdict ce-head" data-answer="${r.answer}"><b>${head}.</b> ${why}${wet}</p>
+    <div class="badges"><span class="badge">Taupunkt Keller ${fmt(r.dew_i, 1)} °C</span><span class="badge">Taupunkt draußen ${fmt(r.dew_e, 1)} °C</span>${badge(!r.mould, r.phi_wall >= 1 ? "kälteste Wand ist nass" : `${fmt(100 * r.phi_wall)} % an der kältesten Wand${r.mould ? ", Schimmel möglich" : ""}`)}</div>
+    ${r.mould && r.answer !== "yes" ? `<p class="note">Der Keller ist schon zu feucht, und Lüften hilft gerade nicht. Dann hilft ein Luftentfeuchter bei geschlossenem Fenster.</p>` : ""}`;
+}
+for (const id of ["ce-ti", "ce-pi", "ce-te", "ce-pe", "ce-tw"]) $(id).addEventListener("input", cellarNow);
+cellarNow();
+TOOLS.cellar = {title: "Keller lüften",
+  run: () => ask("cellar_year", {...climate(), winter: numOf("ce-w") ?? 9, summer: numOf("ce-s") ?? 17, area: numOf("ce-a"), water: numOf("ce-g") ?? 1, n_open: numOf("ce-n") ?? 2}),
+  draw(r) {
+    const FULL = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split(" ");
+    const by = Object.fromEntries(r.habits.map(h => [h.key, h])), m = r.months, dry = FULL.filter((_, i) => m.dries[i] >= 0.9), damp = FULL.filter((_, i) => m.dries[i] <= 0.25);
+    const least = Math.min(...r.habits.map(h => h.mould_days)), rule = by.taupunkt, days = n => `${n} ${n === 1 ? "Tag" : "Tage"}`;
+    const W = 640, Hh = 270, a = axes(W, Hh, 0, 12, 40, 100, "", "% Feuchte an der kältesten Wand", 40, 30), xs = MON.map((_, i) => i + 0.5);
+    a.g = a.g.replace(/<text x="[^"]*" y="[^"]*" text-anchor="middle"[^>]*>[^<]*<\/text>/g, "");
+    const S = [["zu", "var(--mute)"], ["tag", "var(--brick)"], ["taupunkt", "var(--cold)"]].map(([k, c]) => ({t: by[k].label, v: by[k].phi_wall.map(x => 100 * x), c}));
+    // two hues around 70 %: amber dries, blue wets
+    const cell = v => { const d = Math.max(-1, Math.min(1, (v - 0.7) / 0.25)); return `<td style="background:color-mix(in srgb,${d < 0 ? "#d99a3d" : "var(--cold)"} ${Math.round(55 * Math.abs(d))}%,transparent)">${fmt(100 * v)}</td>`; };
+    out("cellar", `<p class="verdict">${dry.length ? `Lüften trocknet fast immer im ${list(dry)}.` : "In keinem Monat trocknet Lüften fast immer."} ${damp.length ? `Im ${list(damp)} hilft es nur selten, meist ist die Außenluft dann zu feucht.` : ""}
+      Bleibt der Keller zu, ist die kälteste Wand an ${days(by.zu.mould_days)}${by.zu.mould_days === 1 ? "" : "n"} im Jahr zu feucht. <b>Wer nur lüftet, wenn es trocknet, kommt auf ${days(rule.mould_days)}</b> und muss dafür ${fmt(rule.open_hours)} Stunden offen haben.${least > 60 ? " Ganz ohne feuchte Zeit geht es hier durch Lüften nicht. Im Sommer hilft dann ein Luftentfeuchter bei geschlossenem Fenster." : ""}</p>
+      <div class="ws-res"><div><h4>So feucht wäre die Außenluft im Keller, in %</h4><div class="tbl"><table class="var heat ce-field"><thead><tr><th>Uhr</th>${r.field[0].map((_, i) => `<th>${3 * i}–${3 * i + 3}</th>`).join("")}</tr></thead><tbody>${r.field.map((q, i) => `<tr><td>${MON[i]}</td>${q.map(cell).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="legend"><span><i style="background:#d99a3d"></i>unter 70 %: trocknet</span><span><i style="background:var(--cold)"></i>über 70 %: feucht, ab 100 % Tauwasser</span></p>
+      <p class="note">Mittelwerte. An einzelnen Tagen ist es anders, dafür ist die Antwort oben da.</p></div>
+      <div><h4>Feuchte an der kältesten Wand</h4><svg id="ce-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Feuchte an der kältesten Kellerwand je Monat">${a.g}${xs.map((x, i) => `<text x="${a.X(x)}" y="${Hh - 10}" text-anchor="middle" font-size="13" fill="var(--mute)">${MON[i]}</text>`).join("")}<line x1="${a.X(0)}" x2="${a.X(12)}" y1="${a.Y(80)}" y2="${a.Y(80)}" stroke="var(--ink)" stroke-dasharray="6 4"/><text x="${a.X(12)}" y="${a.Y(80) + 15}" text-anchor="end" font-size="12" fill="var(--ink)">80 %: Schimmel möglich</text>${S.map(q => curve(a, xs, q.v, q.c)).join("")}</svg>
+      <p class="legend">${S.map(q => key(q.c, q.t)).join("")}</p></div></div>
+      <h4>Fünf Gewohnheiten im Vergleich</h4><div class="tbl"><table class="var plain"><thead><tr><th>Fenster</th><th>Wand zu feucht, Tage</th><th>Tauwasser, Tage</th><th>offen, Stunden</th><th>Wasser hinaus Juni bis August, l</th></tr></thead><tbody>
+      ${r.habits.map(h => `<tr${h.key === "taupunkt" ? ' class="sel"' : ""}><td>${esc(h.label)}</td><td>${h.mould_days}</td><td>${h.wet_days}</td><td>${fmt(h.open_hours)}</td><td>${h.out_summer < 0 ? "−" : ""}${fmt(Math.abs(h.out_summer))}</td></tr>`).join("")}</tbody></table></div>
+      <p class="note">Keller mit ${fmt(r.area)} m²${r.area_from === "house" ? " (Kellerdecke des Hauses)" : r.area_from === "assumed" ? " (angenommen, das Haus hat keinen Keller in der Datei)" : ""} und 2,1 m Höhe. Zu feucht heißt: im Tagesmittel mindestens 80 % an der kältesten Wand, die 2 K kälter ist als die Kellerluft. Geschlossen wechselt die Luft 0,1-mal je Stunde. „Nur offen, wenn es trocknet“ heißt: Taupunkt draußen mindestens 1 K tiefer, kein Frost, Keller über 60 % Feuchte. So arbeitet auch eine Taupunktsteuerung mit Lüfter.
+      Vereinfacht: Die Wände speichern Feuchte mit einem festen Wert, und Lüften ändert die Kellertemperatur nicht. In Wirklichkeit kühlt Dauerlüften den Keller im Winter aus. Gegen Wasser, das durch die Wand drückt, hilft Lüften nicht, das ist ein Fall für die Abdichtung.</p>`);
+    readout($("ce-svg"), a, xs, S, i => MON[i], "%");
   }};
 
 // ---- small levers (collapsed below the group "Sanieren", not in the report) ------------------------------
@@ -1011,10 +1156,12 @@ const READ = {
   use: "Passt die Rechnung zum tatsächlichen Verbrauch? Die rote Linie zeigt den gerechneten Verbrauch, wenn alle Räume wärmer oder kühler sind als in der Norm (0 heißt: Normtemperatur). Wo sie die gestrichelte Linie trifft, stimmen Rechnung und Verbrauch überein.",
   hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
   hb: "Bekommt jeder Heizkörper das Wasser, das er braucht, und passt es zum Wärmeerzeuger? Eine Wärmepumpe braucht viel Wasser und wenig Vorlauf, ein Brennwertkessel einen kühlen Rücklauf. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Gerät zu den Heizkörpern kommt und wie viel jeder bekommt.",
+  dhw: "Wie viel der Wärme für das Warmwasser kommt am Hahn an? Speicher und Rohre sind Tag und Nacht warm und geben Wärme ab, vor allem, wenn eine Zirkulationspumpe das Wasser im Kreis führt. Zu kalt darf es aber auch nicht sein: Zwischen 25 und 45 °C vermehren sich Legionellen.",
+  cellar: "Wann trocknet Lüften den Keller, und wann holt es Wasser hinein? Die erste Tabelle zeigt, wie feucht die Außenluft wäre, wenn sie im Keller abgekühlt oder erwärmt ist. Blau heißt feucht. Das Bild zeigt die Feuchte an der kältesten Kellerwand je nach Lüftungsgewohnheit. Über 80 % kann Schimmel wachsen.",
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
 const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", week: "Hitzewoche", comfort: "Behaglichkeit nach Raum und Zeit", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", range: "Sicherheit der Heizlast",
-  use: "Rechnung und Verbrauch", hp: "Wärmepumpe und Photovoltaik", hb: "Hydraulischer Abgleich", air: "Lüftung und Feuchte"};
+  use: "Rechnung und Verbrauch", hp: "Wärmepumpe und Photovoltaik", hb: "Hydraulischer Abgleich", dhw: "Warmwasser und Zirkulation", air: "Lüftung und Feuchte", cellar: "Keller lüften"};
 // one line per tool for the first page
 const SUM = {
   plan(r) { const a = r.steps[0], b = r.steps[r.steps.length - 1], n = Object.values(r.notes), c = n.reduce((s, x) => s + x.cost, 0), g = n.reduce((s, x) => s + x.subsidy, 0);
@@ -1028,12 +1175,14 @@ const SUM = {
   use: r => `Der gemessene Verbrauch beträgt ${fmt(100 * r.ratio)} % des gerechneten.`,
   hp: r => `Eine Wärmepumpe mit ${fmt(r.power, 1)} kW erreicht die Jahresarbeitszahl ${fmt(r.spf_total, 1)} bei ${fmt(r.theta_v)} °C Vorlauf am kältesten Tag.`,
   hb: r => r.source === "gas" ? `Mit Gaskessel und ${fmt(r.theta_v)} °C Vorlauf nehmen die Heizkreise ${fmt(r.flow_circuits)} l/h, das Wasser kommt am kältesten Tag mit ${fmt(r.theta_r_hp)} °C zurück. ${fmt(100 * r.boiler.condensing)} % der Wärme fallen mit Kondensation an.` : `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator && !r.separator_file ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`,
+  dhw: r => `Speicher und Rohre verlieren ${kwh(r.heat - r.useful)} im Jahr, am Hahn kommen ${kwh(r.useful)} an. Warmwasser kostet ${fmt(r.cost)} € im Jahr.${r.levers.length && r.levers[0].euro > 0 ? ` Am meisten spart: ${esc(r.levers[0].label)} (${fmt(r.levers[0].euro)} € im Jahr).` : ""}`,
+  cellar(r) { const z = r.habits.find(x => x.key === "zu"), t = r.habits.find(x => x.key === "taupunkt"); return `Bleibt der Keller zu, ist es an der kältesten Wand an ${z.mould_days} Tagen im Jahr zu feucht (80 % und mehr). Wer nur lüftet, wenn es trocknet, kommt auf ${t.mould_days} Tage.`; },
   air: r => r.needed ? "Die Fugen allein halten das Haus nicht trocken, eine lüftungstechnische Maßnahme ist nötig." : "Die Luft durch die Fugen reicht rechnerisch für den Feuchteschutz.",
 };
 const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
 // the form of a tool as text: label and present value
 function inputsOf(k) {
-  const rows = [...$("t-" + k).querySelectorAll(".ws-top label")].map(l => {
+  const rows = [...$("t-" + k).querySelectorAll(".ws-top:not(.now) label")].map(l => {
     const el = l.querySelector("select, input"), c = l.cloneNode(true);
     if (el.type === "checkbox") return row(l.textContent.trim(), el.checked ? "ja" : "nein");
     for (const x of c.querySelectorAll("select, input, small")) x.remove();
@@ -1041,7 +1190,7 @@ function inputsOf(k) {
     return row(c.innerHTML.trim(), esc(v));
   });
   if (k === "plan") rows.push(row("Gaspreis, ct/kWh", fmt(numOf("p-gas") || 11, 1)), row("Strompreis für die Wärmepumpe, ct/kWh", fmt(numOf("p-strom") || 27, 1)), row("CO₂-Preis ab 2028", esc($("k-szen").selectedOptions[0].text)));
-  if (!["plan", "use"].includes(k)) rows.unshift(row("Gerechnet für", val("zu") === "saniert" ? "Haus nach den Maßnahmen" : "Haus heute"));
+  if (!AS_IS.includes(k)) rows.unshift(row("Gerechnet für", val("zu") === "saniert" ? "Haus nach den Maßnahmen" : "Haus heute"));
   return `<h4>Eingaben</h4><div class="in">${rows.join("")}</div>`;
 }
 const FLOOR = {KG: "Kellergeschoss", EG: "Erdgeschoss", OG: "Obergeschoss", DG: "Dachgeschoss"};
@@ -1053,7 +1202,7 @@ function buildReport() {
   body.innerHTML = `<h1>${esc(val("re-t").trim() || h.label.replace(/ \(eigenes\)$/, ""))}</h1><p class="lede">Energetische Untersuchung vom ${new Date().toLocaleDateString("de-DE", {day: "numeric", month: "long", year: "numeric"})}${by ? ", bearbeitet von " + esc(by) : ""}</p>
     <p class="verdict">Dieser Bericht beschreibt, wie viel Wärme das Haus verliert, was Verbesserungen bringen und kosten und worauf dabei zu achten ist. Grundlage ist eine Beschreibung des Hauses mit Räumen, Flächen und Wandaufbauten. Alle Werte sind gerechnet, nicht gemessen, soweit nichts anderes dabeisteht. Fachwörter erklärt die letzte Seite.</p>
     ${val("re-n").trim() ? `<h2>Anmerkungen</h2><p class="verdict">${esc(val("re-n").trim())}</p>` : ""}
-    ${done.length ? `<section><h2>Das Wichtigste</h2><ul>${done.map(k => `<li><b>${NAME[k]}.</b> ${SUM[k](answers[k])}${!["plan", "use"].includes(k) && val("zu") === "saniert" ? " Gilt nach den Maßnahmen." : ""}</li>`).join("")}</ul></section>` : ""}
+    ${done.length ? `<section><h2>Das Wichtigste</h2><ul>${done.map(k => `<li><b>${NAME[k]}.</b> ${SUM[k](answers[k])}${!AS_IS.includes(k) && val("zu") === "saniert" ? " Gilt nach den Maßnahmen." : ""}</li>`).join("")}</ul></section>` : ""}
     <section><h2>Das Haus heute</h2><div class="figs">${fig(fmt(h.area) + " m²", "beheizte Fläche")}${fig(fmt(h.phi_HL / 1000, 1) + " kW", `Heizlast bei ${fmt(h.theta_e)} °C draußen`)}${h.Q_ref ? fig(fmt(h.Q_ref / 1000, 1) + " MWh", "Heizwärme im mittleren Klimajahr") : ""}${fig(fmt(h.n50, 1) + " je Stunde", "Luftwechsel bei 50 Pa (n<sub>50</sub>)")}</div>
     <div class="in">${row("Klimajahr der Rechnungen", esc(kl))}${row("Norm-Außentemperatur", fmt(h.theta_e) + " °C")}</div></section>
     ${$("plans").hidden ? "" : `<section class="new"><h2>Grundrisse mit Heizlast</h2><p class="note">${(h.floors || []).some(f => !f.scaled) ? "Die Grundrisse sind ein Schema: Raumgrößen nach Fläche, Lage nach den Außenwänden." : "Die Grundrisse sind maßstäblich."}${(h.floors || []).some(f => (f.below || []).length) ? " Gestrichelt sind niedrigere Gebäudeteile darunter." : ""} Blau sind Fenster. Je dunkler das Rot, desto mehr Heizleistung braucht der Raum je Quadratmeter (W/m²). Neben dem Geschoss steht seine Heizlast in kW, N zeigt nach Norden.${short.length ? " " + short.map(n => `${n}: ${FLOOR[n]}`).join(", ") + "." : ""}</p><div class="plans">${clone("plans")}</div></section>`}
@@ -1079,10 +1228,10 @@ $("re-print").addEventListener("click", async () => {
 });
 
 // ---- changes of house and climate -----------------------------------------------------------------------------
-for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"],
+for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"], cellar: ["ce-w", "ce-s", "ce-a", "ce-g", "ce-n"],
   hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-p", "hp-fi"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
-for (const id of ["p-gas", "p-strom", "k-szen"]) $(id).addEventListener("change", () => invalidate(["plan"]));
+for (const id of ["p-gas", "p-strom", "k-szen"]) $(id).addEventListener("change", () => invalidate(["plan", "dhw"]));
 let seen = null, seenClimate = null;
 window.HL.onRender = () => {
   const st = window.HL.state(), h = window.HL.house();
@@ -1092,7 +1241,7 @@ window.HL.onRender = () => {
   invalidate();
   if (!house) return;
   ms = JSON.parse(JSON.stringify(h.measures || []));
-  drawMeasures(); rangeInputs(); floorOptions();
+  drawMeasures(); rangeInputs(); floorOptions(); cellarDefaults(h);
   $("we-r").innerHTML = `<option value="">das wärmste</option>` + (h.floors || []).flatMap(f => f.rooms.filter(q => q.heated).map(q => `<option value="${esc(q.name)}">${esc(q.name)}</option>`)).join("");
   const walls = (h.constructions || []).filter(c => c.group === "wand" && c.layers);
   $("mo-w").innerHTML = walls.map(c => `<option value="${esc(c.name)}">${esc(c.label || c.name)}</option>`).join("") || `<option value="">kein Schichtaufbau bekannt</option>`;
