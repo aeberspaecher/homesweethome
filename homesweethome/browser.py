@@ -192,6 +192,40 @@ def quick_house(params):
     return json.dumps({"yaml": yaml.safe_dump(d, allow_unicode=True, sort_keys=False)}, ensure_ascii=False)
 
 
+def heating_form(text, form="null", generator="", action="read"):
+    """The form for radiators and strands (`homesweethome.heating_form`).
+
+    Parameters
+    ----------
+    text : str
+        The building as YAML or JSON.
+    form : str
+        JSON of the filled form, for "write" and "reroute".
+    generator : str
+        Storey of the heat generator, for "suggest" and "reroute".
+    action : {"read", "suggest", "reroute", "write"}
+
+    Returns
+    -------
+    str
+        JSON of the form, for "write" JSON with "yaml" (the new building file), or with "error".
+    """
+    from . import heating_form as hf
+    try:
+        data, f = _parse(text), json.loads(form)
+        if not isinstance(data, dict) or "rooms" not in data:
+            raise ValueError("Die Datei beschreibt kein Gebäude: es fehlt die Liste 'rooms'.")
+        if action == "write":
+            return json.dumps({"yaml": hf.to_yaml(hf.write_form(data, f))}, ensure_ascii=False)
+        out = {"read": lambda: hf.read_form(data), "suggest": lambda: hf.suggest(data, generator or None),
+               "reroute": lambda: hf.reroute(data, f, generator)}[action]()
+        return json.dumps(_clean(out), ensure_ascii=False)
+    except KeyError as err:
+        return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
+    except (ValueError, TypeError) as err:
+        return json.dumps({"error": str(err)}, ensure_ascii=False)
+
+
 @lru_cache(maxsize=4)
 def _building(text):
     data = _parse(text)

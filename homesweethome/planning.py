@@ -781,7 +781,7 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
         l/h: flow_circuits, flow_design, flow_min, flow_line; separator (bool), spread_circuits (K),
         theta_r, theta_r_hp, dp_line, dp_needed, dp_available (kPa), line_length (m), line_d (mm);
         pressure (`placement.fill_pressure`), tight, loud (names of emitters), pipes (segments with too
-        much friction), short (names); circuits (name, theta_v, mixed, head in m, flow, strands
+        much friction), short (names), cold_rooms (heated rooms without emitter and their heat load); circuits (name, theta_v, mixed, head in m, flow, strands
         of rows with emitter, floor, phi, theta_r, flow, dp_valve in kPa, kv, buoyancy in Pa, d in mm, length);
         floors (the same house with the unit in every storey: head of the circuits without mixer in m,
         dp_needed in kPa, highest friction R in Pa/m and where, pre-charge, line_length and number of loud valves), levels (storey -> m) and curve (theta_v, flow, dp_needed
@@ -790,12 +790,13 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
     from .constants import HP_HEAD, RHO_WATER
     from .hvac.heating_curve import HeatingCurve
     from .hvac.hydraulics import G
+    from .hvac.system import circuit_problems, rooms_without_emitter
     from .hvac.placement import buoyancy, floor_levels, generator_floor, heat_pump_balance, segments
     if building.heating is None:
-        raise ValueError("Das Haus nennt keine Heizkreise. Tragen Sie in der Gebäudedatei die Heizkörper "
-                         "(emitters) und die Stränge in ihrer Reihenfolge (heating) ein; das Siedlungshaus 1928 ist ein Beispiel.")
-    issues = building.check()
-    if any("heating:" in i or "emitter" in i for i in issues):
+        raise ValueError("Das Haus nennt noch keine Heizkreise. Bitte oben unter „Heizkörper und Stränge eintragen“ "
+                         "ausfüllen; ein Vorschlag steht dort schon.")
+    issues = circuit_problems(building)
+    if issues:
         raise ValueError("Die Heizkreise passen nicht zu den Räumen: " + "; ".join(issues))
     given = lambda v: None if v in (None, "") else float(v)
     power, theta_v, flow_min, head, line_length = map(given, (power, theta_v, flow_min, head, line_length))
@@ -856,6 +857,8 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
             "line_length": _r(o.line_length), "line_d": _r(1000*o.line_d, 0),
             "pressure": {k: v if isinstance(v, bool) else _r(v) for k, v in o.pressure().items()},
             "tight": o.tight_valves, "loud": o.loud_valves, "short": [r.emitter.name for r in o.balance.rows if r.short],
+            "cold_rooms": [{"room": r.name, "phi": _r(r.phi_HL, 0)} for r in hl.rooms
+                           if r.name in rooms_without_emitter(building)],
             "pipes": [{"emitter": s["emitter"], "d": _r(1000*s["d"], 0), "R": _r(s["R"], 0), "flow": lph(s["flow"])}
                       for s in o.narrow_pipes],
             "circuits": circuits, "floors": floors, "levels": {k: _r(v) for k, v in floor_levels(building).items()},

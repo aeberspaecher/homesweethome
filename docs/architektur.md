@@ -308,6 +308,7 @@ homesweethome/
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv
 ├── ventilation.py     Lüftung: DIN 1946-6, Feuchte, CO₂, WRG, Ventilatorstrom        
 ├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551)
+├── heating_form.py    Heizkörper und Stränge als Formular: lesen, vorschlagen, schreiben
 └── hvac/
     ├── emitters.py      Heizkörper und Fußbodenheizung (DIN EN 442, DIN EN 1264)
     ├── system.py        Heizkörper je Raum, Heizkreise, Stränge, hydraulischer Abgleich
@@ -354,9 +355,15 @@ fragt nur ab und zeichnet:
 | Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
-| Wärmepumpe und Abgleich | `heat_pump_circuits` | `hvac.placement`, `hvac.system`; nur für Häuser mit `heating` |
+| Wärmepumpe und Abgleich | `heat_pump_circuits` | `hvac.placement`, `hvac.system`; braucht `heating`, das Formular darüber trägt es ein |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
 | Kleine Hebel (aufklappbar unter den Werkzeugen, nicht im Bericht) | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
+
+Das Formular „Heizkörper und Stränge“ (`heizform.js`, Rechnung in `heating_form.py`) füllt den Block `heating` ohne YAML.
+Es folgt dem Rohr: Jede Heizfläche steht einmal, an ihrem Platz im Strang, mit Raum, Bauart, Größe, Rohrlänge und
+Innendurchmesser; die Skizze der Stränge wächst beim Eintragen mit. Für ein Haus ohne Heizkreise schlägt `suggest`
+Plattenheizkörper nach der Heizlast (Typ 22, 70/55 °C) und Rohre mit höchstens 100 Pa/m vor. `reroute` teilt die Stränge für ein
+Gerät in einem anderen Geschoss auf, `write_form` schreibt sie in die Gebäudedatei, wobei deren Kommentare verloren gehen.
 
 Die Kosten der Maßnahmen (`planning.COSTS`) und die Streuungen der U-Werte
 (`planning.KNOWLEDGE`) sind Annahmen. Der Bericht sammelt die gerechneten Werkzeuge
