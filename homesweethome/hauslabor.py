@@ -399,6 +399,32 @@ def _layer(layer, heat_flow="horizontal"):
     return d
 
 
+def _cladding_name(layer):
+    if layer.is_air:
+        return "Lüftungsebene"
+    if len(layer.parts) == 2 and layer.is_air_part(1):
+        return f"Lattung {100*layer.frame_width:g}/{100*layer.d:g}, e = {100*layer.spacing:g} cm".replace(".", ",")
+    return layer.name
+
+
+def _spec_layers(layers, grids=False):
+    """Layers as in the YAML file; grid is written when asked for or with two framed layers."""
+    several = grids or sum(1 for l in layers if len(l.parts) == 2) > 1
+    out = []
+    for l in layers:
+        if l.is_air:
+            out.append({"d": l.d, "air": True})
+        elif l.homogeneous:
+            out.append([l.parts[0][0].key, l.d])
+        elif len(l.parts) == 2 and l.frame_width and l.spacing:
+            out.append({"d": l.d, "frame": l.parts[0][0].key, "infill": l.parts[1][0].key,
+                        "frame_width": l.frame_width, "spacing": l.spacing,
+                        **({"grid": l.grid} if several else {})})
+        else:                         # other mixed layers: area-weighted as the main part
+            out.append([max(l.parts, key=lambda p: p[1])[0].key, l.d])
+    return out
+
+
 def _spec(c):
     """The YAML spec of a construction (layers, window or U), for the page's editor."""
     if c.window is not None:
@@ -415,18 +441,10 @@ def _spec(c):
     a = c.assembly
     if a is None:
         return {"U": round(c.U, 3), **({} if c.g is None else {"g": c.g})}
-    layers = []
-    for l in a.layers:
-        if l.is_air:
-            layers.append({"d": l.d, "air": True})
-        elif l.homogeneous:
-            layers.append([l.parts[0][0].key, l.d])
-        elif len(l.parts) == 2 and l.frame_width and l.spacing:
-            layers.append({"d": l.d, "frame": l.parts[0][0].key, "infill": l.parts[1][0].key,
-                           "frame_width": l.frame_width, "spacing": l.spacing})
-        else:                         # other mixed layers: area-weighted as the main part
-            layers.append([max(l.parts, key=lambda p: p[1])[0].key, l.d])
-    return {"name": a.name, "heat_flow": a.heat_flow, "outside": a.outside, "layers": layers}
+    spec = {"name": a.name, "heat_flow": a.heat_flow, "outside": a.outside, "layers": _spec_layers(a.layers)}
+    if a.cladding:
+        spec["cladding"] = _spec_layers(a.cladding, grids=True)
+    return spec
 
 
 def moisture_checks(assembly, kind="wall", detail=False):
@@ -450,10 +468,11 @@ def moisture_checks(assembly, kind="wall", detail=False):
     dict or None
         glaser (condensation, mass and evaporation in kg/m^2, passed, summary,
         zones) and mould (theta_si, f_rsi, theta_si_min, passed), section
-        (label of the checked section).
+        (label of the checked section), lining (`glaser.lining_check`, or
+        None).
     """
     import math
-    from .glaser import glaser, mould_check
+    from .glaser import glaser, lining_check, mould_check
     if assembly.outside == "ground":
         return None
     secs = assembly.sections()
@@ -471,6 +490,7 @@ def moisture_checks(assembly, kind="wall", detail=False):
                    "max_condensate": chk["max_condensate"], "summary": g.summary(),
                    "zones": [{"x_in": z.x_in, "x_out": z.x_out, "mass": z.mass} for z in g.zones]},
         "mould": {k: (bool(v) if k == "passed" else round(float(v), 3)) for k, v in m.items()},
+        "lining": lining_check(assembly),
     }
     if detail:
         out["glaser"].update(x=g.x, sd=g.sd, theta=g.theta, p=g.p, p_sat=g.p_sat, p_i=g.p_i, p_e=g.p_e,
@@ -490,7 +510,9 @@ def constructions(building):
         (inside to outside, each with name, thickness d in m, air, R of an
         air layer, grid and parts with material key, name, area share,
         lambda and drawing colour) with heat_flow, R_si, R_se and the Glaser
-        kind (wall or roof) and moisture (`moisture_checks`), or,
+        kind (wall or roof), moisture (`moisture_checks`) and, if given,
+        cladding (name and d of the layers outside the ventilated cavity,
+        which do not count), or,
         for windows, glazing, frame, U_g, U_f and g. Plain U-values have
         neither. Every entry has spec, the construction as in the YAML file.
     """
@@ -507,6 +529,8 @@ def constructions(building):
                 if c.assembly is not None:
                     a = c.assembly
                     d["layers"] = [_layer(l, a.heat_flow) for l in a.layers]
+                    if a.cladding:
+                        d["cladding"] = [{"name": _cladding_name(l), "d": round(l.d, 4)} for l in a.cladding]
                     d.update(heat_flow=a.heat_flow, R_si=a.R_si, R_se=a.R_se,
                              kind="roof" if g == "dach" else "wall")
                     d["moisture"] = moisture_checks(a, d["kind"])

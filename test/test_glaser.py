@@ -3,7 +3,7 @@ import pytest
 
 from homesweethome.assembly import Assembly, Layer
 from homesweethome.constants import DAY, DELTA_AIR
-from homesweethome.glaser import drying_reserve, glaser, mould_check
+from homesweethome.glaser import drying_reserve, glaser, lining_check, mould_check
 from homesweethome.materials import Material, default_db
 from homesweethome.moisture import saturation_pressure, vapour_pressure
 
@@ -140,3 +140,35 @@ def test_interior_insulation_no_proof_stages():
     # stage boundaries are inclusive
     assert interior_insulation_no_proof(1.0, 0.5)
     assert not interior_insulation_no_proof(1.0, 0.49)
+
+
+# --- plasterboard on battens ----------------------------------------------------------------
+
+def test_lining_check_of_a_barrier_by_hand():
+    foil = Layer(FOIL, 0.0002)
+    # 6 cm insulation inside, 14 cm outside of the barrier
+    a = Assembly([Layer(BOARD, 0.0125), Layer(INS, 0.06), foil, Layer(INS, 0.14)], heat_flow="up",
+                 outside="ventilated")
+    r_in = 0.0125/0.25 + 0.06/0.035
+    r = r_in + 0.0002/0.4 + 0.14/0.035
+    theta = 20 - 25*(0.25 + r_in)/(0.25 + r + 0.04)
+    c = lining_check(a)
+    assert c["plane"] == "barrier"
+    assert c["theta"] == pytest.approx(theta)
+    assert c["phi"] == pytest.approx(vapour_pressure(20, 0.5)/saturation_pressure(theta))
+    assert c["R_share"] == pytest.approx((0.10 + r_in)/(r + 0.20))
+    assert c["R_share"] > c["R_share_max"] and not c["passed"]
+    # the same barrier behind the bare board stays warm
+    assert lining_check(Assembly([Layer(BOARD, 0.0125), foil, Layer(INS, 0.14)]))["passed"]
+
+
+def test_lining_check_of_the_air_space_on_a_cold_wall():
+    a = Assembly([Layer(BOARD, 0.0125), Layer.air(0.03), Layer(BRICK, 0.365)])
+    c = lining_check(a)
+    theta = 20 - 25*(0.25 + 0.05 + 0.18)/(0.25 + 0.05 + 0.18 + 0.365/0.81 + 0.04)
+    assert c["plane"] == "cavity" and c["theta"] == pytest.approx(theta)
+    assert c["phi"] > 1 and not c["passed"] and c["R_share_max"] is None
+    # no lining, no check
+    assert lining_check(Assembly([Layer(BRICK, 0.365)])) is None
+    # a roofing membrane outside the insulation is not a vapour barrier of the lining
+    assert lining_check(Assembly([Layer(BOARD, 0.0125), Layer(INS, 0.14), Layer(FOIL, 0.0002)])) is None

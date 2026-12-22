@@ -137,7 +137,11 @@ def assembly_report(spec, kind=None, theta_i=20.0, theta_e=-5.0):
     except KeyError as err:
         return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
     except (ValueError, TypeError, ZeroDivisionError) as err:
-        return json.dumps({"error": str(err)}, ensure_ascii=False)
+        text = str(err)
+        if "have different fractions" in text:
+            text = ("Längs zueinander können nur Hölzer mit gleichem Holzanteil liegen."
+                    " Bei anderer Breite oder anderem Abstand bitte „quer“ ankreuzen.")
+        return json.dumps({"error": text}, ensure_ascii=False)
     out = {"U": c.U}
     if c.window is not None:
         w = c.window

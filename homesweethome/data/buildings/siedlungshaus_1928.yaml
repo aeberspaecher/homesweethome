@@ -39,6 +39,9 @@ assemblies:
       - [kalkputz, 0.015]
       - [holzwolle_hwl, 0.025]
       - {d: 0.14, frame: nadelholz, infill: strohlehm_1200, frame_width: 0.08, spacing: 0.80}
+    cladding:                  # Ziegel auf Traglattung: nur gezeichnet, zählt nicht im U-Wert
+      - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.34, grid: B}
+      - [dachziegel, 0.015]
   kehlbalkendecke:
     name: Kehlbalkendecke zum Spitzboden mit Schlackeschüttung
     heat_flow: up
