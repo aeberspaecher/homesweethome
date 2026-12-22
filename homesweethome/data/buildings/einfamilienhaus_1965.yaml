@@ -3,6 +3,14 @@
 # Dachraum über der obersten Geschossdecke, Bodenplatte ohne Keller.
 # Außenwandflächen in Außenmaßen (Geschosshöhe 2,9 m) abzüglich Öffnungen,
 # Innenwände und Raumflächen in Innenmaßen. Typische Werte, kein reales Haus.
+# Erfundene Heizung mit Geschichte, damit es etwas zu finden gibt:
+# - Die Gliederheizkörper von 1965 sind für 90/70 °C, Einfachglas und eine ungedämmte Decke bemessen, und das
+#   reichlich, rund die Hälfte zu groß. Mit den Fenstern der 1980er und 4 cm Dämmung auf der Decke genügen
+#   ihnen heute gut 60 °C.
+# - Das Bad bremst: Statt des zweiten Gliederheizkörpers hängt dort ein schwächerer Handtuchheizkörper. Seinetwegen
+#   braucht das ganze Haus rund 70 °C.
+# - In der Küche wich der alte Heizkörper der Einbauküche; der flache Ersatz ist der nächste Engpass.
+# - Im Wohnzimmer stecken die Heizkörper hinter Verkleidungen. Sie frei zu machen kostet nichts.
 name: Einfamilienhaus 1965 (Bestand)
 location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
 n50: 6.0
@@ -34,6 +42,9 @@ rooms:
     floor: EG
     area: 28.0
     height: 2.5
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 18, installation: verkleidung_glieder}   # Westfenster
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 18, installation: verkleidung_glieder}   # Südfenster
     elements:
       - {assembly: aussenwand, area: 12.95, to: outside, orientation: S}
       - {assembly: fenster, area: 2.25, to: outside, orientation: S, name: fenster_gross}
@@ -47,6 +58,9 @@ rooms:
     floor: EG
     area: 14.0
     height: 2.5
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 13}
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 13}
     elements:
       - {assembly: aussenwand, area: 10.04, to: outside, orientation: S}
       - {assembly: fenster, area: 1.56, to: outside, orientation: S, name: fenster}
@@ -59,6 +73,8 @@ rooms:
     floor: EG
     area: 12.0
     height: 2.5
+    emitters:
+      - {type: 11, height: 0.6, length: 2.0}   # seit der Einbauküche
     elements:
       - {assembly: aussenwand, area: 10.04, to: outside, orientation: E}
       - {assembly: fenster, area: 1.56, to: outside, orientation: E, name: fenster}
@@ -71,6 +87,8 @@ rooms:
     floor: EG
     area: 3.0
     height: 2.5
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.11, sections: 10}
     elements:
       - {assembly: aussenwand, area: 3.87, to: outside, orientation: N}
       - {assembly: fenster, area: 0.48, to: outside, orientation: N, name: fenster_klein}
@@ -81,6 +99,8 @@ rooms:
     floor: EG
     area: 14.0
     height: 2.5
+    emitters:
+      - {kind: gliederheizkoerper, height: 1.0, depth: 0.22, sections: 15}
     elements:
       - {assembly: aussenwand, area: 12.40, to: outside, orientation: N}
       - {assembly: tuer, area: 2.10, to: outside, orientation: N, name: haustuer, opening: true}
@@ -95,6 +115,9 @@ rooms:
     floor: OG
     area: 16.0
     height: 2.5
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 17}
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 17}
     elements:
       - {assembly: aussenwand, area: 15.15, to: outside, orientation: S}
       - {assembly: fenster, area: 2.25, to: outside, orientation: S, name: fenster_gross}
@@ -107,6 +130,8 @@ rooms:
     floor: OG
     area: 13.0
     height: 2.5
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 28}
     elements:
       - {assembly: aussenwand, area: 10.04, to: outside, orientation: S}
       - {assembly: fenster, area: 1.56, to: outside, orientation: S, name: fenster}
@@ -120,6 +145,9 @@ rooms:
     floor: OG
     area: 9.0
     height: 2.5
+    emitters:
+      - {name: Bad Fenster, kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 16}
+      - {name: Bad Handtuch, kind: badheizkoerper, phi_n: 1050}   # Typenschild 75/65/20, vorher wie am Fenster
     elements:
       - {assembly: aussenwand, area: 10.04, to: outside, orientation: E}
       - {assembly: fenster, area: 1.56, to: outside, orientation: E, name: fenster}
@@ -133,6 +161,8 @@ rooms:
     floor: OG
     area: 12.0
     height: 2.5
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 24}
     elements:
       - {assembly: aussenwand, area: 12.94, to: outside, orientation: N}
       - {assembly: fenster, area: 1.56, to: outside, orientation: N, name: fenster}
@@ -145,6 +175,8 @@ rooms:
     floor: OG
     area: 8.0
     height: 2.5
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.16, sections: 10}
     elements:
       - {assembly: aussenwand, area: 3.87, to: outside, orientation: N}
       - {assembly: fenster, area: 0.48, to: outside, orientation: N, name: fenster_klein}
@@ -153,3 +185,18 @@ rooms:
       - {assembly: innenwand, area: 5.0, to: Bad}
       - {assembly: innenwand, area: 6.0, to: Kind 2}
       - {assembly: oberste_decke, area: 8.0, to: unheated, b_u: 0.8, tilt: 0}
+# Heizung: Kessel im Erdgeschoss, ein Heizkreis, zwei Stränge. Im EG läuft das Rohr als Ring um das Haus
+# (Tichelmann: Der Rücklauf läuft in derselben Richtung weiter), oben als üblicher Zweirohrstrang mit dem Bad am
+# Ende. Je Strang [Name, Rohrlänge ab dem vorigen in m, ggf. Innendurchmesser ab hier in m].
+heating:
+  generator: EG             # kein Keller: Der Kessel steht im Flur
+  circuits:
+    - name: Heizkörper
+      theta_v: 70
+      theta_r: 55
+      strands:
+        - name: Ring EG
+          layout: tichelmann
+          emitters: [[Flur, 3.0, 0.020], [Wohnen 1, 7.0], [Wohnen 2, 6.0], [Arbeiten 1, 5.0], [Arbeiten 2, 4.0, 0.016], [Küche, 6.0], [WC, 5.0, 0.013]]
+        - name: Strang OG
+          emitters: [[Flur OG, 4.0, 0.020], [Kind 2, 4.0], [Eltern 1, 5.0], [Eltern 2, 4.0], [Kind 1, 7.0, 0.016], [Bad Fenster, 6.0], [Bad Handtuch, 3.0, 0.013]]

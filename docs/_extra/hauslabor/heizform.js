@@ -17,6 +17,10 @@ const KINDS = [
     .map(([k, t, p]) => ({key: "n" + k, label: t, short: t.split(",")[0], make: () => ({kind: k, phi_n: p}), is: s => "phi_n" in s && (s.kind || "plattenheizkoerper") === k, fields: [["phi_n", "Normleistung, W", 1, 20, 20000, 10]]})),
   {key: "f", label: "Fußbodenheizung", short: "Fußboden", make: () => ({kind: "fussbodenheizung", area: 10, spacing: 0.15, q: 50}), is: s => s.kind === "fussbodenheizung",
     fields: [["area", "Fläche, m²", 1, 0.5, 500, 0.5], ["spacing", "Rohrabstand, cm", 100, 5, 40, 1]]}];
+// what stands in front of a radiator (constants.EMITTER_INSTALLATION), a number in the file is a factor of its own
+const INSTALLED = [["", "frei"], ["verkleidung_glieder", "Glieder, verkleidet"], ["verkleidung_glieder_offen", "Glieder, offene Verkleidung"], ["verkleidung_einreihig", "Typ 10, verkleidet"],
+  ["verkleidung_einreihig_konvektor", "Typ 11, verkleidet"], ["verkleidung_mehrreihig", "Typ 21 bis 33, verkleidet"], ["moebel_vor_nische", "Möbel davor"], ["sessel", "Sessel davor"], ["gardine_duenn", "dünne Gardine davor"], ["nische_anstossend", "stößt oben an die Nische"]];
+const installSelect = v => `<label style="width:11em">Einbau<select data-f="install">${(typeof v === "number" ? [...INSTALLED, [v, `Leistung ${fmt(100 * v)} %`]] : INSTALLED).map(([k, t]) => `<option value="${k}"${k === (v === "frei" ? "" : v ?? "") ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
 const kindOf = s => KINDS.find(k => k.is(s)) || KINDS[KINDS.length - 1];
 const round = (x, n = 4) => typeof x === "number" && isFinite(x) ? +x.toFixed(n) : null;
 const size = s => { const k = kindOf(s), n = v => fmt(100 * v);
@@ -76,6 +80,7 @@ function rowHtml(x, at, n) {
     <label style="width:10em">Raum<select data-f="room">${form.rooms.map(r => `<option${r.name === x.room ? " selected" : ""} value="${esc(r.name)}">${esc(r.name)}</option>`).join("")}</select></label>
     <label style="width:11em">Bauart<select data-f="kind">${KINDS.map(q => `<option value="${q.key}"${q === k ? " selected" : ""}>${q.label}</option>`).join("")}</select></label>
     ${k.fields.map(([f, t, u, lo, hi, st]) => input(t, "spec." + f, round((x.spec[f] ?? NaN) * u, 2), `min="${lo}" max="${hi}" step="any"`, 7)).join("")}
+    ${k.key === "f" ? "" : installSelect(x.spec.installation)}
     ${input(i ? "Rohr davor, m" : "Rohr ab Gerät, m", "length", round(x.length, 2), 'min="0" max="200" step="any"', 8.5)}
     ${input("Rohr innen, mm", "d", round(x.d * 1000, 1), 'min="6" max="100" step="any"', 7.5)}
     ${k.key === "f" ? "" : `<label style="width:9.6em">Anschluss<select data-f="block"><option value="">Zweirohr</option><option value="1"${x.onepipe ? " selected" : ""}>Hahnblock</option></select></label>`}
@@ -161,6 +166,10 @@ $("hf-body").addEventListener("change", e => {
   }
   else if (f === "room") { row(p).room = e.target.value; row(p).name = ""; preview(); }
   else if (f === "block") { Object.assign(row(p), {onepipe: e.target.value ? 0.35 : 0, kvs: 1.6}); draw(); focus(p, "block"); }
+  else if (f === "install") {
+    const x = row(p).spec, v = e.target.value;
+    if (!v) delete x.installation; else x.installation = isNaN(v) ? v : +v;
+  }
   else if (f === "kind") { row(p).spec = KINDS.find(k => k.key === e.target.value).make(); if (e.target.value === "f") row(p).onepipe = 0; draw(); focus(p, "kind"); }
 });
 function focus(p, f) { $("hf-body").querySelector(`[data-at="${p.c}.${p.s}.${p.r}"] [data-f="${f}"]`)?.focus(); }

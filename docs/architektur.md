@@ -173,10 +173,15 @@ heating:
   Kellerräume. Steht das Gerät in der Mitte des Hauses, führt ein Strang nach oben und einer nach unten. Ohne Angabe gilt
   das unterste Geschoss. `hvac.placement.move_generator` setzt das Gerät probeweise in ein anderes Geschoss und schneidet die
   vorhandenen Stränge dort auf.
+- **Einbau:** `installation: verkleidung_glieder` mindert die Leistung eines Heizkörpers um den Faktor aus
+  `constants.EMITTER_INSTALLATION`; eine Zahl wie `0.9` gilt direkt.
 
 Wer nur `emitters` angibt, bekommt den nötigen Vorlauf je Raum (`renovation.supply_by_room`); mit `heating` rechnet
 `hvac.balance` den hydraulischen Abgleich und zeichnet das Schema. Beispiel mit zwei Heizkreisen:
-`siedlungshaus_1928.yaml`, gerechnet in Notebook 402 (Heizkörper und Heizkreise im Haus).
+`siedlungshaus_1928.yaml`, gerechnet in Notebook 402 (Heizkörper und Heizkreise im Haus). Die Anlage in
+`einfamilienhaus_1965.yaml` ist erfunden und zum Suchen gemacht: ein Bad mit schwachem Handtuchheizkörper, das den Vorlauf für alle
+bestimmt, ein flacher Heizkörper in der Küche, Verkleidungen im Wohnzimmer, ein Tichelmann-Ring im Erdgeschoss und ein
+Zweirohrstrang im Obergeschoss (Notebook 400 (Heizkreis und Heizkurve)).
 
 ![Hydraulikschema des Siedlungshauses 1928](figures/heizkreise.png)
 
@@ -431,7 +436,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Kleine Hebel | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
 
 Das Formular „Heizkörper und Stränge“ (`heizform.js`, Rechnung in `heating_form.py`) füllt den Block `heating` ohne YAML.
-Es folgt dem Rohr: Jede Heizfläche steht einmal, an ihrem Platz im Strang, mit Raum, Bauart, Größe, Rohrlänge und
+Es folgt dem Rohr: Jede Heizfläche steht einmal, an ihrem Platz im Strang, mit Raum, Bauart, Größe, Einbau (Verkleidung, Nische), Rohrlänge und
 Innendurchmesser; die Skizze der Stränge wächst beim Eintragen mit. Für ein Haus ohne Heizkreise schlägt `suggest`
 Plattenheizkörper nach der Heizlast (Typ 22, 70/55 °C) und Rohre mit höchstens 100 Pa/m vor. Hahnblock und Weiche lassen sich auswählen. `reroute` teilt die Stränge für ein
 Gerät in einem anderen Geschoss auf, `write_form` schreibt sie in die Gebäudedatei, wobei deren Kommentare verloren gehen.

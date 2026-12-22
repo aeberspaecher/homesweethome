@@ -56,6 +56,11 @@ from ..constants import (CP_WATER, EMITTER_INSTALLATION, EN442_RATING, FLOOR_EXC
 KIND_LABELS = {"plattenheizkoerper": "Plattenheizkörper", "gliederheizkoerper": "Gliederheizkörper",
                "badheizkoerper": "Badheizkörper", "konvektor": "Konvektor",
                "fussbodenheizung": "Fußbodenheizung"}
+#: What the description of an installed radiator adds, by key of `EMITTER_INSTALLATION`.
+INSTALLATION_LABELS = {"frei": "", "verkleidung_glieder_offen": "offene Verkleidung", "verkleidung_glieder": "verkleidet",
+                       "verkleidung_einreihig": "verkleidet", "verkleidung_einreihig_konvektor": "verkleidet",
+                       "verkleidung_mehrreihig": "verkleidet", "moebel_vor_nische": "Möbel davor",
+                       "sessel": "Sessel davor", "gardine_duenn": "Gardine davor", "nische_anstossend": "stößt an die Nische"}
 
 
 def log_mean_excess(theta_v, theta_r, theta_i):
@@ -223,6 +228,8 @@ class Emitter:
 
         >>> round(Emitter.radiator(2000.0).installed("moebel_vor_nische").phi_n)
         1700
+        >>> Emitter.panel(22, 0.6, 1.0).installed("moebel_vor_nische").description
+        'Typ 22, 600 × 1000 mm, Möbel davor'
         """
         if isinstance(situation, str):
             if situation not in EMITTER_INSTALLATION:
@@ -232,8 +239,9 @@ class Emitter:
             f = float(situation)
             if not 0 < f <= 1:
                 raise ValueError("installation factor must be in (0, 1]")
-        return Emitter(self.phi_n*f, self.n, self.dt_n, self.name, self.kind, self.label, self.area,
-                       self.spacing)
+        note = INSTALLATION_LABELS.get(situation, "" if f == 1 else f"nur {100*f:.0f} % Leistung")
+        label = f"{self.description}, {note}" if note else self.label
+        return Emitter(self.phi_n*f, self.n, self.dt_n, self.name, self.kind, label, self.area, self.spacing)
 
     @property
     def description(self):
