@@ -271,6 +271,15 @@ HP_LINE = 5.0
 BOILER_HEAD = 25e3
 BOILER_SPREAD = 20.0
 BOILER_MAX_FLOW = ((19.0, 1.2), (26.0, 1.4), (float("inf"), 1.6))
+#: Heating circulators: head at zero flow (m) and flow at zero head (m^3/h) of the usual sizes (Grundfos ALPHA2
+#: 25-40, 25-60, 25-80, data sheet), and the best efficiency of `hvac.Pump` with which the smallest one reaches an
+#: energy efficiency index of 0.21 and the others up to 0.30 (new pumps: at most 0.23, Regulation (EC) 641/2009).
+PUMP_SIZES = ((4.0, 2.4), (6.0, 3.0), (8.0, 3.6))
+PUMP_EFFICIENCY = 0.40
+#: Load profile of circulators: share of the full flow and share of the time (Regulation (EC) 641/2009, Annex II).
+PUMP_PROFILE = ((1.0, 0.06), (0.75, 0.15), (0.50, 0.35), (0.25, 0.44))
+#: A pump set this many times higher than needed counts as too strong (planning value).
+PUMP_EXCESS = 1.3
 #: Flue gas of a condensing boiler above its return, K, and highest usual supply temperature of radiators, degC.
 BOILER_APPROACH = 5.0
 BOILER_THETA_MAX = 75.0

@@ -1636,7 +1636,9 @@ function partFoot(c, ov) {
 // ---- hints: what to look out for (rules in hinweise.js) ----------------------------------------------------
 const HW_FIRST = 4;                  // shown at once, the rest behind a button
 let hwAll = false, hwShown = "";
-const hintsOf = (h, m) => window.HINTS.hints(h, s, {limits: DATA.limits, uNow: uNow(h, s), cat: k => (MAT[k] || {}).category,
+// with what "Hydraulischer Abgleich" found, as long as its answer holds for this house
+const hintsOf = (h, m) => [...houseHints(h, m), ...((window.HL && window.HL.toolHints) ? window.HL.toolHints() : [])].sort((a, b) => window.HINTS.LEVELS.indexOf(a.level) - window.HINTS.LEVELS.indexOf(b.level));
+const houseHints = (h, m) => window.HINTS.hints(h, s, {limits: DATA.limits, uNow: uNow(h, s), cat: k => (MAT[k] || {}).category,
   layers: specLayers, rooms: h.heating ? heatingRows(h, m).map(x => ({name: x.r.name, tv: x.tv})) : [], load: m.phi / ref.phi});
 const hintBody = q => `<p>${esc(q.why)}</p><ul>${q.todo.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
 function drawHints(h, m) {
@@ -1735,7 +1737,7 @@ function render() {
 window.HL = {
   $, fmt, esc, axes, path, planFloors, floorSvg, floorTitle, python, paint, pyStatus, analyseText, setFactor, setU, data: DATA, PRICES, price, setPrice, render,
   state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s), houseName, CLIMATE, adjusted: () => changesOf(s).length > 0, ownTemps: () => !!hlTemps(s.house) && Object.keys(hlTemps(s.house)).length > 0, changed: () => ({ti: s.ti !== base.ti, n: s.n !== base.n, wrg: s.wrg, nb: s.nb !== base.nb}),
-  hints: () => hintsOf(H[s.house], model(s)), hintBody, changes: () => changesOf(s),
+  hints: () => hintsOf(H[s.house], model(s)), drawHints: () => drawHints(H[s.house], model(s)), hintBody, changes: () => changesOf(s),
   roomTemps: () => H[s.house].heatload ? hlCompute(H[s.house].heatload, hlTemps(s.house)).th : {},
   hasSource: () => !H[s.house].own || !!H[s.house].source,
   houseText: async () => H[s.house].own ? JSON.stringify(H[s.house].source) : (await bundle()).yaml[s.house],

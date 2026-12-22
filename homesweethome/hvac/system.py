@@ -562,8 +562,8 @@ class Balance:
         kv : float, optional
             The same k_v value (m^3/h) for all radiator valves instead of the
             balanced ones: the system before the balancing.
-        head : float, optional
-            Constant head in m for all pumps instead of the balanced ones.
+        head : float or dict, optional
+            Constant head in m for all pumps, or by name of the circuit, instead of the balanced ones.
         source : str
             Name of the heat generator in the schematic.
         flow : float, optional
@@ -583,7 +583,8 @@ class Balance:
         else:
             net.add_branch("Erzeuger", "R", "V", Pipe(2.0, 0.026), source=Source(sys_.theta_v, name=source))
         for c in sys_.circuits:
-            H = self.head[c.name] if head is None else head
+            given = head.get(c.name) if isinstance(head, dict) else head
+            H = self.head[c.name] if given is None else given
             pump = Pump(H0=max(6.0, 1.5*H), Q0=max(4.0, 4*self.flow[c.name]), mode="constant", setting=H, name=c.name)
             first, last = f"{c.name}:V", f"{c.name}:R"
             if c.mixed:

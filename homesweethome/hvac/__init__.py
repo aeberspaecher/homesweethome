@@ -15,6 +15,9 @@ heating_curve
 hydraulics
     Pipes, valves, pumps and their control modes, mixing valves, hydraulic
     separator; Newton solution of flows and temperatures.
+pump_control
+    Control mode and head of the pumps, part load and electricity, spread and
+    hydraulic separator seen from the boiler and the heat pump.
 heat_pump
     COP model, capacity, bivalence, seasonal performance factor.
 boiler

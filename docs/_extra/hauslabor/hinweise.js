@@ -168,5 +168,53 @@ function hints(h, st, x) {
 
   return out.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || b.set - a.set);
 }
-window.HINTS = {hints, cornerFactor, insulatedInside, LEVELS, NAME: {achtung: "Achtung", pruefen: "Vorher klären", tipp: "Tipp"}};
+
+// ---- hydraulics: the pumps, the separator and the spread, from the answer of planning.heat_pump_circuits ----
+// price: {heat, power} in EUR/kWh of the generator's energy (gas by its lower heating value) and of the pump's
+function hydraulicHints(r, price) {
+  const out = [], c = r.control, gas = r.source === "gas", t = c.today;
+  const add = (id, level, set, title, why, todo) => out.push({id, level, set, title, why, todo, go: [["hb", "Hydraulischer Abgleich"]]});
+  const rad = c.pumps.find(p => p.kind === "heizkoerper"), kwhNow = c.pumps.reduce((a, p) => a + p.kwh, 0), quality = gas ? "Wirkungsgrad" : "Arbeitszahl";
+  const factor = x => gas ? `${de(100 * x, 1)} %` : de(x, 2), delta = (a, b) => Math.abs(a - b) >= (gas ? 0.002 : 0.015);
+
+  const small = c.pumps.filter(p => !p.ok);
+  if (small.length) add("pumpe-reicht-nicht", "achtung", true, "Keine übliche Heizungspumpe reicht",
+    `${list(small.map(p => p.name === "Gerät" ? "Die Pumpe im Gerät" : `Die Pumpe für ${p.name}`))} müsste ${de(small[0].flow)} l/h bei ${de(small[0].head, 1)} m schaffen. Übliche Pumpen im Wohnhaus enden bei 6 bis 8 m und schaffen dort kaum noch Wasser.`,
+    ["Eine größere Spreizung wählen, dann fließt weniger Wasser.", "Enge Rohre ersetzen oder den Heizkreis teilen."]);
+  if (t && t.strong) add("pumpe-zu-stark", "pruefen", false, "Die Heizungspumpe ist zu stark eingestellt",
+    `Eingestellt sind ${de(t.head, 1)} m, nötig etwa ${de(t.setting, 1)} m.` + (t.flow === undefined ? "" : ` Bei offenen Ventilen laufen damit ${de(t.flow)} statt ${de(r.flow_circuits)} l/h, und das Wasser kommt mit ${de(t.theta_r, 1)} statt ${de(t.theta_r_set, 1)} °C zurück.`
+      + (gas && delta(t.factor, t.factor_set) ? ` Der Kessel nutzt den Brennwert schlechter: Der Wirkungsgrad sinkt von ${factor(t.factor_set)} auf ${factor(t.factor)}.` : "")
+      + (t.valve > 20 ? ` Schließen Thermostate, stehen bis zu ${de(t.valve)} kPa an einem Ventil. Ab etwa 20 kPa kann es rauschen oder pfeifen.` : "")),
+    [`Die Förderhöhe in kleinen Schritten senken${t.setting ? `, bis etwa ${de(t.setting, 1)} m` : ""}. Nach jedem Schritt ein bis zwei kalte Tage abwarten.`, "Vorher die Ventile abgleichen, sonst wird der fernste Heizkörper zuerst kalt."]);
+  if (t && t.weak) add("pumpe-zu-schwach", "pruefen", false, "Die Heizungspumpe ist knapp eingestellt",
+    `Eingestellt sind ${de(t.head, 1)} m, am kältesten Tag nötig sind etwa ${de(t.setting, 1)} m. Dann fehlt zuerst Wasser am Ende des längsten Strangs.`,
+    ["Die Pumpe höher stellen, nicht den Vorlauf. Ein wärmerer Vorlauf kostet mehr als etwas Pumpenstrom."]);
+  if (t && t.kwh && t.kwh > 3 * kwhNow && t.kwh > 150) add("pumpe-tauschen", "tipp", false, "Alte Pumpe tauschen",
+    `Sie braucht rund ${de(t.kwh)} kWh Strom im Jahr, gut ausgewählte neue Pumpen zusammen etwa ${de(kwhNow)} kWh. Das spart rund ${de((t.kwh - kwhNow) * price.power)} € im Jahr, mehr als jede Einstellung an einer neuen Pumpe.`,
+    ["Eine Hocheffizienzpumpe einbauen und beim selben Termin die Ventile abgleichen lassen."]);
+
+  const s = c.separator, at = (row, x) => row[s.ratio.indexOf(x)];
+  if (s && gas) add("weiche-ruecklauf", "pruefen", false, "Weiche: heißes Wasser läuft in den Rücklauf",
+    `Fördert die Kesselpumpe mehr als die Heizkreise nehmen (hier ${de(s.flow)} l/h), fließt der Rest durch die Weiche zurück und wärmt den Rücklauf. Beim Doppelten sinkt der Wirkungsgrad von ${factor(at(s.open, 1))} auf ${factor(at(s.open, 2))}. Schließen im milden Wetter Thermostate, geschieht das auch bei richtig eingestellter Pumpe: Bei halbem Wasser sind es noch ${factor(at(s.half, 1))}.`,
+    [`Die Kesselpumpe auf höchstens ${de(s.flow)} l/h einstellen. Etwas weniger schadet dem Kessel nicht, er muss dann nur wärmer laufen.`, "Besser eine Kesselpumpe, die sich nach Fühlern an der Weiche oder nach der Spreizung regelt.",
+      "Den Vorlauffühler hinter die Weiche setzen, sonst merkt die Regelung zu kaltes Wasser in den Heizkreisen nicht.", "Beim nächsten Umbau prüfen, ob die Weiche überhaupt nötig ist."]);
+  if (s && !gas) add("weiche-vorlauf", "pruefen", !r.separator_file, "Weiche oder Trennspeicher: beide Seiten aufeinander abstimmen",
+    `Fördert die Wärmepumpe weniger als die Heizkreise nehmen (hier ${de(s.flow)} l/h), mischt sich Rücklauf in den Vorlauf. Sie muss dann heißer laufen: Bei 70 % des Wassers sinkt die Arbeitszahl von ${factor(at(s.open, 1))} auf ${factor(at(s.open, 0.7))}. Zu viel Wasser auf ihrer Seite wärmt dagegen den Rücklauf. Das kostet Pumpenstrom, und das Gerät taktet eher.`,
+    [`Die Pumpe der Wärmepumpe auf mindestens ${de(Math.max(s.flow, r.flow_min))} l/h einstellen, aber nicht viel höher.`, "Mit Thermometern prüfen: Vor und hinter der Weiche soll der Vorlauf gleich warm sein."]);
+  if (c.keep_open && c.keep_open.rooms) add("mindestwasser", c.keep_open.share > 0.5 ? "pruefen" : "tipp", true, "Wärmepumpe: genug Heizkörper offen lassen",
+    `Ohne Weiche muss immer genug Wasser fließen, auch beim Abtauen: mindestens ${de(r.flow_min)} l/h, das sind ${de(100 * c.keep_open.share)} % von dem, was alle Heizkreise am kältesten Tag nehmen. Schließen zu viele Thermostate, schaltet das Gerät ab oder taktet.`,
+    [`Diese Heizflächen zusammen reichen und sollten ganz offen bleiben: ${list(c.keep_open.rooms)}.`, "Die Raumtemperatur dort über die Heizkurve einstellen, nicht über Thermostate.", ...(c.keep_open.share > 0.7 ? ["Sind das zu viele Räume, hilft ein Überströmventil am Ende des Netzes oder ein Pufferspeicher im Rücklauf."] : [])]);
+
+  const cost = x => x.energy * price.heat + x.pumps * price.power, rows = c.spreads.filter(x => x.ok), now = rows.find(x => Math.abs(x.spread - r.spread) < 0.05);
+  // supply temperatures out of reach of the generator do not count
+  const best = rows.filter(x => x.theta_v <= Math.max(gas ? 75 : 60, now ? now.theta_v : 0)).sort((a, b) => cost(a) - cost(b))[0];
+  if (now && best && cost(now) - cost(best) > Math.max(10, 0.005 * cost(now))) add("spreizung", "tipp", true, `Mit ${de(best.spread)} K Spreizung läuft es günstiger`,
+    `Eingestellt sind ${de(r.spread, r.spread % 1 ? 1 : 0)} K. Mit ${de(best.spread)} K sind ${de(best.theta_v, 1)} °C Vorlauf nötig und ${de(best.flow)} statt ${de(now.flow)} l/h. Wärme und Pumpenstrom kosten zusammen etwa ${de(cost(now) - cost(best))} € weniger im Jahr.`,
+    ["Die Spreizung oben ändern und neu rechnen, dann passen auch Ventile und Pumpe dazu."]);
+  if (gas && !s && rad) add("ueberstroemventil", "tipp", false, "Überströmventil: soll fast nie öffnen",
+    "Viele Wandgeräte haben eines. Schließen Thermostate, öffnet es bei hohem Druck und schickt heißen Vorlauf direkt in den Rücklauf. Dann geht der Brennwert verloren.",
+    ["Am Gerät Δp-v oder eine kleine Pumpenstufe wählen, wenn es das zulässt.", "Das Ventil erst knapp über der eingestellten Förderhöhe öffnen lassen."]);
+  return out.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+}
+window.HINTS = {hints, hydraulicHints, cornerFactor, insulatedInside, LEVELS, NAME: {achtung: "Achtung", pruefen: "Vorher klären", tipp: "Tipp"}};
 })();

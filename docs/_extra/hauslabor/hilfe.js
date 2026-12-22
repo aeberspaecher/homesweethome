@@ -145,7 +145,7 @@ const TOPICS = [
   <p>Mit „nach den Maßnahmen“ sehen Sie den Vergleich im sanierten Haus. Die Sanierung selbst ist in den Summen nicht enthalten.</p>
   <img class="h-schema" src="schema_hybrid.svg" alt="Hydraulikschema der Gas-Hybridheizung: Die Wärmepumpe wärmt den Rücklauf vor, der Gaskessel heizt nach">
   <p class="h-tip">Größe, Schall und Strom der Wärmepumpe: ${L("hp", "Wärmepumpe und PV")}. Hintergrund in ${NB(440, "Heizungen im Vergleich")}.</p>`},
-{id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät", b: `
+{id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät heizungspumpe betriebsart proportionaldruck konstantdruck weiche überströmventil", b: `
   <p>Bekommt jeder Heizkörper das Wasser, das er braucht? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel.</p>
   <ol><li>Hat das Haus noch keine Heizkörper, rechnet das Werkzeug mit einem Vorschlag. Für echte Einstellwerte ${L("heizkoerper", "Heizkörper und Stränge eintragen")}.</li>
   <li>Wärmeerzeuger wählen: Wärmepumpe oder Gas-Brennwertkessel. Spreizung und Restförderhöhe springen auf übliche Werte.</li>
@@ -156,6 +156,12 @@ const TOPICS = [
   <li><b>Strangschema:</b> Unter jedem Heizkörper stehen Volumenstrom und Ventilwert k<sub>v</sub>. Dicke Linien sind dicke Rohre. Gelb heißt enges Rohr oder kritisches Ventil.</li>
   <li><b>„Einstellwerte aller Ventile“</b> aufklappen: Mit dem k<sub>v</sub>-Wert findet man in der Tabelle des Herstellers die Voreinstellung.</li>
   <li><b>Gaskessel:</b> Unter etwa 49 °C Rücklauf kondensiert Wasserdampf aus dem Abgas, das ist der Brennwert. Der Wirkungsgrad bezieht sich auf den Heizwert und darf deshalb über 100 % liegen.</li></ul>
+  <h4>Heizungspumpe einstellen</h4>
+  <ul><li><b>Betriebsart:</b> Heizkörper meist Δp-v, Fußbodenheizung und Hahnblock Δp-c. Die Pumpe einer Wärmepumpe hält einen festen Volumenstrom.</li>
+  <li><b>Einstellen auf:</b> der Wert für Display oder Drehknopf. Bei Δp-v ist er höher als die Förderhöhe im Betrieb.</li>
+  <li><b>Pumpe von heute:</b> Tragen Sie Förderhöhe und Watt ein, dann zeigt das Werkzeug, was eine zu starke Pumpe an Rücklauf, Brennwert und Strom kostet.</li>
+  <li><b>Spreizung:</b> Die Wärmepumpe will viel Wasser und kühlen Vorlauf, bis der Pumpenstrom überwiegt. Der Brennwertkessel will wenig Wasser und kühlen Rücklauf.</li>
+  <li><b>Weiche:</b> Fördert der Kessel mehr als die Heizkreise, läuft heißes Wasser in den Rücklauf. Fördert die Wärmepumpe weniger, muss sie heißer laufen.</li></ul>
   <p class="h-tip">Ein Heizkörper am Hahnblock: ${L("bypass", "so geht es")}. Hintergrund in ${NB(412, "Wärmepumpe und hydraulischer Abgleich")}.</p>`},
 {id: "hp", g: "heizen", t: "Wärmepumpe und PV", tool: "hp", k: "photovoltaik batterie schall nachbar heizstab bivalenzpunkt jahresarbeitszahl eigenverbrauch autarkie", b: `
   <p>Welche Größe passt, was hört der Nachbar, und wie viel Strom kommt vom Dach?</p>
@@ -346,7 +352,9 @@ const WORDS = [["Arbeitszahl, Jahresarbeitszahl", "Wärme, die eine Wärmepumpe 
   ["Zeitkonstante", "Maß dafür, wie träge ein Haus auskühlt: Nach dieser Zeit sind rund zwei Drittel des Temperaturunterschieds verschwunden."],
   ["WLS 035", "Übliche Dämmstoffgüte, Wärmeleitfähigkeit 0,035 W/(mK)."],
   ["ψ (Psi)", "Zusätzlicher Wärmeverlust eines Anschlusses je Meter Länge, W/(mK). An Außenecken negativ, weil mit Außenmaßen gerechnet wird."]];
-const MORE = [["Heizkreis, Strang", "Ein Heizkreis bekommt überall dieselbe Vorlauftemperatur. Er teilt sich in Stränge, an denen die Heizkörper hintereinander abzweigen."],
+const MORE = [["Δp-c, Δp-v", "Betriebsarten einer Heizungspumpe. Δp-c hält den Druck konstant. Δp-v senkt ihn bis auf die Hälfte, wenn weniger Wasser fließt."],
+  ["Überströmventil", "Öffnet bei hohem Druck einen kurzen Weg vom Vorlauf in den Rücklauf, damit das Gerät immer Wasser bekommt."],
+  ["Heizkreis, Strang", "Ein Heizkreis bekommt überall dieselbe Vorlauftemperatur. Er teilt sich in Stränge, an denen die Heizkörper hintereinander abzweigen."],
   ["Hahnblock (Einrohr)", "Ventil, das einen Teil des Wassers durch den Heizkörper schickt und den Rest durch einen Bypass weiter."],
   ["Hydraulische Weiche", "Senkrechtes Rohr zwischen Gerät und Heizkreisen. Beide Seiten können verschieden viel Wasser fördern."],
   ["Hydraulischer Abgleich", "Ventile so einstellen, dass jeder Heizkörper genau so viel Wasser bekommt, wie er braucht."],

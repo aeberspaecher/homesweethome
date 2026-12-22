@@ -96,6 +96,7 @@ async function run(id) {
     readable($("t-" + id + "-out"));
     answers[id] = r;
     results[id] = true;
+    if (id === "hb") window.HL.drawHints();
     reveal(id, since);
     return true;
   } catch (e) {
@@ -275,7 +276,7 @@ const AS_IS = ["plan", "hebel", "use", "data", "dhw", "cellar"];          // too
 // a price of the common set (HL.PRICES), shown in every form that uses it: a change counts everywhere
 const PRICE = {gas: ["Gas, ct/kWh", "wie auf der Rechnung, mit CO₂-Preis"], wp: ["Strom für die Wärmepumpe, ct/kWh", ""], haus: ["Haushaltsstrom, ct/kWh", ""]};
 const priceField = (id, k, hint = PRICE[k][1]) => field(id, PRICE[k][0], `<input type="number" id="${id}" data-price="${k}" value="${window.HL.PRICES[k]}" min="1" max="100" step="0.1" inputmode="decimal">`, hint);
-const PRICE_USERS = {gas: ["plan", "hebel", "heat", "dhw"], wp: ["plan", "hebel", "heat", "dhw"], haus: ["hebel", "hp"]};
+const PRICE_USERS = {gas: ["plan", "hebel", "heat", "dhw", "hb"], wp: ["plan", "hebel", "heat", "dhw", "hb"], haus: ["hebel", "hp", "hb"]};
 const lastIn = {};           // group -> the tool last shown in it
 $("groups").innerHTML = TOOL_GROUPS.map(([g, t, q]) => `<button type="button" data-group="${g}" title="${q}"><b>${t}</b><small>${g !== "bericht" ? LIST.filter(([k]) => groupOf(k) === g).map(x => x[1]).join(" · ") : q}</small></button>`).join("");
 $("tabs").innerHTML = LIST.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="t-${k}" data-tab="${k}">${t}</button>`).join("");
@@ -353,7 +354,10 @@ $("panels").innerHTML =
      ${field("hb-tv", "Vorlauf am kältesten Tag, °C", `<input type="number" id="hb-tv" min="28" max="90" step="0.5" placeholder="wie nötig">`, "leer: was der kritische Raum braucht")}
      ${field("hb-q", "Mindestvolumenstrom, l/h", `<input type="number" id="hb-q" min="50" max="10000" step="10" placeholder="80 je kW">`, "Datenblatt der Wärmepumpe")}
      ${number("hb-h", "Restförderhöhe der Pumpe, m", 4.6, 0.5, 15, 0.1, "Datenblatt")}
-     ${field("hb-l", "Leitung außen bis innen, m", `<input type="number" id="hb-l" min="0.5" max="100" step="0.5" placeholder="5 m + Höhe">`, "einfache Länge")}</div>`) +
+     ${field("hb-l", "Leitung außen bis innen, m", `<input type="number" id="hb-l" min="0.5" max="100" step="0.5" placeholder="5 m + Höhe">`, "einfache Länge")}</div>
+     <details class="hl mehr"><summary>Pumpe von heute und Preise <span>· zeigt, ob sie zu stark ist</span></summary><div class="hl-body"><div class="ws-top">${field("hb-ph", "Eingestellte Förderhöhe, m", `<input type="number" id="hb-ph" min="0.2" max="15" step="0.1" placeholder="unbekannt">`, "steht am Display oder Drehknopf der Heizkörperpumpe")}
+     ${field("hb-pw", "Leistung der Pumpe, W", `<input type="number" id="hb-pw" min="1" max="500" step="1" placeholder="unbekannt">`, "Typenschild; ungeregelt oft 80, ältere geregelte 25 bis 60")}
+     ${priceField("hb-gas", "gas")}${priceField("hb-wp", "wp")}${priceField("hb-haus", "haus", "für die Pumpen am Gaskessel")}</div></div></details>`) +
   panel("dhw", "Warmwasser und Zirkulation", "Wie viel Wärme geht in Speicher und Rohren verloren, wie lange muss die Pumpe laufen, und ist das Wasser heiß genug gegen Legionellen?",
     `<div class="ws-top">${select("wa-h", "Warmwasser kommt von", [["gas", "Gaskessel"], ["waermepumpe", "Wärmepumpe"], ["strom", "Heizstab, direkt mit Strom"]], "gas")}
      ${number("wa-p", "Personen", 3, 0, 50, 1)}${number("wa-l", "Liter je Person und Tag", 45, 0, 300, 5, "bei 40 °C: sparsam 30, mit Badewanne 70")}
@@ -457,6 +461,7 @@ function invalidate(ids = LIST.map(([k]) => k), away = false) {
     if (away) out(k, "");
     stale(k, !away && !!$("t-" + k + "-out").innerHTML);
   }
+  if (ids.includes("hb")) window.HL.drawHints();
   drawConfig();
 }
 $("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "hb", "air"]));
@@ -1162,12 +1167,56 @@ function returnCurve(r) {
   return `<div><h4>Rücklauf über dem Vorlauf</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Rücklauf zum Kessel über dem Vorlauf">${a.g}<path d="${path(c.theta_v, c.theta_r, a.X, a.Y)}" fill="none" stroke="var(--cold)" stroke-width="3"/><line x1="${a.X(c.theta_v[0])}" x2="${W - 10}" y1="${a.Y(r.boiler.dew)}" y2="${a.Y(r.boiler.dew)}" stroke="var(--brick)" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - 14}" y="${a.Y(r.boiler.dew) + 16}" text-anchor="end" font-size="13" fill="var(--brick)">darunter Brennwert</text></svg>
     <p class="note">Anders als bei der Wärmepumpe schadet etwas mehr Vorlauf dem Kessel kaum: Mit abgeglichenen Ventilen fließt dann weniger Wasser, und es kommt kühler zurück.</p></div>`;
 }
+// ---- pumps, spread and separator ----
+const hbPrice = r => ({heat: window.HL.price(r.source === "gas" ? "gas" : "wp"), power: window.HL.price(r.source === "gas" ? "haus" : "wp")});
+// the serious ones also stand among the hints of the house; with suggested radiators they say nothing about it
+window.HL.toolHints = () => results.hb && !answers.hb.drafted ? window.HINTS.hydraulicHints(answers.hb, hbPrice(answers.hb)).filter(q => q.level !== "tipp") : [];
+const PUMP_MODE = {proportional: "Δp-v, variabler Druck", constant: "Δp-c, konstanter Druck", flow: "fester Volumenstrom"};
+const PUMP_WHY = {heizkoerper: "Schließen Thermostate, senkt die Pumpe den Druck mit. Das hält die Ventile leise.", fussboden: "Der Druck fällt fast nur in den Fußbodenschleifen ab. Er soll gleich bleiben, wenn andere Räume schließen.",
+  einrohr: "Hinter dem Hahnblock muss immer Wasser ankommen. Darum soll der Druck nicht sinken.", geraet: "Die Wärmepumpe braucht jederzeit ihren Mindestvolumenstrom. Ihre Regelung hält Menge oder Spreizung selbst."};
+const pumpName = p => p.name === "Gerät" ? "Pumpe im Gerät" : p.name;
+// curves of a pump and of the pipes, with the operating points at full flow and at part load
+function pumpChart(p) {
+  const W = 560, Hh = 250, k = p.head / (p.flow * p.flow), top = Math.max(1.08 * p.size, 1.1 * p.head), end = Math.max(p.curve.flow[p.curve.flow.length - 1], 1.1 * p.flow);
+  const a = axes(W, Hh, 0, end, 0, top, "Volumenstrom, l/h", "Förderhöhe, m", 40), low = p.points[p.points.length - 1];
+  const pipes = pt => { const kk = pt.head / (pt.flow * pt.flow), q = [...Array(41).keys()].map(i => i / 40 * Math.min(end, Math.sqrt(top / kk))); return [q, q.map(x => kk * x * x)]; };
+  const full = pipes(p.points[0]), part = pipes(low), pts = p.mode === "flow" ? p.points.slice(0, 1) : p.points;
+  return `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Kennlinien von Pumpe und Rohrnetz: ${esc(pumpName(p))}">${a.g}${curve(a, p.curve.flow, p.curve.max, "var(--mute)", 1.5)}${curve(a, ...full, "var(--cold)", 2.5)}${p.mode === "flow" ? "" : curve(a, ...part, "var(--cold)", 2, 'stroke-dasharray="6 4"') + curve(a, p.curve.flow, p.curve.control, "var(--brick)", 3)}
+    ${pts.map((q, i) => `<circle cx="${a.X(q.flow)}" cy="${a.Y(q.head)}" r="${i ? 4 : 6}" fill="var(--brick)" stroke="var(--panel)" stroke-width="1.5"/>`).join("")}</svg>
+    <p class="legend">${key("var(--mute)", `größte Leistung einer ${fmt(p.size)}-m-Pumpe`)}${p.mode === "flow" ? "" : key("var(--brick)", "so eingestellt")}${key("var(--cold)", p.mode === "flow" ? "Rohrnetz" : "Rohrnetz, gestrichelt bei einem Viertel des Wassers")}</p>`;
+}
+// yearly cost of heat and pump over the spread
+function spreadChart(r) {
+  const pr = hbPrice(r), rows = r.control.spreads.filter(x => x.ok), W = 560, Hh = 250, gas = r.source === "gas";
+  if (rows.length < 3) return "";
+  const xs = rows.map(x => x.spread), y = rows.map(x => x.energy * pr.heat + x.pumps * pr.power), lo = Math.min(...y), hi = Math.max(...y), pad = Math.max(0.15 * (hi - lo), 5);
+  const a = axes(W, Hh, xs[0], xs[xs.length - 1], lo - pad, hi + pad, "Spreizung, K", "€ im Jahr", 52), i = xs.findIndex(x => Math.abs(x - r.spread) < 0.05), max = gas ? 75 : 60, hot = rows.filter(x => x.theta_v > max);
+  return `<div><h4>Energiekosten über der Spreizung</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Kosten für Wärme und Pumpenstrom über der Spreizung">${a.g}${curve(a, xs, y, "var(--brick)", 3)}${xs.map((x, j) => `<circle cx="${a.X(x)}" cy="${a.Y(y[j])}" r="${j === i ? 6.5 : 3.5}" fill="${j === i ? "var(--brick)" : "var(--panel)"}" stroke="var(--brick)" stroke-width="2"/>`).join("")}</svg>
+    <p class="note">${gas ? "Beim Brennwertkessel zählt der Rücklauf. Mehr Spreizung heißt weniger Wasser und kühleren Rücklauf, dafür wärmeren Vorlauf." : "Weniger Spreizung erlaubt kühleren Vorlauf, das hebt die Arbeitszahl. Zugleich steigt der Pumpenstrom steil an."} Der volle Punkt ist Ihre Einstellung. Zwischen bestem und schlechtestem Punkt liegen ${fmt(hi - lo)} € im Jahr.${hot.length ? ` ${hot.length === rows.length ? "Alle Punkte brauchen" : `Ab ${fmt(hot[0].spread)} K braucht es`} mehr als ${max} °C Vorlauf.` : ""}${rows.length < r.control.spreads.length ? " Fehlende Werte schafft die Pumpe nicht." : ""}</p></div>`;
+}
+// efficiency over the water of the generator side of a separator
+function separatorChart(r) {
+  const s = r.control.separator, W = 560, Hh = 250, gas = r.source === "gas";
+  if (!s) return "";
+  const u = gas ? 100 : 1, q = s.ratio.map(x => x * s.flow), all = [...s.open, ...s.half].map(x => x * u), pad = gas ? 0.5 : 0.05, a = axes(W, Hh, q[0], q[q.length - 1], Math.min(...all) - pad, Math.max(...all) + pad, `Wasser auf der Seite ${gas ? "des Kessels" : "der Wärmepumpe"}, l/h`, gas ? "Wirkungsgrad, %" : "Arbeitszahl", 52);
+  return `<div><h4>Was die Weiche mit ${gas ? "dem Brennwert" : "der Arbeitszahl"} macht</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${gas ? "Wirkungsgrad" : "Arbeitszahl"} über dem Volumenstrom vor der Weiche">${a.g}<line x1="${a.X(s.flow)}" x2="${a.X(s.flow)}" y1="24" y2="${Hh - 34}" stroke="var(--mute)" stroke-dasharray="3 4"/>${curve(a, q, s.open.map(x => x * u), "var(--brick)", 3)}${gas ? curve(a, q, s.half.map(x => x * u), "var(--brick)", 2.5, 'stroke-dasharray="6 4"') : ""}</svg>
+    <p class="note">Die senkrechte Linie zeigt, was die Heizkreise nehmen. ${gas ? "Rechts davon läuft heißes Wasser ungenutzt durch die Weiche zurück, und der Kessel kondensiert weniger. Gestrichelt: Die Thermostate lassen nur das halbe Wasser durch." : "Links davon mischt sich Rücklauf in den Vorlauf, und die Wärmepumpe muss heißer laufen. Rechts davon bleibt die Arbeitszahl in dieser Rechnung gleich, es kostet aber Pumpenstrom."}</p></div>`;
+}
+function pumpSection(r) {
+  const c = r.control, pr = hbPrice(r), ps = c.pumps, kwhAll = ps.reduce((a, p) => a + p.kwh, 0), main = ps.filter(p => p.circuits.length).sort((a, b) => b.flow - a.flow)[0] || ps[0], hs = window.HINTS.hydraulicHints(r, pr), quiet = ps.find(p => p.valve);
+  return `<h4>Heizungspumpe richtig einstellen</h4>
+    <div class="tbl"><table class="var"><tr><th>Pumpe</th><th style="text-align:left">Betriebsart</th><th>einstellen auf</th><th>fördert</th><th>Strom im Jahr</th></tr>${ps.map(p => `<tr><td>${esc(pumpName(p))}</td><td style="text-align:left">${PUMP_MODE[p.mode]}</td><td><b>${!p.ok ? "zu schwach" : p.mode === "flow" ? `${fmt(p.flow)} l/h` : `${fmt(p.setting, 1)} m`}</b></td><td>${fmt(p.flow)} l/h bei ${fmt(p.head, 1)} m</td><td>${p.ok ? `${fmt(p.kwh)} kWh, ${fmt(p.kwh * pr.power)} €` : "–"}</td></tr>`).join("")}</table></div>
+    <ul class="verdict">${[...new Set(ps.map(p => p.kind))].map(k => `<li><b>${{heizkoerper: "Heizkörper", fussboden: "Fußbodenheizung", einrohr: "Hahnblock", geraet: "Wärmepumpe"}[k]}:</b> ${PUMP_WHY[k]}</li>`).join("")}${quiet && quiet.valve.own < quiet.valve.constant - 0.5 ? `<li>Nehmen die Heizkörper nur ein Viertel des Wassers, bleiben mit Δp-v höchstens ${fmt(quiet.valve.own, 1)} kPa an einem Ventil, mit konstantem Druck ${fmt(quiet.valve.constant, 1)} kPa.</li>` : ""}</ul>
+    <div class="ws-res"><div><h4>Kennlinien: ${esc(pumpName(main))}</h4>${main.ok ? pumpChart(main) : `<p class="note">Keine übliche Pumpe erreicht diesen Punkt.</p>`}${ps.some(p => p.mode === "proportional") ? `<p class="note">Bei Δp-v gilt der Einstellwert dort, wo die Regelkurve die größte Leistung der Pumpe trifft. Darum ist er höher als die Förderhöhe im Betrieb. Bei einer anderen Pumpengröße verschiebt er sich etwas.</p>` : ""}</div>${spreadChart(r)}${separatorChart(r)}</div>
+    ${hs.map(q => `<details class="hw ${q.level}"${q.level === "tipp" ? "" : " open"} style="margin-top:10px"><summary>${esc(q.title)}<br><small>${window.HINTS.NAME[q.level]}</small></summary><div>${window.HL.hintBody(q)}</div></details>`).join("")}
+    <p class="note">Strom für ${fmt(c.hours)} Heizstunden mit dem Lastprofil der EU-Verordnung 641/2009 (44 % der Zeit nur ein Viertel des Wassers) und neuen Pumpen, zusammen ${fmt(kwhAll)} kWh. ${r.source === "gas" ? "Der Wirkungsgrad ist eine Obergrenze ohne Bereitschaftsverluste." : "Die Arbeitszahl folgt hier nur dem Vorlauf, ohne Heizstab, Takten und Warmwasser."} Im Sommer soll die Regelung die Heizkreispumpen abschalten. Wird nach dem Einstellen ein Raum nicht warm, zuerst entlüften und das Ventil prüfen, dann die Pumpe um 0,2 bis 0,3 m höher stellen.</p>`;
+}
 TOOLS.hb = {title: "Hydraulischer Abgleich",
   async run() {
     // no radiators in the file: calculate with the draft of the form instead of stopping
     const draft = hasCircuits() ? null : await window.HL.heatingDraft();
     const r = await ask("heat_pump_circuits", {...climate(), ...renovated(), source: val("hb-src"), floor: val("hb-fl") || null, power: numOf("hb-kw"), spread: numOf("hb-dt") ?? 7, theta_v: numOf("hb-tv"),
-    flow_min: numOf("hb-q"), head: numOf("hb-h"), line_length: val("hb-src") === "gas" ? null : numOf("hb-l")}, draft?.text);
+    flow_min: numOf("hb-q"), head: numOf("hb-h"), line_length: val("hb-src") === "gas" ? null : numOf("hb-l"), pump_head: numOf("hb-ph"), pump_power: numOf("hb-pw")}, draft?.text);
     return {...r, drafted: !!draft, own: !!draft?.own};
   },
   draw(r) {
@@ -1205,7 +1254,8 @@ TOOLS.hb = {title: "Hydraulischer Abgleich",
       <ul class="verdict">${todo.map(t => `<li>${t}</li>`).join("")}</ul>
       <h4>Strangschema mit dem ${gas ? "Kessel" : "Innengerät"} im ${esc(floorName(r.floor))}</h4>${riserDiagram(r)}
       <p class="legend"><span><i style="background:var(--brick)"></i>Vorlauf</span><span><i style="background:var(--cold)"></i>Rücklauf</span><span><i style="background:#c98a00"></i>enges Rohr oder kritisches Ventil</span></p>
-      <div class="ws-res">${gas ? returnCurve(r) : `<div><h4>Wasser der Heizkreise über dem Vorlauf</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Volumenstrom der Heizkreise über dem Vorlauf">${a.g}<path d="${path(c.theta_v, c.flow, a.X, a.Y)}" fill="none" stroke="var(--cold)" stroke-width="3"/><line x1="${a.X(c.theta_v[0])}" x2="${W - 10}" y1="${a.Y(r.flow_min)}" y2="${a.Y(r.flow_min)}" stroke="var(--brick)" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - 14}" y="${a.Y(r.flow_min) - 7}" text-anchor="end" font-size="13" fill="var(--brick)">braucht die Wärmepumpe</text></svg></div>`}
+      ${pumpSection(r)}
+      <div class="ws-res" style="margin-top:22px">${gas ? returnCurve(r) : `<div><h4>Wasser der Heizkreise über dem Vorlauf</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Volumenstrom der Heizkreise über dem Vorlauf">${a.g}<path d="${path(c.theta_v, c.flow, a.X, a.Y)}" fill="none" stroke="var(--cold)" stroke-width="3"/><line x1="${a.X(c.theta_v[0])}" x2="${W - 10}" y1="${a.Y(r.flow_min)}" y2="${a.Y(r.flow_min)}" stroke="var(--brick)" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - 14}" y="${a.Y(r.flow_min) - 7}" text-anchor="end" font-size="13" fill="var(--brick)">braucht die Wärmepumpe</text></svg></div>`}
       <div><h4>Wo ${gas ? "der Kessel" : "das Innengerät"} steht</h4><div class="tbl"><table class="var"><tr><th>Geschoss</th><th>Heizkreise</th><th>Pumpe gesamt</th><th>engstes Rohr</th>${gas ? "" : "<th>Leitung außen</th>"}</tr>${r.floors.map(f => `<tr${f.floor === r.floor ? ' style="font-weight:600"' : ""}><td>${esc(floorName(f.floor))}</td><td>${fmt(f.head, 1)} m</td><td>${fmt(f.dp_needed)} kPa</td><td>${fmt(f.R)} Pa/m</td>${gas ? "" : `<td>${fmt(f.line_length, 1)} m</td>`}</tr>`).join("")}</table></div>
       <p class="note">${where} Die Höhe selbst kostet die Pumpe nichts, weil der Kreis geschlossen ist: Das Wasser im Rücklauf wiegt fast so viel wie das im Vorlauf. Es zählen die Wege${gas ? " und die Rohre am neuen Anschluss" : ", die Rohre am neuen Anschluss und die Leitung zum Außengerät"}. Der Auftrieb des warmen Wassers beträgt hier höchstens ${fmt(bu)} Pa, an den Ventilen fallen mindestens 5.000 Pa ab.</p></div></div>
       <details><summary>Einstellwerte aller Ventile</summary><div class="tbl"><table class="var"><tr><th>Heizkörper</th><th style="text-align:left">Strang</th><th>Wärme</th><th>Rücklauf</th><th>Volumenstrom</th><th>am Ventil</th><th>k<sub>v</sub>, m³/h</th></tr>${r.circuits.flatMap(k => k.strands.flatMap(s => s.rows.map(t => `<tr><td>${esc(t.emitter)}</td><td style="text-align:left">${esc(s.name)}</td><td>${fmt(t.phi)} W</td><td>${fmt(t.theta_r, 1)} °C</td><td>${fmt(t.flow)} l/h</td><td>${fmt(t.dp_valve, 1)} kPa</td><td>${t.onepipe ? "Hahnblock" : fmt(t.kv, 3)}</td></tr>`))).join("")}</table></div>
@@ -1397,7 +1447,7 @@ const READ = {
   data: "Was sagen eigene Messungen über das Haus? Aus Temperaturen und Wärmestrom oder Heizleistung folgt, wie viel Wärme eine Wand oder das ganze Haus wirklich verliert. Daneben steht der Wert, mit dem die übrigen Teile des Berichts rechnen.",
   heat: "Welche neue Heizung kostet über die Jahre am wenigsten, und wie viel CO₂ verursacht sie? Der helle Teil der Balken ist die Anschaffung nach Förderung, der kräftige Teil Energie und Wartung. Im Liniendiagramm beginnt jede Heizung bei ihrer Anschaffung. Je flacher die Linie steigt, desto billiger ist der Betrieb.",
   hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
-  hb: "Bekommt jeder Heizkörper das Wasser, das er braucht, und passt es zum Wärmeerzeuger? Eine Wärmepumpe braucht viel Wasser und wenig Vorlauf, ein Brennwertkessel einen kühlen Rücklauf. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Gerät zu den Heizkörpern kommt und wie viel jeder bekommt.",
+  hb: "Bekommt jeder Heizkörper das Wasser, das er braucht, und passt es zum Wärmeerzeuger? Eine Wärmepumpe braucht viel Wasser und wenig Vorlauf, ein Brennwertkessel einen kühlen Rücklauf. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Gerät zu den Heizkörpern kommt und wie viel jeder bekommt. Danach steht, wie die Heizungspumpe einzustellen ist und was Spreizung, Brennwert, Arbeitszahl und Weiche damit zu tun haben.",
   dhw: "Wie viel der Wärme für das Warmwasser kommt am Hahn an? Speicher und Rohre sind Tag und Nacht warm und geben Wärme ab, vor allem, wenn eine Zirkulationspumpe das Wasser im Kreis führt. Zu kalt darf es aber auch nicht sein: Zwischen 25 und 45 °C vermehren sich Legionellen.",
   cellar: "Wann trocknet Lüften den Keller, und wann holt es Wasser hinein? Die erste Tabelle zeigt, wie feucht die Außenluft wäre, wenn sie im Keller abgekühlt oder erwärmt ist. Blau heißt feucht. Das Bild zeigt die Feuchte an der kältesten Kellerwand je nach Lüftungsgewohnheit. Über 80 % kann Schimmel wachsen.",
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
@@ -1420,7 +1470,7 @@ const SUM = {
   data: r => (r.example ? "Simuliertes Beispiel, keine echte Messung: " : "") + (r.kind === "wall" ? `Der gemessene U-Wert ${r.label ? `des Bauteils ${esc(r.label)} ` : ""}beträgt ${fmt(r.U, 2)} W/(m²K)${r.U_file ? `, angenommen sind ${fmt(r.U_file, 2)}` : ""}.` : `Das Haus verliert gemessen ${fmt(r.H)} W je Grad Temperaturunterschied, angenommen sind ${fmt(r.H_file)}.`),
   heat(r) { const S = [...r.systems].sort((a, b) => a.total - b.total); return `Über ${r.years.length} Jahre kostet mit Anschaffung, Förderung, Energie und Wartung: ${S.map(s => `${s.label} ${fmt(s.total / 1000)} Tsd. €`).join(", ")}.`; },
   hp: r => `Eine Wärmepumpe mit ${fmt(r.power, 1)} kW erreicht die Jahresarbeitszahl ${fmt(r.spf_total, 1)} bei ${fmt(r.theta_v)} °C Vorlauf am kältesten Tag.`,
-  hb: r => (r.drafted ? "Mit vorgeschlagenen, nicht mit den echten Heizkörpern gerechnet. " : "") + (r.source === "gas" ? `Mit Gaskessel und ${fmt(r.theta_v)} °C Vorlauf nehmen die Heizkreise ${fmt(r.flow_circuits)} l/h, das Wasser kommt am kältesten Tag mit ${fmt(r.theta_r_hp)} °C zurück. ${fmt(100 * r.boiler.condensing)} % der Wärme fallen mit Kondensation an.` : `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator && !r.separator_file ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`),
+  hb: r => (r.drafted ? "Mit vorgeschlagenen, nicht mit den echten Heizkörpern gerechnet. " : "") + (r.source === "gas" ? `Mit Gaskessel und ${fmt(r.theta_v)} °C Vorlauf nehmen die Heizkreise ${fmt(r.flow_circuits)} l/h, das Wasser kommt am kältesten Tag mit ${fmt(r.theta_r_hp)} °C zurück. ${fmt(100 * r.boiler.condensing)} % der Wärme fallen mit Kondensation an.` : `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator && !r.separator_file ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`) + r.control.pumps.filter(p => p.ok && p.mode !== "flow").map(p => ` ${esc(pumpName(p))}: ${PUMP_MODE[p.mode]}, ${fmt(p.setting, 1)} m.`).join(""),
   dhw: r => `Speicher und Rohre verlieren ${kwh(r.heat - r.useful)} im Jahr, am Hahn kommen ${kwh(r.useful)} an. Warmwasser kostet ${fmt(r.cost)} € im Jahr.${r.levers.length && r.levers[0].euro > 0 ? ` Am meisten spart: ${esc(r.levers[0].label)} (${fmt(r.levers[0].euro)} € im Jahr).` : ""}`,
   cellar(r) { const z = r.habits.find(x => x.key === "zu"), t = r.habits.find(x => x.key === "taupunkt"); return `Bleibt der Keller zu, ist es an der kältesten Wand an ${z.mould_days} Tagen im Jahr zu feucht (80 % und mehr). Wer nur lüftet, wenn es trocknet, kommt auf ${t.mould_days} Tage.`; },
   air: r => r.needed ? "Die Fugen allein halten das Haus nicht trocken, eine lüftungstechnische Maßnahme ist nötig." : "Die Luft durch die Fugen reicht rechnerisch für den Feuchteschutz.",
@@ -1477,7 +1527,7 @@ $("re-print").addEventListener("click", async () => {
 // ---- changes of house and climate -----------------------------------------------------------------------------
 for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], inner: ["in-w", "in-s", "in-d", "in-f", "in-o", "in-e", "in-r", "in-l", "in-y"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"], hebel: ["lv-h", "lv-p", "lv-r", "lv-z"], cellar: ["ce-w", "ce-s", "ce-a", "ce-g", "ce-n"],
   heat: [...HEAT.flatMap(([k]) => ["ht-on-" + k, "ht-inv-" + k, "ht-m-" + k]), "ht-pellets", "ht-fern", "ht-esc", "ht-y", "ht-date", "ht-inc", "ht-own", "ht-old", "ht-eu", "ht-tv", "ht-rad"],
-  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-fi"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l"]}))
+  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-fi"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l", "hb-ph", "hb-pw"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
 $("k-szen").addEventListener("change", () => invalidate(["heat"]));
 $("k-szen").addEventListener("change", () => invalidate(["plan"]));
