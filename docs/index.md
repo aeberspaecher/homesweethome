@@ -26,6 +26,7 @@ Das Begleitbüchlein *Ein Rundgang durch die Bauphysik* liegt als
 ```{toctree}
 :hidden:
 
+Hauslabor <https://aeberspaecher.github.io/homesweethome/hauslabor/>
 install
 examples
 conventions
