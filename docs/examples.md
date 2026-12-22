@@ -177,11 +177,12 @@ Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydr
 
 ### Wärmepumpe
 
-Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudesimulation; mit Photovoltaik: Eigenverbrauch, Speicher, Zähler; mit abgeglichenen Heizkreisen: Volumenstrom, Pumpe und das Geschoss des Innengeräts.
+Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudesimulation; mit Photovoltaik: Eigenverbrauch, Speicher, Zähler; mit abgeglichenen Heizkreisen: Volumenstrom, Pumpe und das Geschoss des Innengeräts; der kleinste Umbau, der für ein Haus im Bestand reicht.
 
 - {doc}`410 Wärmepumpe im Bestand <notebooks/410_waermepumpe_im_bestand>`
 - {doc}`411 Wärmepumpe und PV <notebooks/411_waermepumpe_und_pv>`
 - {doc}`412 Wärmepumpe und hydraulischer Abgleich <notebooks/412_waermepumpe_abgleich>`
+- {doc}`413 Wärmepumpe mit wenig Aufwand <notebooks/413_waermepumpe_wenig_aufwand>`
 
 ### Lüftung
 
@@ -211,6 +212,7 @@ notebooks/402_heizkoerper_heizkreise
 notebooks/410_waermepumpe_im_bestand
 notebooks/411_waermepumpe_und_pv
 notebooks/412_waermepumpe_abgleich
+notebooks/413_waermepumpe_wenig_aufwand
 notebooks/420_lueftung_waermerueckgewinnung
 notebooks/430_trinkwarmwasser
 notebooks/440_heizungen_im_vergleich

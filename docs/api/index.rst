@@ -62,6 +62,7 @@ Gebäude
    homesweethome.comfort_map
    homesweethome.renovation
    homesweethome.planning
+   homesweethome.heat_pump_design
    homesweethome.heating_comparison
    homesweethome.thermal_response
    homesweethome.economics

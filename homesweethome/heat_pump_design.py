@@ -99,6 +99,8 @@ THETA_MIN = 35
 THETA_HP = 70.0
 #: Difference in K by which a supply temperature may miss the wanted one.
 TOLERANCE = 0.5
+#: Least share by which a dearer design has to lower the running cost to be listed.
+WORTHWHILE = 0.003
 
 
 @dataclass
@@ -423,9 +425,9 @@ def search(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=20, power=N
     fits = lambda limit: [d for d in designs if d.theta_v <= limit + TOLERANCE]
     small = min(fits(theta_max), key=lambda d: (round(d.invest), d.running), default=None)
     cheap = min(fits(theta_hp), key=lambda d: d.total, default=None)
-    front, best = [], math.inf
+    front, best = [], 1e12
     for d in sorted(designs, key=lambda d: (round(d.invest), d.running)):
-        if d.running < best - 0.5 or d is small or d is cheap:
+        if d.running < (1 - WORTHWHILE)*best or d is small or d is cheap:
             front.append(d)
             best = min(best, d.running)
     for d, tag in ((small, "klein"), (cheap, "guenstig")):

@@ -344,6 +344,7 @@ homesweethome/
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen
 ├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung, kleine Hebel
+├── heat_pump_design.py Wärmepumpe im Bestand mit wenig Aufwand: Heizkörper, Rohre, Pumpe, Trennspeicher suchen
 ├── heating_comparison.py Gaskessel, Wärmepumpe, Hybrid, Pellets und Fernwärme über die Jahre: Kosten, Förderung, CO₂
 ├── thermal_response.py Hitzewoche mit Wärmebilanz, Auskühlen und Nachtabsenkung, Bauteil am heißen Tag
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser
@@ -459,6 +460,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Heizungen im Vergleich | `heating_comparison.compare_heating` | `simulation`, `hvac.heat_pump`, `economics` (KfW 458, CO₂-Preis, Biotreppe); Rechnung aus Notebook 440 (Heizungen im Vergleich) |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
 | Hydraulischer Abgleich | `heat_pump_circuits`, mit `source="gas"` für einen Brennwertkessel | `hvac.placement`, `hvac.system`, `hvac.boiler`; braucht `heating`, das Formular darüber trägt es ein |
+| Wärmepumpe auslegen | `heat_pump_design.heat_pump_design`; `browser.design_file` übernimmt eine Lösung als eigenes Haus | `hvac.placement`, `hvac.system`, `hvac.heat_pump`, `simulation`; braucht `heating`; Rechnung aus Notebook 413 (Wärmepumpe mit wenig Aufwand) |
 | Warmwasser und Zirkulation | `dhw.hot_water` | `dhw` (Speicher, Rohr über den Tag), `hvac.heat_pump`, DVGW W 551; hängt nicht an der Hülle |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
 | Keller lüften | `cellar.cellar_year`; die Sofortantwort `cellar.airing_now` steht auch in `keller.js` | `moisture`, Wasserbilanz mit speichernden Wänden |
@@ -477,6 +479,14 @@ Volumenstrom vor einer Weiche und die Pumpe, wie sie heute eingestellt ist. Welc
 `hinweise.js`; die ernsten stehen auch bei den Hinweisen zum Haus, solange das Ergebnis gilt. Im Schema zum Hahnblock (unten) sieht man,
 warum dessen Pumpe den Druck halten soll. Vereinfacht ist: Die Arbeitszahl hängt nur am Vorlauf, Takten und Heizstab fehlen, und die
 Pumpenkennlinien sind Parabeln üblicher Größen.
+
+Das Werkzeug „Wärmepumpe auslegen“ sucht den kleinsten Umbau (`heat_pump_design.py`). Bei festem Vorlauf hängen die Räume nicht
+voneinander ab, also genügt es, den Vorlauf in Schritten von 1 K zu senken und in jedem Raum die billigsten Heizkörper zu wählen, die
+noch reichen. Jeder Satz wird mit mehreren Spreizungen abgeglichen. Rohre über 300 Pa/m werden ersetzt, und wo die Pumpe des Geräts oder die Wassermenge
+nicht reicht, kommt ein Trennspeicher dazu. Gezeigt werden die Lösungen, zu denen es keine zugleich billigere und
+sparsamere gibt; hervorgehoben sind der kleinste Umbau für den gewünschten Vorlauf und die über die Jahre günstigste. Die Kosten (`heat_pump_design.COSTS`) sind
+grobe Richtwerte und lassen sich im Formular ändern. Die Hülle bleibt, wie sie ist. Das Schema dazu ist das der Heizkreise des Hauses
+mit der gewählten Lösung.
 
 Eigene Messdaten (`messdaten.js`) bleiben im Speicher der Seite. `logger.read_series` liest Dateien von Loggern, Home
 Assistant und Wetterdienst und rät, was jede Spalte misst, `field_data.hourly` bringt sie auf gemeinsame Stundenmittel und

@@ -115,13 +115,13 @@ function hints(h, st, x) {
   const need = (x.rooms || []).filter(r => r.tv !== null && isFinite(r.tv)), short = need.filter(r => r.tv > st.vl + 0.5).sort((a, b) => b.tv - a.tv);
   if (wp && short.length) add("vorlauf-zu-niedrig", "achtung", true, `Bei ${de(st.vl)} °C Vorlauf bleibt es am kältesten Tag zu kühl`,
     `${short.length > 3 ? `${short.length} Räume brauchen` : `${list(short.map(r => r.name))} ${short.length > 1 ? "brauchen" : "braucht"}`} wärmeres Wasser, am meisten ${short[0].name} mit ${de(short[0].tv)} °C.`,
-    ["In diesen Räumen größere Heizkörper einplanen.", "Oder erst dämmen, dann reicht kühleres Wasser."], [["hb", "Hydraulischer Abgleich"]]);
+    ["In diesen Räumen größere Heizkörper einplanen.", "Oder erst dämmen, dann reicht kühleres Wasser."], [["wpa", "Wärmepumpe auslegen"], ["hb", "Hydraulischer Abgleich"]]);
   else if (wp && st.vl > L.supply_heat_pump) {
     const tv = need.length ? Math.max(...need.map(r => r.tv)) : null;
     add("vorlauf-hoch", "pruefen", true, `${de(st.vl)} °C Vorlauf sind viel für eine Wärmepumpe`,
       `Je heißer das Heizwasser, desto mehr Strom. Als Richtwert gelten höchstens ${de(L.supply_heat_pump)} °C am kältesten Tag.`
       + (tv !== null && tv < st.vl - 2 ? ` Mit Ihrer Einstellung reichen den Heizkörpern schon ${de(Math.ceil(tv))} °C.` : ""),
-      tv !== null && tv <= L.supply_heat_pump ? ["Den Vorlauf senken und die Heizkörper abgleichen lassen."] : ["Einzelne Heizkörper vergrößern oder zuerst dämmen."], [["hb", "Hydraulischer Abgleich"], ["hp", "Wärmepumpe und PV"]]);
+      tv !== null && tv <= L.supply_heat_pump ? ["Den Vorlauf senken und die Heizkörper abgleichen lassen."] : ["Einzelne Heizkörper vergrößern oder zuerst dämmen."], [["wpa", "Wärmepumpe auslegen"], ["hb", "Hydraulischer Abgleich"], ["hp", "Wärmepumpe und PV"]]);
   }
   if (improved.length && x.load < 0.75) add("heizung-einstellen", "tipp", true, "Nach dem Dämmen die Heizung neu einstellen",
     `Die Heizlast sinkt um ${de(100 * (1 - x.load))} %. Bleibt die alte Heizkurve, läuft die Heizung zu heiß, und ein Teil der Ersparnis verpufft.`,
