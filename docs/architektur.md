@@ -387,6 +387,10 @@ also je kWh Brennwert, Strom für die Wärmepumpe und Haushaltsstrom. Startwerte
 (Kennzahlen oben, Sanierungsfahrplan, Warmwasser, kleine Hebel), rechnet `HL.price("gas")` ihn mit `GAS_HS_HI` um;
 `compare_heating` macht das selbst.
 
+Was gerechnet wird, steht überall dabei: `configText` (`werkzeuge.js`) beschreibt Haus, Maßnahmen und Klimajahr über dem
+Formular, über jedem Ergebnis (Stand beim Rechnen) und damit im Bericht. Abschnitte, die den Reglern folgen, bekommen ein
+Element mit `data-conf` (`drawConfig` in `index.html`).
+
 „Diese Einstellung im Fahrplan rechnen“ übersetzt die Regler in Maßnahmen (`fromSliders`). Ändert sich eine Eingabe, bleibt
 das alte Ergebnis blass stehen (`stale`). Kennt ein Haus keine Heizkörper, rechnet der hydraulische Abgleich mit dem
 Vorschlag aus `heating_form` und sagt das dazu.
