@@ -120,7 +120,7 @@ function panel(id, title, lede, form, button = "Rechnen", extra = "") {
 const F_C = [["aussen_jalousie", "Raffstore außen (F_c 0,25)"], ["aussen_rollladen", "Rollladen außen (F_c 0,30)"],
              ["aussen_markise", "Markise (F_c 0,40)"], ["innen_jalousie", "Jalousie innen (F_c 0,75)"]];
 const LIST = [["plan", "Sanierungsfahrplan"], ["summer", "Sommerhitze"], ["mould", "Schimmel an Ecken"], ["range", "Wie sicher ist die Heizlast?"],
-              ["use", "Verbrauch abgleichen"], ["hp", "Wärmepumpe und PV"], ["air", "Lüftung"], ["report", "Bericht"]];
+              ["use", "Verbrauch abgleichen"], ["hp", "Wärmepumpe und PV"], ["hb", "Wärmepumpe und Abgleich"], ["air", "Lüftung"], ["report", "Bericht"]];
 $("tabs").innerHTML = LIST.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="t-${k}" data-tab="${k}">${t}</button>`).join("");
 $("panels").innerHTML =
   panel("plan", "Sanierungsfahrplan", "Maßnahmen anhaken, Kosten eintragen, in die Reihenfolge bringen. Jeder Schritt wird Raum für Raum gerechnet: Heizlast, nötiger Vorlauf, Verbrauch, Kosten und CO₂.",
@@ -147,6 +147,14 @@ $("panels").innerHTML =
      ${select("hp-az", "Ausrichtung", [["90", "Ost"], ["135", "Südost"], ["180", "Süd"], ["225", "Südwest"], ["270", "West"]], "180")}
      ${number("hp-ba", "Batterie, kWh", 0, 0, 100, 1)}${number("hp-hh", "Haushaltsstrom, kWh/Jahr", 3500, 0, 50000, 100)}
      ${number("hp-p", "Strompreis, ct/kWh", 32, 1, 100, 0.5, "Annahme")}${number("hp-fi", "Einspeisung, ct/kWh", 8, 0, 50, 0.1, "Annahme")}</div>`) +
+  panel("hb", "Wärmepumpe und hydraulischer Abgleich", "Passt das Wasser der Heizkreise zur Wärmepumpe? Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit dem Innengerät im Geschoss Ihrer Wahl.",
+    `<div class="ws-top"><label for="hb-fl">Innengerät oder Therme steht im<select id="hb-fl"></select><small>die Stränge beginnen dort</small></label>
+     ${field("hb-kw", "Leistung der Wärmepumpe, kW", `<input type="number" id="hb-kw" min="1" max="100" step="0.5" placeholder="Vorschlag">`, "leer: Vorschlag der Rechnung")}
+     ${number("hb-dt", "Gewünschte Spreizung, K", 7, 3, 20, 0.5, "Wärmepumpe meist 5 bis 8")}
+     ${field("hb-tv", "Vorlauf am kältesten Tag, °C", `<input type="number" id="hb-tv" min="28" max="90" step="0.5" placeholder="wie nötig">`, "leer: was der kritische Raum braucht")}
+     ${field("hb-q", "Mindestvolumenstrom, l/h", `<input type="number" id="hb-q" min="50" max="10000" step="10" placeholder="80 je kW">`, "Datenblatt der Wärmepumpe")}
+     ${number("hb-h", "Restförderhöhe der Pumpe, m", 4.6, 0.5, 15, 0.1, "Datenblatt")}
+     ${field("hb-l", "Leitung außen bis innen, m", `<input type="number" id="hb-l" min="0.5" max="100" step="0.5" placeholder="5 m + Höhe">`, "einfache Länge")}</div>`) +
   panel("air", "Lüftung nach dem Fenstertausch", "Neue Fenster machen das Haus dicht. Reichen die Fugen noch, damit es nicht schimmelt, oder braucht es ein Lüftungskonzept?",
     `<div class="ws-top">${number("ai-p", "Personen", 3, 1, 20, 1)}${field("ai-m", "Feuchte am Tag, kg", `<input type="number" id="ai-m" min="0" max="60" step="0.5" placeholder="2 je Person">`, "Atmen, Kochen, Duschen, Wäsche")}
      ${field("ai-n", "Luftdichtheit n<sub>50</sub>, 1/h", `<input type="number" id="ai-n" min="0.2" max="20" step="0.5">`, "dicht 1 bis 3, Altbau 5 bis 10")}</div>`) +
@@ -185,7 +193,7 @@ function invalidate(ids = [...LIST.map(([k]) => k), "levers"]) {
   token++;
   for (const k of ids) if (TOOLS[k]) { results[k] = false; out(k, ""); $("t-" + k + "-err").textContent = ""; }
 }
-$("zu").addEventListener("change", () => invalidate(["summer", "mould", "range", "hp", "air", "levers"]));
+$("zu").addEventListener("change", () => invalidate(["summer", "mould", "range", "hp", "hb", "air", "levers"]));
 
 // ---- roadmap ---------------------------------------------------------------------------
 let ms = [];
@@ -219,7 +227,7 @@ $("m-table").addEventListener("click", e => {
   [ms[i], ms[j]] = [ms[j], ms[i]];
   drawMeasures(); invalidate(["plan"]);
 });
-function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "mould", "range", "hp", "air", "levers"] : ["plan"]); }
+function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "mould", "range", "hp", "hb", "air", "levers"] : ["plan"]); }
 for (const id of ["m-gap", "m-hor", "m-sub", "m-isfp"]) $(id).addEventListener("change", () => invalidate(["plan"]));
 
 const plannerParams = () => {
@@ -434,6 +442,84 @@ TOOLS.hp = {title: "Wärmepumpe und PV",
       <p class="note">${stateText()}. Luft-Wasser-Wärmepumpe mit Gütegrad 0,45, kleinste Stufe 30 % der Leistung, höchstens 60 °C Vorlauf, darüber heizt der Heizstab. Heizstrom ${kwh(r.W_heat)}, Warmwasser ${kwh(r.W_dhw)}. In ${fmt(100 * r.cycling_share)} % der Heizstunden taktet das Gerät. Schall als Punktquelle ohne Zuschlag für Töne und ohne andere Quellen, der Schallrechner der Länder ist strenger. Das Schema ist ein Beispiel mit eigenen Zahlen und zeigt nicht dieses Haus.</p>`);
   }};
 
+// ---- heat pump and hydraulic balancing ------------------------------------------------------------------
+const FLOOR_IN = {KG: "Keller", EG: "Erdgeschoss", OG: "Obergeschoss", DG: "Dachgeschoss"};
+const floorName = f => FLOOR_IN[f] || f || "Haus";
+// storeys of the present house; "" keeps the one of the file
+function floorOptions() {
+  const h = window.HL.house(), g = h.heating && Array.isArray(h.heating.levels) ? h.heating.levels : [], old = val("hb-fl"), file = h.heating && h.heating.generator;
+  $("hb-fl").innerHTML = `<option value="">${file ? `${esc(floorName(file))} (Gebäudedatei)` : "wie Gebäudedatei"}</option>` + g.filter(f => f !== file).map(f => `<option value="${esc(f)}">${esc(floorName(f))}</option>`).join("");
+  if (g.includes(old)) $("hb-fl").value = old;
+}
+// section through the house: storeys, unit, risers and emitters in the order of the water
+function riserDiagram(r) {
+  const F = Object.keys(r.levels).reverse(), RH = 118, dx = 104, x0 = 172, yOf = f => 30 + F.indexOf(f) * RH;
+  const list = r.circuits.flatMap(c => c.strands.map(s => ({c, s, base: s.name.replace(/ (auf|ab)wärts$/, "")})));
+  let x = x0, body = "", last = null, start = x0, wide = 0;
+  const yu = yOf(r.floor), pipe = (d, col, w) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"/>`, bad = new Set(r.pipes.map(p => p.emitter));
+  const flag = new Set([...r.tight, ...r.loud, ...r.short]);
+  let trunk = x0;
+  for (const {c, s, base} of list) {
+    const key = c.name + "|" + base;
+    if (key !== last) { x = start = last === null ? x0 : wide + 34; last = key; } else x = start;        // up and down share their columns
+    let px = start - 26, py = yu, prev = r.floor;
+    trunk = Math.max(trunk, px);
+    // from the main pipe down to the feed of this storey, or straight into the riser
+    if (s.rows.length && s.rows[0].floor === r.floor) body += pipe(`M${px} ${yu - 5}V${yu + 12}`, "var(--brick)", 3) + pipe(`M${px + 8} ${yu + 1}V${yu + 22}`, "var(--cold)", 3);
+    s.rows.forEach((t, i) => {
+      const y = yOf(t.floor), w = Math.max(1.5, t.d / 5), col = bad.has(t.emitter) ? "#c98a00" : "var(--brick)";
+      if (i) x += dx;
+      // supply on top, return below, both along the ceiling line of the storey
+      const cx = x + 30;
+      if (t.floor !== prev) { const rx = i ? cx - dx / 2 - 6 : px; body += pipe(`M${px} ${i ? py + 12 : yu - 5}H${rx}V${y + 12}H${cx - 8}`, col, w) + pipe(`M${px + (i ? 16 : 8)} ${i ? py + 22 : yu + 1}H${rx + 8}V${y + 22}H${cx + 8}`, "var(--cold)", w); }
+      else body += pipe(`M${px} ${y + 12}H${cx - 8}`, col, w) + pipe(`M${px + (i ? 16 : 8)} ${y + 22}H${cx + 8}`, "var(--cold)", w);
+      body += pipe(`M${cx - 8} ${y + 12}V${y + 36}`, "var(--brick)", 2) + pipe(`M${cx + 8} ${y + 22}V${y + 36}`, "var(--cold)", 2);
+      const st = flag.has(t.emitter) ? "#c98a00" : "var(--ink)";
+      body += t.underfloor ? `<rect x="${cx - 24}" y="${y + 36}" width="48" height="18" fill="var(--panel)" stroke="${st}" stroke-width="1.6"/><path d="M${cx - 18} ${y + 50}v-9h9v9h9v-9h9v9h9v-9" fill="none" stroke="var(--brick)" stroke-width="1.5"/>`
+        : `<rect x="${cx - 24}" y="${y + 36}" width="48" height="18" fill="var(--panel)" stroke="${st}" stroke-width="1.6"/>` + [-12, 0, 12].map(k => `<path d="M${cx + k} ${y + 36}v18" stroke="${st}"/>`).join("");
+      body += `<text x="${cx}" y="${y + 68}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">${esc(t.emitter.replace(/^Zimmer /, "").replace(/ Heizkörper$/, " HK"))}</text>
+        <text x="${cx}" y="${y + 82}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${fmt(t.flow)} l/h</text><text x="${cx}" y="${y + 96}" text-anchor="middle" font-size="11.5" fill="var(--mute)">k<tspan font-size="8.5" dy="2">v</tspan><tspan dy="-2"> ${t.flow ? fmt(t.kv, 2) : "zu"}</tspan></text>`;
+      px = cx - 8; py = y; prev = t.floor; wide = Math.max(wide, x + dx);
+    });
+  }
+  const W = Math.max(wide, 420) + 8, Hh = F.length * RH + 24;
+  const bands = F.map((f, i) => `<rect x="0" y="${20 + i * RH}" width="${W}" height="${RH}" fill="${i % 2 ? "transparent" : "var(--ink)"}" fill-opacity="0.035"/><path d="M0 ${20 + (i + 1) * RH}H${W}" stroke="var(--mute)" stroke-width="${f === "KG" ? 1 : 2}" stroke-opacity="0.5"/><text x="8" y="${20 + (i + 1) * RH - 8}" font-size="12.5" fill="var(--mute)">${esc(floorName(f))}</text>`).join("");
+  const unit = pipe(`M102 ${yu + 24}H112V${yu - 5}H${trunk}`, "var(--brick)", 3) + pipe(`M102 ${yu + 34}H120V${yu + 1}H${trunk + 8}`, "var(--cold)", 3)
+    + `<rect x="36" y="${yu + 2}" width="66" height="58" rx="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="69" y="${yu + 27}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">Innen-</text><text x="69" y="${yu + 42}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">gerät</text><text x="69" y="${yu + 76}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${fmt(r.flow_circuits)} l/h</text>`;
+  return `<div class="tbl"><svg viewBox="0 0 ${W} ${Hh}" style="width:${W}px;max-width:none" role="img" aria-label="Strangschema: Innengerät im ${esc(floorName(r.floor))}, Heizkörper in der Reihenfolge des Wassers">${bands}${unit}${body}</svg></div>`;
+}
+TOOLS.hb = {title: "Wärmepumpe und Abgleich",
+  run: () => ask("heat_pump_circuits", {...climate(), ...renovated(), floor: val("hb-fl") || null, power: numOf("hb-kw"), spread: numOf("hb-dt") ?? 7, theta_v: numOf("hb-tv"),
+    flow_min: numOf("hb-q"), head: numOf("hb-h"), line_length: numOf("hb-l")}),
+  draw(r) {
+    const okQ = !r.separator, okP = r.dp_needed <= r.dp_available, okT = r.theta_v <= 60, names = a => a.map(esc).join(", ");
+    const c = r.curve, W = 640, Hh = 250, ym = 1.15 * Math.max(...c.flow, r.flow_min), a = axes(W, Hh, c.theta_v[0], c.theta_v[c.theta_v.length - 1], 0, ym, "Vorlauf am kältesten Tag, °C", "l/h", 52);
+    const here = r.floors.find(f => f.floor === r.floor), best = r.floors.reduce((p, q) => q.head < p.head ? q : p), high = r.floors.reduce((p, q) => q.head > p.head ? q : p);
+    const up = r.circuits.flatMap(k => k.strands.flatMap(s => s.rows)).filter(t => t.flow > 0), bu = up.reduce((m, t) => Math.max(m, Math.abs(t.buoyancy)), 0);
+    const todo = [];
+    if (!okQ) todo.push(`Die Heizkreise nehmen am kältesten Tag nur ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h. Dafür gibt es drei Wege: einen Trennspeicher oder eine hydraulische Weiche, einige Ventile weiter offen als für den Raum nötig, oder größere Heizkörper und dafür weniger Vorlauf.`);
+    else todo.push(`Das Wasser reicht am kältesten Tag: ${fmt(r.flow_circuits)} l/h bei mindestens ${fmt(r.flow_min)} l/h. Schließen Thermostatventile, wird es weniger. Deshalb sollten genug Heizkörper immer offen bleiben.`);
+    if (okQ && r.spread_circuits > r.spread + 1) todo.push(`Rechnerisch kühlt das Wasser um ${fmt(r.spread_circuits, 1)} K ab, gewünscht sind ${fmt(r.spread, 1)} K. Heizkörper mit Reserve brauchen wenig Wasser. Ob das Gerät diese Spreizung mitmacht, steht im Datenblatt. Für ${fmt(r.spread, 1)} K wären es ${fmt(r.flow_design)} l/h.`);
+    if (!okP) todo.push(`Die Pumpe des Geräts schafft ${fmt(r.dp_available)} kPa, nötig sind ${fmt(r.dp_needed)} kPa. Dann helfen ein Trennspeicher mit eigener Heizkreispumpe, dickere Rohre oder etwas mehr Vorlauf.`);
+    if (r.pipes.length) { const p = r.pipes.reduce((m, q) => q.R > m.R ? q : m); todo.push(`Eng sind ${r.pipes.length} Rohrstücke, am engsten das vor ${esc(p.emitter)} (${fmt(p.d)} mm innen, ${fmt(p.flow)} l/h, ${fmt(p.R)} Pa je Meter). Üblich sind höchstens 150 Pa je Meter.`); }
+    if (r.loud.length) todo.push(`Diese Ventile müssen mehr als 20 kPa abbauen und könnten pfeifen: ${names(r.loud)}. Ein Differenzdruckregler am Strang oder Ventile mit eigenem Durchflussregler beheben das.`);
+    if (r.tight.length) todo.push(`Kaum einstellbar, weil fast kein Wasser nötig ist: ${names(r.tight)}.`);
+    if (r.short.length) todo.push(`Bei diesem Vorlauf zu klein: ${names(r.short)}.`);
+    if (!okT) todo.push(`${fmt(r.theta_v)} °C Vorlauf sind für die meisten Wärmepumpen zu viel. Erst Hülle oder Heizkörper verbessern, zuerst in ${esc(r.room)}.`);
+    const where = r.floors.length < 2 ? "" : (high.head - best.head < 0.15 ? `In diesem Haus macht das Geschoss für die Heizkreise wenig aus.` : `Am wenigsten Druck brauchen die Heizkreise mit dem Gerät im ${esc(floorName(best.floor))} (${fmt(best.head, 1)} m), am meisten im ${esc(floorName(high.floor))} (${fmt(high.head, 1)} m).`);
+    out("hb", `<div class="figs">${fig(fmt(r.theta_v, 1) + " °C", "Vorlauf am kältesten Tag", r.theta_v > r.theta_need + 0.05 ? `nötig wären ${fmt(r.theta_need, 1)} °C (${esc(r.room)})` : r.theta_v < r.theta_need - 0.05 ? `zu wenig, ${esc(r.room)} braucht ${fmt(r.theta_need, 1)} °C` : "bestimmt vom Raum " + esc(r.room))}${fig(fmt(r.theta_r_hp, 1) + " °C", "Rücklauf zur Wärmepumpe", r.separator ? "mit Trennspeicher gemischt" : "")}${fig(fmt(r.flow_circuits) + " l/h", "nehmen die Heizkreise", `Wärmepumpe mit ${fmt(r.power, 1)} kW: mindestens ${fmt(r.flow_min)} l/h`)}${fig(fmt(r.dp_needed) + " kPa", "muss ihre Pumpe schaffen", `verfügbar ${fmt(r.dp_available)} kPa`)}</div>
+      <p>${badge(okQ, okQ ? "Volumenstrom reicht" : "zu wenig Volumenstrom")} ${badge(okP, okP ? "Pumpe reicht" : "Pumpe zu schwach")} ${badge(okT, okT ? "Vorlauf möglich" : "Vorlauf zu hoch")} ${badge(!r.pipes.length, r.pipes.length ? "Rohre eng" : "Rohre weit genug")}</p>
+      <ul class="verdict">${todo.map(t => `<li>${t}</li>`).join("")}</ul>
+      <h4>Strangschema mit dem Innengerät im ${esc(floorName(r.floor))}</h4>${riserDiagram(r)}
+      <p class="legend"><span><i style="background:var(--brick)"></i>Vorlauf</span><span><i style="background:var(--cold)"></i>Rücklauf</span><span><i style="background:#c98a00"></i>enges Rohr oder kritisches Ventil</span></p>
+      <div class="ws-res"><div><h4>Wasser der Heizkreise über dem Vorlauf</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Volumenstrom der Heizkreise über dem Vorlauf">${a.g}<path d="${path(c.theta_v, c.flow, a.X, a.Y)}" fill="none" stroke="var(--cold)" stroke-width="3"/><line x1="${a.X(c.theta_v[0])}" x2="${W - 10}" y1="${a.Y(r.flow_min)}" y2="${a.Y(r.flow_min)}" stroke="var(--brick)" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - 14}" y="${a.Y(r.flow_min) - 7}" text-anchor="end" font-size="13" fill="var(--brick)">braucht die Wärmepumpe</text></svg></div>
+      <div><h4>Wo das Innengerät steht</h4><div class="tbl"><table class="var"><tr><th>Geschoss</th><th>Heizkreise</th><th>Pumpe gesamt</th><th>engstes Rohr</th><th>Leitung außen</th></tr>${r.floors.map(f => `<tr${f.floor === r.floor ? ' style="font-weight:600"' : ""}><td>${esc(floorName(f.floor))}</td><td>${fmt(f.head, 1)} m</td><td>${fmt(f.dp_needed)} kPa</td><td>${fmt(f.R)} Pa/m</td><td>${fmt(f.line_length, 1)} m</td></tr>`).join("")}</table></div>
+      <p class="note">${where} Die Höhe selbst kostet die Pumpe nichts, weil der Kreis geschlossen ist: Das Wasser im Rücklauf wiegt fast so viel wie das im Vorlauf. Es zählen die Wege, die Rohre am neuen Anschluss und die Leitung zum Außengerät. Der Auftrieb des warmen Wassers beträgt hier höchstens ${fmt(bu)} Pa, an den Ventilen fallen mindestens 5.000 Pa ab.</p></div></div>
+      <details><summary>Einstellwerte aller Ventile</summary><div class="tbl"><table class="var"><tr><th>Heizkörper</th><th style="text-align:left">Strang</th><th>Wärme</th><th>Rücklauf</th><th>Volumenstrom</th><th>am Ventil</th><th>k<sub>v</sub>, m³/h</th></tr>${r.circuits.flatMap(k => k.strands.flatMap(s => s.rows.map(t => `<tr><td>${esc(t.emitter)}</td><td style="text-align:left">${esc(s.name)}</td><td>${fmt(t.phi)} W</td><td>${fmt(t.theta_r, 1)} °C</td><td>${fmt(t.flow)} l/h</td><td>${fmt(t.dp_valve, 1)} kPa</td><td>${fmt(t.kv, 3)}</td></tr>`))).join("")}</table></div>
+      <p class="note">${r.circuits.map(k => `${esc(k.name)}: ${fmt(k.theta_v, 1)} °C, ${fmt(k.flow)} l/h, ${fmt(k.head, 1)} m${k.mixed ? ", eigene Pumpe hinter dem Mischer" : ""}`).join("; ")}. Die Voreinstellung steht in der Tabelle des Ventilherstellers beim k<sub>v</sub>-Wert.</p></details>
+      <p class="note">${stateText()}. ${here && r.floor !== r.floor_file ? `In der Gebäudedatei beginnen die Stränge im ${esc(floorName(r.floor_file))}. Für das ${esc(floorName(r.floor))} bleiben die Rohre liegen, das Gerät wird dort an die Stränge angeschlossen.` : `Die Stränge stehen so in der Gebäudedatei.`} Abgleich nach Verfahren B für den kältesten Tag. Vordruck ${fmt(r.pressure.precharge, 1)} bar, kalt füllen auf ${fmt(r.pressure.fill, 1)} bar. Leitung nach außen mit ${fmt(r.line_d)} mm innen, nur bei Monoblock-Geräten fließt dort Heizwasser. Vorplanung mit typischen Werten: Warmwasser, Abtauvolumen und Kondensat prüft der Fachbetrieb.</p>`);
+  }};
+
 // ---- ventilation -------------------------------------------------------------------------------------
 TOOLS.air = {title: "Lüftung",
   run: () => ask("ventilation_check", {...climate(), ...renovated(), persons: numOf("ai-p"), moisture: numOf("ai-m"), n50: numOf("ai-n")}),
@@ -475,17 +561,18 @@ $("lv-go").addEventListener("click", () => run("levers"));
 for (const id of ["lv-h", "lv-p", "lv-r", "lv-z", "lv-g", "lv-s"]) $(id).addEventListener("change", () => invalidate(["levers"]));
 
 // ---- report ----------------------------------------------------------------------------------------------
+const hasCircuits = () => { const z = window.HL.house().heating; return !!z && Array.isArray(z.circuits) && z.circuits.length > 0; };
 const reportable = LIST.map(([k]) => k).filter(k => k !== "report");
 const title = k => LIST.find(([x]) => x === k)[1];
 function reportList() {
-  const done = reportable.filter(k => results[k]), open = reportable.filter(k => !results[k]);
+  const done = reportable.filter(k => results[k]), open = reportable.filter(k => !results[k] && (k !== "hb" || hasCircuits()));
   $("re-list").textContent = (done.length ? "Im Bericht: " + done.map(title).join(", ") + ". " : "Noch ist kein Werkzeug gerechnet, der Bericht enthält dann nur das Haus. ") + (open.length ? "Noch nicht gerechnet: " + open.map(title).join(", ") + "." : "");
 }
 $("re-all").addEventListener("click", async () => {
   $("t-report-err").textContent = "";
   const failed = [];
   // the consumption needs a number from the bill: never computed with the placeholder
-  for (const k of reportable) if (!results[k] && k !== "use" && !(await run(k))) failed.push(title(k));
+  for (const k of reportable) if (!results[k] && k !== "use" && (k !== "hb" || hasCircuits()) && !(await run(k))) failed.push(title(k));
   reportList();
   const t = [];
   if (failed.length) t.push("Nicht gerechnet: " + failed.join(", ") + ". Der Grund steht beim Werkzeug.");
@@ -500,10 +587,11 @@ const READ = {
   range: "U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Dafür wurde sie viele Male mit zufällig veränderten Werten gerechnet. Das erste Bild zeigt, welche Heizlasten dabei wie oft herauskamen, zwischen den blauen Linien liegen 90 von 100. Das zweite zeigt, welches Nachmessen die Unsicherheit am stärksten verkleinert.",
   use: "Passt die Rechnung zum tatsächlichen Verbrauch? Die rote Linie zeigt den gerechneten Verbrauch, wenn alle Räume wärmer oder kühler sind als in der Norm (0 heißt: Normtemperatur). Wo sie die gestrichelte Linie trifft, stimmen Rechnung und Verbrauch überein.",
   hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
+  hb: "Passen Heizkörper, Rohre und Ventile zur Wärmepumpe? Sie braucht viel Wasser, abgeglichene Heizkörper nehmen wenig. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Innengerät zu den Heizkörpern kommt und wie viel jeder bekommt.",
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
 const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", mould: "Schimmel an Ecken und Anschlüssen", range: "Sicherheit der Heizlast",
-  use: "Rechnung und Verbrauch", hp: "Wärmepumpe und Photovoltaik", air: "Lüftung und Feuchte"};
+  use: "Rechnung und Verbrauch", hp: "Wärmepumpe und Photovoltaik", hb: "Wärmepumpe und hydraulischer Abgleich", air: "Lüftung und Feuchte"};
 // one line per tool for the first page
 const SUM = {
   plan(r) { const a = r.steps[0], b = r.steps[r.steps.length - 1], n = Object.values(r.notes), c = n.reduce((s, x) => s + x.cost, 0), g = n.reduce((s, x) => s + x.subsidy, 0);
@@ -513,6 +601,7 @@ const SUM = {
   range: r => `Die Heizlast liegt mit 90 % Sicherheit zwischen ${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW.`,
   use: r => `Der gemessene Verbrauch beträgt ${fmt(100 * r.ratio)} % des gerechneten.`,
   hp: r => `Eine Wärmepumpe mit ${fmt(r.power, 1)} kW erreicht die Jahresarbeitszahl ${fmt(r.spf_total, 1)} bei ${fmt(r.theta_v)} °C Vorlauf am kältesten Tag.`,
+  hb: r => `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`,
   air: r => r.needed ? "Die Fugen allein halten das Haus nicht trocken, eine lüftungstechnische Maßnahme ist nötig." : "Die Luft durch die Fugen reicht rechnerisch für den Feuchteschutz.",
 };
 const WORDS = [["Arbeitszahl, Jahresarbeitszahl", "Wärme, die eine Wärmepumpe im Jahr je Kilowattstunde Strom liefert. Mehr ist besser."],
@@ -582,7 +671,7 @@ $("re-print").addEventListener("click", async () => {
 
 // ---- changes of house and climate -----------------------------------------------------------------------------
 for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], mould: ["mo-w", "mo-b"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"],
-  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-p", "hp-fi"]}))
+  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-p", "hp-fi"], hb: ["hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
 for (const id of ["p-gas", "p-strom", "k-szen"]) $(id).addEventListener("change", () => invalidate(["plan"]));
 let seen = null, seenClimate = null;
@@ -594,7 +683,7 @@ window.HL.onRender = () => {
   invalidate();
   if (!house) return;
   ms = JSON.parse(JSON.stringify(h.measures || []));
-  drawMeasures(); rangeInputs();
+  drawMeasures(); rangeInputs(); floorOptions();
   const walls = (h.constructions || []).filter(c => c.group === "wand" && c.layers);
   $("mo-w").innerHTML = walls.map(c => `<option value="${esc(c.name)}">${esc(c.label || c.name)}</option>`).join("") || `<option value="">kein Schichtaufbau bekannt</option>`;
   $("ai-n").value = h.n50 ?? "";

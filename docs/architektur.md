@@ -134,6 +134,7 @@ rooms:
       - {name: Bad HK, kind: badheizkoerper, phi_n: 900}                      # Typenschild, 75/65/20
       - {name: Bad Boden, kind: fussbodenheizung, area: 8, q: 60, theta_v: 40, theta_r: 33}
 heating:
+  generator: KG                                   # Geschoss von Kessel, Therme oder Innengerät
   circuits:
     - name: Heizkörper
       theta_v: 70
@@ -150,6 +151,10 @@ heating:
 - **Reihenfolge:** Ein Strang zählt die Heizkörper so auf, wie der Vorlauf sie erreicht. Davon hängen
   Druckverlust und Ventileinstellung ab, nicht die Heizlast. `layout: tichelmann` führt den Rücklauf in
   gleicher Richtung weiter. Einrohrheizungen kennt das Format nicht.
+- **Geschoss des Wärmeerzeugers:** `generator` nennt das Geschoss, in dem die Stränge beginnen, `KG` auch ohne beschriebene
+  Kellerräume. Steht das Gerät in der Mitte des Hauses, führt ein Strang nach oben und einer nach unten. Ohne Angabe gilt
+  das unterste Geschoss. `hvac.placement.move_generator` setzt das Gerät probeweise in ein anderes Geschoss und schneidet die
+  vorhandenen Stränge dort auf.
 
 Wer nur `emitters` angibt, bekommt den nötigen Vorlauf je Raum (`renovation.supply_by_room`); mit `heating` rechnet
 `hvac.balance` den hydraulischen Abgleich und zeichnet das Schema. Beispiel mit zwei Heizkreisen:
@@ -306,6 +311,7 @@ homesweethome/
 └── hvac/
     ├── emitters.py      Heizkörper und Fußbodenheizung (DIN EN 442, DIN EN 1264)
     ├── system.py        Heizkörper je Raum, Heizkreise, Stränge, hydraulischer Abgleich
+    ├── placement.py     Geschoss des Wärmeerzeugers, Fülldruck, Auftrieb, Abgleich für die Wärmepumpe
     ├── heating_curve.py Heizkurve: Vorlauf über Außentemperatur
     ├── hydraulics.py    Rohrnetz, Ventile, Pumpen, Mischer, Weiche (Newton-Verfahren)
     ├── heat_pump.py     COP, Leistung, Bivalenz, JAZ; Kennfeld aus Datenblatt
@@ -348,6 +354,7 @@ fragt nur ab und zeichnet:
 | Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
+| Wärmepumpe und Abgleich | `heat_pump_circuits` | `hvac.placement`, `hvac.system`; nur für Häuser mit `heating` |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
 | Kleine Hebel (aufklappbar unter den Werkzeugen, nicht im Bericht) | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
 

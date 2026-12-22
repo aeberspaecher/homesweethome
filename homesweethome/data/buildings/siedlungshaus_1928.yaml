@@ -211,6 +211,7 @@ rooms:
 # Strang die Heizkörper in der Reihenfolge, in der der Vorlauf sie erreicht:
 # [Name, Rohrlänge ab dem vorigen in m (einfach), ggf. Innendurchmesser ab hier in m].
 heating:
+  generator: KG             # Geschoss des Kessels; von dort zählen die Stränge
   circuits:
     - name: Heizkörper
       theta_v: 70

@@ -88,6 +88,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 **Lüftung zum Feuchteschutz**
 : Kleinste Lüftungsstufe der DIN 1946-6, die ohne Zutun der Bewohner laufen muss, damit kein Schimmel entsteht. Notebook 420 (Lüftung und Wärmerückgewinnung).
 
+**Mindestvolumenstrom**, in l/h
+: Wassermenge, die durch eine Wärmepumpe immer fließen muss, vor allem beim Abtauen. Laut Datenblättern etwa 80 bis 100 l/h je kW Gerätegröße. Notebook 412 (Wärmepumpe und hydraulischer Abgleich).
+
 **Normaußentemperatur** ($\theta_e$), in °C
 : Auslegungs-Außentemperatur des Standorts für die Heizlast, in Deutschland etwa −10 bis −16 °C. Notebook 300 (Heizlast nach DIN EN 12831-1).
 
@@ -115,6 +118,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 **Relative Luftfeuchte** ($\varphi$)
 : Wasserdampfdruck geteilt durch den Sättigungsdampfdruck bei derselben Temperatur. In diesem Werk als Bruch (0,5 statt 50 %). Notebook 110 (Tauwasser und Glaser-Verfahren).
 
+**Restförderhöhe**, in m
+: Druck, den die eingebaute Pumpe eines Wärmeerzeugers für Rohre, Ventile und Heizkörper übrig hat. 1 m Förderhöhe sind knapp 10 kPa. Notebook 412 (Wärmepumpe und hydraulischer Abgleich).
+
 **Sanierungsfahrplan (iSFP)**
 : Individueller Sanierungsfahrplan eines Energieberaters, der die Maßnahmen in eine Reihenfolge bringt. Er erhöht Förderquote und Förderhöchstbetrag. Notebook 600 (Sanierungsfahrplan).
 
@@ -126,6 +132,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 
 **Testreferenzjahr (TRY)**
 : Stündliche Wetterdaten eines typischen Jahres für einen Ort, vom Deutschen Wetterdienst. Notebook 500 (Klimadaten).
+
+**Trennspeicher**
+: Pufferspeicher zwischen Wärmepumpe und Heizkreisen, der beide Volumenströme entkoppelt. Hilft, wenn die Heizkreise weniger Wasser nehmen, als die Wärmepumpe braucht; die Heizkreise brauchen dann eine eigene Pumpe. Notebook 412 (Wärmepumpe und hydraulischer Abgleich).
 
 **Trocknungsreserve**, in g/(m²a)
 : Wasser, das ein Holzbauteil im Jahr mehr austrocknen als aufnehmen kann (DIN 68800-2, DIN 4108-3). Sicherheitsabstand gegen unplanmäßige Feuchte. Notebook 110 (Tauwasser und Glaser-Verfahren).
