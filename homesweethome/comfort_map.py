@@ -56,7 +56,7 @@ from .simulation import BuildingModel, simulate
 CLO_RANGE = (0.5, 1.0)
 #: Activity (met) and air speed (m/s): sitting in still air.
 ACTIVITY, AIR_SPEED = 1.2, 0.1
-#: Bounds of |PMV|: up to 0.5 comfortable and up to 0.7 just comfortable (categories B and C of
+#: Bounds of the size of the PMV: up to 0.5 comfortable and up to 0.7 just comfortable (categories B and C of
 #: DIN EN ISO 7730, at most 10 and 15 % dissatisfied), then "slightly cool/warm" (vote 1),
 #: "cool/warm" (2) and "cold/hot" (3), with the bounds halfway between the votes.
 VOTE_LIMITS = (COMFORT_CATEGORIES["B"]["pmv"], COMFORT_CATEGORIES["C"]["pmv"], 1.5, 2.5)
