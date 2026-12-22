@@ -28,6 +28,12 @@ values of one maker stand for the type; another maker's radiator of the same
 size differs by a few per cent. Old data sheets are often rated at 90/70/20
 (DIN 4703, DIN 4704): pass that as `rating`.
 
+Installation
+------------
+A cover, furniture in front or a niche that is too tight lowers the output.
+`Emitter.installed` applies the factors of `EMITTER_INSTALLATION` (guide
+values of a maker's planning documents) to the rated output.
+
 References
 ----------
 DIN EN 442-2:2015, Radiators and convectors, test methods and rating.
@@ -43,8 +49,8 @@ from importlib import resources
 import numpy as np
 from scipy.optimize import brentq
 
-from ..constants import (CP_WATER, EN442_RATING, FLOOR_EXCESS_MAX, FLOOR_OUTPUT, RADIATOR_EXPONENT,
-                         RHO_WATER)
+from ..constants import (CP_WATER, EMITTER_INSTALLATION, EN442_RATING, FLOOR_EXCESS_MAX, FLOOR_OUTPUT,
+                         RADIATOR_EXPONENT, RHO_WATER)
 
 #: German display names of the emitter kinds.
 KIND_LABELS = {"plattenheizkoerper": "Plattenheizkörper", "gliederheizkoerper": "Gliederheizkörper",
@@ -208,6 +214,26 @@ class Emitter:
         e.kind, e.area, e.spacing = "fussbodenheizung", float(area), spacing
         e.label = f"{area:g} m² Fußbodenheizung"
         return e
+
+    def installed(self, situation):
+        """The emitter with its output reduced by the installation.
+
+        `situation` is a key of `EMITTER_INSTALLATION` ("frei",
+        "verkleidung_einreihig", "moebel_vor_nische", ...) or a factor.
+
+        >>> round(Emitter.radiator(2000.0).installed("moebel_vor_nische").phi_n)
+        1700
+        """
+        if isinstance(situation, str):
+            if situation not in EMITTER_INSTALLATION:
+                raise ValueError(f"unknown installation {situation!r}; known: {sorted(EMITTER_INSTALLATION)}")
+            f = EMITTER_INSTALLATION[situation]
+        else:
+            f = float(situation)
+            if not 0 < f <= 1:
+                raise ValueError("installation factor must be in (0, 1]")
+        return Emitter(self.phi_n*f, self.n, self.dt_n, self.name, self.kind, self.label, self.area,
+                       self.spacing)
 
     @property
     def description(self):

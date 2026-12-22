@@ -509,3 +509,39 @@ B_U_GUIDE = {"dachraum": 0.9, "keller": 0.5, "keller_fenster": 0.8}
 #: average method (final value vs. 24 h earlier, first vs. last part).
 ISO9869_MIN_DURATION = 72*3600.0
 ISO9869_TOLERANCE = 0.05
+
+# --- Second round of the small levers ------------------------------------------
+#: Sum of the minor loss coefficients of a crack, entry 0.5 and exit 1.0, in
+#: the quadratic crack law dp = a Q + b Q^2 (P. H. Baker, S. Sharples,
+#: I. C. Ward: Air flow through cracks, Building and Environment 22 (1987)
+#: 293-304; loss coefficients as in I. E. Idelchik, Handbook of Hydraulic
+#: Resistance).
+CRACK_ZETA = 1.5
+#: Factor on the output of a radiator by its installation, guide values of
+#: Buderus, Planungsunterlage Flachheizkörper (6720808990), section 4.6.4,
+#: p. 46, middle of the stated ranges for a cover built with 30 mm in front,
+#: 70 mm to the floor and 100 mm to the sill: open sectional radiators 0 to
+#: 3 %, closed sectional radiators 4 to 8 %, single panel radiators without
+#: convector 5 to 10 %, with convector 4 to 8 %, multi-row panel radiators 3
+#: to 5 %; furniture in front of a niche up to 15 %, armchairs up to 5 %, thin
+#: curtains up to 3 % (upper bounds taken). A radiator that touches the top
+#: of its niche loses up to 50 % (D. Schlapmann: Verkleidung, Anschlussart
+#: und Einbausituation bei Flachheizkörpern, sbz 24/2002, 42-43). Thick
+#: curtains are not quantified by either source.
+EMITTER_INSTALLATION = {"frei": 1.0, "verkleidung_glieder_offen": 0.985, "verkleidung_glieder": 0.94,
+                        "verkleidung_einreihig": 0.925, "verkleidung_einreihig_konvektor": 0.94,
+                        "verkleidung_mehrreihig": 0.96, "moebel_vor_nische": 0.85, "sessel": 0.95,
+                        "gardine_duenn": 0.97, "nische_anstossend": 0.50}
+#: Combustion of methane (the main part of natural gas H): heat of
+#: combustion at 25 degC, upper (H_s, water condensed) and lower (H_i), J/mol,
+#: and the enthalpy of evaporation of water at 25 degC, J/mol (NIST Chemistry
+#: WebBook, SRD 69: Delta_c H of methane -890.6 kJ/mol, Delta_vap H of water
+#: 44.0 kJ/mol; H_i = H_s - 2 Delta_vap H).
+METHANE_HS = 890.6e3
+WATER_EVAPORATION = 44.0e3
+METHANE_HI = METHANE_HS - 2*WATER_EVAPORATION
+#: Mean molar heat capacities of the flue gas components between 20 and
+#: 100 degC, J/(mol K) (NIST Chemistry WebBook, Shomate equations).
+FLUE_GAS_CP = {"CO2": 38.0, "H2O": 33.7, "O2": 29.6, "N2": 29.2}
+#: Moles of nitrogen per mole of oxygen in dry air (79/21).
+AIR_N2_PER_O2 = 3.76

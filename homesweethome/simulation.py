@@ -416,7 +416,7 @@ class SimulationResult:
 def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
              internal_gains=3.0, radiant_fraction=0.5, shading=None, shading_threshold=200.0,
              night_ventilation=None, night_hours=(23, 6), night_threshold=23.0,
-             setback=None, shutters=None, shutter_hours=(19, 7),
+             setback=None, shutters=None, shutter_hours=(19, 7), schedule=None,
              max_power=None, warmup_days=14, model=None, store_states=False, theta0=None, **model_options):
     """Hourly simulation of a building over the climate data.
 
@@ -451,6 +451,10 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
         on all windows during `shutter_hours` (start, end) while it is
         colder outside than in the room, and not in rooms with open windows
         for night ventilation.
+    schedule : array_like, optional
+        Change of the heating set point in K per step, for all rooms (shape
+        (n,)) or per room (shape (n, rooms)), added to the set point and to
+        a setback, e.g. +1 K at noon while photovoltaics deliver.
     max_power : float or dict, optional
         Largest heating power per room in W (default: unlimited).
     warmup_days : int
@@ -524,6 +528,11 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
     if setback is not None:
         dK, span = setback
         th_h_k[in_hours(span)] -= float(dK)
+    if schedule is not None:
+        sch = np.asarray(schedule, dtype=float)
+        if sch.shape[0] != nt:
+            raise ValueError(f"schedule needs {nt} values, one per step")
+        th_h_k = th_h_k + (sch[:, None] if sch.ndim == 1 else sch)
     in_shut = in_hours(shutter_hours) if shutters else np.zeros(nt, dtype=bool)
     # change of the window conductance with closed shutters (negative), per room
     dG_shut = np.zeros(nr)

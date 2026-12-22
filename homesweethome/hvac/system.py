@@ -24,7 +24,9 @@ water gets there::
 **Emitters.** ``type`` gives a panel radiator, ``sections`` a sectional one, both
 with catalogue values (`emitters.radiator_catalogue`); ``phi_n`` a data sheet value,
 with optional ``n`` and ``rating: [90, 70, 20]``. An emitter is called like its room,
-"Room 1", "Room 2" if there are several, or by its ``name``.
+"Room 1", "Room 2" if there are several, or by its ``name``. ``installation`` (a
+key of `constants.EMITTER_INSTALLATION` such as ``verkleidung_einreihig``, or a
+factor) lowers the output of a covered or hidden radiator.
 
 **Circuits.** Each circuit has its own pump and design temperatures; ``mixed: true``
 puts a three-way valve in front that lowers the generator's supply temperature. The
@@ -146,9 +148,19 @@ def _known(d, allowed, what):
 
 
 def emitter_from_dict(spec, theta_i=20.0, name=""):
-    """An `Emitter` from its entry in the building file (see the module docstring)."""
+    """An `Emitter` from its entry in the building file (see the module docstring).
+
+    The optional key "installation" (a key of `EMITTER_INSTALLATION` or a
+    factor) reduces the output of a covered or hidden radiator.
+    """
     s = dict(spec)
     name = s.pop("name", name)
+    inst = s.pop("installation", None)
+    e = _emitter(s, theta_i, name)
+    return e if inst is None else e.installed(inst)
+
+
+def _emitter(s, theta_i, name):
     if "type" in s:
         _known(s, ("kind", "type", "height", "length"), name)
         if s.get("kind", "plattenheizkoerper") != "plattenheizkoerper":

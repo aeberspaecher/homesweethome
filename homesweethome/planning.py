@@ -21,6 +21,10 @@ numbers and curves a page can draw. The Hauslabor page
   with photovoltaics, and sound at the neighbour's window (TA Lärm).
 * `ventilation_check`: need for a ventilation measure (DIN 1946-6, simplified)
   and the indoor humidity month by month against the limit for mould.
+* `small_levers`: the cheap measures of "Kleiner Aufwand, guter Hebel" (one
+  degree less, setback, shutters, pump, top and cellar ceiling, shower head,
+  circulation, pipes, attic hatch) for one house, ranked by the cost of a
+  saved kWh.
 
 Costs in `COSTS` are rough assumptions to be replaced by offers. The results
 are for orientation and replace no proof or design by a professional.
@@ -47,8 +51,8 @@ from scipy.optimize import brentq
 
 from .building import Construction
 from .climate import STANDARD_YEARS, standard_year
-from .constants import (CO2_GUIDE, DHW_DEMAND, DHW_TEMPERATURE, GAS_HS_HI, OVERHEATING_LIMIT,
-                        TA_LAERM, THETA_SUMMER)
+from .constants import (CO2_FACTOR, CO2_GUIDE, DHW_DEMAND, DHW_TEMPERATURE, GAS_HS_HI, OVERHEATING_LIMIT,
+                        TA_LAERM, THETA_SUMMER, WATER_HEAT_CAPACITY)
 from .economics import beg_em_subsidy, co2_surcharge, kfw458_subsidy
 from .hauslabor import LABELS, _group
 from .heatload import heat_load
@@ -804,3 +808,156 @@ def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mit
             "heat": {"without": _r(vt.heat_loss(flows["NL"], G_t), 0), "recovery": recovery,
                      "with": _r(vt.heat_loss(flows["NL"], G_t, recovery), 0),
                      "fan": _r(vt.fan_energy(flows["NL"]), 0)}}
+
+
+# --- small levers ----------------------------------------------------------------------------------
+#: Rough costs in EUR of the small levers (material and a little help, own work
+#: assumed): per m^2 for the top ceiling and the cellar ceiling, per m of pipe,
+#: per piece otherwise.
+LEVER_COSTS = {"pumpe": 1000.0, "decke": 30.0, "kellerdecke": 35.0, "rohr": 4.0, "zeitschaltuhr": 60.0,
+               "duschkopf": 30.0, "bodentreppe": 80.0}
+
+
+def small_levers(building, climate="mittel", heating="gas", persons=3, cellar_pipes=0.0, circulation=0.0,
+                 gas=0.11, electricity=0.32, years=15, rate=0.03, renovated=None):
+    """The small levers of "Kleiner Aufwand, guter Hebel" for one house, ranked.
+
+    Every lever is compared alone with the house as it is (or after the
+    measures `renovated` of `make_measures`). Levers of the operation and
+    the envelope run through the hourly simulation of `renovation.Planner`;
+    hot water and pipe losses are counted directly and converted to final
+    energy with the efficiency (boiler) or seasonal performance factor (heat
+    pump) of the house.
+
+    Parameters
+    ----------
+    building : Building
+    climate : str
+        Key of `climate.STANDARD_YEARS`.
+    heating : str
+        "gas" or "waermepumpe".
+    persons : float
+        Persons who shower (5 minutes a day each).
+    cellar_pipes : float
+        Length in m of bare heating pipes (supply and return) in an unheated
+        cellar, 0 if there are none.
+    circulation : float
+        Length in m of a bare hot water circulation pipe that runs day and
+        night, 0 if there is none.
+    gas, electricity : float
+        Prices in EUR/kWh.
+    years, rate : float
+        Life and interest rate for the cost of a saved kWh
+        (`economics.cost_of_saved_energy`).
+
+    Returns
+    -------
+    dict
+        levers: list sorted by the cost of a saved kWh, each with label,
+        cost (EUR), final (kWh/a final energy saved), euro (EUR/a), co2 (kg/a),
+        ct (cent per saved kWh), payback (years, None if never) and note;
+        state (final energy, cost and CO2 of the house as it is); together
+        (all levers at once, the simulated ones together).
+    """
+    from .airtightness import leak_heat_loss
+    from .dhw import pipe_loss
+    from .economics import cost_of_saved_energy
+    if heating not in ("gas", "waermepumpe"):
+        raise ValueError("Heizung muss gas oder waermepumpe sein.")
+    persons, cellar_pipes, circulation = float(persons), float(cellar_pipes or 0), float(circulation or 0)
+    if persons < 0 or cellar_pipes < 0 or circulation < 0:
+        raise ValueError("Personen und Rohrlängen dürfen nicht negativ sein.")
+    if renovated:
+        planner0, _ = make_planner(building, renovated, climate)
+        building, _, _ = planner0.state_building(list(planner0.measures))
+    env = _envelope(building)
+    to = {}
+    for _, e in building.envelope():
+        to.setdefault(_key(e.construction), set()).add(e.to)
+    rows, measures = [], []
+
+    def lever(label, cost, note, **kw):
+        measures.append(Measure(label, cost=cost, **kw))
+        rows.append({"label": label, "cost": cost, "note": note})
+
+    lever("1 Grad weniger in allen Räumen", 0.0, "Thermostat einen Punkt zurück, Pullover an.", theta_shift=-1.0)
+    lever("Nachtabsenkung 4 K von 22 bis 6 Uhr", 0.0, "Am meisten bringt sie in schlecht gedämmten Häusern." + (
+          " Eine Wärmepumpe braucht morgens zum Aufheizen mehr Vorlauf, das ist hier nicht gerechnet: "
+          "Höchstens 2 K absenken." if heating == "waermepumpe" else ""),
+          simulation={"setback": (4.0, (22, 6))})
+    from .windows import shutter_delta_R
+    lever("Rollläden nachts schließen", 0.0, "Wo Rollläden da sind. Tagsüber im Winter offen lassen: Die Sonne heizt mit.",
+          simulation={"shutters": shutter_delta_R(0.10, 3)})
+    if heating == "gas":
+        lever("Hocheffizienzpumpe und hydraulischer Abgleich", LEVER_COSTS["pumpe"],
+              "Alte ungeregelte Pumpe gegen geregelte, dabei die Ventile einstellen.", electricity=-450.0)
+    attic = None
+    for name, (c, A, g) in env.items():
+        if g == "dach" and to.get(name) == {"unheated"} and c.U > 0.4:
+            lever(f"{_label(name)} selbst dämmen", round(A*LEVER_COSTS["decke"], -1),
+                  f"{_r(A, 0):g} m² begehbar dämmen, Ziel U {TARGET_U['dach']:.2f}".replace(".", ",") + ".",
+                  constructions={name: insulate(c, TARGET_U["dach"])})
+            attic = attic or name
+        if g == "boden" and to.get(name) == {"unheated"} and c.U > 0.6:
+            lever(f"{_label(name)} von unten dämmen", round(A*LEVER_COSTS["kellerdecke"], -1),
+                  f"{_r(A, 0):g} m² Platten unter die Decke kleben, Ziel U 0,30.",
+                  constructions={name: insulate(c, 0.30)})
+    year = _year(climate)
+    planner = Planner(building, year, measures, heating=heating,
+                      prices=Prices(gas=gas, strom=electricity, strom_wp=electricity))
+    s0 = planner.evaluate(())
+    for row in rows:
+        s = planner.evaluate([row["label"]])
+        row.update(final=s0.final_energy - s.final_energy, euro=s0.energy_cost - s.energy_cost, co2=s0.co2 - s.co2)
+    together = planner.evaluate([m.name for m in measures])
+    # levers outside the simulation: heat saved -> final energy of the house
+    eff = planner.boiler_efficiency if heating == "gas" else s0.spf
+    carrier = "gas" if heating == "gas" else "strom"
+    price = gas if heating == "gas" else electricity
+    direct = []
+
+    def heat_lever(label, cost, heat, note):
+        f = heat/eff
+        direct.append({"label": label, "cost": cost, "note": note, "final": f, "euro": f*price,
+                       "co2": f*CO2_FACTOR[carrier]})
+
+    if persons:
+        heat = persons*5*365*(9.0 - 6.0)*WATER_HEAT_CAPACITY*(40.0 - 10.0)/1000.0
+        heat_lever("Sparduschkopf 6 statt 9 l/min", LEVER_COSTS["duschkopf"]*max(1, round(persons/3)), heat,
+                   f"{persons:g} Personen, je 5 Minuten am Tag bei 40 °C.")
+    if circulation:
+        bare = float(pipe_loss(0.022, 0.0, 55.0, 15.0))*circulation*8760/1000
+        good = float(pipe_loss(0.022, 0.02, 55.0, 15.0))*circulation*4*365/1000
+        heat_lever("Zirkulation dämmen, Zeitschaltuhr 4 h am Tag", LEVER_COSTS["zeitschaltuhr"]
+                   + circulation*LEVER_COSTS["rohr"], bare - good,
+                   f"{circulation:g} m Rohr 22 mm im Keller bei 15 °C. Speicher weiter auf 60 °C.")
+    if cellar_pipes:
+        hours = float(np.sum(year.daily_mean_temperature() < 15.0))*24
+        loss = lambda d: float(pipe_loss(0.022, d, 45.0, 12.0))*cellar_pipes*hours/1000
+        heat_lever("Heizungsrohre im Keller dämmen", cellar_pipes*LEVER_COSTS["rohr"], loss(0.0) - loss(0.02),
+                   f"{cellar_pipes:g} m Rohr 22 mm, im Mittel 45 °C, Keller 12 °C. Pflicht nach GModG.")
+    if attic:
+        floors = {}
+        for r in building.rooms:
+            if r.heated:
+                floors[r.floor] = max(floors.get(r.floor, 0.0), r.height + 0.3)     # with the slab
+        h = 0.5*sum(floors.values())                    # neutral plane at half the heated height
+        r = leak_heat_loss(0.002, 3.6, 0.03, h, np.asarray(year.theta_e))
+        heat_lever("Bodentreppe abdichten", LEVER_COSTS["bodentreppe"], r["heat"],
+                   f"2 mm Spalt rundum, im Mittel {_r(r['flow'], 0):g} m³/h. Im Dach schlagen sich bis zu "
+                   f"{_r(r['condensate'], 0):g} kg Wasser im Jahr nieder.")
+    rows += direct
+    for row in rows:
+        row["ct"] = _r(100*cost_of_saved_energy(row["cost"], row["final"], years, rate), 1) if row["final"] > 1 else None
+        row["payback"] = _r(row["cost"]/row["euro"], 1) if row["euro"] > 1 else None
+        for k in ("final", "euro", "co2"):
+            row[k] = _r(row[k], 0)
+    rows.sort(key=lambda r: (r["ct"] is None, r["ct"] or 0.0, -r["final"]))
+    tot = {k: sum(r[k] for r in direct) for k in ("final", "euro", "co2", "cost")}
+    return {"levers": rows,
+            "state": {"final": _r(s0.final_energy, 0), "cost": _r(s0.energy_cost, 0), "co2": _r(s0.co2, 0),
+                      "heating": heating},
+            "together": {"final": _r(s0.final_energy - together.final_energy + tot["final"], 0),
+                         "euro": _r(s0.energy_cost - together.energy_cost + tot["euro"], 0),
+                         "co2": _r(s0.co2 - together.co2 + tot["co2"], 0),
+                         "cost": _r(sum(m.cost for m in measures) + tot["cost"], 0)}}

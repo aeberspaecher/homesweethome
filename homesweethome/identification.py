@@ -112,6 +112,49 @@ class RC2:
             out[k] = x
         return out[:, 0], out[:, 1]
 
+    def heating(self, theta_e, set_point, irradiance=None, max_power=np.inf, dt=HOUR, warmup=168):
+        """Ideal heating that holds the air at the set point (no cooling).
+
+        Parameters
+        ----------
+        theta_e : array_like
+            Outside temperature per step, degC.
+        set_point : float or array_like
+            Heating set point per step, degC (e.g. with a night setback).
+        irradiance : array_like, optional
+        max_power : float
+            Largest heating power, W.
+        warmup : int
+            Steps of the start repeated first, so that the mass starts warm.
+
+        Returns
+        -------
+        phi_h, theta_i : ndarray
+            Heating power (W) and air temperature per step.
+        """
+        te = np.asarray(theta_e, float)
+        n = len(te)
+        sp = np.broadcast_to(np.asarray(set_point, float), (n,))
+        I = np.zeros(n) if irradiance is None else np.asarray(irradiance, float)
+        Ci, Cm = self.C_i/dt, self.C_m/dt
+        M = np.array([[Ci + self.H_ie + self.H_im, -self.H_im],
+                      [-self.H_im, Cm + self.H_im + self.H_me]])
+        Minv = np.linalg.inv(M)
+        x = np.array([sp[0], sp[0]], float)
+        w = min(int(warmup), n)
+        steps = np.r_[np.arange(w), np.arange(n)]
+        P, T = np.zeros(n), np.zeros(n)
+        for j, k in enumerate(steps):
+            q = self.A_sol*I[k]
+            b = np.array([Ci*x[0] + self.H_ie*te[k] + self.phi_0 + self.f_i*q,
+                          Cm*x[1] + self.H_me*te[k] + (1 - self.f_i)*q])
+            free = Minv @ b
+            p = min(max((sp[k] - free[0])/Minv[0, 0], 0.0), max_power)
+            x = free + Minv[:, 0]*p
+            if j >= w:
+                P[k], T[k] = p, x[0]
+        return P, T
+
     def steady_power(self, theta_i, theta_e, irradiance=0.0):
         """Heating power in W that holds theta_i at constant conditions."""
         return self.H*(theta_i - theta_e) - self.phi_0 - self.A_sol*irradiance

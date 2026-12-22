@@ -70,6 +70,7 @@ Anlagentechnik
    homesweethome.hvac.heating_curve
    homesweethome.hvac.hydraulics
    homesweethome.hvac.heat_pump
+   homesweethome.hvac.boiler
    homesweethome.hvac.schematic
    homesweethome.ventilation
    homesweethome.pv
