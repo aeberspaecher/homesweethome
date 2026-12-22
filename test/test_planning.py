@@ -196,3 +196,28 @@ def test_page_entry_points():
     assert "error" in json.loads(tool("gibtsnicht", text))
     assert "error" in json.loads(tool("summer", "name: x"))
     assert "error" in json.loads(quick_house(json.dumps({**QUICK, "wall": "gibtsnicht"})))
+
+
+# --- small levers ---------------------------------------------------------------------------------
+def test_small_levers_hand_calculations(quick):
+    from homesweethome.dhw import pipe_loss
+    r = pl.small_levers(quick, persons=4, cellar_pipes=30.0, climate="mittel")
+    rows = {x["label"]: x for x in r["levers"]}
+    # shower head: 4 x 5 min x 365 d x 3 l/min, heated by 30 K, boiler 90 %
+    assert rows["Sparduschkopf 6 statt 9 l/min"]["final"] == pytest.approx(4*5*365*3*1.163*30/1000/0.9, abs=1)
+    hours = float(np.sum(pl._year("mittel").daily_mean_temperature() < 15.0))*24
+    dq = (pipe_loss(0.022, 0.0, 45, 12) - pipe_loss(0.022, 0.02, 45, 12))*30*hours/1000/0.9
+    assert rows["Heizungsrohre im Keller dämmen"]["final"] == pytest.approx(dq, abs=1)
+    # sorted by the cost of a saved kWh; free levers first
+    ct = [x["ct"] for x in r["levers"] if x["ct"] is not None]
+    assert ct == sorted(ct) and ct[0] == 0.0
+    assert rows["1 Grad weniger in allen Räumen"]["final"] > 0
+    assert "Zirkulation dämmen, Zeitschaltuhr 4 h am Tag" not in rows
+
+
+def test_small_levers_through_the_page():
+    pytest.importorskip("yaml")
+    text = json.loads(quick_house(json.dumps({**QUICK, "name": "Test"})))["yaml"]
+    r = json.loads(tool("small_levers", text, json.dumps({"persons": 2, "circulation": 10})))
+    assert any(x["label"].startswith("Zirkulation") for x in r["levers"])
+    assert r["together"]["final"] > max(x["final"] for x in r["levers"])
