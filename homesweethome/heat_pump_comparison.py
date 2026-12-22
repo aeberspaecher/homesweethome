@@ -104,14 +104,14 @@ def compare_heat_pumps(building, units, theta_v=None, spread=7.0, climate="mitte
         W_w = float(np.mean(Q_w/cop))
         gap = o["backup_heat"] + o["unmet"]
         biv = unit.bivalence_point(phi, te_d, curve=curve)
-        W = o["W"] + W_w
+        W = float(o["W"]) + W_w
         out.append({"name": unit.name, "assumptions": list(unit.assumptions),
                     "W_heat": float(o["hp_electricity"].sum())/1000, "W_backup": float(o["backup_heat"].sum())/1000,
-                    "W_dhw": W_w, "W": W, "cost": W*price, "spf": o["spf"],
-                    "spf_total": (o["Q"] - o["unmet_heat"] + Q_w)/W,
-                    "bivalence": None if biv <= te_d - 10 + 1e-9 else biv,
+                    "W_dhw": W_w, "W": W, "cost": W*price, "spf": float(o["spf"]),
+                    "spf_total": float(o["Q"] - o["unmet_heat"] + Q_w)/W,
+                    "bivalence": None if biv <= te_d - 10 + 1e-9 else float(biv),
                     "backup_hours": int((gap > 0).sum()), "backup_need": float(gap.max()),
-                    "unmet": o["unmet_heat"], "unmet_hours": int((o["unmet"] > 0).sum()),
+                    "unmet": float(o["unmet_heat"]), "unmet_hours": int((o["unmet"] > 0).sum()),
                     "too_hot_hours": int(o["too_hot"].sum()), "cycling_hours": o["cycling_hours"],
                     "cycling_loss": o["cycling_loss"], "hours": o})
     return {"phi_HL": phi, "theta_v": float(theta_v), "Q_h": sim.Q_h, "Q_w": Q_w, "units": out}
