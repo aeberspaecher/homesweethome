@@ -547,6 +547,12 @@ INTERIOR_INSULATION_NO_PROOF = [(0.5, 0.0), (1.0, 0.5)]
 #: value is given: COP_cycling = COP CR/(C_dh CR + 1 - C_dh) with the capacity
 #: ratio CR = demand/lowest power.
 HP_CDH = 0.9
+#: Smallest capacity of an inverter unit as a fraction of the largest, if the datasheet does not
+#: give it (assumption; the Viessmann Vitocal 250-A, type 251.A10, has 0.18 to 0.36, planning manual 11/2024).
+HP_MIN_MODULATION = 0.3
+#: Relative loss of capacity per K below the coldest point of a datasheet, air/water (assumption;
+#: 0.025 between -7 and -15 degC for the same unit).
+HP_COLD_SLOPE = 0.025
 #: Immission guide values of the TA Lärm (6.1), dB(A), day (6 to 22 h) and
 #: night (22 to 6 h), at the most affected window of a neighbour.
 TA_LAERM = {"reines Wohngebiet": (50.0, 35.0), "allgemeines Wohngebiet": (55.0, 40.0),

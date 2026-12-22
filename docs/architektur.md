@@ -345,6 +345,7 @@ homesweethome/
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen
 ├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung, kleine Hebel
 ├── heat_pump_design.py Wärmepumpe im Bestand mit wenig Aufwand: Heizkörper, Rohre, Pumpe, Trennspeicher suchen
+├── heat_pump_comparison.py Mehrere Wärmepumpen im selben Haus: Strom, Bivalenzpunkt, ungedeckter Bedarf, Takten
 ├── heating_comparison.py Gaskessel, Wärmepumpe, Hybrid, Pellets und Fernwärme über die Jahre: Kosten, Förderung, CO₂
 ├── thermal_response.py Hitzewoche mit Wärmebilanz, Auskühlen und Nachtabsenkung, Bauteil am heißen Tag
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser
@@ -362,11 +363,13 @@ homesweethome/
     ├── heating_curve.py Heizkurve: Vorlauf über Außentemperatur
     ├── hydraulics.py    Rohrnetz, Ventile, Pumpen, Mischer, Weiche (Newton-Verfahren)
     ├── pump_control.py  Betriebsart und Förderhöhe der Pumpen, Teillast, Strom, Spreizung, Weiche
-    ├── heat_pump.py     COP, Leistung, Bivalenz, JAZ; Kennfeld aus Datenblatt
+    ├── heat_pump.py     COP, Leistung, Bivalenz, JAZ
+    ├── performance_map.py Kennfeld: Carnot-Anteil oder Tabelle aus dem Datenblatt
+    ├── devices.py       Wärmepumpen aus YAML-Dateien: mitgelieferte (data/heat_pumps) und eigene
     ├── boiler.py        Brennwertkessel: Wirkungsgrad aus der Verbrennung über dem Rücklauf
     ├── schematic.py     Hydraulikschema, Rohre nach Wassertemperatur gefärbt, auf Wunsch so dick wie ihr Durchmesser
     └── examples.py      Beispielanlagen
-data/ im Paket: materials.csv, hygric.csv, radiators.csv, u_pauschal.csv, buildings/*.yaml
+data/ im Paket: materials.csv, hygric.csv, radiators.csv, u_pauschal.csv, buildings/*.yaml, heat_pumps/*.yaml
 ```
 
 Das **Hauslabor** (`docs/_extra/hauslabor/`) ist eine statische Seite der Doku, die die

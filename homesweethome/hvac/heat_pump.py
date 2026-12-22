@@ -19,6 +19,10 @@ follows from an hourly heat demand, for example from the building
 simulation of `homesweethome.simulation`, and a heating curve
 (`homesweethome.hvac.heating_curve`).
 
+Instead of this formula a `HeatPump` can use the measured values of a product
+(`homesweethome.hvac.performance_map`), read from a file with
+`homesweethome.hvac.devices`.
+
 The model is a teaching and planning tool; the norm method for the seasonal
 performance factor is VDI 4650-1, the product data come from tests per
 DIN EN 14511 and DIN EN 14825.
@@ -31,20 +35,12 @@ TA Lärm 1998 (6.1), immission guide values; LAI, Leitfaden für die
 Verbesserung des Schutzes gegen Lärm bei stationären Geräten, 2013/2020.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
 from ..constants import HP_APPROACH, HP_CDH, HP_EXERGETIC_EFFICIENCY, SOUND_DIRECTIVITY
-
-T0 = 273.15
-
-
-def cop_carnot(theta_sink, theta_source):
-    """Carnot COP for heating between two temperatures in degC."""
-    Tc = np.asarray(theta_sink, float) + T0
-    Te = np.asarray(theta_source, float) + T0
-    return Tc/np.maximum(Tc - Te, 1e-6)
+from .performance_map import CarnotMap, PerformanceMap, cop_carnot
 
 
 @dataclass
@@ -77,6 +73,14 @@ class HeatPump:
         cycling losses.
     cdh : float
         Degradation coefficient for cycling.
+    backup_max : float
+        Power of the back-up heater, W; default unlimited.
+    performance : PerformanceMap, optional
+        Map of a product. It replaces phi_nominal, eta, approach, capacity_slope,
+        theta_supply_max, theta_source_min and min_modulation.
+    name, reference, assumptions
+        Name of the product, source of its data and what had to be assumed
+        (`homesweethome.hvac.devices`).
     """
 
     phi_nominal: float = 8000.0
@@ -89,6 +93,11 @@ class HeatPump:
     theta_ground: float = 3.0
     min_modulation: float = 0.0
     cdh: float = HP_CDH
+    backup_max: float = float("inf")
+    performance: PerformanceMap | None = None
+    name: str = ""
+    reference: dict = field(default_factory=dict)
+    assumptions: tuple = ()
 
     @classmethod
     def from_datasheet(cls, points, source="air", theta_ground=3.0, **kwargs):
@@ -146,31 +155,41 @@ class HeatPump:
         return cls(eta=float(eta), approach=float(approach), source=source,
                    theta_ground=theta_ground, **kwargs)
 
+    @property
+    def map(self):
+        """The `PerformanceMap` in use: `performance`, or a `CarnotMap` of the attributes."""
+        if self.performance is not None:
+            return self.performance
+        return CarnotMap(self.phi_nominal, self.eta, self.approach, self.capacity_slope, self.theta_supply_max,
+                         self.theta_source_min, self.min_modulation, 2.0 if self.source == "air" else self.theta_ground)
+
     def source_temperature(self, theta_e):
         theta_e = np.asarray(theta_e, float)
         return theta_e if self.source == "air" else np.full_like(theta_e, self.theta_ground)
 
     def cop(self, theta_supply, theta_e):
         """COP at a supply temperature and outside temperature (degC)."""
-        ts = self.source_temperature(theta_e)
-        return self.eta*cop_carnot(np.asarray(theta_supply) + self.approach, ts - self.approach)
+        return self.map.cop(self.source_temperature(theta_e), theta_supply)
 
-    def capacity(self, theta_e):
-        """Largest heating power in W at the outside temperature."""
-        ts = self.source_temperature(theta_e)
-        ref = 2.0 if self.source == "air" else self.theta_ground
-        cap = self.phi_nominal*(1 + self.capacity_slope*(ts - ref))
-        return np.where(ts >= self.theta_source_min, np.maximum(cap, 0.0), 0.0)
+    def capacity(self, theta_e, theta_supply=35.0):
+        """Largest heating power in W at the outside and supply temperature (degC)."""
+        return self.map.capacity(self.source_temperature(theta_e), theta_supply)
 
-    def bivalence_point(self, heat_load, theta_e_design=-12.0, theta_i=20.0, heating_limit=15.0):
+    def bivalence_point(self, heat_load, theta_e_design=-12.0, theta_i=20.0, heating_limit=15.0,
+                        curve=None):
         """Outside temperature in degC where the capacity equals the building's heat demand.
 
         The demand is taken linear between heat_load at theta_e_design and 0 at the
-        heating limit.
+        heating limit. With a `HeatingCurve` as curve the capacity is that at its supply
+        temperature; hours in which the unit cannot reach it count as not covered.
         """
         te = np.linspace(theta_e_design - 10, heating_limit, 2501)
         demand = heat_load*(heating_limit - te)/(heating_limit - theta_e_design)
-        ok = self.capacity(te) >= demand
+        if curve is None:
+            ok = self.capacity(te) >= demand
+        else:
+            tv = np.asarray(curve.supply(te))
+            ok = (self.capacity(te, tv) >= demand) & (tv <= self.map.supply_max(self.source_temperature(te)))
         return float(te[np.argmax(ok)]) if ok.any() else np.nan
 
     def operate(self, demand, theta_e, theta_supply):
@@ -186,32 +205,40 @@ class HeatPump:
         Returns
         -------
         dict
-            hp_heat, backup_heat, hp_electricity, electricity (W per hour),
+            hp_heat, backup_heat, unmet, hp_electricity, electricity (W per hour),
             cop (per hour, with cycling losses), cycling (True in hours with
-            on/off operation), and the totals Q (kWh), W (kWh), spf (seasonal
-            performance factor including the back-up heater), backup_share,
-            cycling_hours.
+            on/off operation), too_hot (True in hours with demand in which the unit
+            cannot reach the supply temperature; the back-up heater then does all the
+            work), and the totals Q (kWh, demand), W (kWh), spf (seasonal performance factor
+            including the back-up heater), backup_share, unmet_heat (kWh, beyond
+            `backup_max`), cycling_hours and cycling_loss (kWh of electricity).
         """
         demand = np.asarray(demand, float)
         theta_e = np.asarray(theta_e, float)
         ts = np.asarray(theta_supply, float)
-        too_hot = ts > self.theta_supply_max
-        cap = np.where(too_hot, 0.0, self.capacity(theta_e))
+        source, pmap = self.source_temperature(theta_e), self.map
+        limit = pmap.supply_max(source)
+        too_hot = ts > limit
+        reached = np.minimum(ts, limit)
+        cap = np.where(too_hot, 0.0, pmap.capacity(source, reached))
         hp = np.minimum(demand, cap)
-        backup = demand - hp
-        cop = self.cop(np.minimum(ts, self.theta_supply_max), theta_e)
-        p_min = self.min_modulation*cap
+        backup = np.minimum(demand - hp, self.backup_max)
+        unmet = demand - hp - backup
+        steady = pmap.cop(source, reached)
+        p_min = np.where(too_hot, 0.0, pmap.min_capacity(source, reached))
         cycling = (hp > 0) & (hp < p_min)
         cr = np.where(cycling, hp/np.maximum(p_min, 1e-9), 1.0)
-        cop = cop*cr/(self.cdh*cr + 1 - self.cdh)
+        cop = steady*cr/(self.cdh*cr + 1 - self.cdh)
         w_hp = np.where(hp > 0, hp/cop, 0.0)
         w = w_hp + backup
         Q = demand.sum()/1000.0
         W = w.sum()/1000.0
-        return dict(hp_heat=hp, backup_heat=backup, hp_electricity=w_hp, electricity=w, cop=cop,
-                    Q=Q, W=W, spf=Q/W if W > 0 else np.nan,
-                    backup_share=backup.sum()/max(demand.sum(), 1e-9),
-                    cycling=cycling, cycling_hours=int(cycling.sum()))
+        missing = unmet.sum()/1000.0
+        return dict(hp_heat=hp, backup_heat=backup, unmet=unmet, hp_electricity=w_hp, electricity=w, cop=cop,
+                    Q=Q, W=W, spf=(Q - missing)/W if W > 0 else np.nan,
+                    backup_share=backup.sum()/max(demand.sum(), 1e-9), unmet_heat=missing,
+                    cycling=cycling, cycling_hours=int(cycling.sum()), too_hot=too_hot & (demand > 0),
+                    cycling_loss=float((w_hp - hp/steady).sum())/1000.0)
 
 
 def sound_pressure_level(L_W, distance, place="frei"):

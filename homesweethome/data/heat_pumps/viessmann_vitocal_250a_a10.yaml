@@ -1,0 +1,23 @@
+name: Viessmann Vitocal 250-A, Typ 251.A10
+source: air
+refrigerant: R290
+reference:
+  title: Planungsanleitung Vitocal 250-A/252-A, 6175107 DE 11/2024, Abschnitt 5.4
+  url: https://www.heima24.de/shop/images/products/media/pa-viessmann-Vitocal-250-A-252-A-Monoblock-2,6-bis-18,5kW.pdf
+  retrieved: 2026-12-22
+note: Der COP gilt bei der Nennleistung, bei Kälte ist das die größte, bei mildem Wetter etwa die halbe Leistung.
+# 70 °C laut technischen Daten; die Grenze bei Kälte steht dort nur als Diagramm.
+supply_max: 70
+source_min: -20
+cop:
+  35: {-20: 2.39, -15: 2.66, -10: 2.97, -7: 3.16, 2: 4.46, 7: 5.31, 10: 5.85, 20: 8.55}
+  45: {-20: 2.05, -15: 2.27, -10: 2.52, -7: 2.67, 2: 3.55, 7: 4.14, 10: 4.52, 20: 6.18}
+  55: {-20: 1.62, -15: 1.80, -10: 2.01, -7: 2.13, 2: 2.60, 7: 2.97, 10: 3.24, 20: 4.54}
+capacity_kW:
+  35: {-20: 6.72, -15: 7.72, -10: 8.96, -7: 9.70, 2: 10.97, 7: 11.95, 10: 15.84, 20: 20.73}
+  45: {-20: 6.32, -15: 7.30, -10: 7.88, -7: 8.23, 2: 9.86, 7: 10.72, 10: 13.22, 20: 20.24}
+  55: {-20: 6.12, -15: 7.14, -10: 8.41, -7: 9.18, 2: 10.86, 7: 11.86, 10: 15.16, 20: 19.69}
+min_capacity_kW:
+  35: {-20: 2.75, -15: 2.81, -10: 2.51, -7: 2.32, 2: 2.24, 7: 2.61, 10: 2.86, 20: 3.53}
+  45: {-20: 2.50, -15: 2.55, -10: 2.26, -7: 2.09, 2: 2.00, 7: 2.34, 10: 2.57, 20: 3.49}
+  55: {-20: 2.30, -15: 2.35, -10: 2.08, -7: 1.93, 2: 2.64, 7: 3.12, 10: 3.44, 20: 4.68}

@@ -1,0 +1,50 @@
+"""Heat pumps in the same house: energy balance, back-up heater and the order of obvious cases."""
+
+import pytest
+
+from homesweethome.building import example
+from homesweethome.heat_pump_comparison import compare_heat_pumps
+from homesweethome.hvac import HeatPump
+from homesweethome.planning import _year
+from homesweethome.simulation import simulate
+
+
+@pytest.fixture(scope="module")
+def house():
+    b = example("einfamilienhaus_1965")
+    return b, simulate(b, _year("mittel"))
+
+
+def test_energy_balance_and_cost(house):
+    b, sim = house
+    r = compare_heat_pumps(b, [HeatPump(12000.0, min_modulation=0.3)], theta_v=55, price=0.3, simulation=sim)
+    u = r["units"][0]
+    assert u["W"] == pytest.approx(u["W_heat"] + u["W_backup"] + u["W_dhw"])
+    assert u["cost"] == pytest.approx(0.3*u["W"])
+    assert u["spf_total"] == pytest.approx((r["Q_h"] - u["unmet"] + r["Q_w"])/u["W"], rel=1e-3)
+
+
+def test_without_backup_the_gap_is_unmet(house):
+    b, sim = house
+    small = HeatPump(6000.0)
+    none = compare_heat_pumps(b, [small], theta_v=55, backup_max=0, simulation=sim)["units"][0]
+    some = compare_heat_pumps(b, [small], theta_v=55, backup_max=20000, simulation=sim)["units"][0]
+    assert none["W_backup"] == 0 and some["unmet"] == 0
+    assert none["unmet"] == pytest.approx(some["W_backup"])
+    assert none["backup_need"] == pytest.approx(some["backup_need"])
+
+
+def test_supply_out_of_reach_and_size(house):
+    b, sim = house
+    units = [HeatPump(12000.0, theta_supply_max=60), HeatPump(12000.0, theta_supply_max=75), HeatPump(6000.0)]
+    a, c, small = compare_heat_pumps(b, units, theta_v=70, simulation=sim)["units"]
+    assert a["too_hot_hours"] > 0 == c["too_hot_hours"]
+    assert a["W"] > c["W"]
+    assert small["bivalence"] > c["bivalence"]
+
+
+def test_lower_supply_temperature_saves(house):
+    b, sim = house
+    W = [compare_heat_pumps(b, [HeatPump(12000.0, theta_supply_max=75)], theta_v=t, simulation=sim)["units"][0]["W"]
+         for t in (70, 55)]
+    assert W[1] < W[0]

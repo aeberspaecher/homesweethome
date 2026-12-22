@@ -63,6 +63,7 @@ Gebäude
    homesweethome.renovation
    homesweethome.planning
    homesweethome.heat_pump_design
+   homesweethome.heat_pump_comparison
    homesweethome.heating_comparison
    homesweethome.thermal_response
    homesweethome.economics
@@ -79,6 +80,8 @@ Anlagentechnik
    homesweethome.hvac.hydraulics
    homesweethome.hvac.pump_control
    homesweethome.hvac.heat_pump
+   homesweethome.hvac.performance_map
+   homesweethome.hvac.devices
    homesweethome.hvac.boiler
    homesweethome.hvac.schematic
    homesweethome.ventilation
