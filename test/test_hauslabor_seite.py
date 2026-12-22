@@ -51,3 +51,11 @@ def test_links_of_the_bar_lead_to_sections_and_tools():
     nav = re.search(r'<nav class="jump".*?</nav>', INDEX, re.S).group(0)
     for target in re.findall(r'href="#([\w-]+)"', nav):
         assert f'id="{target}"' in INDEX or re.search(rf'\["{target[2:]}", "', TOOLS), target
+
+
+def test_sections_that_follow_the_sliders_name_the_configuration():
+    for section in ("regler", "heizflaechen", "jahr", "kosten-jahre"):
+        body = re.search(rf'<section[^>]*id="{section}".*?</section>', INDEX, re.S).group(0)
+        assert "data-conf=" in body, section
+    # results of the tools: one line put before every result, also in the report
+    assert 'insertAdjacentHTML("afterbegin", conf)' in TOOLS

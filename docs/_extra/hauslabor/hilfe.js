@@ -111,7 +111,7 @@ const TOPICS = [
 // ---- planning tools ------------------------------------------------------------------------------------------
 {id: "planen", g: "planen", t: "So funktioniert „Planen“", at: "werkzeuge", k: "werkzeuge python laden saniert heute", b: `
   <p>Oben wählen Sie, worum es geht, darunter das Werkzeug. Angaben prüfen, dann den Knopf darunter drücken. Beim ersten Mal lädt die Seite Python, etwa 30 MB. Am Handy also besser im WLAN.</p>
-  <ul><li><b>Gerechnet wird:</b> „das Haus heute“ oder „nach den Maßnahmen“. Damit sind die Häkchen im ${L("plan", "Sanierungsfahrplan")} gemeint. So sehen Sie etwa, welche Wärmepumpe nach der Sanierung passt.</li>
+  <ul><li><b>Gerechnet wird:</b> „Haus heute“ oder „Haus nach den Maßnahmen“. Die Zeile mit dem blauen Strich nennt Haus, Maßnahmen und Klimajahr und was hier nicht mitzählt. Über jedem Ergebnis und im Bericht steht dieselbe Zeile noch einmal, so wie sie beim Rechnen galt. Mit den Maßnahmen sind die Häkchen im ${L("plan", "Sanierungsfahrplan")} gemeint. So sehen Sie etwa, welche Wärmepumpe nach der Sanierung passt.</li>
   <li>Ändern Sie eine Angabe, bleibt das alte Ergebnis blass stehen, bis Sie neu rechnen.</li>
   <li>Ihre Angaben bleiben für jedes Haus in diesem Browser gespeichert, auch nach dem Neuladen. Die Ergebnisse rechnen Sie dann neu.</li>
   <li>Es zählt die Gebäudedatei, nicht die Regler. „Diese Einstellung im Fahrplan rechnen“ unter den Kennzahlen macht aus den Reglern und aus Bauteilen der Aufbau-Werkstatt Maßnahmen. Wählen Sie dann „nach den Maßnahmen“, rechnen auch die anderen Werkzeuge damit.</li></ul>`},

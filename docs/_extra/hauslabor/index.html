@@ -27,7 +27,7 @@
 @media(max-width:600px){#haus text{font-size:22px}.scrollx-hint:not([hidden]){display:block}#wa-uhr:not(.eigen){display:none}}
 .minibar{display:none}
 @media(max-width:860px){.minibar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgb(0 0 0/.12);transform:translateY(110%);transition:transform .2s}
-.minibar.on{transform:none}.minibar div{text-align:center;line-height:1.15}.minibar b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.minibar span{font-size:12px;color:var(--mute)}}
+.minibar.on{transform:none}.minibar p{grid-column:1/-1;margin:0;text-align:center;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.minibar div{text-align:center;line-height:1.15}.minibar b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.minibar span{font-size:12px;color:var(--mute)}}
 @media print{.minibar{display:none!important}}
 :root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#17120f);--ink:light-dark(#1d1a17,#f2ece6);--mute:light-dark(#6b625a,#b3a89d);--line:light-dark(#e4dbd1,#3a302a);--brick:light-dark(#b5452b,#e0765a);--cold:light-dark(#1f4e79,#7fb0de);--panel:light-dark(#ffffff,#211a16);--sky:light-dark(#dcebf5,#1c2a36);--ground:light-dark(#d9cbb6,#3a3026)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -169,8 +169,10 @@ a.haupt{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;
 .jump button::after{content:" ▾"}.jump button[aria-expanded=true]::after{content:" ▴"}
 .jump button[aria-current]{color:var(--brick);box-shadow:inset 0 -3px 0 var(--brick);border-radius:0}
 @media(max-width:520px){.jump .wrap{gap:0;justify-content:space-between}.jump .wrap a,.jump button{padding:0 4px;font-size:14px}.jump .h-nav span{display:none}.jump .h-nav{min-width:40px;justify-content:center}}
-@media(min-width:861px){.top>.seen{position:sticky;top:66px}.top>.seen #haus{max-height:max(180px,calc(100vh - 290px))}}
+@media(min-width:861px){.top>.seen{position:sticky;top:66px}.top>.seen #haus{max-height:max(180px,calc(100vh - 340px))}}
 #to-plan-box[hidden]{display:none}
+.conf{margin:0 0 12px;padding:6px 0 6px 12px;border-left:3px solid var(--cold);font-size:15px;line-height:1.45;max-width:none}.conf[hidden]{display:none}.conf small{display:block;font-size:14px;color:var(--mute)}.conf button{min-height:36px;padding:4px 10px;margin:4px 0 0;font-size:14px}
+.seen .conf{margin:12px 0 0}#v-table small{display:block;font-weight:400;color:var(--mute);white-space:normal;min-width:15em;max-width:24em}
 .alt{opacity:.45}
 .alt-note{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0;padding:8px 12px;border:1px solid var(--brick);border-radius:8px;font-weight:600;font-size:15px}.alt-note[hidden]{display:none}
 .tool details.mehr{margin:0 0 12px}
@@ -324,6 +326,7 @@ body.druck{background:#fff}
     <div class="fig"><b id="o-eur">–</b><span>Energiekosten im Jahr</span><small id="d-eur"></small></div>
     <div class="fig"><b id="o-co2">–</b><span>CO₂ im Jahr</span><small id="d-co2"></small></div>
   </div>
+  <p class="conf" data-conf="Gezeigt wird"></p>
   <p class="note" id="abgleich" hidden></p>
   <p class="weiter" id="to-plan-box" hidden><button type="button" id="to-plan">Diese Einstellung im Fahrplan rechnen</button></p>
 </div>
@@ -354,6 +357,7 @@ body.druck{background:#fff}
 <section class="band" style="border-top:1px solid var(--line)"><div class="wrap low">
 <div>
   <h2 id="t-bars">Wohin die Wärme geht</h2>
+  <p class="conf" data-conf="Gezeigt wird"></p>
   <div id="bars"></div>
 </div>
 <div>
@@ -373,13 +377,15 @@ body.druck{background:#fff}
   <div id="tools-body">
   <div id="groups" role="group" aria-label="Worum geht es?"></div>
   <div id="tabs" role="tablist" aria-label="Werkzeuge"></div>
-  <div class="ws-top" id="zu-box"><label for="zu">Gerechnet wird<select id="zu"><option value="heute">das Haus heute</option><option value="saniert">das Haus nach den Maßnahmen, die im Fahrplan angehakt sind</option></select></label></div>
+  <div class="ws-top" id="zu-box"><label for="zu">Gerechnet wird<select id="zu"><option value="heute">Haus heute</option><option value="saniert">Haus nach den Maßnahmen</option></select></label></div>
+  <p class="conf" id="rechnet" aria-live="polite"></p>
   <div id="panels"></div>
   <p class="py-status" aria-live="polite"></p>
   </div>
 </div></section>
 <section class="band" id="heizflaechen"><div class="wrap">
   <h2>Heizkörper und Heizkreise</h2>
+  <p class="conf" id="hz-conf" data-conf="Tabelle für"></p>
   <p class="lede" id="hz-lede"></p>
   <div class="ws-btns"><button type="button" class="haupt" data-go="hb">Hydraulischen Abgleich rechnen</button><button type="button" id="hz-edit">Heizkörper und Stränge eintragen</button></div>
   <div id="hz-body">
@@ -440,6 +446,7 @@ body.druck{background:#fff}
 
 <section class="band sec-alt" id="jahr"><div class="wrap">
   <h2 id="j-title">Das Jahr in Stunden</h2>
+  <p class="conf" data-conf="Rote Linie"></p>
   <p class="lede">Die Stundensimulation der Bibliothek für das Haus im Bestand: Heizwärme je Tag (grau), dazu die eingestellte Variante aus der Tagesbilanz (rot). Darunter die Temperaturen: außen der Bereich von Tagesminimum bis -maximum, innen das Mittel der beheizten Räume und der wärmste Raum.</p>
   <svg id="j-heat" viewBox="0 0 960 230" role="img" aria-label="Heizwärme je Tag über das Jahr"></svg>
   <p class="note" style="margin:14px 0 0;max-width:none"><b style="color:var(--brick)">—</b> wärmster Raum, Tageshöchstwert &nbsp; <b>—</b> Mittel der beheizten Räume &nbsp; <b style="color:var(--cold)">▬</b> außen, Tagesminimum bis -maximum</p>
@@ -465,6 +472,7 @@ body.druck{background:#fff}
 
 <section class="band sec-alt" id="kosten-jahre"><div class="wrap">
   <h2>Kosten über die Jahre</h2>
+  <p class="conf" data-conf="Variante im Vergleich"></p>
   <p class="lede">Bestand mit Gaskessel gegen die eingestellte Variante: Investition abzüglich Förderung, dann jedes Jahr die Energiekosten mit dem CO₂-Preis auf Gas nach BEHG und EU-ETS2-Szenario.</p>
   <div class="cost">
     <div><label for="k-inv">Investition, €</label><input type="number" id="k-inv" value="0" min="0" step="1000" inputmode="decimal"></div>
@@ -489,7 +497,7 @@ body.druck{background:#fff}
 </main>
 <div id="bericht"></div>
 
-<div class="minibar" id="minibar" aria-hidden="true"><div><b data-k="o-hl">–</b><span>Heizlast</span></div><div><b data-k="o-qh">–</b><span>Heizwärme</span></div><div><b data-k="o-eur">–</b><span>Kosten/Jahr</span></div><div><b data-k="o-co2">–</b><span>CO₂/Jahr</span></div></div>
+<div class="minibar" id="minibar" aria-hidden="true"><p id="mini-conf"></p><div><b data-k="o-hl">–</b><span>Heizlast</span></div><div><b data-k="o-qh">–</b><span>Heizwärme</span></div><div><b data-k="o-eur">–</b><span>Kosten/Jahr</span></div><div><b data-k="o-co2">–</b><span>CO₂/Jahr</span></div></div>
 <script src="data.js"></script>
 <script>
 {
@@ -835,6 +843,7 @@ const HL_KEY = "hauslabor-raumtemp";
 function hlTemps(key) { try { return (JSON.parse(localStorage.getItem(HL_KEY)) || {})[key] || {}; } catch (e) { return {}; } }
 function hlStore(key, t) {
   try { const all = JSON.parse(localStorage.getItem(HL_KEY)) || {}; all[key] = t; localStorage.setItem(HL_KEY, JSON.stringify(all)); } catch (e) {}
+  window.HL?.onTemps?.();
 }
 function hlCompute(d, over) {
   const th = Object.fromEntries(d.rooms.map(r => [r.name, num(over[r.name]) ? over[r.name] : r.theta]));
@@ -1329,8 +1338,9 @@ function drawVariants() {
   const all = variants(), list = all[s.house] || [];
   const k = calib(s);
   const row = (name, st, i) => {
+    const d = changesOf({...st, house: s.house}), what = [heatingOf(st), ...d].join("; ");
     const m = model(st), e = energy(st, m, calib(st));
-    return `<tr><td>${esc(name)}</td><td>${fmt(m.phi / 1000, 1)} kW</td><td>${fmt(e.Q / 1000, 1)} MWh</td><td>${fmt(e.E / H[s.house].area)} kWh/m² (${effClass(e.E / H[s.house].area)})</td>
+    return `<tr><td>${esc(name)}<small>${esc(what)}</small></td><td>${fmt(m.phi / 1000, 1)} kW</td><td>${fmt(e.Q / 1000, 1)} MWh</td><td>${fmt(e.E / H[s.house].area)} kWh/m² (${effClass(e.E / H[s.house].area)})</td>
       <td>${fmt(e.eur)} €</td><td>${fmt(e.co2, 1)} t</td><td>${i == null ? "" : `<button type="button" data-v="load" data-i="${i}">Laden</button> <button type="button" data-v="del" data-i="${i}" aria-label="Variante löschen">✕</button>`}</td></tr>`;
   };
   $("v-table").innerHTML = `<tr><th>Variante</th><th>Heizlast</th><th>Heizwärme</th><th>Endenergie</th><th>Kosten/Jahr</th><th>CO₂/Jahr</th><th></th></tr>`
@@ -1561,6 +1571,23 @@ function partFoot(c, ov) {
     + (c.spec ? `<button type="button" class="open" data-ws="${esc(c.name)}">In der Werkstatt öffnen</button>` : "");
 }
 
+// ---- which configuration is shown: the settings of the sliders against the house as it is -----------------------
+const CLIMATE = {kalt: "kühl", mittel: "mittel", warm: "mild"}, houseName = h => h.label.replace(/ \(eigenes\)$/, "");
+function changesOf(st) {
+  const b0 = defaults(st.house), over = Object.keys(st.over || {}), names = Object.fromEntries((H[st.house].constructions || []).map(c => [c.name, c.label || c.name]));
+  const d = [...GROUPS, ...EXTRA].filter(g => g.k !== "vl" && Math.abs(st[g.k] - b0[g.k]) > 0.004)
+    .map(g => `${g.name} ${g.k in UNIT && GROUPS.includes(g) ? "U " : ""}${fmt(st[g.k], UNIT[g.k][1])} statt ${fmt(b0[g.k], UNIT[g.k][1])}${UNIT[g.k][0]}`);
+  if (st.wrg) d.push("Lüftungsanlage mit Wärmerückgewinnung");
+  if (over.length) d.push(`neuer Aufbau aus der Werkstatt: ${over.map(n => names[n] || n).join(", ")}`);
+  return d;
+}
+const heatingOf = st => st.heat === "wp" ? `Wärmepumpe mit ${fmt(st.vl)} °C Vorlauf` : "Gaskessel";
+function drawConfig() {
+  const d = changesOf(s), what = d.length ? "Ihre Einstellung" : "Bestand", foot = `${heatingOf(s)}, Klimajahr ${CLIMATE[s.klima || "mittel"]}`;
+  for (const el of document.querySelectorAll("[data-conf]")) el.innerHTML = `${el.dataset.conf}: <b>${d.length ? "Ihre Einstellung der Regler" : "Bestand"}</b>, ${esc(houseName(H[s.house]))}, ${foot}.${d.length ? `<small>${esc(d.join("; "))}</small>` : ""}`;
+  $("hz-conf").hidden = !H[s.house].heating;
+  $("mini-conf").textContent = `${what}, ${foot}`;
+}
 function render() {
   for (const g of [...GROUPS, ...EXTRA]) {
     $("s-" + g.k).value = s[g.k];
@@ -1597,6 +1624,7 @@ function render() {
     $("abgleich").innerHTML = `Heizwärme und Kosten sind an Ihren Verbrauch angepasst (Faktor ${fmt(fac, 2)}). <button type="button" class="mini">Zurücknehmen</button>`;
     $("abgleich").querySelector("button").addEventListener("click", () => setFactor(null));
   }
+  drawConfig();
   drawHouse(m);
   drawMonths(m, k);
   if (s.house !== drawnPlan) { drawnPlan = s.house; hlSel = null; drawHeatLoad(); }
@@ -1616,7 +1644,7 @@ function render() {
 // what werkzeuge.js (planning tools, quick house, report) needs from this page
 window.HL = {
   $, fmt, esc, axes, path, planFloors, floorSvg, floorTitle, python, paint, pyStatus, analyseText, setFactor, setU, data: DATA, PRICES, price, setPrice, render,
-  state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s), changed: () => ({ti: s.ti !== base.ti, n: s.n !== base.n, wrg: s.wrg}),
+  state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s), houseName, CLIMATE, adjusted: () => changesOf(s).length > 0, ownTemps: () => !!hlTemps(s.house) && Object.keys(hlTemps(s.house)).length > 0, changed: () => ({ti: s.ti !== base.ti, n: s.n !== base.n, wrg: s.wrg}),
   roomTemps: () => H[s.house].heatload ? hlCompute(H[s.house].heatload, hlTemps(s.house)).th : {},
   hasSource: () => !H[s.house].own || !!H[s.house].source,
   houseText: async () => H[s.house].own ? JSON.stringify(H[s.house].source) : (await bundle()).yaml[s.house],

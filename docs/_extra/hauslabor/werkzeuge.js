@@ -82,7 +82,7 @@ function reveal(id, since) {
   if (box.top < 60 || box.top > innerHeight - Math.min(box.height, 0.45 * innerHeight)) el.scrollIntoView({behavior: "smooth", block: "start"});
 }
 async function run(id) {
-  const t = TOOLS[id], mine = token, since = Date.now();
+  const t = TOOLS[id], mine = token, since = Date.now(), conf = `<p class="conf">Gerechnet für: ${configText(id)}</p>`;
   $("t-" + id + "-err").textContent = "";
   pyStatus("Rechne: " + t.title + " …");
   const go = [...document.querySelectorAll("#werkzeuge button.go")];
@@ -91,6 +91,7 @@ async function run(id) {
     const r = await t.run();
     if (mine !== token) return false;
     t.draw(r);
+    $("t-" + id + "-out").insertAdjacentHTML("afterbegin", conf);
     stale(id, false);
     readable($("t-" + id + "-out"));
     answers[id] = r;
@@ -401,6 +402,7 @@ function show(id) {
     $("tab-" + k).tabIndex = k === id ? 0 : -1;
   }
   $("zu-box").hidden = AS_IS.includes(id) || id === "report";
+  drawConfig();
   if (id === "report") reportList();
   else readable($("t-" + id + "-out"));
 }
@@ -420,7 +422,32 @@ $("panels").addEventListener("click", e => { const b = e.target.closest("[data-r
 // state of the house for the tools: today, or after the ticked measures of the roadmap
 const renovated = () => val("zu") === "saniert" ? {renovated: measureSpecs()} : {};
 const climate = () => ({climate: window.HL.state().klima || "mittel"});
-const stateText = () => val("zu") === "saniert" ? `Haus nach den Maßnahmen ${measureSpecs().map(m => esc(m.label)).join(", ") || "(keine angehakt)"}` : "Haus heute, ohne Maßnahmen";
+const GLASS = {dreifach: "3-fach-Glas", zweifach: "2-fach-Glas", dreifach_passiv: "Passivhausfenster"};
+const goalText = m => esc(m.label) + (m.glazing ? ` (${GLASS[m.glazing]})` : m.U_new != null ? ` (U ${fmt(m.U_new, 2)})` : m.n50_new != null ? ` (n<sub>50</sub> ${fmt(m.n50_new, 1)})` : m.theta_v != null ? ` (${fmt(m.theta_v)} °C)` : "");
+// what a tool computes with: house, state and climate year, as shown above its button, on its result and in the report
+const NO_CLIMATE = ["week", "mould", "range", "data"];
+function configText(id) {
+  const all = measureSpecs().map(goalText).join(", ");
+  const state = id === "plan" ? (all ? `heute mit Gaskessel, dann Schritt für Schritt: ${all}` : "heute, im Fahrplan ist keine Maßnahme angehakt")
+    : id === "dhw" ? "Maßnahmen am Haus spielen für das Warmwasser keine Rolle"
+    : id === "cellar" ? "Keller mit den Angaben hier, Maßnahmen am Haus zählen nicht"
+    : id === "data" ? "Ihre Messdaten, verglichen mit dem Haus heute"
+    : AS_IS.includes(id) || val("zu") !== "saniert" ? "heute, ohne Maßnahmen"
+    : all ? `nach den Maßnahmen ${all}` : "heute, denn im Fahrplan ist keine Maßnahme angehakt";
+  const kl = window.HL.state().klima || "mittel";
+  return `<b>${esc(window.HL.houseName(window.HL.house()))}</b>, ${state}${NO_CLIMATE.includes(id) ? "" : `. Klimajahr ${window.HL.CLIMATE[kl]}`}.`;
+}
+// the line above the form: follows every input, and says what does not count here
+function drawConfig() {
+  const id = current, box = $("rechnet");
+  box.hidden = id === "report";
+  if (id === "report" || !id) return;
+  const not = [window.HL.adjusted() && "die Regler oben", window.HL.ownTemps() && "die geänderten Raumtemperaturen aus „Heizlast Raum für Raum“"].filter(Boolean);
+  const html = `Gerechnet wird: ${configText(id)}${not.length ? `<small>Hier zählen nicht mit: ${not.join(" und ")}.</small>` : ""}${!AS_IS.includes(id) && val("zu") === "saniert" ? ` <button type="button" data-go="plan">Maßnahmen ändern</button>` : ""}`;
+  if (html !== drawnConfig) box.innerHTML = drawnConfig = html;
+}
+let drawnConfig = "";
+window.HL.onTemps = () => drawConfig();
 // away: the house is another one, its results go; otherwise they stay, marked as outdated
 function invalidate(ids = LIST.map(([k]) => k), away = false) {
   token++;
@@ -430,6 +457,7 @@ function invalidate(ids = LIST.map(([k]) => k), away = false) {
     if (away) out(k, "");
     stale(k, !away && !!$("t-" + k + "-out").innerHTML);
   }
+  drawConfig();
 }
 $("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "hb", "air"]));
 
@@ -567,7 +595,7 @@ TOOLS.summer = {title: "Sommerhitze",
       <div><h4>${esc(r.worst)} in der heißesten Woche</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Temperaturen in der heißesten Woche">${a.g}
       <path d="${path(xs, w.theta_e, a.X, a.Y)}" fill="none" stroke="var(--mute)" stroke-width="1.5"/><path d="${path(xs, w.before, a.X, a.Y)}" fill="none" stroke="${col[0]}" stroke-width="2.5"/><path d="${path(xs, w.after, a.X, a.Y)}" fill="none" stroke="${col[3]}" stroke-width="2.5"/></svg>
       <p class="legend"><span><i style="background:${col[0]}"></i>wie es ist</span><span><i style="background:${col[3]}"></i>mit beidem</span><span><i style="background:var(--mute)"></i>außen</span></p></div></div>
-      <p class="note">${stateText()}. Stundensimulation mit einem synthetischen Klimajahr. Der Sonnenschutz schließt ab 200 W/m² auf dem Fenster, die Fenster sind von 23 bis 6 Uhr offen, solange es drinnen über 23 °C und draußen kühler ist. Ein Hinweis, kein Nachweis nach DIN 4108-2. Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme.</p>`);
+      <p class="note">Stundensimulation mit einem synthetischen Klimajahr. Der Sonnenschutz schließt ab 200 W/m² auf dem Fenster, die Fenster sind von 23 bis 6 Uhr offen, solange es drinnen über 23 °C und draußen kühler ist. Ein Hinweis, kein Nachweis nach DIN 4108-2. Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme.</p>`);
   }};
 
 // ---- heat wave, outage and setback -----------------------------------------------------------
@@ -623,7 +651,7 @@ TOOLS.week = {title: "Hitzewoche im Zimmer",
       <p class="note">Was übrig bleibt, speichern Luft und Innenbauteile: Der Raum wird von Tag zu Tag wärmer.</p></div></div>
       <h4>Alle Zimmer: höchster Wert in °C, letzte Spalten um 23 Uhr</h4><div class="tbl"><table class="var plain"><thead><tr><th>Raum</th>${r.cases.map(c => `<th>${esc(c.label)}</th>`).join("")}<th>23 Uhr, wie es ist</th><th>23 Uhr, alles</th></tr></thead><tbody>
       ${order.map(k => `<tr${k === i ? ' class="sel"' : ""}><td>${esc(r.rooms[k])}</td>${r.cases.map(c => `<td>${fmt(c.max[k], 1)}</td>`).join("")}<td>${fmt(base.bed[k], 1)}</td><td>${fmt(all.bed[k], 1)}</td></tr>`).join("")}</tbody></table></div>
-      <p class="note">${stateText()}. Drei gewöhnliche Wochen mit 13 bis 24 °C, dann ${r.days === 1 ? "ein klarer Tag" : `${r.days} klare Tage`} mit ${fmt(r.night)} bis ${fmt(r.peak)} °C, Mitte Juli, ohne Kühlung und ohne Schatten durch Bäume oder Nachbarhäuser. Fenster offen von 23 bis 6 Uhr, solange es draußen kühler ist. Der Sonnenschutz schließt ab 200 W/m². 3 cm Lehm auf 2,5 m² Wand und Decke je m² Boden.${by.fibre ? " Holzfaser ersetzt die Dämmung im Dach bei gleicher Dicke und gleichem Dämmwert, der Unterschied kommt also nur vom Speichern." : " Holzfaser im Dach fehlt im Vergleich, weil die Datei dort keine Dämmschicht nennt."} Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme.</p>`);
+      <p class="note">Drei gewöhnliche Wochen mit 13 bis 24 °C, dann ${r.days === 1 ? "ein klarer Tag" : `${r.days} klare Tage`} mit ${fmt(r.night)} bis ${fmt(r.peak)} °C, Mitte Juli, ohne Kühlung und ohne Schatten durch Bäume oder Nachbarhäuser. Fenster offen von 23 bis 6 Uhr, solange es draußen kühler ist. Der Sonnenschutz schließt ab 200 W/m². 3 cm Lehm auf 2,5 m² Wand und Decke je m² Boden.${by.fibre ? " Holzfaser ersetzt die Dämmung im Dach bei gleicher Dicke und gleichem Dämmwert, der Unterschied kommt also nur vom Speichern." : " Holzfaser im Dach fehlt im Vergleich, weil die Datei dort keine Dämmschicht nennt."} Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme.</p>`);
     readout($("we-svg"), a, xs, [{t: "wie es ist", v: base.theta, c: "var(--brick)"}, {t: "alles", v: all.theta, c: "var(--cold)"}, {t: "außen", v: r.theta_e, c: "var(--mute)"}], k => `Tag ${Math.floor(k / 24) + 1}, ${k % 24} Uhr`, "°C");
   }};
 TOOLS.cold = {title: "Auskühlen und Aufheizen",
@@ -650,7 +678,7 @@ TOOLS.cold = {title: "Auskühlen und Aufheizen",
       <p class="note">Zum Vergleich: Ohne Absenkung genügen bei ${fmt(r.theta_e)} °C ${fmt(n.power0, 1)} kW.${two.factor ? ` In zwei Stunden aufzuheizen braucht das ${fmt(two.factor, 1)}-Fache.` : ""}</p></div>
       <div><h4>Absenkung im ganzen Jahr</h4><div class="tbl"><table class="var plain"><thead><tr><th></th><th>ohne</th><th>mit</th><th>Unterschied</th></tr></thead><tbody>${save("Heizwärme", y.Q0, y.Q, sQ)}${save("Strom der Wärmepumpe", y.W0, y.W, sW)}<tr><td>Jahresarbeitszahl</td><td>${fmt(y.spf0, 2)}</td><td>${fmt(y.spf, 2)}</td><td></td></tr></tbody></table></div>
       <p class="note">Mit einem Gas- oder Ölkessel zählt die erste Zeile. Bei einer Wärmepumpe lohnt es sich, weniger Kelvin zu versuchen und die Zeilen zu vergleichen.</p></div></div>
-      <p class="note">${stateText()}. Im Jahr bekommt jeder Raum morgens höchstens das ${fmt(y.boost, 1)}-Fache der Leistung, die er an diesem Tag im Mittel braucht. Wärmepumpe mit ${fmt(y.hp, 1)} kW, Vorlauf am kältesten Tag ${fmt(y.theta_v)} °C, gleitend nach der Leistung jeder Stunde. „Gefühlt“ ist das Mittel aus Luft und Innenbauteilen. Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme, dann kühlt das Haus in Wirklichkeit langsamer aus.</p>`);
+      <p class="note">Im Jahr bekommt jeder Raum morgens höchstens das ${fmt(y.boost, 1)}-Fache der Leistung, die er an diesem Tag im Mittel braucht. Wärmepumpe mit ${fmt(y.hp, 1)} kW, Vorlauf am kältesten Tag ${fmt(y.theta_v)} °C, gleitend nach der Leistung jeder Stunde. „Gefühlt“ ist das Mittel aus Luft und Innenbauteilen. Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme, dann kühlt das Haus in Wirklichkeit langsamer aus.</p>`);
     readout($("co-out"), a, xs, [{t: o.room_warm, v: o.warmest, c: "#d99a3d"}, {t: "Mittel", v: o.mean, c: "var(--brick)"}, {t: o.room_cold, v: o.coldest, c: "var(--cold)"}], k => `nach ${k} Stunden`, "°C");
     readout($("co-night"), c, n.hour.map(h => h + 0.5), [{t: "mit Absenkung", v: n.power, c: "var(--brick)"}, {t: "ohne", v: n.power.map(() => n.power0), c: "var(--mute)"}], k => `${n.hour[k] % 24} bis ${(n.hour[k] + 1) % 24} Uhr`, "kW");
   }};
@@ -777,7 +805,7 @@ TOOLS.comfort = {title: "Behaglichkeit",
       <div><h4>Zu diesem Zeitpunkt</h4><p class="verdict cm-now" id="cm-now"></p>
       <h4>So ist das Lüften angenommen</h4><p class="note" style="margin-top:0">${airingText(r)}</p></div></div>
       <h4>Wann: alle Räume, Januar bis Dezember, unten Mitternacht, oben 23 Uhr</h4><div id="cm-strips"></div>
-      <p class="note">${stateText()}. Stundensimulation mit einem synthetischen Klimajahr, Uhrzeit ohne Sommerzeit, Heizung ohne Nachtabsenkung. Bewertet nach DIN EN ISO 7730 (PMV) für jemanden, der mitten im Raum still sitzt und sich zwischen T-Shirt (0,5 clo) und Pullover (1,0 clo) passend anzieht. Behaglich heißt höchstens 10 % Unzufriedene, noch behaglich höchstens 15 %. Direkt am Fenster kann es kühler sein und ziehen, unter der Bettdecke gilt die Bewertung nicht. „Gefühlt“ ist das Mittel aus Luft und Flächen. Die Feuchte folgt hier aus Luftwechsel und Bewohnern, im Abschnitt „Das Jahr in Stunden“ aus einer Feuchteklasse, deshalb weichen beide voneinander ab. Bauteile, von denen nur der U-Wert bekannt ist, speichern keine Wärme.</p>`);
+      <p class="note">Stundensimulation mit einem synthetischen Klimajahr, Uhrzeit ohne Sommerzeit, Heizung ohne Nachtabsenkung. Bewertet nach DIN EN ISO 7730 (PMV) für jemanden, der mitten im Raum still sitzt und sich zwischen T-Shirt (0,5 clo) und Pullover (1,0 clo) passend anzieht. Behaglich heißt höchstens 10 % Unzufriedene, noch behaglich höchstens 15 %. Direkt am Fenster kann es kühler sein und ziehen, unter der Bettdecke gilt die Bewertung nicht. „Gefühlt“ ist das Mittel aus Luft und Flächen. Die Feuchte folgt hier aus Luftwechsel und Bewohnern, im Abschnitt „Das Jahr in Stunden“ aus einer Feuchteklasse, deshalb weichen beide voneinander ab. Bauteile, von denen nur der U-Wert bekannt ist, speichern keine Wärme.</p>`);
     drawCarpets();
     const set = (k, room = cf.room) => { cmStop(); cf.k = k; cf.room = room; drawMoment(); };
     $("cm-view").addEventListener("change", e => { cf.view = e.target.value; drawCarpets(); });
@@ -895,7 +923,7 @@ TOOLS.inner = {title: "Innendämmung über Jahre",
       <div><h4>Das letzte Jahr in Zahlen</h4><div class="tbl"><table class="var plain"><thead><tr><th></th><th>U-Wert</th><th>höchste Feuchte</th><th>Tage über 80 %</th><th>Tage über 95 %</th><th>Wasser, kg/m²</th></tr></thead><tbody>${row("ohne Dämmung", "heute")}${row("gedämmt", "innen")}${row("gedämmt, Fassade trocken", "trocken")}</tbody></table></div>
       ${q.days_frost ? `<p class="note">An ${fmt(q.days_frost)} Tagen ist die alte Wand hinter der Dämmung nass und kälter als 0 °C. Dort droht Frostschaden.</p>` : ""}
       ${N < 20 ? `<div class="ws-btns"><button type="button" class="go" id="in-more">Weitere ${Math.min(5, 20 - N)} Jahre rechnen</button></div>` : ""}</div></div>
-      <p class="note">${stateText()}. ${esc(r.label)}, Fassade: ${esc(r.facade)}, nach ${WAY[r.orientation]}, ${fmt(r.driving_rain)} kg Schlagregen je m² und Jahr. Die ungedämmte Wand ist zuerst so lange gerechnet, bis sich ihr Jahr wiederholt, dann kommt die Dämmung darauf. ${r.notes.length ? `Annahme: ${r.notes.map(esc).join("; ")}. ` : ""}Die Saugfähigkeit des Putzes ist angenommen, Mauerwerk streut stark.</p>
+      <p class="note">${esc(r.label)}, Fassade: ${esc(r.facade)}, nach ${WAY[r.orientation]}, ${fmt(r.driving_rain)} kg Schlagregen je m² und Jahr. Die ungedämmte Wand ist zuerst so lange gerechnet, bis sich ihr Jahr wiederholt, dann kommt die Dämmung darauf. ${r.notes.length ? `Annahme: ${r.notes.map(esc).join("; ")}. ` : ""}Die Saugfähigkeit des Putzes ist angenommen, Mauerwerk streut stark.</p>
       <p class="note">Modell nach DIN EN 15026 mit einem durchschnittlichen Jahr, das sich wiederholt. Nicht dabei: Risse, undichte Fugen, Balkenköpfe, einbindende Wände, Luft hinter der Dämmung und Frost. Liegen Holzbalken in der Wand oder ist das Ergebnis nicht klar gut, gehört eine Fachplanung nach WTA-Merkblatt 6-5 dazu.</p>`);
     r1(); r2();
     $("in-more")?.addEventListener("click", () => { $("in-y").value = Math.min(20, N + 5); run("inner"); });
@@ -942,7 +970,7 @@ TOOLS.mould = {title: "Schimmel an Ecken",
       <p class="legend"><span><svg viewBox="0 0 22 10" style="display:inline-block;width:22px;height:10px;margin-right:6px"><path d="M0 5h22" stroke="var(--ink)" stroke-width="2"/></svg>Grenze 12,6 °C</span><span><svg viewBox="0 0 12 12" style="display:inline-block;width:12px;height:12px;margin-right:6px"><circle cx="6" cy="6" r="4.5" fill="#fff" stroke="#1d1a17" stroke-width="2"/></svg>kälteste Stelle der Innenseite</span><span><i style="background:#fbe3d6"></i>Raumluft innen</span><span><i style="background:#d8e6f2"></i>Außenluft</span></p>
       <div class="parts">${r.details.map(d => `<div class="part"><h3>${esc(d.name)}</h3><p class="u">${CUT[d.name] || ""}</p>${fieldSvg(d)}<div class="badges">${badge(d.ok, `${fmt(d.theta_si, 1)} °C an der kältesten Stelle`)}<span class="badge">f<sub>Rsi</sub> ${fmt(d.f_rsi, 2)}</span><span class="badge">ψ ${fmt(d.psi, 2)} W/mK</span></div>
       <p class="u" style="margin-top:8px">${d.ok ? "" : `Ohne Umbau hilft trockene Luft: höchstens ${fmt(100 * d.rh_max)} % Raumfeuchte bei −5 °C draußen. ${esc(d.advice)}`}</p></div>`).join("")}</div>
-      <p class="note">${stateText()}, ${esc(r.label)} mit U ${fmt(r.U, 2)}. Schimmel droht, wo die Innenseite kälter ist als 12,6 °C, also auf der kalten Seite der schwarzen Kurve. Fehlt die Kurve, ist der ganze gezeigte Wandausschnitt kälter oder wärmer. Typische Anschlüsse ohne Dämmung der Laibung und mit Betondecke, also Lehrmodelle mit der richtigen Größenordnung, kein Nachweis Ihres Anschlusses. Eine Holzbalkendecke ist günstiger als die Betondecke.</p>`);
+      <p class="note">${esc(r.label)} mit U ${fmt(r.U, 2)}. Schimmel droht, wo die Innenseite kälter ist als 12,6 °C, also auf der kalten Seite der schwarzen Kurve. Fehlt die Kurve, ist der ganze gezeigte Wandausschnitt kälter oder wärmer. Typische Anschlüsse ohne Dämmung der Laibung und mit Betondecke, also Lehrmodelle mit der richtigen Größenordnung, kein Nachweis Ihres Anschlusses. Eine Holzbalkendecke ist günstiger als die Betondecke.</p>`);
   }};
 
 // ---- spread of the heat load -----------------------------------------------------------------
@@ -967,7 +995,7 @@ TOOLS.range = {title: "Spanne der Heizlast",
     out("range", `<p class="verdict">Mit 90 % Sicherheit liegt die Heizlast zwischen <b>${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW</b>, gerechnet sind ${fmt(r.nominal / 1000, 1)} kW. ${best.length && gain(best[0].width) > 0.1 * width ? `Am meisten bringt es, „${esc(best[0].label)}“ genauer zu kennen: Dann schrumpft die Spanne von ${fmt(width / 1000, 1)} auf ${fmt(best[0].width / 1000, 1)} kW.` : "Kein einzelnes Nachmessen verkleinert die Spanne noch deutlich."}</p>
       <div class="ws-res"><div><h4>Verteilung der Heizlast aus ${r.n} Rechnungen</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Verteilung der Heizlast">${a.g}${r.hist.counts.map((c, i) => `<rect x="${a.X(e[i]) + 1}" y="${a.Y(c)}" width="${Math.max(a.X(e[i + 1]) - a.X(e[i]) - 2, 1)}" height="${a.Y(0) - a.Y(c)}" fill="var(--brick)" opacity="0.75"/>`).join("")}${x(r.p5, "var(--cold)", "5 %", 12)}${x(r.nominal, "var(--ink)", "gerechnet", 12)}${x(r.p95, "var(--cold)", "95 %", 12)}</svg></div>
       <div><h4>So viele kW schmaler wird die Spanne, wenn dieser Wert gemessen ist</h4>${best.map(q => `<div class="bar"><span>${esc(q.label)}</span><i style="width:${100 * gain(q.width) / width}%"></i><em>${fmt(gain(q.width) / 1000, 1)} kW</em></div>`).join("")}</div></div>
-      <p class="note">${stateText()}. Annahmen für die Streuung der U-Werte: geschätzt 20 %, Aufbau bekannt 10 %, gemessen 5 %. n<sub>50</sub> geschätzt 35 %, Wärmebrückenzuschlag zwischen dem halben und dem anderthalbfachen Wert. Bringt die Luftdichtheit nichts, dann überwiegt in der Norm der Mindestluftwechsel. U-Werte lassen sich in ein paar Winterwochen selbst messen, <a href="../notebooks/101_u_wert_messen.html">Notebook 101 (U-Wert messen)</a>.</p>`);
+      <p class="note">Annahmen für die Streuung der U-Werte: geschätzt 20 %, Aufbau bekannt 10 %, gemessen 5 %. n<sub>50</sub> geschätzt 35 %, Wärmebrückenzuschlag zwischen dem halben und dem anderthalbfachen Wert. Bringt die Luftdichtheit nichts, dann überwiegt in der Norm der Mindestluftwechsel. U-Werte lassen sich in ein paar Winterwochen selbst messen, <a href="../notebooks/101_u_wert_messen.html">Notebook 101 (U-Wert messen)</a>.</p>`);
   }};
 
 // ---- consumption --------------------------------------------------------------------------------
@@ -1026,7 +1054,7 @@ TOOLS.heat = {title: "Heizungen im Vergleich",
       <h4>Was die Heizungen im Jahr verbrauchen</h4><div class="tbl"><table class="var plain"><thead><tr><th>Heizung</th><th style="text-align:left">Verbrauch</th><th style="text-align:left">Auslegung</th></tr></thead><tbody>
       ${S.map(s => `<tr><td>${s.label}</td><td style="text-align:left">${Object.entries(s.energy).map(([q, v]) => `${kwh(v)} ${fuel[q]}`).join(", ")}</td><td style="text-align:left;white-space:normal">${s.power ? `Wärmepumpe ${fmt(s.power, 1)} kW, Jahresarbeitszahl ${fmt(s.spf, 1)}, Vorlauf ${fmt(s.theta_v)} °C${s.key === "hybrid" ? `. Sie deckt ${fmt(100 * s.share)} % der Heizwärme, den Rest der Gaskessel` : ""}` : `Heizlast ${fmt(r.phi_HL / 1000, 1)} kW`}</td></tr>`).join("")}</tbody></table></div>
       ${wp || hy ? `<div class="ws-res">${wp ? schema("schema_wp.svg", "Wärmepumpe allein", "Hydraulikschema: Wärmepumpe mit Heizkörpern und Fußbodenheizung, Rohre nach Wassertemperatur gefärbt") : ""}${hy ? schema("schema_hybrid.svg", "Gas-Hybrid: Die Wärmepumpe wärmt vor, der Kessel heizt nach", "Hydraulikschema: kleine Wärmepumpe und Gaskessel hintereinander vor den Heizkörpern, Rohre nach Wassertemperatur gefärbt") : ""}</div>` : ""}
-      <p class="note">${stateText()}${val("zu") === "saniert" ? ", die Kosten der Maßnahmen sind nicht dabei" : ""}. Heizwärme ${kwh(r.Q_h)}, Warmwasser pauschal ${kwh(r.Q_w)} im Jahr. Der Verbrauch ist gerechnet, sparsame Bewohner brauchen oft weniger, dann rücken die Heizungen zusammen. Summen ohne Zins, für alle dieselbe Laufzeit. CO₂-Preis nach dem Szenario unter „Kosten über die Jahre“ (${esc($("k-szen").selectedOptions[0].text)}).
+      <p class="note">${val("zu") === "saniert" ? "Die Kosten der Maßnahmen sind nicht dabei. " : ""}Heizwärme ${kwh(r.Q_h)}, Warmwasser pauschal ${kwh(r.Q_w)} im Jahr. Der Verbrauch ist gerechnet, sparsame Bewohner brauchen oft weniger, dann rücken die Heizungen zusammen. Summen ohne Zins, für alle dieselbe Laufzeit. CO₂-Preis nach dem Szenario unter „Kosten über die Jahre“ (${esc($("k-szen").selectedOptions[0].text)}).
       Ein neuer Gaskessel muss ab 2029 einen steigenden Anteil Biogas verbrennen (GModG § 43), angenommen sind dafür 6 ct/kWh Aufpreis. Strom und Fernwärme werden bis 2045 sauberer (Annahme).
       ${val("ht-date") ? `Förderung nach dem KfW-Merkblatt 458 (Stand September 2026) für eine Wohnung, auf höchstens ${eur(r.cap)} Kosten, beim Hybrid nur für den Teil der Wärmepumpe. Ab 2027 bekommen Wärmepumpen von außerhalb der EU 15 Punkte weniger. Der 1. Juli 2027 dafür ist erst ein Entwurf.` : "Ohne Förderung gerechnet."} Mehr in <a href="../notebooks/440_heizungen_im_vergleich.html">Notebook 440 (Heizungen im Vergleich)</a>.</p>`);
     readout($("ht-chart"), a, xs, S.map(s => ({t: s.label, v: s.cumulative.map(v => v / 1000), c: heatColour(s.key)})), i => i ? `nach ${i} ${i === 1 ? "Jahr" : "Jahren"}` : "Anschaffung", "Tsd. €");
@@ -1053,7 +1081,7 @@ TOOLS.hp = {title: "Wärmepumpe und PV",
       <p class="legend"><span><i style="background:var(--cold)"></i>Bedarf ${kwh(p.demand)}</span><span><i style="background:#d99a3d"></i>Solarertrag ${kwh(p.generation)}</span></p></div>
       <div><h4>So ist die Anlage gedacht (Beispielschema)</h4><img class="schema" src="schema_wp.svg" alt="Hydraulikschema: Wärmepumpe mit Heizkörpern und Fußbodenheizung, Rohre nach Wassertemperatur gefärbt"></div></div>
       <p class="verdict">${p.generation ? `Die Photovoltaik deckt ${fmt(100 * p.autarky)} % des Strombedarfs, ${fmt(100 * p.self_consumption)} % ihres Ertrags bleiben im Haus. Die Stromrechnung mit Haushalt und Wärmepumpe sinkt von ${fmt(p.cost_without)} auf ${fmt(p.cost)} € im Jahr.` : `Haushalt und Wärmepumpe brauchen ${kwh(p.demand)} Strom, das kostet ${fmt(p.cost)} € im Jahr.`}</p>
-      <p class="note">${stateText()}. Luft-Wasser-Wärmepumpe mit Gütegrad 0,45, kleinste Stufe 30 % der Leistung, höchstens 60 °C Vorlauf, darüber heizt der Heizstab. Heizstrom ${kwh(r.W_heat)}, Warmwasser ${kwh(r.W_dhw)}. In ${fmt(100 * r.cycling_share)} % der Heizstunden taktet das Gerät. Schall als Punktquelle ohne Zuschlag für Töne und ohne andere Quellen, der Schallrechner der Länder ist strenger. Das Schema ist ein Beispiel mit eigenen Zahlen und zeigt nicht dieses Haus.</p>`);
+      <p class="note">Luft-Wasser-Wärmepumpe mit Gütegrad 0,45, kleinste Stufe 30 % der Leistung, höchstens 60 °C Vorlauf, darüber heizt der Heizstab. Heizstrom ${kwh(r.W_heat)}, Warmwasser ${kwh(r.W_dhw)}. In ${fmt(100 * r.cycling_share)} % der Heizstunden taktet das Gerät. Schall als Punktquelle ohne Zuschlag für Töne und ohne andere Quellen, der Schallrechner der Länder ist strenger. Das Schema ist ein Beispiel mit eigenen Zahlen und zeigt nicht dieses Haus.</p>`);
   }};
 
 // ---- heat pump and hydraulic balancing ------------------------------------------------------------------
@@ -1182,7 +1210,7 @@ TOOLS.hb = {title: "Hydraulischer Abgleich",
       <p class="note">${where} Die Höhe selbst kostet die Pumpe nichts, weil der Kreis geschlossen ist: Das Wasser im Rücklauf wiegt fast so viel wie das im Vorlauf. Es zählen die Wege${gas ? " und die Rohre am neuen Anschluss" : ", die Rohre am neuen Anschluss und die Leitung zum Außengerät"}. Der Auftrieb des warmen Wassers beträgt hier höchstens ${fmt(bu)} Pa, an den Ventilen fallen mindestens 5.000 Pa ab.</p></div></div>
       <details><summary>Einstellwerte aller Ventile</summary><div class="tbl"><table class="var"><tr><th>Heizkörper</th><th style="text-align:left">Strang</th><th>Wärme</th><th>Rücklauf</th><th>Volumenstrom</th><th>am Ventil</th><th>k<sub>v</sub>, m³/h</th></tr>${r.circuits.flatMap(k => k.strands.flatMap(s => s.rows.map(t => `<tr><td>${esc(t.emitter)}</td><td style="text-align:left">${esc(s.name)}</td><td>${fmt(t.phi)} W</td><td>${fmt(t.theta_r, 1)} °C</td><td>${fmt(t.flow)} l/h</td><td>${fmt(t.dp_valve, 1)} kPa</td><td>${t.onepipe ? "Hahnblock" : fmt(t.kv, 3)}</td></tr>`))).join("")}</table></div>
       <p class="note">${r.circuits.map(k => `${esc(k.name)}: ${fmt(k.theta_v, 1)} °C, ${fmt(k.flow)} l/h, ${fmt(k.head, 1)} m${k.mixed ? ", eigene Pumpe hinter dem Mischer" : ""}`).join("; ")}. Die Voreinstellung steht in der Tabelle des Ventilherstellers beim k<sub>v</sub>-Wert.</p></details>
-      <p class="note">${stateText()}. ${here && r.floor !== r.floor_file ? `In der Gebäudedatei beginnen die Stränge im ${esc(floorName(r.floor_file))}. Für das ${esc(floorName(r.floor))} bleiben die Rohre liegen, das Gerät wird dort an die Stränge angeschlossen.` : r.drafted ? "Die Lage der Stränge ist ein Vorschlag." : "Die Stränge stehen so in der Gebäudedatei."} Abgleich nach Verfahren B für den kältesten Tag. Vordruck ${fmt(r.pressure.precharge, 1)} bar, kalt füllen auf ${fmt(r.pressure.fill, 1)} bar. ${gas ? "Der Wirkungsgrad gilt für gleitenden Vorlauf nach Heizkurve und abgeglichene Ventile, ohne Bereitschaftsverluste und Warmwasser; in der Praxis sind es meist 2 bis 4 Prozentpunkte weniger. Vorplanung mit typischen Werten: Warmwasser, Abgasweg und Kondensat prüft der Fachbetrieb." : `Leitung nach außen mit ${fmt(r.line_d)} mm innen, nur bei Monoblock-Geräten fließt dort Heizwasser. Vorplanung mit typischen Werten: Warmwasser, Abtauvolumen und Kondensat prüft der Fachbetrieb.`}</p>`);
+      <p class="note">${here && r.floor !== r.floor_file ? `In der Gebäudedatei beginnen die Stränge im ${esc(floorName(r.floor_file))}. Für das ${esc(floorName(r.floor))} bleiben die Rohre liegen, das Gerät wird dort an die Stränge angeschlossen.` : r.drafted ? "Die Lage der Stränge ist ein Vorschlag." : "Die Stränge stehen so in der Gebäudedatei."} Abgleich nach Verfahren B für den kältesten Tag. Vordruck ${fmt(r.pressure.precharge, 1)} bar, kalt füllen auf ${fmt(r.pressure.fill, 1)} bar. ${gas ? "Der Wirkungsgrad gilt für gleitenden Vorlauf nach Heizkurve und abgeglichene Ventile, ohne Bereitschaftsverluste und Warmwasser; in der Praxis sind es meist 2 bis 4 Prozentpunkte weniger. Vorplanung mit typischen Werten: Warmwasser, Abgasweg und Kondensat prüft der Fachbetrieb." : `Leitung nach außen mit ${fmt(r.line_d)} mm innen, nur bei Monoblock-Geräten fließt dort Heizwasser. Vorplanung mit typischen Werten: Warmwasser, Abtauvolumen und Kondensat prüft der Fachbetrieb.`}</p>`);
   }};
 
 // ---- hot water and circulation ---------------------------------------------------------------------------
@@ -1276,7 +1304,7 @@ TOOLS.air = {title: "Lüftung",
       <div><h4>Luftmengen: vorhanden durch Fugen, nötig nach DIN 1946-6</h4>${bar("vorhanden: Fugen", r.infiltration, "var(--brick)")}${bar("nötig: Feuchteschutz", f.FL, "var(--cold)")}${bar("nötig: reduzierte Lüftung", f.RL, "var(--cold)")}${bar("nötig: Nennlüftung", f.NL, "var(--cold)")}${bar("nötig: Intensivlüftung", f.IL, "var(--cold)")}
       <p class="note">Feuchteschutz: genug gegen Schimmel, auch wenn niemand da ist. Reduziert: Bewohner zeitweise abwesend. Nennlüftung: alle da, normaler Betrieb. Intensiv: Kochen, Waschen, Gäste.</p>
       <p class="verdict">Nennlüftung kostet im Jahr ${kwh(r.heat.without)} Wärme. Eine Anlage mit ${fmt(100 * r.heat.recovery)} % Wärmerückgewinnung senkt das auf ${kwh(r.heat.with)} und braucht ${kwh(r.heat.fan)} Strom. Sind alle zu Hause, stellt sich ein CO₂-Gehalt von rund ${fmt(r.co2.NL)} ppm ein (bei reduzierter Lüftung ${fmt(r.co2.RL)}, Leitwert ${fmt(r.co2.guide)}).</p></div></div>
-      <p class="note">${stateText()}, n<sub>50</sub> ${fmt(r.n50, 1)}, ${fmt(r.moisture, 1)} kg Feuchte am Tag. Vereinfacht: Die Luft ist im ganzen Haus gemischt, die Fugen bringen übers Jahr n<sub>50</sub> × 0,07. An windstillen Tagen ist es weniger, im geschlossenen Schlafzimmer steht die Luft schlechter. Ein Lüftungskonzept ist nach DIN 1946-6 fällig, wenn im Einfamilienhaus mehr als ein Drittel der Fenster getauscht oder der Dachfläche abgedichtet wird.</p>`);
+      <p class="note">n<sub>50</sub> ${fmt(r.n50, 1)}, ${fmt(r.moisture, 1)} kg Feuchte am Tag. Vereinfacht: Die Luft ist im ganzen Haus gemischt, die Fugen bringen übers Jahr n<sub>50</sub> × 0,07. An windstillen Tagen ist es weniger, im geschlossenen Schlafzimmer steht die Luft schlechter. Ein Lüftungskonzept ist nach DIN 1946-6 fällig, wenn im Einfamilienhaus mehr als ein Drittel der Fenster getauscht oder der Dachfläche abgedichtet wird.</p>`);
   }};
 
 // ---- airing the cellar ------------------------------------------------------------------------------------
@@ -1332,7 +1360,7 @@ TOOLS.hebel = {title: "Kleine Hebel",
       <div class="tbl"><table class="var"><thead><tr><th>Hebel</th><th>Kosten</th><th>spart im Jahr</th><th>€ im Jahr</th><th>ct je kWh</th><th>Amortisation</th></tr></thead><tbody>
       ${L.map(x => `<tr><td>${esc(x.label)}<br><small>${esc(x.note)}</small></td><td>${x.cost ? fmt(x.cost) + " €" : "nichts"}</td><td>${kwh(x.final)}</td><td>${fmt(x.euro)}</td><td>${x.ct === null ? "–" : fmt(x.ct, 1)}</td><td>${x.payback === null ? "–" : x.payback < 0.1 ? "sofort" : fmt(x.payback, 1) + " Jahre"}</td></tr>`).join("")}</tbody></table></div>
       <h4>Eingesparte Endenergie je Hebel</h4>${L.map(x => `<div class="bar"><span>${esc(x.label)}</span><i style="width:${100 * Math.max(x.final, 0) / m}%"></i><em>${fmt(x.final)} kWh</em></div>`).join("")}
-      <p class="note">Haus heute, ohne Maßnahmen. Jeder Hebel ist allein gerechnet, zusammen wirken sie etwas weniger als die Summe: Die erste Zeile oben rechnet sie gemeinsam. Kosten sind grobe Annahmen mit Eigenleistung; die Kosten je Kilowattstunde verteilen sie auf 15 Jahre bei 3 % Zins. Lüfter gegen Schimmel kosten Energie und stehen deshalb nicht in der Liste. Hergeleitet sind alle Hebel in den Exkursen „Kleiner Aufwand, guter Hebel“ der Notebooks, etwa <a href="../notebooks/600_sanierungsfahrplan.html">Notebook 600 (Sanierungsfahrplan)</a>.</p>`);
+      <p class="note">Jeder Hebel ist allein gerechnet, zusammen wirken sie etwas weniger als die Summe: Die erste Zeile oben rechnet sie gemeinsam. Kosten sind grobe Annahmen mit Eigenleistung; die Kosten je Kilowattstunde verteilen sie auf 15 Jahre bei 3 % Zins. Lüfter gegen Schimmel kosten Energie und stehen deshalb nicht in der Liste. Hergeleitet sind alle Hebel in den Exkursen „Kleiner Aufwand, guter Hebel“ der Notebooks, etwa <a href="../notebooks/600_sanierungsfahrplan.html">Notebook 600 (Sanierungsfahrplan)</a>.</p>`);
   }};
 
 // ---- report ----------------------------------------------------------------------------------------------
@@ -1409,7 +1437,6 @@ function inputsOf(k) {
   });
   if (k === "plan") rows.push(row("CO₂-Preis ab 2028", esc($("k-szen").selectedOptions[0].text)));
   if (k === "heat") rows.push(...HEAT.filter(([q]) => $("ht-on-" + q).checked).map(([q, t]) => row(t, `${fmt(numOf("ht-inv-" + q) || 0)} €, Wartung ${fmt(numOf("ht-m-" + q) || 0)} €/Jahr`)), row("CO₂-Preis ab 2028", esc($("k-szen").selectedOptions[0].text)));
-  if (!AS_IS.includes(k)) rows.unshift(row("Gerechnet für", val("zu") === "saniert" ? "Haus nach den Maßnahmen" : "Haus heute"));
   return `<h4>Eingaben</h4><div class="in">${rows.join("")}</div>`;
 }
 const FLOOR = {KG: "Kellergeschoss", EG: "Erdgeschoss", OG: "Obergeschoss", DG: "Dachgeschoss"};
@@ -1537,6 +1564,7 @@ window.HL.onRender = () => {
   const st = window.HL.state(), h = window.HL.house();
   if (seen !== h) ms = JSON.parse(JSON.stringify(h.measures || []));
   offerSliders();
+  drawConfig();
   if (seen === h && seenClimate === st.klima) return;
   const house = seen !== h;
   seen = h; seenClimate = st.klima;
@@ -1555,6 +1583,7 @@ window.HL.onRender = () => {
   window.HL.onHeatingHouse?.();
   window.HL.onMeasureHouse?.();
   recall();
+  drawConfig();
   const ok = window.HL.hasSource();
   $("tools-missing").hidden = ok;
   $("tools-body").hidden = !ok;
