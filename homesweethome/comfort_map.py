@@ -50,7 +50,7 @@ from .comfort import pmv_ppd
 from .constants import COMFORT_CATEGORIES, R_SI, R_VAPOUR
 from .moisture import absolute_humidity, saturation_pressure
 from .planning import _r, _year
-from .simulation import HOUR, BuildingModel, simulate
+from .simulation import BuildingModel, simulate
 
 #: Clothing between which the residents choose, clo (summer and winter value of DIN EN ISO 7730).
 CLO_RANGE = (0.5, 1.0)
