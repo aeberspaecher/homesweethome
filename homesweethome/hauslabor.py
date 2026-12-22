@@ -85,11 +85,13 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         heat transfer coefficient H in W/K per group), windows (area per
         orientation), H_V (W/K), n (1/h), Q_ref (kWh/a), years (`year_results`
         per standard year), floors (plan per floor, see `floor_plans`),
+        model3d (faces in space for the 3D view, see `model3d.building_3d`),
         constructions (see `constructions`), heatload (the room-by-room
         calculation, see `heat_load_details`), heating (see
         `heating_data`) and measures (renovation measures to offer, see
         `homesweethome.planning.default_measures`).
     """
+    from .model3d import building_3d
     from .planning import default_measures
     b = building
     hl = heat_load(b)
@@ -131,6 +133,7 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         "Q_ref": q_ref,
         "years": years,
         "floors": floor_plans(b, hl),
+        "model3d": building_3d(b),
         "constructions": constructions(b),
         "heatload": heat_load_details(b, hl),
         "heating": heating_data(b, hl),
