@@ -538,7 +538,8 @@ class Balance:
 
     def table(self):
         """The rows as text."""
-        out = [f"{'Heizkörper':18s} {'Typ':28s} {'Φ [W]':>6s} {'θ_R [°C]':>8s} {'V [l/h]':>8s} "
+        w = max([28] + [len(r.emitter.description) for r in self.rows])
+        out = [f"{'Heizkörper':18s} {'Typ':{w}s} {'Φ [W]':>6s} {'θ_R [°C]':>8s} {'V [l/h]':>8s} "
                f"{'Rohr [kPa]':>10s} {'Ventil [kPa]':>12s} {'k_v':>6s}"]
         strand = None
         for r in self.rows:
@@ -546,7 +547,7 @@ class Balance:
                 strand = (r.circuit, r.strand)
                 out.append(f"-- {r.circuit}, {r.strand} (Pumpe {self.head[r.circuit]:.2f} m, "
                            f"{1000*self.flow[r.circuit]:.0f} l/h)")
-            out.append(f"{r.emitter.name:18s} {r.emitter.description:28s} {r.phi:6.0f} {r.theta_r:8.1f} "
+            out.append(f"{r.emitter.name:18s} {r.emitter.description:{w}s} {r.phi:6.0f} {r.theta_r:8.1f} "
                        f"{1000*r.flow:8.0f} {r.dp_path/1000:10.2f} {r.dp_valve/1000:12.2f} {r.kv:6.3f}"
                        + (f"  Hahnblock, Vorlauf {r.theta_v:.1f} °C" if r.onepipe else "")
                        + (f"  gibt {r.phi_out:.0f} W" if r.phi_out > 1.02*r.phi + 1 else "")

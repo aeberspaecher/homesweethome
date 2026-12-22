@@ -26,13 +26,22 @@ def load(name):
     return yaml.safe_load((DATA/f"{name}.yaml").read_text(encoding="utf-8"))
 
 
+def without_heating(name="einfamilienhaus_1965"):
+    data = load(name)
+    data.pop("heating")
+    for r in data["rooms"]:
+        r.pop("emitters", None)
+    return data
+
+
 def rows(form):
     return [r for c in form["circuits"] for s in c["strands"] for r in s["rows"]]
 
 
-def test_round_trip():
+@pytest.mark.parametrize("name", ["siedlungshaus_1928", "einfamilienhaus_1965"])
+def test_round_trip(name):
     """Reading the form and writing it back changes nothing in the calculation."""
-    data = load("siedlungshaus_1928")
+    data = load(name)
     form = read_form(data)
     assert not form["drafted"] and not form["loose"]
     back = yaml.safe_load(to_yaml(write_form(data, json.loads(json.dumps(form)))))
@@ -64,7 +73,7 @@ def test_cellar_under_a_part_of_the_house():
 
 def test_draft():
     """Panel radiators cover the heat load at 70/55, pipes stay below the friction chosen for them."""
-    data = load("einfamilienhaus_1965")
+    data = without_heating()
     form = suggest(data)
     assert form["drafted"] and read_form(data) == form
     strands = form["circuits"][0]["strands"]
@@ -92,7 +101,7 @@ def test_draft():
 
 def test_room_without_radiator():
     """A heated room without a radiator is named, not refused."""
-    data = load("einfamilienhaus_1965")
+    data = without_heating()
     form = suggest(data)
     for s in form["circuits"][0]["strands"]:
         s["rows"] = [r for r in s["rows"] if r["room"] != "WC"]
@@ -111,7 +120,7 @@ def test_room_without_radiator():
     (lambda c, r: c.update(strands=[]), "mindestens einen"),
 ])
 def test_errors_name_the_place(change, text):
-    data = load("einfamilienhaus_1965")
+    data = without_heating()
     form = copy.deepcopy(suggest(data))
     c = form["circuits"][0]
     change(c, c["strands"][0]["rows"][0])
@@ -120,7 +129,7 @@ def test_errors_name_the_place(change, text):
 
 
 def test_browser_function():
-    text = (DATA/"einfamilienhaus_1965.yaml").read_text(encoding="utf-8")
+    text = to_yaml(without_heating())
     form = json.loads(heating_form(text))
     assert form["drafted"]
     moved = heating_form(text, json.dumps(form), "OG", "reroute")

@@ -180,7 +180,9 @@ def test_check_and_bad_input():
     with pytest.raises(ValueError, match="theta_r"):
         system_from_dict({"circuits": [{"theta_v": 50, "theta_r": 50}]})
     with pytest.raises(ValueError, match="no heating circuits"):
-        balance(example())
+        b = example()
+        b.heating = None
+        balance(b)
 
 
 def test_planner_uses_the_emitters_of_the_file():
@@ -196,7 +198,10 @@ def test_planner_uses_the_emitters_of_the_file():
 
 
 def test_hauslabor_data():
-    assert heating_data(example()) is None
+    bare = example()
+    for r in bare.rooms:
+        r.emitters = []
+    assert heating_data(bare) is None
     d = heating_data(example("siedlungshaus_1928"))
     json.dumps(d)
     assert [c["mixed"] for c in d["circuits"]] == [False, True]
@@ -205,6 +210,21 @@ def test_hauslabor_data():
     # the floor heating of the mixed circuit carries what it can, the radiator the rest
     assert flur["emitters"][0]["mixed"] and not flur["emitters"][1]["mixed"]
     assert 0 < flur["fixed"] < flur["phi"]
+
+
+def test_house_of_1965_has_something_to_find():
+    """The bathroom, then the kitchen hold the supply temperature up; the free lever only helps after them."""
+    b = example("einfamilienhaus_1965")
+    assert not b.check() and not any(r.short for r in balance(b).rows)
+    need = supply_by_room(b)
+    order = sorted(need, key=need.get, reverse=True)
+    assert order[:3] == ["Bad", "Küche", "Wohnen"] and 68 < need["Bad"] < 70 and need["Wohnen"] < 65
+    rad = default_radiators(b)
+    free = {**rad, "Wohnen": [Emitter.sections(0.6, 0.22, 18)]*2}
+    assert supply_needed(b, free)[0] == pytest.approx(need["Bad"])
+    swapped = {**rad, "Bad": [rad["Bad"][0], Emitter.panel(33, 0.9, 0.6)], "Küche": [Emitter.panel(22, 0.6, 2.0)]}
+    assert supply_needed(b, swapped)[1] == "Wohnen"
+    assert supply_needed(b, {**swapped, "Wohnen": free["Wohnen"]})[0] < need["Wohnen"]
 
 
 def test_pressure_profile():

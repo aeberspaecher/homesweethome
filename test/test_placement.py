@@ -162,7 +162,7 @@ def test_browser_tool():
 
     import homesweethome
     data = Path(homesweethome.__file__).parent/"data"/"buildings"
-    old = (data/"einfamilienhaus_1965.yaml").read_text(encoding="utf-8")
+    old = (data/"einfamilienhaus_1965.yaml").read_text(encoding="utf-8").split("\nheating:")[0]
     assert "keine Heizkreise" in json.loads(tool("heat_pump_circuits", old))["error"]
     house = (data/"siedlungshaus_1928.yaml").read_text(encoding="utf-8")
     p = {"floor": "OG", "renovated": default_measures(example("siedlungshaus_1928"))}

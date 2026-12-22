@@ -1558,7 +1558,7 @@ function drawHeating(h, m) {
         <td${ok ? "" : ' style="color:var(--brick);font-weight:600"'}>${ok ? "reicht" : fmt(100 * x.out / x.phi) + " %"}</td></tr>`;
     }).join("");
   $("hz-text").textContent = krit ? `Kritischer Raum: ${krit.r.name} mit ${fmt(krit.tv, 1)} °C. `
-    + (krit.tv <= s.vl + 0.05 ? `Der eingestellte Vorlauf könnte auf ${fmt(Math.ceil(krit.tv))} °C sinken.`
+    + (krit.tv <= s.vl + 0.05 ? Math.ceil(krit.tv) >= s.vl ? `Der eingestellte Vorlauf von ${fmt(s.vl)} °C reicht gerade.` : `Der eingestellte Vorlauf könnte auf ${fmt(Math.ceil(krit.tv))} °C sinken.`
                        : `Der eingestellte Vorlauf von ${fmt(s.vl)} °C ist zu niedrig, oder dieser Raum braucht einen größeren Heizkörper.`) : "";
   $("hz-kreise").innerHTML = z.circuits.map(c => {
     const strands = [...new Set(c.rows.map(r => r.strand))];
