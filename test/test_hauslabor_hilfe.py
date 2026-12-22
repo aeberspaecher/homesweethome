@@ -21,11 +21,15 @@ def test_topics_are_unique_and_links_between_them_resolve():
 
 
 def test_every_planning_tool_has_a_topic():
-    tools = re.search(r"^const LIST = (\[\[.*?\]\]);", (PAGE/"werkzeuge.js").read_text(encoding="utf-8"), re.M | re.S)
+    tools = re.search(r"^const LIST = (\[\s*\[.*?\]\s*\]);", (PAGE/"werkzeuge.js").read_text(encoding="utf-8"), re.M | re.S)
     keys = [k for k, _ in json.loads(tools.group(1))]
     assert len(keys) > 8
     # the button behind the heading of a tool looks for the topic with the key of the tool
     assert {t[0] for t in TOPICS if f'tool: "{t[0]}"' in t[2]} == set(keys)
+    # its group is the group of the tool under "Planen"
+    groups = re.search(r"^const TOOL_GROUPS = (\[\[.*?\]\]);", HELP, re.M | re.S)
+    groups = [g for g, _, _ in json.loads(groups.group(1))]
+    assert {t[1] for t in TOPICS if t[0] in keys} == set(groups)
 
 
 def test_places_exist_on_the_page():

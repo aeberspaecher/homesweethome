@@ -376,7 +376,10 @@ Außenkanten ohne Bauteil und Bauteile ohne Außenkante, meist eine falsche Himm
 
 Der Abschnitt „Planen“ (`werkzeuge.js`) stellt der Gebäudedatei Planungsfragen. Er ruft
 `browser.tool` auf, das die Funktionen von `homesweethome.planning` anbietet; die Datei selbst
-fragt nur ab und zeichnet:
+fragt nur ab und zeichnet. Die Werkzeuge sind nach Fragen gruppiert (Sanieren, Heizen, Sommer und
+Behaglichkeit, Feuchte und Lüften, Prüfen und Messen, Bericht). Ein neues Werkzeug bekommt eine Zeile in `LIST`
+(`werkzeuge.js`) und ein Hilfethema mit demselben Schlüssel in `hilfe.js`; dessen Feld `g` nennt die Gruppe für beide.
+Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 
 | Werkzeug | Funktion | Grundlage |
 |---|---|---|
@@ -391,7 +394,7 @@ fragt nur ab und zeichnet:
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
 | Wärmepumpe und Abgleich | `heat_pump_circuits` | `hvac.placement`, `hvac.system`; braucht `heating`, das Formular darüber trägt es ein |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
-| Kleine Hebel (aufklappbar unter den Werkzeugen, nicht im Bericht) | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
+| Kleine Hebel (aufklappbar in der Gruppe Sanieren, nicht im Bericht) | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
 
 Das Formular „Heizkörper und Stränge“ (`heizform.js`, Rechnung in `heating_form.py`) füllt den Block `heating` ohne YAML.
 Es folgt dem Rohr: Jede Heizfläche steht einmal, an ihrem Platz im Strang, mit Raum, Bauart, Größe, Rohrlänge und
