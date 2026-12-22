@@ -43,13 +43,17 @@ from .simulation import simulate
 GROUPS = {"aussenwand": "wand", "aussenwand_dg": "wand", "kniestock": "wand", "giebelwand": "wand",
           "oberste_decke": "dach", "dachschraege": "dach", "kehlbalkendecke": "dach", "dach": "dach",
           "flachdach": "dach", "bodenplatte": "boden", "kellerdecke": "boden", "boden": "boden",
-          "fenster": "fenster", "dachfenster": "fenster", "tuer": "tuer"}
+          "fenster": "fenster", "dachfenster": "fenster", "tuer": "tuer",
+          "anbau_wand": "wand", "anbau_fenster": "fenster", "anbau_flachdach": "dach",
+          "anbau_decke": "dach", "anbau_boden": "boden"}
 #: Display names of the construction names used in the example buildings.
 LABELS = {"aussenwand": "Außenwand", "aussenwand_dg": "Außenwand im Dachgeschoss", "kniestock": "Kniestock",
           "giebelwand": "Giebelwand", "oberste_decke": "Oberste Geschossdecke", "dachschraege": "Dachschräge",
           "kehlbalkendecke": "Kehlbalkendecke", "dach": "Dach", "flachdach": "Flachdach",
           "bodenplatte": "Bodenplatte", "kellerdecke": "Kellerdecke", "boden": "Boden", "fenster": "Fenster",
-          "dachfenster": "Dachfenster", "tuer": "Haustür"}
+          "dachfenster": "Dachfenster", "tuer": "Haustür", "anbau_wand": "Außenwand Anbau",
+          "anbau_fenster": "Fenster Anbau", "anbau_flachdach": "Dach Anbau",
+          "anbau_decke": "Oberste Decke Anbau", "anbau_boden": "Boden Anbau"}
 AZIMUTH = {"S": 180, "E": 90, "W": 270, "N": 0}
 
 
@@ -355,20 +359,23 @@ def floor_plans(building, hl=None):
         One entry per floor in order of appearance: name, width and height of
         the plan (m), scaled (True when drawn to scale from the room outlines,
         else schematic, see `plotting.floor_geometry`), side (the larger of
-        width and height; for older pages) and rooms, each with name, area
+        width and height; for older pages), below (name and poly of the rooms
+        further down that this floor leaves uncovered, such as a lower
+        extension) and rooms, each with name, area
         (m^2), theta (degC), heated, phi (heat load in W), poly (corners, m,
         y to the north), outer (per edge: outside wall), label (point for the
         text) and clear (free width there, m), marks (one segment x0, y0, x1,
         y1 per window), rect (bounding box x0, y0, x1, y1) and windows (side
         N/E/S/W and area in m^2 of every window to the outside).
     """
-    from .plotting import _ORIENT_PARTS, floor_geometry
+    from .plotting import _ORIENT_PARTS, floor_geometry, plan_frame, rooms_below
     hl = hl or heat_load(building)
     phi = {r.name: float(r.phi_T + r.phi_V + r.phi_RH) for r in hl.rooms}
     out = []
+    frame, below = plan_frame(building.rooms), rooms_below(building)
     for fl in dict.fromkeys(r.floor for r in building.rooms):
         rooms = [r for r in building.rooms if r.floor == fl]
-        g = floor_geometry(rooms)
+        g = floor_geometry(rooms, frame)
         entries = []
         for r in rooms:
             gr = g["rooms"][r.name]
@@ -385,7 +392,7 @@ def floor_plans(building, hl=None):
             })
         out.append({"name": fl or "Geschoss", "width": round(g["width"], 3), "height": round(g["height"], 3),
                     "side": round(max(g["width"], g["height"]), 3), "scaled": g["scaled"],
-                    "rooms": entries})
+                    "below": below.get(fl, []), "rooms": entries})
     return out
 
 

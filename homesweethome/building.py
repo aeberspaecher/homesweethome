@@ -113,7 +113,11 @@ order, either sense)::
 Without ``area`` the room takes the area of the outline (shoelace formula);
 with both, `Building.check` reports a difference of more than 5 %. When every
 room of a floor has an outline, the floor plans (`plotting.plot_floor_plans`,
-the Hauslabor) are drawn to scale from them; otherwise schematically.
+the Hauslabor) are drawn to scale from them; otherwise schematically. All storeys
+share one origin, so an extension that is lower than the house lies at the same place
+on every plan. ``outline_share`` is the share of the outline that counts as floor
+area (default 1), for a room that stands for a whole storey with its partitions
+and stairs (`typology.quick_house` uses 0.85).
 
 **Heating.** ``emitters`` in a room lists its radiators by type and size (or its
 underfloor heating), and ``heating`` at the top level the heating circuits, each
@@ -243,6 +247,7 @@ class Room:
     outline: tuple = None
     emitters: list = field(default_factory=list)
     elevation: float = None
+    outline_share: float = 1.0
 
     def __post_init__(self):
         #: True if the file gives theta; an unheated room without it gets its
@@ -261,8 +266,8 @@ class Room:
 
     @property
     def outline_area(self):
-        """Floor area of `outline` in m^2 (None without outline)."""
-        return None if self.outline is None else abs(polygon_area(self.outline))
+        """Floor area in m^2 by `outline` and `outline_share` (None without outline)."""
+        return None if self.outline is None else self.outline_share*abs(polygon_area(self.outline))
 
     def exposed_openings(self):
         """Number of windows and doors to the outside (for infiltration)."""
@@ -529,7 +534,7 @@ def from_dict(data, db=None):
         if rd.get("outline") is not None:
             rd["outline"] = _outline(rd.get("name", "?"), rd["outline"])
             if rd.get("area") is None:
-                rd["area"] = round(abs(polygon_area(rd["outline"])), 4)
+                rd["area"] = round(rd.get("outline_share", 1.0)*abs(polygon_area(rd["outline"])), 4)
         emitters = rd.pop("emitters", None)
         room = Room(elements=elements, **rd)
         if emitters:

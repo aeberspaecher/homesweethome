@@ -69,8 +69,52 @@ function quickOptions() {
   compOptions("q-window", "fenster", Math.max(y, numOf("q-wyear") || y), ["fenster_holz"]);
   compOptions("q-roof", val("q-rkind") === "flachdach" ? "dach" : "oberste_decke", y, ["decke_holz", "dach_massiv"]);
   compOptions("q-floor", val("q-fkind") === "keller" ? "kellerdecke" : "boden", y, y <= 1948 ? ["kd_holz", "boden_ziegel"] : ["kd_beton", "boden_beton"]);
+  annexOptions();
 }
-$("quick-form").innerHTML = `<p class="note" style="margin-top:0">Ein Raum je Geschoss, U-Werte pauschal nach Baujahr (amtliche Regeln von 2020). Danach steht das Haus unten als Gebäudedatei und lässt sich verfeinern.</p>
+// The extension (Anbau): components follow the house until they are chosen by hand.
+const SIDES = {N: ["Nordseite", ["W", "westlichen", "E", "östlichen"]], E: ["Ostseite", ["S", "südlichen", "N", "nördlichen"]],
+               S: ["Südseite", ["W", "westlichen", "E", "östlichen"]], W: ["Westseite", ["S", "südlichen", "N", "nördlichen"]]};
+const wallLength = side => numOf("NS".includes(side) ? "q-length" : "q-width") || 0;
+function annexOptions() {
+  const own = numOf("qa-year"), y = own || numOf("q-year") || 1965, wy = numOf("qa-wyear") || (own ? y : numOf("q-wyear") || y);
+  const opts = (id, group, year, prefer) => { if (!$(id).dataset.chosen) $(id).value = ""; compOptions(id, group, year, prefer); };
+  opts("qa-wall", "aussenwand", y, [val("q-wall"), "aw_hochlochziegel"]);
+  opts("qa-window", "fenster", Math.max(y, wy), [val("q-window"), "fenster_holz"]);
+  opts("qa-roof", val("qa-rkind") === "flachdach" ? "dach" : "oberste_decke", y, [val("q-roof"), "decke_holz", "dach_massiv"]);
+  opts("qa-floor", val("qa-fkind") === "keller" ? "kellerdecke" : "boden", y, [val("q-floor"), "kd_beton", "boden_beton"]);
+  $("qa-wins").placeholder = $("qa-rins").placeholder = own ? "0" : "wie Haus";
+  $("qa-wyear").placeholder = own ? "wie Anbau" : "wie Haus";
+  const side = val("qa-side"), [, [a, an, b, bn]] = SIDES[side], pos = val("qa-pos");
+  $("qa-pos").innerHTML = [["mitte", "in der Mitte"], [a, `an der ${an} Ecke`], [b, `an der ${bn} Ecke`]].map(([k, v]) => `<option value="${k}"${k === pos ? " selected" : ""}>${v}</option>`).join("");
+  $("qa-width").max = wallLength(side);
+  $("qa-storeys").max = numOf("q-storeys") || 1;
+  $("qa-box").hidden = !$("q-annex").checked;
+  drawAnnex();
+}
+// plan and side view of house and extension, to the same scale
+function drawAnnex() {
+  const L = numOf("q-length"), B = numOf("q-width"), n = numOf("q-storeys"), w = numOf("qa-width"), d = numOf("qa-depth"), m = numOf("qa-storeys"), side = val("qa-side"), pos = val("qa-pos");
+  const H = 2.9, along = wallLength(side);
+  if (![L, B, n, w, d, m].every(v => v > 0) || w > along || m > n) { $("qa-sketch").innerHTML = ""; return; }
+  const u = pos === "mitte" ? (along - w) / 2 : pos === SIDES[side][1][0] ? 0 : along - w;
+  const [ax, ay, aw, ah] = {N: [u, B, w, d], S: [u, -d, w, d], E: [L, u, d, w], W: [-d, u, d, w]}[side];
+  const x0 = Math.min(0, ax), x1 = Math.max(L, ax + aw), y0 = Math.min(0, ay), y1 = Math.max(B, ay + ah);
+  const deep = "NS".includes(side) ? B : L, right = "NE".includes(side), sw = deep + d;
+  const k = Math.min(230 / Math.max(x1 - x0, sw), 170 / Math.max(y1 - y0, n * H)), T = 22, gap = 60;
+  const box = (x, y, bw, bh, f) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * k).toFixed(1)}" height="${(bh * k).toFixed(1)}" fill="var(--${f})" fill-opacity="${f === "brick" ? 0.3 : 0.12}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  const label = (x, y, t) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="var(--ink)">${t}</text>`;
+  const planW = (x1 - x0) * k, X = x => 4 + (x - x0) * k, Y = y => T + (y1 - y) * k, S = 4 + planW + gap;
+  const base = T + Math.max((y1 - y0) * k, n * H * k), hx = S + (right ? 0 : d * k), axs = S + (right ? deep * k : 0);
+  let floors = "";
+  for (let i = 1; i < n; i++) floors += `<line x1="${hx}" x2="${hx + deep * k}" y1="${base - i * H * k}" y2="${base - i * H * k}" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+  for (let i = 1; i < m; i++) floors += `<line x1="${axs}" x2="${axs + d * k}" y1="${base - i * H * k}" y2="${base - i * H * k}" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+  $("qa-sketch").innerHTML = `<svg viewBox="0 0 ${(S + sw * k + 6).toFixed(0)} ${(base + 8).toFixed(0)}" style="width:100%;max-width:${(S + sw * k + 6).toFixed(0)}px" role="img" aria-label="Lageskizze: Anbau an der ${SIDES[side][0]}, ${m} von ${n} Geschossen">
+    <text x="4" y="13" font-size="12" fill="var(--mute)">Von oben</text><text x="${S}" y="13" font-size="12" fill="var(--mute)">Von ${"NS".includes(side) ? "Osten" : "Süden"}</text>
+    ${box(X(0), Y(B), L, B, "cold")}${box(X(ax), Y(ay + ah), aw, ah, "brick")}${label(X(L / 2), Y(B / 2), "Haus")}${label(X(ax + aw / 2), Y(ay + ah / 2), "Anbau")}
+    <path d="M${X(x1) + 22} ${T + 34} v-28 m-6 9 l6 -9 l6 9" fill="none" stroke="var(--ink)" stroke-width="2"/>${label(X(x1) + 22, T + 46, "N")}
+    ${box(hx, base - n * H * k, deep, n * H, "cold")}${box(axs, base - m * H * k, d, m * H, "brick")}${floors}<line x1="${S - 5}" x2="${S + sw * k + 5}" y1="${base}" y2="${base}" stroke="var(--ink)" stroke-width="2.5"/></svg>`;
+}
+$("quick-form").innerHTML = `<p class="note" style="margin-top:0">Ein Raum je Geschoss und im Anbau, U-Werte pauschal nach Baujahr (amtliche Regeln von 2020). Danach steht das Haus unten als Gebäudedatei und lässt sich verfeinern.</p>
   <div class="ws-top">
   ${field("q-name", "Name", `<input type="text" id="q-name" value="Mein Haus" maxlength="50">`)}
   ${number("q-year", "Baujahr", 1965, 1700, 2030, 1)}
@@ -89,19 +133,48 @@ $("quick-form").innerHTML = `<p class="note" style="margin-top:0">Ein Raum je Ge
   ${select("q-floor", "Kellerdecke oder Boden", [])}
   ${number("q-te", "Norm-Außentemperatur, °C", -12, -24, 0, 0.1, "je Ort, DIN/TS 12831-1")}
   </div>
+  ${check("q-annex", "Das Haus hat einen Anbau, gleich hoch oder niedriger", false)}
+  <div id="qa-box" style="margin-top:10px" hidden><div class="ws-top">
+  ${select("qa-side", "Steht an der", Object.entries(SIDES).map(([k, [t]]) => [k, t]), "N")}
+  ${select("qa-pos", "Lage an dieser Seite", [["mitte", "in der Mitte"]], "mitte")}
+  ${number("qa-width", "Breite an der Hauswand, m", 5, 1, 60, 0.1, "Außenmaß")}
+  ${number("qa-depth", "Tiefe vom Haus weg, m", 4, 1, 60, 0.1, "Außenmaß")}
+  ${number("qa-storeys", "Beheizte Geschosse im Anbau", 1, 1, 6, 1)}
+  ${field("qa-year", "Baujahr des Anbaus", `<input type="number" id="qa-year" min="1700" max="2030" step="1" placeholder="wie Haus">`)}
+  ${select("qa-wall", "Außenwand des Anbaus", [])}
+  ${field("qa-wins", "Später gedämmt, cm", `<input type="number" id="qa-wins" min="0" max="40" step="1">`, "außen")}
+  ${select("qa-window", "Fenster des Anbaus", [])}
+  ${field("qa-wyear", "Fenster von (Jahr)", `<input type="number" id="qa-wyear" min="1700" max="2030" step="1">`)}
+  ${select("qa-rkind", "Dach des Anbaus", [["flachdach", "Flach- oder Pultdach direkt über dem Raum"], ["dachboden", "unbeheizter Dachraum darüber"]])}
+  ${select("qa-roof", "Decke oder Dach", [])}
+  ${field("qa-rins", "Oben später gedämmt, cm", `<input type="number" id="qa-rins" min="0" max="50" step="1">`)}
+  ${select("qa-fkind", "Unter dem Anbau", [["erdreich", "Erdreich"], ["keller", "unbeheizter Keller"]])}
+  ${select("qa-floor", "Boden oder Kellerdecke", [])}
+  </div><div id="qa-sketch"></div>
+  <p class="note">Wo Anbau und Haus sich berühren, rechnet das Modell eine Wand zwischen zwei beheizten Räumen. Darüber bleibt die Hauswand Außenwand.</p></div>
   <p class="note">Ein ausgebautes Dachgeschoss mit Schrägen kennt diese Kurzform nicht. Dafür ist das Siedlungshaus 1928 im Editor unten die bessere Vorlage.</p>
   <button type="button" id="q-go">Haus anlegen und rechnen</button><p class="py-status"></p><p class="warn" id="q-err"></p>`;
 quickOptions();
 for (const id of ["q-year", "q-wyear", "q-rkind", "q-fkind"]) $(id).addEventListener("change", quickOptions);
+for (const id of ["qa-wall", "qa-window", "qa-roof", "qa-floor"]) $(id).addEventListener("change", () => { $(id).dataset.chosen = "1"; });
+for (const id of ["q-annex", "q-wall", "q-window", "q-roof", "q-floor", "qa-side", "qa-pos", "qa-year", "qa-wyear", "qa-rkind", "qa-fkind"]) $(id).addEventListener("change", annexOptions);
+for (const id of ["q-length", "q-width", "q-storeys", "qa-width", "qa-depth", "qa-storeys"]) $(id).addEventListener("input", annexOptions);
+const cm = id => { const v = numOf(id); return v === null ? null : v / 100; };       // empty: null, the library decides
+const annexParams = () => ({side: val("qa-side"), position: val("qa-pos"), width: numOf("qa-width"), depth: numOf("qa-depth"),
+  storeys: numOf("qa-storeys"), year: numOf("qa-year"), wall: val("qa-wall"), wall_insulation: cm("qa-wins"), window: val("qa-window"),
+  window_year: numOf("qa-wyear"), roof_kind: val("qa-rkind"), roof: val("qa-roof"), roof_insulation: cm("qa-rins"),
+  floor_kind: val("qa-fkind"), floor: val("qa-floor")});
 $("q-go").addEventListener("click", async () => {
   $("q-err").textContent = "";
   $("q-go").disabled = true;
   try {
-    for (const el of $("quick-form").querySelectorAll("input")) if (!el.checkValidity()) { el.reportValidity(); return; }
+    const annex = $("q-annex").checked;
+    for (const el of $("quick-form").querySelectorAll("input")) if ((annex || !$("qa-box").contains(el)) && !el.checkValidity()) { el.reportValidity(); return; }
     const p = {name: val("q-name").trim() || "Mein Haus", year: numOf("q-year"), length: numOf("q-length"), width: numOf("q-width"),
       storeys: numOf("q-storeys"), window_share: numOf("q-share") / 100, wall: val("q-wall"), window: val("q-window"),
       window_year: numOf("q-wyear"), wall_insulation: numOf("q-wins") / 100, roof_insulation: numOf("q-rins") / 100,
-      roof: val("q-roof"), roof_kind: val("q-rkind"), floor: val("q-floor"), floor_kind: val("q-fkind"), theta_e: numOf("q-te")};
+      roof: val("q-roof"), roof_kind: val("q-rkind"), floor: val("q-floor"), floor_kind: val("q-fkind"), theta_e: numOf("q-te"),
+      annex: annex ? annexParams() : null};
     const hb = await python();
     const r = JSON.parse(hb.quick_house(JSON.stringify(p)));
     if (r.error) throw new Error(r.error);
@@ -647,7 +720,7 @@ function buildReport() {
     ${done.length ? `<section><h2>Das Wichtigste</h2><ul>${done.map(k => `<li><b>${NAME[k]}.</b> ${SUM[k](answers[k])}${!["plan", "use"].includes(k) && val("zu") === "saniert" ? " Gilt nach den Maßnahmen." : ""}</li>`).join("")}</ul></section>` : ""}
     <section><h2>Das Haus heute</h2><div class="figs">${fig(fmt(h.area) + " m²", "beheizte Fläche")}${fig(fmt(h.phi_HL / 1000, 1) + " kW", `Heizlast bei ${fmt(h.theta_e)} °C draußen`)}${h.Q_ref ? fig(fmt(h.Q_ref / 1000, 1) + " MWh", "Heizwärme im mittleren Klimajahr") : ""}${fig(fmt(h.n50, 1) + " je Stunde", "Luftwechsel bei 50 Pa (n<sub>50</sub>)")}</div>
     <div class="in">${row("Klimajahr der Rechnungen", esc(kl))}${row("Norm-Außentemperatur", fmt(h.theta_e) + " °C")}</div></section>
-    ${$("plans").hidden ? "" : `<section class="new"><h2>Grundrisse mit Heizlast</h2><p class="note">${(h.floors || []).some(f => !f.scaled) ? "Die Grundrisse sind ein Schema: Raumgrößen nach Fläche, Lage nach den Außenwänden." : "Die Grundrisse sind maßstäblich."} Blau sind Fenster. Je dunkler das Rot, desto mehr Heizleistung braucht der Raum je Quadratmeter (W/m²). Neben dem Geschoss steht seine Heizlast in kW, N zeigt nach Norden.${short.length ? " " + short.map(n => `${n}: ${FLOOR[n]}`).join(", ") + "." : ""}</p><div class="plans">${clone("plans")}</div></section>`}
+    ${$("plans").hidden ? "" : `<section class="new"><h2>Grundrisse mit Heizlast</h2><p class="note">${(h.floors || []).some(f => !f.scaled) ? "Die Grundrisse sind ein Schema: Raumgrößen nach Fläche, Lage nach den Außenwänden." : "Die Grundrisse sind maßstäblich."}${(h.floors || []).some(f => (f.below || []).length) ? " Gestrichelt sind niedrigere Gebäudeteile darunter." : ""} Blau sind Fenster. Je dunkler das Rot, desto mehr Heizleistung braucht der Raum je Quadratmeter (W/m²). Neben dem Geschoss steht seine Heizlast in kW, N zeigt nach Norden.${short.length ? " " + short.map(n => `${n}: ${FLOOR[n]}`).join(", ") + "." : ""}</p><div class="plans">${clone("plans")}</div></section>`}
     <section class="new"><h2>Bauteile der Gebäudehülle</h2><table class="var"><tr><th>Bauteil</th><th>Fläche</th><th>U-Wert, W/(m²K)</th><th style="text-align:left">Aufbau von innen nach außen</th></tr>${cons}</table>
     <p class="note">Ein Schrägstrich trennt Stoffe, die nebeneinander in derselben Schicht liegen, etwa Balken und Füllung. „rho“ ist die Rohdichte in kg/m³.</p></section>
     ${hl ? `<section><h2>Heizlast je Raum</h2><table class="var"><tr><th>Raum</th><th>Fläche</th><th>Raumtemperatur</th><th>Heizlast bei ${fmt(h.theta_e)} °C</th></tr>${(h.floors || []).flatMap(f => f.rooms).filter(r => r.heated).map(r => `<tr><td>${esc(r.name)}</td><td>${fmt(r.area)} m²</td><td>${fmt(r.theta)} °C</td><td>${fmt(r.phi)} W</td></tr>`).join("")}</table></section>` : ""}

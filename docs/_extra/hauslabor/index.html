@@ -590,7 +590,8 @@ function drawPlans(h, phiOf = r => r.phi) {
   $("plans").hidden = !fl.length;
   const schema = fl.some(f => !f.scaled);
   $("plan-lede").textContent = fl.length ? "Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster."
-      + (schema ? " Ohne Raumumrisse (outline) ist der Grundriss ein Schema: Größe nach Fläche, Lage nach den Außenwänden." : " Maßstäblich nach den Raumumrissen.")
+      + (schema ? " Ohne Raumumrisse (outline) ist der Grundriss ein Schema: Größe nach Fläche, Lage nach den Außenwänden." : " Maßstäblich nach den Raumumrissen, alle Geschosse am selben Platz.")
+      + (fl.some(f => (f.below || []).length) ? " Gestrichelt: niedrigere Gebäudeteile darunter." : "")
     : "Diese Datei enthält keine Grundrisse. Exportieren Sie das Haus mit der aktuellen Bibliothek neu (save_house).";
   for (const f of fl) for (const r of f.rooms) r.phi = phiOf(r);
   const spec = fl.flatMap(f => f.rooms.filter(r => r.heated && r.area > 0 && num(r.phi)).map(r => r.phi / r.area));
@@ -626,10 +627,16 @@ function drawPlans(h, phiOf = r => r.phi) {
     }).join("")).join("");
     const windows = rs.flatMap(r => (r.marks || []).filter(m => m.every(num)).map(([x0, y0, x1, y1]) =>
       `<line x1="${X(x0)}" y1="${Y(y0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="#5ba3d0" stroke-width="9"/>`)).join("");
+    const below = (f.below || []).filter(ok).map(q => {        // lower parts of the house this storey leaves uncovered
+      const c = [0, 1].map(j => (Math.min(...q.poly.map(p => p[j])) + Math.max(...q.poly.map(p => p[j]))) / 2);
+      const span = [0, 1].map(j => (Math.max(...q.poly.map(p => p[j])) - Math.min(...q.poly.map(p => p[j]))) * k), up = span[0] < 80 && span[1] > span[0];
+      return `<polygon points="${q.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="5 4"/>
+        <text x="${X(c[0])}" y="${Y(c[1])}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="var(--mute)"${up ? ` transform="rotate(-90 ${X(c[0])} ${Y(c[1])})"` : ""}><tspan x="${X(c[0])}" dy="-0.6em">darunter:</tspan><tspan x="${X(c[0])}" dy="1.25em">${esc(q.name)}</tspan></text>`;
+    }).join("");
     const kw = f.rooms.reduce((a, r) => a + (num(r.phi) ? r.phi : 0), 0) / 1000;
     const vw = X(W), vh = Y(0);
     return `<div><h3>${/^-?\d+$/.test(f.name) ? "Ebene " : ""}${esc(f.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(kw, 1)} kW${f.scaled ? "" : " · Schema"}</span></h3>
-      <svg viewBox="-8 -8 ${vw + 46} ${vh + 16}" role="img" aria-label="Grundriss ${esc(f.name)}">${rooms}${walls}${windows}
+      <svg viewBox="-8 -8 ${vw + 46} ${vh + 16}" role="img" aria-label="Grundriss ${esc(f.name)}">${below}${rooms}${walls}${windows}
       <path d="M${vw + 22} 70 l0 -40 m-7 10 l7 -10 l7 10" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
       <text x="${vw + 22}" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg></div>`;
   }).join("");

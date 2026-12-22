@@ -845,11 +845,66 @@ def floor_layout(rooms):
 _DIRS = {"N": (0.0, 1.0), "E": (1.0, 0.0), "S": (0.0, -1.0), "W": (-1.0, 0.0)}
 
 
-def floor_geometry(rooms):
+def plan_frame(rooms):
+    """Common frame (x0, y0, x1, y1) of the floors that are drawn to scale, m.
+
+    The bounding box of the outlines on all floors where every room has one;
+    None if there is no such floor. With it `floor_geometry` puts all storeys
+    at the same place, so that the plans lie on top of each other.
+    """
+    by_floor = {}
+    for r in rooms:
+        by_floor.setdefault(r.floor, []).append(r)
+    pts = [p for rs in by_floor.values() if all(r.outline is not None for r in rs)
+           for r in rs for p in r.outline]
+    if not pts:
+        return None
+    a = np.array(pts, dtype=float)
+    return (*a.min(axis=0).tolist(), *a.max(axis=0).tolist())
+
+
+def rooms_below(building):
+    """Rooms further down that a floor leaves uncovered, such as a lower extension.
+
+    Seen from above: a room of a lower storey is listed when more than 15 % of
+    its outline lies under no room of the storeys above it, up to this one.
+    Floors without outlines in every room are left out.
+
+    Returns
+    -------
+    dict
+        Floor name -> list of dict(name, poly), corners in the frame of
+        `plan_frame`.
+    """
+    from .hvac.placement import floor_levels
+    frame = plan_frame(building.rooms)
+    if frame is None:
+        return {}
+    lo = np.array(frame[:2])
+    polys = {}
+    for fl in floor_levels(building):
+        rs = [r for r in building.rooms if r.floor == fl]
+        if rs and all(r.outline is not None for r in rs):
+            polys[fl] = [(r.name, np.array(r.outline, dtype=float) - lo) for r in rs]
+    floors, out = list(polys), {}
+    for k, fl in enumerate(floors):
+        cover, found = [p for _, p in polys[fl]], []
+        for lower in reversed(floors[:k]):
+            for name, p in polys[lower]:
+                pts = _grid_inside(p, 24)
+                if len(pts) and np.mean(~np.any([_inside(pts, c) for c in cover], axis=0)) > 0.15:
+                    found.append({"name": name, "poly": p.round(4).tolist()})
+            cover += [p for _, p in polys[lower]]
+        out[fl] = found
+    return out
+
+
+def floor_geometry(rooms, frame=None):
     """Plan of one floor: a polygon per room, outside edges and window marks.
 
     When every room has an ``outline``, the plan is drawn to scale from the
-    outlines (shifted so that the lowest corner lies at x = 0, y = 0);
+    outlines (shifted so that the lowest corner lies at x = 0, y = 0, or the
+    lower left corner of `frame`);
     otherwise it is the schematic plan of `floor_layout`, one rectangle per
     room in a square of the floor area.
 
@@ -857,6 +912,8 @@ def floor_geometry(rooms):
     ----------
     rooms : list of Room
         The rooms of one floor.
+    frame : tuple, optional
+        Common frame of all storeys from `plan_frame`; used when the plan is to scale.
 
     Returns
     -------
@@ -879,9 +936,10 @@ def floor_geometry(rooms):
             p = np.array(r.outline, dtype=float)
             polys[r.name] = p if polygon_area(p) > 0 else p[::-1]
         allp = np.vstack(list(polys.values()))
-        lo = allp.min(axis=0)
+        lo, hi = (allp.min(axis=0), allp.max(axis=0)) if frame is None else \
+            (np.array(frame[:2]), np.array(frame[2:]))
         polys = {k: p - lo for k, p in polys.items()}
-        width, height = (allp.max(axis=0) - lo).tolist()
+        width, height = (hi - lo).tolist()
     else:
         lay, side = floor_layout(rooms)
         for r in rooms:
@@ -925,20 +983,25 @@ def _edges_face(a, b, c, d, gap):
 def _label_point(p, n=24):
     """Point inside polygon p farthest from its edges (on an n x n grid) and
     twice that distance."""
-    lo, hi = p.min(axis=0), p.max(axis=0)
-    gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], n + 2)[1:-1], np.linspace(lo[1], hi[1], n + 2)[1:-1])
-    pts = np.column_stack([gx.ravel(), gy.ravel()])
-    inside = _inside(pts, p)
-    if not inside.any():
+    pts = _grid_inside(p, n)
+    if not len(pts):
         c = p.mean(axis=0)
         return (float(c[0]), float(c[1])), 0.0
-    pts = pts[inside]
     a, b = p, np.roll(p, -1, axis=0)
     ab = b - a
     t = np.clip(((pts[:, None, :] - a)*ab).sum(-1)/np.maximum((ab*ab).sum(-1), 1e-12), 0, 1)
     dist = np.hypot(*(pts[:, None, :] - (a + t[..., None]*ab)).transpose(2, 0, 1)).min(axis=1)
-    k = int(np.argmax(dist))
+    best = np.flatnonzero(dist > (1 - 1e-6)*dist.max())      # in a long room many: the middle one
+    k = int(best[np.argmin(np.hypot(*(pts[best] - 0.5*(p.min(axis=0) + p.max(axis=0))).T))])
     return (float(pts[k, 0]), float(pts[k, 1])), float(2*dist[k])
+
+
+def _grid_inside(p, n):
+    """Points of an n x n grid over the bounding box of polygon p that lie inside it."""
+    lo, hi = p.min(axis=0), p.max(axis=0)
+    gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], n + 2)[1:-1], np.linspace(lo[1], hi[1], n + 2)[1:-1])
+    pts = np.column_stack([gx.ravel(), gy.ravel()])
+    return pts[_inside(pts, p)]
 
 
 def _inside(pts, p):
@@ -1009,7 +1072,9 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
     The layout comes from `floor_geometry`: to scale from the room
     outlines where a floor has them, else schematic; thick lines are outside walls,
     blue marks are windows (one per window element, its width from area
-    over a height of 1.3 m), the arrow points north.
+    over a height of 1.3 m), the arrow points north. Storeys to scale share
+    one frame (`plan_frame`); dashed: rooms further down that the storey does
+    not cover (`rooms_below`), such as a lower extension.
     """
     import matplotlib.pyplot as plt
     from matplotlib import colors as mcolors
@@ -1029,12 +1094,20 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
                                  vmax if vmax is not None else v.max())
         cm = plt.get_cmap(cmap)
     any_scaled = False
+    frame, below = plan_frame(rooms), rooms_below(building)
     for ax, fl in zip(axes, floors, strict=True):
         rs = [r for r in rooms if r.floor == fl]
-        g = floor_geometry(rs)
+        g = floor_geometry(rs, frame)
         any_scaled |= g["scaled"]
         W, H = g["width"], g["height"]
         size = max(W, H)
+        for q in below.get(fl, []):
+            p = np.array(q["poly"])
+            ax.add_patch(Polygon(p, closed=True, facecolor="none", edgecolor="0.55", lw=1.0, ls="--",
+                                 zorder=0.5))
+            (cx, cy), _ = _label_point(p)
+            ax.text(cx, cy, f"darunter:\n{q['name']}", ha="center", va="center", fontsize=8, color="0.45",
+                    zorder=0.5)
         for r in rs:
             gr = g["rooms"][r.name]
             poly = np.array(gr["poly"])

@@ -117,3 +117,33 @@ def test_house_data_and_plot():
     fig = plotting.plot_floor_plans(b, {"Wohnen": 1.0, "Kueche": 2.0}, label="x")
     assert len(fig.axes[0].patches) >= 2
     plt.close(fig)
+
+
+def test_storeys_share_one_frame_and_show_the_lower_extension():
+    import matplotlib.pyplot as plt
+    from homesweethome.typology import quick_house
+    for side in "NSEW":
+        b = from_dict(quick_house(1965, 10, 9, annex={"width": 4, "depth": 3, "side": side}))
+        low, high = house_data(b, simulate_reference=False)["floors"]
+        rect = {r["name"]: r["rect"] for f in (low, high) for r in f["rooms"]}
+        assert (low["width"], low["height"]) == (high["width"], high["height"])
+        assert rect["Geschoss 1"] == rect["Geschoss 2"]          # one above the other
+        assert low["below"] == [] and [q["name"] for q in high["below"]] == ["Anbau 1"]
+        # lower left inner corner of the extension relative to that of the house, by hand
+        dx, dy = (rect["Anbau 1"][i] - rect["Geschoss 1"][i] for i in (0, 1))
+        x0, y0 = {"N": (3.35, 9.0), "S": (3.35, -2.65), "E": (10.0, 2.85), "W": (-2.65, 2.85)}[side]
+        assert (dx, dy) == pytest.approx((x0 - 0.35, y0 - 0.35)), side
+        # the wall of the house between the two is a partition, beside it an outside wall
+        g = next(r for r in low["rooms"] if r["name"] == "Geschoss 1")
+        assert len(g["outer"]) == 6 and g["outer"].count(False) == 1
+        a = next(r for r in low["rooms"] if r["name"] == "Anbau 1")
+        assert a["outer"].count(False) == 1 and len(g["marks"]) == 4 and len(a["marks"]) == 3
+    fig = plotting.plot_floor_plans(b)
+    assert any("darunter" in t.get_text() for t in fig.axes[1].texts)
+    plt.close(fig)
+
+
+def test_outline_share_is_part_of_the_area():
+    assert l_house(outline_share=0.8).room("Wohnen").area == pytest.approx(0.8*26.0)
+    assert l_house(area=0.8*26.0, outline_share=0.8).check() == []
+    assert any("outline" in i for i in l_house(area=26.0, outline_share=0.8).check())
