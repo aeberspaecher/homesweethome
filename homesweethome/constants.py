@@ -477,6 +477,28 @@ KFW458_COST_CAP_STEP = 750.0
 KFW458_BASE_HP_NON_EU = 0.15
 KFW458_HP_ORIGIN_START = "2027-07-01"
 
+# --- Requirements for renovated components ------------------------------------
+#: Largest U-values in W/(m^2 K) of components that are renewed, by component
+#: group: wall, roof and top ceiling, windows, cellar ceiling (from below) and
+#: walls on the ground, outside doors (GModG Anlage 7 to § 36, residential buildings; it
+#: applies if more than 10 % of the area of the group is changed).
+U_MAX_GMODG = {"wand": 0.24, "dach": 0.24, "fenster": 1.3, "boden": 0.30, "tuer": 1.8}
+#: The same for a grant: technical minimum requirements of BEG
+#: Einzelmaßnahmen vom 20.07.2026 (BAnz AT 27.08.2026 B1), Anlage, 1.1.
+U_MAX_BEG_EM = {"wand": 0.20, "dach": 0.14, "fenster": 0.95, "boden": 0.25, "tuer": 1.3}
+#: Smallest thermal resistance of ceilings below an attic that is not in use, m^2 K/W
+#: (DIN 4108-2:2013-02, Table 3). A worse one must be insulated (GModG § 35).
+R_MIN_TOP_CEILING = 0.90
+#: Drying reserve of timber components closed on both sides, kg/m^2 per year:
+#: evaporation minus condensation in the Glaser method (DIN 68800-2).
+DRYING_RESERVE = {"dach": 0.250, "wand": 0.100}
+#: Last construction year in which asbestos has to be expected; it was banned on
+#: 31.10.1993 (GefStoffV § 5a asks for the date of the start of construction from 1993 on).
+ASBESTOS_LAST_YEAR = 1993
+#: Highest supply temperature on the coldest day that is advised for a heat pump in an existing
+#: house, degC (rule of thumb, as in Notebook 410, Wärmepumpe im Bestand).
+HP_SUPPLY_ADVISED = 55.0
+
 # --- Ventilation of dwellings (DIN 1946-6:2019-12, UBA) -----------------------
 #: Total outside air flow of a dwelling for nominal ventilation in m^3/h,
 #: q_NL = a A^2 + b A + c with the floor area A in m^2 (DIN 1946-6).

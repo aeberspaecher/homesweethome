@@ -174,6 +174,16 @@ a.haupt{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;
 .conf{margin:0 0 12px;padding:6px 0 6px 12px;border-left:3px solid var(--cold);font-size:15px;line-height:1.45;max-width:none}.conf[hidden]{display:none}.conf small{display:block;font-size:14px;color:var(--mute)}.conf button{min-height:36px;padding:4px 10px;margin:4px 0 0;font-size:14px}
 .seen .conf{margin:12px 0 0}#v-table small{display:block;font-weight:400;color:var(--mute);white-space:normal;min-width:15em;max-width:24em}
 .alt{opacity:.45}
+.hw-sum{margin:10px 0 0;font-weight:600;font-size:15px}.hw-sum a{display:inline-block;padding:6px 0}
+#hw-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+@media(max-width:860px){#hw-list{grid-template-columns:minmax(0,1fr)}}
+.hw{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:8px}.hw[hidden],#hw-more[hidden]{display:none}
+.hw.achtung{border-left-color:var(--brick)}.hw.pruefen{border-left-color:light-dark(#c98a00,#d9a83a)}.hw.tipp{border-left-color:var(--cold)}
+.hw>summary{cursor:pointer;min-height:44px;padding:9px 14px;font-weight:700;line-height:1.35}
+.hw>summary small{font-weight:600;font-size:13px;color:var(--mute)}.hw.achtung>summary small{color:var(--brick)}
+.hw>div{padding:0 14px 12px;font-size:15px}.hw p{margin:0 0 8px}.hw ul{margin:0 0 10px;padding-left:1.2em}.hw li{margin:3px 0}
+.hw .ws-btns{margin:0}.hw .ws-btns button{min-height:40px;font-size:14px}
+#hw-more{margin-top:10px}
 .alt-note{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0;padding:8px 12px;border:1px solid var(--brick);border-radius:8px;font-weight:600;font-size:15px}.alt-note[hidden]{display:none}
 .tool details.mehr{margin:0 0 12px}
 @media(max-width:600px){
@@ -327,6 +337,7 @@ body.druck{background:#fff}
     <div class="fig"><b id="o-co2">–</b><span>CO₂ im Jahr</span><small id="d-co2"></small></div>
   </div>
   <p class="conf" data-conf="Gezeigt wird"></p>
+  <p class="hw-sum" id="hw-sum" aria-live="polite"></p>
   <p class="note" id="abgleich" hidden></p>
   <p class="weiter" id="to-plan-box" hidden><button type="button" id="to-plan">Diese Einstellung im Fahrplan rechnen</button></p>
 </div>
@@ -352,6 +363,14 @@ body.druck{background:#fff}
     <div style="grid-column:1/-1"><label for="k-szen">CO₂-Preis ab 2028</label><select id="k-szen"><option value="niedrig">niedrig</option><option value="mittel" selected>mittel</option><option value="hoch">hoch</option></select></div>
   </div>
 </div>
+</div></section>
+
+<section class="band" id="hinweise" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2 id="hw-title">Worauf Sie achten sollten</h2>
+  <p class="conf" data-conf="Geprüft wird"></p>
+  <div id="hw-list"></div>
+  <button type="button" id="hw-more" aria-expanded="false" aria-controls="hw-list"></button>
+  <p class="note">Hinweise aus der Rechnung und aus Regeln, Stand Dezember 2026. Sie ersetzen keine Fachplanung und keine Rechtsberatung, und nicht jedes Problem lässt sich aus den Angaben erkennen.</p>
 </div></section>
 
 <section class="band" style="border-top:1px solid var(--line)"><div class="wrap low">
@@ -499,6 +518,7 @@ body.druck{background:#fff}
 
 <div class="minibar" id="minibar" aria-hidden="true"><p id="mini-conf"></p><div><b data-k="o-hl">–</b><span>Heizlast</span></div><div><b data-k="o-qh">–</b><span>Heizwärme</span></div><div><b data-k="o-eur">–</b><span>Kosten/Jahr</span></div><div><b data-k="o-co2">–</b><span>CO₂/Jahr</span></div></div>
 <script src="data.js"></script>
+<script src="hinweise.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -572,6 +592,7 @@ function validModel(m) {
     && Array.isArray(m.faces) && m.faces.length > 0
     && m.faces.every(f => f && num(f.level) && Array.isArray(f.p) && f.p.length > 2 && f.p.every(pt));
 }
+const num1 = x => typeof x === "number" && isFinite(x) ? x : null;
 function addHouse(h) {
   const label = String(h.label || "Eigenes Haus").slice(0, 60);
   const key = "eigen:" + label;
@@ -579,7 +600,7 @@ function addHouse(h) {
   for (const [k, g] of Object.entries(h.groups)) if (g.U > 0 && g.H > 0) groups[k] = {area: g.area, U: g.U, H: g.H};
   H[key] = {label: label + " (eigenes)", area: h.area, volume: h.volume, theta_e: h.theta_e, phi_HL: h.phi_HL,
             n50: h.n50, groups, windows: {S: 0, E: 0, W: 0, N: 0, ...h.windows}, H_V: h.H_V, n: h.n,
-            Q_ref: typeof h.Q_ref === "number" && h.Q_ref > 0 ? h.Q_ref : null, own: true,
+            year: num1(h.year), Q_ref: typeof h.Q_ref === "number" && h.Q_ref > 0 ? h.Q_ref : null, own: true,
             years: h.years && typeof h.years === "object" && Object.values(h.years).every(y => y && Array.isArray(y.heat_day) && y.overheating) ? h.years : null,
             floors: Array.isArray(h.floors) ? h.floors : null,
             model3d: validModel(h.model3d) ? h.model3d : null,
@@ -1290,7 +1311,7 @@ function setU(name, U) {      // a measured U-value; the layers stay as they are
 }
 function wsApply() {
   if (!ws || !ws.name || !ws.result || ws.result.error) return;
-  applyU(ws.name, ws.group, {U: ws.result.U, spec: clone(ws.spec)});
+  applyU(ws.name, ws.group, {U: ws.result.U, spec: clone(ws.spec), moisture: ws.result.moisture ? {glaser: {condensation: ws.result.moisture.glaser.condensation, mass: ws.result.moisture.glaser.mass, evaporation: ws.result.moisture.glaser.evaporation, passed: ws.result.moisture.glaser.passed}} : null});
   $("ws-verdict").textContent += `\nÜbernommen: ${GROUPS.find(g => g.k === ws.group).name} jetzt U ${fmt(s[ws.group], 2)} im Mittel.`;
 }
 
@@ -1504,19 +1525,23 @@ function roomSupply(r, phi) {         // supply temperature that gives phi; null
   for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (roomOutput(r, m) + r.fixed < phi) lo = m; else hi = m; }
   return hi;
 }
+// every room with emitters: its load as set and the supply temperature it needs
+function heatingRows(h, m) {
+  const f = m.phi / ref.phi, dt = s.ti - base.ti;
+  // room temperatures set in the heat load box: its temperatures and loads per room
+  const own = typeof hlCompute === "function" && h.heatload ? hlCompute(h.heatload, hlTemps(s.house)).rooms : [];
+  return h.heating.rooms.map(r0 => {
+    const o = own.find(x => x.name === r0.name) || {t: r0.theta, phi: r0.phi};
+    const r = {...r0, theta: o.t + dt}, phi = o.phi * f;
+    return {r, phi, tv: roomSupply(r, phi), out: roomOutput(r, s.vl) + r.fixed};
+  });
+}
 function drawHeating(h, m) {
   const z = h.heating;
   $("hz-body").hidden = !z;
   $("hz-edit").textContent = `Heizkörper und Stränge ${z ? "ändern" : "eintragen"}`;
   if (!z) { $("hz-lede").textContent = "Für dieses Haus sind noch keine Heizkörper eingetragen. Der Abgleich rechnet mit einem Vorschlag, bis Sie Ihre eigenen eintragen."; return; }
-  const f = m.phi / ref.phi, dt = s.ti - base.ti;
-  // room temperatures set in the heat load box: its temperatures and loads per room
-  const own = typeof hlCompute === "function" && h.heatload ? hlCompute(h.heatload, hlTemps(s.house)).rooms : [];
-  const rows = z.rooms.map(r0 => {
-    const o = own.find(x => x.name === r0.name) || {t: r0.theta, phi: r0.phi};
-    const r = {...r0, theta: o.t + dt}, phi = o.phi * f;
-    return {r, phi, tv: roomSupply(r, phi), out: roomOutput(r, s.vl) + r.fixed};
-  });
+  const rows = heatingRows(h, m);
   const direct = rows.filter(x => x.tv !== null);
   const krit = direct.length ? direct.reduce((a, b) => (b.tv > a.tv ? b : a)) : null;
   $("hz-lede").textContent = "Welchen Vorlauf jeder Raum am kältesten Tag braucht und was seine Heizflächen beim eingestellten Vorlauf von "
@@ -1554,7 +1579,7 @@ function drawHeating(h, m) {
   }).join("");
 }
 
-window.onRoomTemps = () => drawHeating(H[s.house], model(s));
+window.onRoomTemps = () => { drawHeating(H[s.house], model(s)); drawHints(H[s.house], model(s)); };
 
 function partFoot(c, ov) {
   const m = c.moisture;
@@ -1570,6 +1595,30 @@ function partFoot(c, ov) {
   return (b ? `<div class="badges">${b}</div>` : "")
     + (c.spec ? `<button type="button" class="open" data-ws="${esc(c.name)}">In der Werkstatt öffnen</button>` : "");
 }
+
+// ---- hints: what to look out for (rules in hinweise.js) ----------------------------------------------------
+const HW_FIRST = 4;                  // shown at once, the rest behind a button
+let hwAll = false, hwShown = "";
+const hintsOf = (h, m) => window.HINTS.hints(h, s, {limits: DATA.limits, uNow: uNow(h, s), cat: k => (MAT[k] || {}).category,
+  layers: specLayers, rooms: h.heating ? heatingRows(h, m).map(x => ({name: x.r.name, tv: x.tv})) : [], load: m.phi / ref.phi});
+const hintBody = q => `<p>${esc(q.why)}</p><ul>${q.todo.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
+function drawHints(h, m) {
+  const list = hintsOf(h, m), n = list.filter(q => q.level === "achtung").length, own = list.some(q => q.set);
+  const html = list.map((q, i) => `<details class="hw ${q.level}" data-id="${q.id}"${i >= HW_FIRST && !hwAll ? " hidden" : ""}><summary>${esc(q.title)}<br><small>${window.HINTS.NAME[q.level]}${own ? q.set ? " · durch Ihre Einstellung" : " · schon im Bestand" : ""}</small></summary>
+    <div>${hintBody(q)}${q.go.length ? `<div class="ws-btns">${q.go.map(([k, t]) => k[0] === "#" ? `<a href="${k}">${esc(t)}</a>` : `<button type="button" data-go="${k}">${esc(t)}</button>`).join("")}</div>` : ""}</div></details>`).join("");
+  if (html !== hwShown) {            // a slider in motion must not fold what the reader has open
+    const open = new Set([...$("hw-list").querySelectorAll("details[open]")].map(d => d.dataset.id));
+    $("hw-list").innerHTML = hwShown = html;
+    for (const d of $("hw-list").children) d.open = open.has(d.dataset.id);
+  }
+  if (!list.length) $("hw-list").innerHTML = "<p>Zu diesen Angaben gibt es keine Hinweise.</p>";
+  $("hw-more").hidden = list.length <= HW_FIRST;
+  $("hw-more").setAttribute("aria-expanded", String(hwAll));
+  $("hw-more").textContent = hwAll ? "Weniger zeigen" : `${list.length - HW_FIRST} weitere zeigen`;
+  const sum = !list.length ? "" : `<a href="#hinweise">${n ? `${n} ${n > 1 ? "Warnungen" : "Warnung"}${list.length > n ? ` und ${list.length - n} ${list.length - n > 1 ? "Hinweise" : "Hinweis"}` : ""}` : `${list.length} ${list.length > 1 ? "Hinweise" : "Hinweis"}`} ansehen</a>`;
+  if ($("hw-sum").innerHTML !== sum) $("hw-sum").innerHTML = sum;
+}
+$("hw-more").addEventListener("click", () => { hwAll = !hwAll; drawHints(H[s.house], model(s)); });
 
 // ---- which configuration is shown: the settings of the sliders against the house as it is -----------------------
 const CLIMATE = {kalt: "kühl", mittel: "mittel", warm: "mild"}, houseName = h => h.label.replace(/ \(eigenes\)$/, "");
@@ -1630,6 +1679,7 @@ function render() {
   if (s.house !== drawnPlan) { drawnPlan = s.house; hlSel = null; drawHeatLoad(); }
   drawParts(H[s.house], s);
   drawHeating(H[s.house], m);
+  drawHints(H[s.house], m);
   drawCosts(e, energy({...base, heat: "gas"}, ref, k));
   drawYear(m, k);
   drawVariants();
@@ -1645,6 +1695,7 @@ function render() {
 window.HL = {
   $, fmt, esc, axes, path, planFloors, floorSvg, floorTitle, python, paint, pyStatus, analyseText, setFactor, setU, data: DATA, PRICES, price, setPrice, render,
   state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s), houseName, CLIMATE, adjusted: () => changesOf(s).length > 0, ownTemps: () => !!hlTemps(s.house) && Object.keys(hlTemps(s.house)).length > 0, changed: () => ({ti: s.ti !== base.ti, n: s.n !== base.n, wrg: s.wrg}),
+  hints: () => hintsOf(H[s.house], model(s)), hintBody, changes: () => changesOf(s),
   roomTemps: () => H[s.house].heatload ? hlCompute(H[s.house].heatload, hlTemps(s.house)).th : {},
   hasSource: () => !H[s.house].own || !!H[s.house].source,
   houseText: async () => H[s.house].own ? JSON.stringify(H[s.house].source) : (await bundle()).yaml[s.house],
@@ -1846,7 +1897,7 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
   if ("s0" in st) { st.jahr ??= st.s0; delete st.s0; }        // its key before the section had an id
   delete st.s1;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-  const secs = [...document.querySelectorAll("main > section.band")].slice(2);
+  const secs = [...document.querySelectorAll("main > section.band")].slice(3);
   secs.forEach((sec, i) => {
     const wrap = sec.querySelector(".wrap"), h = wrap && wrap.querySelector(":scope > h2");
     if (!h) return;

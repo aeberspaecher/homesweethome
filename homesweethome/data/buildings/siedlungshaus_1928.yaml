@@ -8,6 +8,7 @@
 # zwischen den Sparren), kein reales Haus. Die Fehlböden sind vereinfacht: Die
 # Schüttung füllt das Balkenfeld ganz, Einschub und Luftraum fehlen.
 name: Siedlungshaus 1928 (Bestand)
+year: 1928
 location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
 n50: 8.0
 shielding: moderate

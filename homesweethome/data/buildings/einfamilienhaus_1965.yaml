@@ -4,6 +4,7 @@
 # Außenwandflächen in Außenmaßen (Geschosshöhe 2,9 m) abzüglich Öffnungen,
 # Innenwände und Raumflächen in Innenmaßen. Typische Werte, kein reales Haus.
 name: Einfamilienhaus 1965 (Bestand)
+year: 1965
 location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
 n50: 6.0
 shielding: moderate

@@ -336,7 +336,7 @@ class Location:
 
 @dataclass
 class Building:
-    """A building: location, airtightness and rooms."""
+    """A building: location, airtightness and rooms; `year` is the year of construction, if known."""
 
     name: str
     location: Location
@@ -348,6 +348,7 @@ class Building:
     groundwater_shallow: bool = False
     constructions: dict = field(default_factory=dict)
     heating: object = None
+    year: int = None
 
     def room(self, name):
         """The room of that name; KeyError lists the rooms there are."""
@@ -540,7 +541,7 @@ def from_dict(data, db=None):
         if emitters:
             room.emitters = emitters_from_list(emitters, room.name, room.theta)
         rooms.append(room)
-    keys = ("n50", "shielding", "delta_U_tb", "ground", "groundwater_shallow")
+    keys = ("n50", "shielding", "delta_U_tb", "ground", "groundwater_shallow", "year")
     heating = system_from_dict(data["heating"]) if data.get("heating") else None
     return Building(data.get("name", ""), loc, rooms, constructions=cons, heating=heating,
                     **{k: data[k] for k in keys if k in data})
