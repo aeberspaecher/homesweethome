@@ -873,8 +873,8 @@ def rooms_below(building):
     Returns
     -------
     dict
-        Floor name -> list of dict(name, poly), corners in the frame of
-        `plan_frame`.
+        Floor name -> list of dict(name, poly, label): corners in the frame of
+        `plan_frame` and a point in the middle of the uncovered part.
     """
     from .hvac.placement import floor_levels
     frame = plan_frame(building.rooms)
@@ -892,8 +892,10 @@ def rooms_below(building):
         for lower in reversed(floors[:k]):
             for name, p in polys[lower]:
                 pts = _grid_inside(p, 24)
-                if len(pts) and np.mean(~np.any([_inside(pts, c) for c in cover], axis=0)) > 0.15:
-                    found.append({"name": name, "poly": p.round(4).tolist()})
+                free = pts[~np.any([_inside(pts, c) for c in cover], axis=0)]
+                if len(free) > 0.15*len(pts):
+                    mid = free[np.argmin(np.hypot(*(free - free.mean(axis=0)).T))]
+                    found.append({"name": name, "poly": p.round(4).tolist(), "label": mid.round(4).tolist()})
             cover += [p for _, p in polys[lower]]
         out[fl] = found
     return out
@@ -1080,6 +1082,7 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
     from matplotlib import colors as mcolors
     from matplotlib.patches import FancyArrow, Polygon
 
+    from .heatload import unheated_temperatures
     rooms = list(building.rooms)
     if values is not None and not isinstance(values, dict):
         values = {r.name: v for r, v in zip(rooms, values, strict=True)}
@@ -1095,6 +1098,7 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
         cm = plt.get_cmap(cmap)
     any_scaled = False
     frame, below = plan_frame(rooms), rooms_below(building)
+    theta_u = unheated_temperatures(building)
     for ax, fl in zip(axes, floors, strict=True):
         rs = [r for r in rooms if r.floor == fl]
         g = floor_geometry(rs, frame)
@@ -1102,10 +1106,9 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
         W, H = g["width"], g["height"]
         size = max(W, H)
         for q in below.get(fl, []):
-            p = np.array(q["poly"])
-            ax.add_patch(Polygon(p, closed=True, facecolor="none", edgecolor="0.55", lw=1.0, ls="--",
+            cx, cy = q["label"]
+            ax.add_patch(Polygon(np.array(q["poly"]), closed=True, facecolor="none", edgecolor="0.55", lw=1.0, ls="--",
                                  zorder=0.5))
-            (cx, cy), _ = _label_point(p)
             ax.text(cx, cy, f"darunter:\n{q['name']}", ha="center", va="center", fontsize=8, color="0.45",
                     zorder=0.5)
         for r in rs:
@@ -1126,7 +1129,7 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
             cx, cy = gr["label"]
             room_w = np.ptp(poly[:, 0])
             narrow = gr["clear"] < 1.6 or room_w < 1.6
-            info = f"{r.name}\n{r.area:.0f} m², {r.theta:.0f} °C"
+            info = f"{r.name}\n{r.area:.0f} m², {theta_u.get(r.name, r.theta):.0f} °C"
             if narrow:      # small rooms (WC): name and value only, turned upright
                 info = r.name + (f": {txt}" if txt else "")
                 ax.text(cx, cy, info, ha="center", va="center", fontsize=7, color=col,

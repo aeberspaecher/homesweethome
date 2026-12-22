@@ -6,7 +6,7 @@
 <title>Hauslabor</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="claude:search" content="Interaktiver Wärmebedarfsrechner für zwei Beispielhäuser: Schieberegler für U-Werte von Wand, Dach, Fenster und Boden, Luftwechsel, Raumtemperatur und Heizung. Ein Hausschnitt zeigt, wo die Wärme verloren geht; dazu Heizlast, Heizwärme, Kosten, CO2 und Monatsbalken. Auch Sanierungsrechner oder Heizlast-Spielzeug genannt.">
+<meta name="claude:search" content="Interaktiver Wärmebedarfsrechner für drei Beispielhäuser: Schieberegler für U-Werte von Wand, Dach, Fenster und Boden, Luftwechsel, Raumtemperatur und Heizung. Ein Hausschnitt zeigt, wo die Wärme verloren geht; dazu Heizlast, Heizwärme, Kosten, CO2 und Monatsbalken. Auch Sanierungsrechner oder Heizlast-Spielzeug genannt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <style>
@@ -623,8 +623,10 @@ function drawPlans(h, phiOf = r => r.phi) {
       const xs = r.poly.map(p => p[0]), ys = r.poly.map(p => p[1]);
       const w = (Math.max(...xs) - Math.min(...xs)) * k, hgt = (Math.max(...ys) - Math.min(...ys)) * k;
       const [lx, ly] = Array.isArray(r.label) ? r.label : [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-      const cx = X(lx), cy = Y(ly), cl = (num(r.clear) ? r.clear : Math.min(w, hgt) / k) * k;
-      const small = cl < 52 || w < 70;
+      const cx = X(lx), cl = (num(r.clear) ? r.clear : Math.min(w, hgt) / k) * k;
+      const small = cl < 52 || w < 70, mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const inside = (x, y) => r.poly.reduce((c, a, i) => { const b = r.poly[(i + 1) % r.poly.length]; return (a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) ? !c : c; }, false);
+      const cy = Y(small && w < hgt && inside(lx, mid) ? mid : ly);      // upright text has the most room at half height
       const txt = small
         ? `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="${ink}" ${w < hgt ? `transform="rotate(-90 ${cx} ${cy})"` : ""}>${esc(r.name)}${q != null ? ": " + fmt(q) : ""}</text>`
         : `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">${esc(r.name)}</text>
@@ -639,11 +641,11 @@ function drawPlans(h, phiOf = r => r.phi) {
     }).join("")).join("");
     const windows = rs.flatMap(r => (r.marks || []).filter(m => m.every(num)).map(([x0, y0, x1, y1]) =>
       `<line x1="${X(x0)}" y1="${Y(y0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="#5ba3d0" stroke-width="9"/>`)).join("");
-    const below = (f.below || []).filter(ok).map(q => {        // lower parts of the house this storey leaves uncovered
-      const c = [0, 1].map(j => (Math.min(...q.poly.map(p => p[j])) + Math.max(...q.poly.map(p => p[j]))) / 2);
+    const below = (f.below || []).filter(q => ok(q) && Array.isArray(q.label)).map(q => {        // lower parts of the house this storey leaves uncovered
+      const c = q.label;
       const span = [0, 1].map(j => (Math.max(...q.poly.map(p => p[j])) - Math.min(...q.poly.map(p => p[j]))) * k), up = span[0] < 80 && span[1] > span[0];
       return `<polygon points="${q.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="5 4"/>
-        <text x="${X(c[0])}" y="${Y(c[1])}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="var(--mute)"${up ? ` transform="rotate(-90 ${X(c[0])} ${Y(c[1])})"` : ""}><tspan x="${X(c[0])}" dy="-0.6em">darunter:</tspan><tspan x="${X(c[0])}" dy="1.25em">${esc(q.name)}</tspan></text>`;
+        <text x="${X(c[0])}" y="${Y(c[1])}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="var(--mute)"${up ? ` transform="rotate(-90 ${X(c[0])} ${Y(c[1])})"` : ""}><tspan x="${X(c[0])}" dy="-0.6em">darunter:</tspan><tspan x="${X(c[0])}" dy="1.25em">${esc(q.name)}</tspan></text>`;
     }).join("");
     const kw = f.rooms.reduce((a, r) => a + (num(r.phi) ? r.phi : 0), 0) / 1000;
     const vw = X(W), vh = Y(0);
