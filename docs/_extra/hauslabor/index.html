@@ -7,7 +7,7 @@
 <meta name="description" content="Das eigene Haus im Browser durchrechnen: Sanierung, Heizung, hydraulischer Abgleich, Sommerhitze, Feuchte und eigene Messdaten.">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="claude:search" content="Interaktiver Wärmebedarfsrechner für drei Beispielhäuser: Schieberegler für U-Werte von Wand, Dach, Fenster und Boden, Luftwechsel, Raumtemperatur und Heizung. Ein Hausschnitt zeigt, wo die Wärme verloren geht; dazu Heizlast, Heizwärme, Kosten, CO2 und Monatsbalken. Auch Sanierungsrechner oder Heizlast-Spielzeug genannt.">
+<meta name="claude:search" content="Interaktiver Wärmebedarfsrechner für vier Beispielhäuser: Schieberegler für U-Werte von Wand, Dach, Fenster und Boden, Luftwechsel, Raumtemperatur und Heizung. Ein Hausschnitt zeigt, wo die Wärme verloren geht; dazu Heizlast, Heizwärme, Kosten, CO2 und Monatsbalken. Auch Sanierungsrechner oder Heizlast-Spielzeug genannt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="hilfe.css">
@@ -50,6 +50,7 @@ svg{display:block;width:100%;height:auto}
 .fig small{display:block;font-size:13px;color:var(--brick);font-weight:600}
 .ctl{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin:10px 0}
+.row[hidden]{display:none}
 .row label{font-weight:600;font-size:15px}
 .row output{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .row input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--brick)}
@@ -511,11 +512,18 @@ const GROUPS = [
   {k: "boden", name: "Boden und Kellerdecke", min: 0.15, max: 1.5, step: 0.01},
   {k: "tuer", name: "Haustür", min: 0.8, max: 3.5, step: 0.1},
 ];
+// box-type windows are refurbished, not replaced; a listed facade is insulated from the inside, to a weaker target
+const boxWindows = h => (h.measures || []).some(m => m.box);
+const wallTarget = h => {
+  const w = (h.constructions || []).filter(c => c.group === "wand"), A = w.reduce((a, c) => a + c.area, 0);
+  const goal = c => (h.measures || []).find(m => m.inside && m.key === "bauteil:" + c.name)?.U_new ?? 0.2;
+  return A > 0 ? +(w.reduce((a, c) => a + c.area * goal(c), 0) / A).toFixed(2) : 0.2;
+};
 const PRESETS = [
   {name: "Bestand", set: h => ({})},
-  {name: "Neue Fenster", set: h => ({fenster: 0.9})},
+  {name: "Neue Fenster", set: h => ({fenster: boxWindows(h) ? 1.15 : 0.9})},
   {name: "Dach gedämmt", set: h => ({dach: 0.14})},
-  {name: "Rundum saniert", set: h => ({wand: 0.2, dach: 0.14, fenster: 0.8, boden: 0.3, tuer: 1.3, n: 0.5, wrg: true, ti: 20})},
+  {name: "Rundum saniert", set: h => ({wand: wallTarget(h), dach: 0.14, fenster: boxWindows(h) ? 1.15 : 0.8, boden: 0.3, tuer: 1.3, n: 0.5, wrg: true, ti: 20})},
 ];
 const EXTRA = [
   {k: "n", name: "Luftwechsel", unit: "/h", min: 0.3, max: 1.2, step: 0.05, d: 2,
@@ -523,6 +531,8 @@ const EXTRA = [
   {k: "ti", name: "Raumtemperatur", unit: "°C", min: 17, max: 23, step: 0.5, d: 1},
   {k: "vl", name: "Vorlauf bei Normkälte", unit: "°C", min: 35, max: 75, step: 1, d: 0,
    hint: "Für die Wärmepumpe: so warm muss das Heizwasser am kältesten Tag sein"},
+  {k: "nb", name: "Leere Nachbarhäuser", unit: "", min: 0, max: 2, step: 1, d: 0,
+   hint: "Steht ein Haus nebenan leer und kalt, geht Wärme durch die Trennwand verloren"},
 ];
 const H = DATA.houses;
 // Prices in ct/kWh, one set for the whole page, kept in this browser: gas as on the bill (gross calorific
@@ -555,6 +565,16 @@ function validHouse(h) {
     && Object.values(h.groups).every(g => g && num(g.H) && num(g.U) && num(g.area))
     && h.windows && ["S", "E", "W", "N"].every(o => num(h.windows[o] ?? 0));
 }
+function validNeighbour(q) {
+  return !!q && typeof q === "object" && [q.b_u, q.b_empty].every(x => typeof x === "number" && isFinite(x))
+    && !!q.sides && Object.values(q.sides).every(x => typeof x === "number" && isFinite(x));
+}
+// loss through the party walls in W/K with n empty houses next door, the longer wall first; without any as in the file
+function neighbourLoss(h, n) {
+  if (!h.neighbour) return 0;
+  const H = Object.values(h.neighbour.sides).sort((a, b) => b - a), sum = v => v.reduce((a, b) => a + b, 0);
+  return Math.max(sum(H.slice(0, n || 0)) * h.neighbour.b_empty, sum(H) * h.neighbour.b_u);
+}
 function validHeating(z) {
   const num = x => typeof x === "number" && isFinite(x);
   return !!z && Array.isArray(z.rooms) && z.rooms.length > 0
@@ -578,7 +598,7 @@ function addHouse(h) {
   const groups = {};
   for (const [k, g] of Object.entries(h.groups)) if (g.U > 0 && g.H > 0) groups[k] = {area: g.area, U: g.U, H: g.H};
   H[key] = {label: label + " (eigenes)", area: h.area, volume: h.volume, theta_e: h.theta_e, phi_HL: h.phi_HL,
-            n50: h.n50, groups, windows: {S: 0, E: 0, W: 0, N: 0, ...h.windows}, H_V: h.H_V, n: h.n,
+            n50: h.n50, groups, windows: {S: 0, E: 0, W: 0, N: 0, ...h.windows}, H_V: h.H_V, n: h.n, neighbour: validNeighbour(h.neighbour) ? h.neighbour : null,
             Q_ref: typeof h.Q_ref === "number" && h.Q_ref > 0 ? h.Q_ref : null, own: true,
             years: h.years && typeof h.years === "object" && Object.values(h.years).every(y => y && Array.isArray(y.heat_day) && y.overheating) ? h.years : null,
             floors: Array.isArray(h.floors) ? h.floors : null,
@@ -599,13 +619,13 @@ function fillHouses() {
 fillHouses();
 $("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" id="pre-${i}" aria-pressed="false">${p.name}</button>`).join("");
 $("sliders").innerHTML = [...GROUPS.map(g => ({...g, unit: "W/m²K", d: 2, hint: ""})), ...EXTRA].map(g =>
-  `<div class="row"><label for="s-${g.k}">${g.name}${g.unit === "W/m²K" ? " (U)" : ""}</label><output id="v-${g.k}"></output>
+  `<div class="row" id="r-${g.k}"><label for="s-${g.k}">${g.name}${g.unit === "W/m²K" ? " (U)" : ""}</label><output id="v-${g.k}"></output>
    <input type="range" id="s-${g.k}" min="${g.min}" max="${g.max}" step="${g.step}">${g.hint ? `<div class="hint">${g.hint}</div>` : ""}</div>`).join("");
 const UNIT = Object.fromEntries([...GROUPS.map(g => [g.k, [" W/m²K", 2]]), ...EXTRA.map(g => [g.k, [g.unit === "°C" ? " °C" : g.unit, g.d]])]);
 
 function defaults(key) {
   const h = H[key];
-  const st = {house: key, heat: $("heizung").value || "gas", klima: $("klima").value || "mittel", wrg: false, ti: 20, vl: 70, n: h.n, over: {}};
+  const st = {house: key, heat: $("heizung").value || "gas", klima: $("klima").value || "mittel", wrg: false, ti: 20, vl: 70, n: h.n, nb: 0, over: {}};
   for (const g of GROUPS) st[g.k] = h.groups[g.k] ? h.groups[g.k].U : 0;
   return st;
 }
@@ -620,6 +640,7 @@ function model(st) {
   }
   const V = h.volume;
   parts.luft = 0.34 * V * (st.wrg ? st.n * 0.2 + 0.1 : st.n);
+  if (h.neighbour) parts.nachbar = neighbourLoss(h, st.nb);
   const Htot = Object.values(parts).reduce((a, b) => a + b, 0);
   const dT = st.ti - h.theta_e;
   const g = gValue(st.fenster) * 0.7 * 0.9;
@@ -662,6 +683,7 @@ function drawHouse(m) {
     `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--brick)" stroke-width="${w(k)}" stroke-linecap="round" marker-end="url(#ah)"/>
      <text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="19" font-weight="600" fill="var(--ink)">${kw(k)}</text>`;
   const wx = Math.max(80, Math.min(110, 112 - 1.5 * w("wand")));   // labels left of the arrow head
+  const nx = p.nachbar > 0 ? Math.max(80, Math.min(110, 112 - 1.5 * w("nachbar"))) : 0;
   $("haus").innerHTML = `
   <defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--brick)"/></marker>
   <linearGradient id="in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4c9a8"/><stop offset="1" stop-color="#f0b48a"/></linearGradient></defs>
@@ -681,6 +703,8 @@ function drawHouse(m) {
   <text x="560" y="40" text-anchor="middle" font-size="18" font-weight="800" fill="var(--cold)">${fmt(m.h.theta_e, 0)} °C</text>
   ${arrow(255, 115, 175, 50, "dach", 160, 46, "end")}
   ${arrow(200, 230, 120, 230, "wand", wx, 222, "end")}
+  ${p.nachbar > 0 ? arrow(200, 296, 120, 296, "nachbar", nx, 289, "end")
+    + `<text x="${nx}" y="310" text-anchor="end" font-size="16" fill="var(--mute)">Nachbar</text>` : ""}
   ${arrow(440, 300, 520, 300, "fenster", 528, 292, "start")}
   ${arrow(320, 330, 320, 400, "boden", 336, 412, "start")}
   ${arrow(410, 110, 500, 60, "luft", 506, 70, "start")}
@@ -861,7 +885,7 @@ function hlCompute(d, over) {
   });
   return {rooms, th, phiHL: bT + bV + bRH, phiT: bT, phiV: bV};
 }
-const TO = {outside: "außen", ground: "Erdreich", unheated: "unbeheizt"};
+const TO = {outside: "außen", ground: "Erdreich", unheated: "unbeheizt", neighbour: "Nachbarhaus"};
 function drawHeatLoad() {
   hlDraw();
   window.HL?.on3d?.();
@@ -897,6 +921,8 @@ function hlDraw() {
       ? `${fmt(e.A, 1)} m², U<sub>equiv</sub> nach DIN EN ISO 13370 · ${fmt(e.H, 1)} W/K × (${fmt(r.t, 1)} − ${fmt(d.theta_me, 1)}) K`
       : e.to === "unheated"
         ? `${fmt(e.A, 1)} m² × (U ${fmt(e.U, 2)} + ${fmt(d.delta_U_tb, 2)}) × b<sub>u</sub> = ${fmt(e.H, 1)} W/K × ${fmt(e.dT, 1)} K`
+        : e.to === "neighbour"
+        ? `${fmt(e.A, 1)} m² × U ${fmt(e.U, 2)} × b<sub>u</sub> ${fmt(e.H / (e.A * e.U), 2)}${e.H ? ` × ${fmt(e.dT, 1)} K` : ": nebenan wird geheizt, es geht nichts verloren"}`
         : `${fmt(e.A, 1)} m² × ${dU ? `(U ${fmt(e.U, 2)} + ${fmt(dU, 2)})` : `U ${fmt(e.U, 2)}`} × ${fmt(e.dT, 1)} K`;
     return line(`${esc(e.name)} <small style="color:var(--mute)">${to}</small>`, detail, e.phi);
   }).join("");
@@ -1457,9 +1483,11 @@ function drawParts(h, st) {
     const layers = ((ov && ov.spec.layers ? specLayers(ov.spec) : c.layers) || []).filter(l => l && num(l.d) && l.d > 0);
     if (!layers.length) return `<div class="part">${head}<p class="u">Von diesem Bauteil ist nur der U-Wert bekannt.</p>${
       changed && Unew < U0 ? `<p class="add">+ ${fmt(100 * 0.035 * (1 / Unew - 1 / U0), 0)} cm Dämmung WLS 035 nötig</p>` : ""}</div>`;
-    const dAdd = changed && Unew < U0 ? 0.035 * (1 / Unew - 1 / U0) : 0;
+    const lamAdd = c.protected ? 0.06 : 0.035;          // a listed facade: calcium silicate boards inside
+    const dAdd = changed && Unew < U0 ? lamAdd * (1 / Unew - 1 / U0) : 0;
     const D = layers.reduce((a, l) => a + l.d, 0) + dAdd, W = 300, Hh = 54, kx = W / D;
-    let x = 0, pat = "";
+    const x0 = c.protected ? Math.max(dAdd * kx, dAdd ? 1.5 : 0) : 0;
+    let x = x0;
     const rects = layers.map((l, i) => {
       const w = Math.max(l.d * kx, 1.2), parts = l.parts && l.parts.length ? l.parts : [{colour: "#ffffff", share: 1, name: l.name}];
       const main = parts.reduce((a, b) => (b.share > a.share ? b : a)), rest = parts.filter(p => p !== main);
@@ -1472,7 +1500,7 @@ function drawParts(h, st) {
       return r;
     }).join("");
     const clad = ov ? specCladding(ov.spec) : c.cladding || [];
-    const add = dAdd ? `<rect x="${x}" y="0" width="${Math.max(dAdd * kx, 1.5)}" height="${Hh}" fill="#f6e58d" fill-opacity="0.75" stroke="var(--brick)" stroke-width="1.5" stroke-dasharray="4 3"/>` : "";
+    const add = dAdd ? `<rect x="${c.protected ? 0 : x}" y="0" width="${Math.max(dAdd * kx, 1.5)}" height="${Hh}" fill="#f6e58d" fill-opacity="0.75" stroke="var(--brick)" stroke-width="1.5" stroke-dasharray="4 3"/>` : "";
     const list = layers.map(l => {
       const parts = l.parts && l.parts.length ? l.parts : [];
       const main = parts.length ? parts.reduce((a, b) => (b.share > a.share ? b : a)) : null;
@@ -1485,7 +1513,7 @@ function drawParts(h, st) {
         <text x="0" y="${Hh + 16}" font-size="12" fill="var(--mute)">innen</text>
         <text x="${W}" y="${Hh + 16}" font-size="12" text-anchor="end" fill="var(--mute)">außen · ${fmt(100 * D, 0)} cm</text></svg>
       <ul>${list}${clad.length ? `<li style="opacity:.65"><s style="background:repeating-linear-gradient(45deg,#a9452d 0 3px,#fff 3px 6px)"></s><em>belüftet</em><span>${clad.map(l => esc(l.name)).join(", ")}<br><small>zählt nicht im U-Wert</small></span></li>` : ""}</ul>
-      ${dAdd ? `<p class="add">+ ${fmt(100 * dAdd, 0)} cm Dämmung WLS 035 für U ${fmt(Unew, 2)}</p>` : changed ? `<p class="add">Eingestellt schlechter als der Bestand.</p>` : ""}</div>`;
+      ${dAdd ? `<p class="add">+ ${fmt(100 * dAdd, 0)} cm ${c.protected ? "Calciumsilikat innen, die Fassade ist geschützt," : "Dämmung WLS 035"} für U ${fmt(Unew, 2)}</p>` : changed ? `<p class="add">Eingestellt schlechter als der Bestand.</p>` : ""}</div>`;
     })();
     return card.slice(0, -6) + partFoot(c, ov) + "</div>";
   }).join("");
@@ -1593,6 +1621,9 @@ function render() {
     $("s-" + g.k).value = s[g.k];
     $("v-" + g.k).textContent = fmt(s[g.k], UNIT[g.k][1]) + UNIT[g.k][0];
   }
+  const sides = H[s.house].neighbour ? Object.keys(H[s.house].neighbour.sides).length : 0;
+  $("r-nb").hidden = !sides;
+  $("s-nb").max = Math.max(sides, 1);
   $("wrg").checked = s.wrg;
   $("heizung").value = s.heat;
   $("klima").value = s.klima || "mittel";
@@ -1610,9 +1641,9 @@ function render() {
   $("d-eur").textContent = same(e.eur, e0.eur) ? (s.heat === "gas" ? "Gas mit Warmwasser" : "Strom mit Warmwasser") : pct(e.eur, e0.eur);
   $("o-co2").textContent = fmt(e.co2, 1) + " t";
   $("d-co2").textContent = same(e.co2, e0.co2) ? "" : pct(e.co2, e0.co2);
-  const labels = {wand: "Außenwände", dach: "Dach", fenster: "Fenster", boden: "Boden", tuer: "Haustür", luft: "Lüftung"};
+  const labels = {wand: "Außenwände", dach: "Dach", fenster: "Fenster", boden: "Boden", tuer: "Haustür", luft: "Lüftung", nachbar: "Trennwand zum leeren Nachbarhaus"};
   const dT = s.ti - H[s.house].theta_e, max = Math.max(...Object.values(m.parts)) * dT;
-  $("bars").innerHTML = Object.entries(m.parts).sort((a, b) => b[1] - a[1]).map(([kk, v]) =>
+  $("bars").innerHTML = Object.entries(m.parts).filter(([kk, v]) => kk !== "nachbar" || v > 0).sort((a, b) => b[1] - a[1]).map(([kk, v]) =>
     `<div class="bar"><span>${labels[kk]}</span><i class="${kk === "luft" ? "v" : ""}" style="width:${100 * v * dT / max}%"></i><em>${fmt(v * dT / 1000, 1)} kW</em></div>`).join("");
   $("t-bars").textContent = `Wohin die Wärme geht, bei ${fmt(H[s.house].theta_e)} °C`;
   $("wp-note").textContent = s.heat === "wp"
@@ -1644,7 +1675,7 @@ function render() {
 // what werkzeuge.js (planning tools, quick house, report) needs from this page
 window.HL = {
   $, fmt, esc, axes, path, planFloors, floorSvg, floorTitle, python, paint, pyStatus, analyseText, setFactor, setU, data: DATA, PRICES, price, setPrice, render,
-  state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s), houseName, CLIMATE, adjusted: () => changesOf(s).length > 0, ownTemps: () => !!hlTemps(s.house) && Object.keys(hlTemps(s.house)).length > 0, changed: () => ({ti: s.ti !== base.ti, n: s.n !== base.n, wrg: s.wrg}),
+  state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s), houseName, CLIMATE, adjusted: () => changesOf(s).length > 0, ownTemps: () => !!hlTemps(s.house) && Object.keys(hlTemps(s.house)).length > 0, changed: () => ({ti: s.ti !== base.ti, n: s.n !== base.n, wrg: s.wrg, nb: s.nb !== base.nb}),
   roomTemps: () => H[s.house].heatload ? hlCompute(H[s.house].heatload, hlTemps(s.house)).th : {},
   hasSource: () => !H[s.house].own || !!H[s.house].source,
   houseText: async () => H[s.house].own ? JSON.stringify(H[s.house].source) : (await bundle()).yaml[s.house],
@@ -1696,7 +1727,7 @@ $("eigen-datei").addEventListener("change", async e => {
 $("haus-wahl").addEventListener("change", e => { const heat = s.heat; base = defaults(e.target.value); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); });
 for (const [id, k] of [["p-gas", "gas"], ["p-strom", "wp"]]) $(id).addEventListener("input", () => { if (setPrice(k, $(id).valueAsNumber)) { render(); window.HL.onPrice?.(k, id); } });
 PRESETS.forEach((p, i) => $("pre-" + i).addEventListener("click", () => {
-  s = {...base, heat: s.heat, vl: s.vl, ...p.set(H[s.house]), preset: i};
+  s = {...base, heat: s.heat, vl: s.vl, nb: i ? s.nb : base.nb, ...p.set(H[s.house]), preset: i};   // empty houses next door are no measure
   if (i === 3) s.vl = 45;
   render();
 }));

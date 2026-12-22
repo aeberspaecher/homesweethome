@@ -308,12 +308,12 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
     labels = []
     for k, (_tc, layer) in enumerate(centres):
         if layer.homogeneous:
-            text = f"{k + 1}  {layer.name} ({1000*layer.d:g} mm)"
+            text = f"{k + 1}  {layer.name} ({round(1000*layer.d, 1):g} mm)"
         else:
             (frame, f), (infill, _) = layer.parts[0], layer.parts[1]
             sp = 1000*layer.spacing if layer.spacing else spacing
             w = 1000*layer.frame_width if layer.frame_width else f*sp
-            text = (f"{k + 1}  {infill.name} ({1000*layer.d:g} mm)\n"
+            text = (f"{k + 1}  {infill.name} ({round(1000*layer.d, 1):g} mm)\n"
                     f"    zwischen {frame.name} {w:.0f}/{1000*layer.d:.0f}, e = {sp:.0f} mm")
             if layer.grid != main_grid:
                 text += " (quer, gedreht)"
@@ -377,10 +377,10 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
         for k, layer in enumerate(assembly.layers):
             if drawn[k] > 0.06*total:
                 x, y = to_xy(0.5*(bounds[k] + bounds[k + 1]), off*1.6)
-                ax.text(x, y, f"{1000*layer.d:g}", ha="center", va="center", fontsize=7,
+                ax.text(x, y, f"{round(1000*layer.d, 1):g}", ha="center", va="center", fontsize=7,
                         rotation=90 if vertical else 0)
         x, y = to_xy(edge/2, off*3.0)
-        ax.text(x, y, f"{1000*assembly.thickness:g} mm", ha="center", va="center", fontsize=8,
+        ax.text(x, y, f"{round(1000*assembly.thickness, 1):g} mm", ha="center", va="center", fontsize=8,
                 rotation=90 if vertical else 0)
         if framed:
             layer = framed[0]

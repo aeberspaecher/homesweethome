@@ -7,7 +7,7 @@ window.HILFE = (() => {
 "use strict";
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
-  300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
+  300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 304: "304_stadthaus_1905", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
   401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 621: "621_keller_und_sockel"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
@@ -84,6 +84,7 @@ const TOPICS = [
   <li><b>U-Werte:</b> kleiner heißt besser gedämmt. Wie viele Zentimeter Dämmung das sind, steht bei den ${L("bauteile", "Bauteilen")}.</li>
   <li><b>Luftwechsel:</b> wie oft je Stunde frische Luft das Haus füllt. Mit dem Häkchen für die Lüftungsanlage holt sie 80 % der Wärme zurück.</li>
   <li><b>Vorlauf bei Normkälte:</b> zählt nur für die Wärmepumpe. Je kühler das Heizwasser, desto weniger Strom.</li>
+  <li><b>Leere Nachbarhäuser:</b> erscheint nur bei Reihenhäusern. Solange nebenan geheizt wird, verliert die Trennwand keine Wärme. Die Werkzeuge unter „Planen“ rechnen mit dem, was in der Gebäudedatei steht (<code>to: neighbour</code>, für ein leeres Haus mit <code>b_u: 0.7</code>).</li>
   <li><b>Preise:</b> gelten auf der ganzen Seite. Beim Gas zählt der Preis von der Rechnung. Er gilt je kWh Brennwert, die Seite rechnet ihn auf den Heizwert um.</li>
   <li><b>„Diese Einstellung im Fahrplan rechnen“</b> übernimmt die Regler als Maßnahmen in den ${L("plan", "Sanierungsfahrplan")}.</li></ul>
   <h4>Ablesen</h4>
@@ -118,6 +119,7 @@ const TOPICS = [
 {id: "plan", g: "sanieren", t: "Sanierungsfahrplan", tool: "plan", k: "maßnahmen reihenfolge förderung isfp beg kfw kosten", b: `
   <p>Welche Maßnahme bringt was, was kostet sie, und in welcher Reihenfolge?</p>
   <ol><li>Maßnahmen anhaken, Zielwerte und Kosten prüfen. Die Kosten sind grobe Annahmen, Angebote sind besser.</li>
+  <li>Eine denkmalgeschützte Fassade (<code>protected: true</code> in der Gebäudedatei) dämmt der Fahrplan mit Calciumsilikat von innen. Ob die Wand dahinter trocken bleibt, zeigt ${L("inner", "Innendämmung über Jahre")}. Kastenfenster lassen sich aufarbeiten statt tauschen. Mehr in ${NB(304, "Stadthaus 1905 mit geschützter Fassade")}.</li>
   <li>Mit ↑ und ↓ sortieren und auf „Fahrplan rechnen“ klicken.</li>
   <li>Oder „Beste Reihenfolge suchen“: Das geht mit zwei bis sechs Maßnahmen und sortiert die Tabelle um.</li></ol>
   <p><b>Lesen:</b> Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. Die farbige Tabelle nennt den Vorlauf, den jeder Raum braucht. Der höchste Wert einer Spalte bestimmt ihn für das ganze Haus.</p>
@@ -326,6 +328,7 @@ const WORDS = [["Arbeitszahl, Jahresarbeitszahl", "Wärme, die eine Wärmepumpe 
   ["Heizlast", "Leistung, die das Haus am kältesten Tag der Norm braucht, um warm zu bleiben, in Kilowatt (kW)."],
   ["Heizstab", "Elektrische Zusatzheizung der Wärmepumpe."],
   ["Heizwärme", "Wärme, die die Räume in einem Jahr brauchen. 1 MWh sind 1.000 kWh."],
+  ["Kastenfenster", "Zwei Fensterflügel hintereinander mit Luft dazwischen, üblich bis etwa 1930. Mit Wärmeschutzglas im inneren Flügel dämmen sie wie ein gutes neues Fenster."],
   ["Kelvinstunden (Kh)", "Maß für Überhitzung: Grad über der Grenztemperatur mal Stunden, übers Jahr addiert."],
   ["Kilowatt-Peak (kWp)", "Leistung einer Solaranlage bei voller Sonne."],
   ["Luftdichtheit n<sub>50</sub>", "Wie oft je Stunde die Luft im Haus bei 50 Pascal Druck durch Fugen wechselt. Neubau etwa 1, Altbau 5 bis 10."],

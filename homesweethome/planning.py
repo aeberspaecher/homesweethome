@@ -68,12 +68,17 @@ from .simulation import BuildingModel, simulate
 #: Rough full costs in EUR (assumptions, without subsidy): per m^2 of component,
 #: or per piece/house for door, airtightness, radiators (per room) and heat pump.
 COSTS = {"fenster": 900.0, "wand": 220.0, "dachschraege": 280.0, "decke": 60.0, "flachdach": 220.0,
-         "kellerdecke": 70.0, "bodenplatte": 150.0, "tuer": 3500.0, "dichtheit": 2000.0,
+         "innendaemmung": 180.0, "kastenfenster": 600.0, "kellerdecke": 70.0, "bodenplatte": 150.0, "tuer": 3500.0, "dichtheit": 2000.0,
          "heizkoerper": 900.0, "waermepumpe": 30000.0}
 #: Target U-values offered for opaque components, W/(m^2 K): the technical
 #: minimum requirements of BEG EM (wall 0.20, roof and top ceiling 0.14,
 #: cellar ceiling and slab 0.25, door 1.3).
 TARGET_U = {"wand": 0.20, "dach": 0.14, "boden": 0.25, "tuer": 1.3}
+#: Target for a protected facade, insulated from the inside: the requirement of
+#: BEG EM for walls of listed buildings, W/(m^2 K).
+TARGET_U_PROTECTED = 0.45
+#: Inside plaster on the interior insulation (calcium silicate boards), m.
+INTERIOR_PLASTER = 0.005
 
 
 @lru_cache(maxsize=4)
@@ -186,8 +191,10 @@ def default_measures(building):
         n50_new, theta_v (target supply temperature for new radiators, degC).
         The keys are those `make_planner` takes: "fenster", "wand", "tuer",
         "dichtheit", "heizkoerper", "waermepumpe", and "bauteil:<name>" for
-        every roof and floor construction. Windows and floors on the ground are
-        listed; the latter are not preselected.
+        every roof and floor construction and every protected facade (insulated from
+        the inside, with "inside": True). Windows and floors on the ground are
+        listed; the latter are not preselected. Box-type windows have "box": True and
+        are to be refurbished ("kasten_saniert").
     """
     env = _envelope(building)
     out = []
@@ -196,13 +203,15 @@ def default_measures(building):
         out.append(dict(key=key, label=label, on=bool(on), cost=round(cost, -2), **kw))
 
     def total(group):
-        rows = [v for v in env.values() if v[2] == group]
+        rows = [v for v in env.values() if v[2] == group and not (group == "wand" and v[0].protected)]
         A = sum(v[1] for v in rows)
         return A, (sum(v[0].U*v[1] for v in rows)/A if A else 0.0)
 
     A, U = total("fenster")
     if A:
-        add("fenster", "Fenster", U > 1.3, A*COSTS["fenster"], area=_r(A), U=_r(U, 2), glazing="dreifach")
+        A_box = sum(v[1] for v in env.values() if _is_box(v[0]))
+        add("fenster", "Fenster", U > 1.3, A_box*COSTS["kastenfenster"] + (A - A_box)*COSTS["fenster"], area=_r(A),
+            U=_r(U, 2), glazing="kasten_saniert" if A_box else "dreifach", **({"box": True} if A_box else {}))
     ground = {_key(e.construction) for _, e in building.envelope() if e.to == "ground"}
     for name, (c, A, g) in env.items():
         if g not in ("dach", "boden"):
@@ -213,7 +222,12 @@ def default_measures(building):
             U=_r(c.U, 2), U_new=TARGET_U[g])
     A, U = total("wand")
     if A:
-        add("wand", "Außenwände", U > 0.35, A*COSTS["wand"], area=_r(A), U=_r(U, 2), U_new=TARGET_U["wand"])
+        add("wand", "Außenwände" if not any(v[0].protected for v in env.values()) else "Übrige Außenwände von außen",
+            U > 0.35, A*COSTS["wand"], area=_r(A), U=_r(U, 2), U_new=TARGET_U["wand"])
+    for name, (c, A, g) in env.items():
+        if g == "wand" and c.protected:
+            add(f"bauteil:{name}", f"{_label(name)} von innen", c.U > 2*TARGET_U_PROTECTED, A*COSTS["innendaemmung"],
+                area=_r(A), U=_r(c.U, 2), U_new=TARGET_U_PROTECTED, inside=True)
     A, U = total("tuer")
     if A:
         add("tuer", "Haustür", False, COSTS["tuer"], area=_r(A), U=_r(U, 2), U_new=TARGET_U["tuer"])
@@ -227,7 +241,9 @@ def default_measures(building):
 def insulate(construction, U_new):
     """The construction with insulation (lambda = 0.035) outside, down to U_new.
 
-    Layered constructions keep their layers and so their heat storage; the
+    A protected facade (`Construction.protected`) gets plastered calcium silicate
+    boards inside instead. Whether the wall stays dry behind them is a question for
+    `interior_run`. Layered constructions keep their layers and so their heat storage; the
     thickness follows from the U-value of the whole assembly (DIN EN ISO 6946).
     A construction that is already better stays as it is.
 
@@ -246,20 +262,34 @@ def insulate(construction, U_new):
         return construction
     a = construction.assembly
     if a is None:
-        return Construction(construction.name, float(U_new), base=construction.base)
-    m = default_db()["mineralwolle_035"]
+        return replace(construction, U=float(U_new))
+    db = default_db()
 
     def with_layer(d):
-        return replace(a, layers=[*a.layers, Layer(m, d)])
+        if construction.protected:
+            return replace(a, layers=[Layer(db["kalkputz"], INTERIOR_PLASTER), Layer(db["calciumsilikat"], d), *a.layers])
+        return replace(a, layers=[*a.layers, Layer(db["mineralwolle_035"], d)])
 
     d = brentq(lambda d: with_layer(d).U - U_new, 1e-4, 3.0, xtol=1e-6)
     b = with_layer(d)
-    return Construction(construction.name, b.U, assembly=b, base=construction.base)
+    return replace(construction, U=b.U, assembly=b)
+
+
+def _is_box(construction):
+    from .windows import BOX_GLAZINGS, GLAZINGS
+    w = construction.window
+    return w is not None and w.glazing in [GLAZINGS[k] for k in BOX_GLAZINGS]
 
 
 def _new_window(construction, glazing):
-    from .windows import FRAMES, GLAZINGS, SPACERS, Window
+    """New window of the same size. "kasten_saniert" refurbishes box-type windows; others get triple glazing."""
+    from .windows import BOX_GLAZINGS, FRAMES, GLAZINGS, SPACERS, Window
     w = construction.window
+    if glazing in BOX_GLAZINGS:
+        if _is_box(construction):
+            new = replace(w, glazing=GLAZINGS[glazing], psi_g=SPACERS["warme_kante"])
+            return Construction(construction.name, new.U_w, window=new, base=construction.base)
+        glazing = "dreifach"
     new = Window(w.width if w else 1.2, w.height if w else 1.3, GLAZINGS[glazing], FRAMES["kunststoff"],
                  psi_g=SPACERS["warme_kante"], mullions=w.mullions if w else 0)
     return Construction(construction.name, new.U_w, window=new, base=construction.base)
@@ -307,7 +337,7 @@ def make_measures(building, specs, subsidy=False, isfp=False):
             m.constructions = {k: _new_window(c, sp.get("glazing", "dreifach"))
                                for k, (c, _, g) in env.items() if g == "fenster"}
         elif key in ("wand", "tuer") or key.startswith("bauteil:"):
-            names = [k for k, v in env.items() if v[2] == key] if key in ("wand", "tuer") else [key[8:]]
+            names = [k for k, v in env.items() if v[2] == key and not v[0].protected] if key in ("wand", "tuer") else [key[8:]]
             if not all(n in env for n in names):
                 raise ValueError(f"Das Haus hat kein Bauteil {key[8:]!r}.")
             m.constructions = {k: insulate(env[k][0], float(sp["U_new"])) for k in names}

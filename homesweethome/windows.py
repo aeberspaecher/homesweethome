@@ -65,7 +65,13 @@ GLAZINGS = {
     "zweifach": Glazing("2-fach Wärmeschutzglas, Argon", 1.1, 0.60),
     "dreifach": Glazing("3-fach Wärmeschutzglas, Argon", 0.6, 0.50),
     "dreifach_passiv": Glazing("3-fach Wärmeschutzglas, Krypton/Passivhaus", 0.5, 0.50),
+    # box-type windows: two sashes behind each other, `coupled_u` of single glass twice,
+    # and of single glass outside with coated double glazing (1.1) inside
+    "kasten": Glazing("Kastenfenster, zweimal Einfachglas", 2.8, 0.76),
+    "kasten_saniert": Glazing("Kastenfenster, innen Wärmeschutzglas", 0.9, 0.52),
 }
+#: Glazings that belong into a box-type window.
+BOX_GLAZINGS = ("kasten", "kasten_saniert")
 
 #: Typical frames (U_f per DIN EN ISO 10077-2), rounded values of products of
 #: each period.
@@ -77,6 +83,7 @@ FRAMES = {
     "alu_ohne_trennung": Frame("Aluminium ohne thermische Trennung", 5.9),
     "alu": Frame("Aluminium, thermisch getrennt", 1.6),
     "passivhaus": Frame("gedämmter Passivhausrahmen", 0.8),
+    "kasten": Frame("Kastenfenster, zwei Holzflügel (je 45 mm)", 1.2),     # coupled_u(2.4, 2.4)
 }
 
 #: Typical linear thermal transmittance of the glass edge psi_g, W/(m K), in
@@ -97,6 +104,21 @@ SHADING = {
     "aussen_jalousie": 0.25,
     "aussen_markise": 0.40,
 }
+
+
+def coupled_u(U_1, U_2, R_s=0.18):
+    """U-value of two windows, panes or sashes behind each other (box-type window).
+
+    DIN EN ISO 10077-1, double windows: 1/(1/U_1 - R_si + R_s - R_se + 1/U_2)
+    with R_si = 0.13, R_se = 0.04 and the resistance R_s of the air between them
+    in m^2 K/W (0.18: uncoated glass, more than 15 mm apart).
+
+    Examples
+    --------
+    >>> round(coupled_u(5.8, 5.8), 2), round(coupled_u(5.8, 1.1), 2)
+    (2.82, 0.92)
+    """
+    return 1.0/(1.0/U_1 - 0.13 + R_s - 0.04 + 1.0/U_2)
 
 
 def shutter_delta_R(R_sh=SHUTTER_R_SH["kunststoff"], air_class=3):

@@ -1,0 +1,258 @@
+# Viertes Beispielhaus: Stadthaus von 1905, Reihenmittelhaus mit denkmalgeschützter
+# Straßenfassade. Straße im Westen (Stuck), Hof im Osten (schlichter Putz), Nachbarhäuser
+# im Norden und Süden. 12,0 m tief (Ost-West), 6,5 m breit von Mitte zu Mitte der
+# Trennwände; zwei Vollgeschosse mit 3,20 m Raumhöhe (Geschosshöhe 3,5 m) und ein um 1985
+# ausgebautes Dach (45°, First Nord-Süd, Kniestock 0,8 m), darunter ein unbeheizter,
+# feuchter Gewölbekeller. Erfundenes Haus mit typischer Bauweise der Zeit. Was es zu finden gibt:
+# - Die Straßenfassade darf außen nicht verändert werden (protected): Dämmen geht nur innen,
+#   an der Wetterseite. Die gleich gebaute Hofwand darf außen gedämmt werden.
+# - In beiden Außenwänden liegen Balkenköpfe (joist_ends). Die Bibliothek rechnet sie nicht.
+# - Die Trennwände verlieren keine Wärme, solange nebenan geheizt wird (b_u = 0 an to: neighbour).
+# - Essen und Bad liegen in der Mitte des Hauses, ohne Außenwand und ohne Fenster.
+# - Unten schwere Wände, oben ein leichtes Dach.
+# Umrisse: Innenmaße in m, x nach Osten, y nach Norden, Nullpunkt an der Straßenfassade
+# außen in der Mitte der südlichen Trennwand. Hüllflächen in Außenmaßen, geteilt in der Mitte
+# der Innenwände. Vereinfacht: Die Balkenfelder sind ganz mit Schlacke gefüllt, das Gewölbe ist
+# eine ebene Schicht mittlerer Dicke, die Treppe gehört zum Flur, Türen in Innenwänden fehlen.
+name: Stadthaus 1905 (Bestand)
+year: 1905
+location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
+n50: 7.0
+shielding: moderate
+delta_U_tb: 0.10
+assemblies:
+  aussenwand_strasse:
+    name: Vollziegel 38 cm mit Stuckfassade
+    protected: true            # Denkmal: außen keine Änderung
+    joist_ends: true           # hölzerne Balkenköpfe in der Wand
+    layers: [[kalkputz, 0.015], [vollziegel, 0.38], [kalkputz, 0.03]]
+  aussenwand_hof:
+    name: Vollziegel 38 cm, verputzt
+    joist_ends: true
+    layers: [[kalkputz, 0.015], [vollziegel, 0.38], [kalkputz, 0.02]]
+  trennwand_nachbar:
+    name: Gemeinsame Trennwand, Vollziegel 38 cm
+    outside: unheated          # R_si auf beiden Seiten
+    layers: [[kalkputz, 0.015], [vollziegel, 0.38], [kalkputz, 0.015]]
+  innenwand:
+    name: Vollziegel 9 cm, verputzt
+    outside: unheated
+    layers: [[kalkputz, 0.015], [vollziegel, 0.09], [kalkputz, 0.015]]
+  geschossdecke:
+    name: Holzbalkendecke mit Schlackeschüttung
+    outside: unheated
+    heat_flow: up
+    layers:
+      - [kalkputz, 0.015]
+      - [schilfrohr, 0.01]
+      - {d: 0.22, frame: nadelholz, infill: schlacke, frame_width: 0.14, spacing: 0.80}
+      - [nadelholz, 0.028]
+  kellerdecke:
+    name: Dielen auf Sand über dem Ziegelgewölbe
+    heat_flow: down
+    layers: [[nadelholz, 0.028], [sand_schuettung, 0.12], [vollziegel, 0.12]]
+  dachschraege:
+    name: Dachschräge mit 10 cm Mineralwolle (Ausbau um 1985)
+    heat_flow: up
+    outside: ventilated
+    layers:
+      - [gipskarton, 0.0125]
+      - [dampfbremse_2, 0.0002]
+      - {d: 0.10, frame: nadelholz, infill: steinwolle_040, frame_width: 0.10, spacing: 0.85}
+    cladding:                  # nur gezeichnet, zählt nicht im U-Wert
+      - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.34, grid: B}
+      - [dachziegel, 0.015]
+  kehlbalkendecke:
+    name: Kehlbalkendecke mit 10 cm Mineralwolle (Ausbau um 1985)
+    heat_flow: up
+    layers:
+      - [gipskarton, 0.0125]
+      - [dampfbremse_2, 0.0002]
+      - {d: 0.10, frame: nadelholz, infill: steinwolle_040, frame_width: 0.10, spacing: 0.85}
+  fenster:
+    window: {width: 1.1, height: 2.0, glazing: kasten, frame: kasten, spacer: keiner, mullions: 1}
+  dachfenster:
+    window: {width: 0.78, height: 1.28, glazing: zweifach_luft, frame: holz_alt, spacer: aluminium}
+  tuer: {U: 3.0}
+rooms:
+  - name: Salon
+    use: wohnen
+    floor: EG
+    height: 3.2
+    outline: [[0.425, 0.205], [4.925, 0.205], [4.925, 4.145], [0.425, 4.145]]
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.16, sections: 16}
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.16, sections: 16}
+    elements:
+      - {assembly: aussenwand_strasse, area: 10.32, to: outside, orientation: W}
+      - {assembly: fenster, count: 2, to: outside, orientation: W}
+      - {assembly: trennwand_nachbar, area: 17.45, to: neighbour, orientation: S}
+      - {assembly: innenwand, area: 12.61, to: Essen}
+      - {assembly: innenwand, area: 14.40, to: Flur EG}
+      - {assembly: geschossdecke, area: 20.96, to: Schlafen, tilt: 0}
+      - {assembly: kellerdecke, area: 20.96, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Essen
+    use: wohnen
+    floor: EG
+    height: 3.2
+    outline: [[5.045, 0.205], [8.0, 0.205], [8.0, 4.145], [5.045, 4.145]]
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.16, sections: 10}
+    elements:
+      - {assembly: trennwand_nachbar, area: 10.76, to: neighbour, orientation: S}
+      - {assembly: innenwand, area: 12.61, to: Salon}
+      - {assembly: innenwand, area: 12.61, to: Küche}
+      - {assembly: innenwand, area: 9.46, to: Flur EG}
+      - {assembly: geschossdecke, area: 12.93, to: Bad, tilt: 0}
+      - {assembly: kellerdecke, area: 12.93, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Küche
+    use: kueche
+    floor: EG
+    height: 3.2
+    outline: [[8.12, 0.205], [11.585, 0.205], [11.585, 4.145], [8.12, 4.145]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.5}
+    elements:
+      - {assembly: aussenwand_hof, area: 10.32, to: outside, orientation: E}
+      - {assembly: fenster, count: 2, to: outside, orientation: E}
+      - {assembly: trennwand_nachbar, area: 13.79, to: neighbour, orientation: S}
+      - {assembly: innenwand, area: 12.61, to: Essen}
+      - {assembly: innenwand, area: 11.09, to: Flur EG}
+      - {assembly: geschossdecke, area: 16.57, to: Kind, tilt: 0}
+      - {assembly: kellerdecke, area: 16.57, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Flur EG
+    use: flur
+    floor: EG
+    height: 3.2
+    outline: [[0.425, 4.265], [11.585, 4.265], [11.585, 6.295], [0.425, 6.295]]
+    emitters:
+      - {kind: gliederheizkoerper, height: 1.0, depth: 0.22, sections: 18}
+    elements:
+      - {assembly: aussenwand_strasse, area: 5.03, to: outside, orientation: W}
+      - {assembly: tuer, area: 3.00, to: outside, orientation: W, name: haustuer, opening: true}
+      - {assembly: aussenwand_hof, area: 6.03, to: outside, orientation: E}
+      - {assembly: tuer, area: 2.00, to: outside, orientation: E, name: hoftuer, opening: true}
+      - {assembly: trennwand_nachbar, area: 42.0, to: neighbour, orientation: N}
+      - {assembly: innenwand, area: 14.40, to: Salon}
+      - {assembly: innenwand, area: 9.46, to: Essen}
+      - {assembly: innenwand, area: 11.09, to: Küche}
+      - {assembly: geschossdecke, area: 27.54, to: Flur OG, tilt: 0}
+      - {assembly: kellerdecke, area: 27.54, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Schlafen
+    use: schlafen
+    floor: OG
+    height: 3.2
+    outline: [[0.425, 0.205], [4.925, 0.205], [4.925, 4.145], [0.425, 4.145]]
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.16, sections: 20}
+    elements:
+      - {assembly: aussenwand_strasse, area: 10.32, to: outside, orientation: W}
+      - {assembly: fenster, count: 2, to: outside, orientation: W}
+      - {assembly: trennwand_nachbar, area: 17.45, to: neighbour, orientation: S}
+      - {assembly: innenwand, area: 12.61, to: Bad}
+      - {assembly: innenwand, area: 14.40, to: Flur OG}
+      - {assembly: geschossdecke, area: 20.96, to: Salon, tilt: 0}
+      - {assembly: geschossdecke, area: 20.96, to: Zimmer DG Straße, tilt: 0}
+  - name: Bad
+    use: bad
+    floor: OG
+    height: 3.2
+    outline: [[5.045, 0.205], [8.0, 0.205], [8.0, 4.145], [5.045, 4.145]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.0}
+    elements:
+      - {assembly: trennwand_nachbar, area: 10.76, to: neighbour, orientation: S}
+      - {assembly: innenwand, area: 12.61, to: Schlafen}
+      - {assembly: innenwand, area: 12.61, to: Kind}
+      - {assembly: innenwand, area: 9.46, to: Flur OG}
+      - {assembly: geschossdecke, area: 12.93, to: Essen, tilt: 0}
+      - {assembly: geschossdecke, area: 4.27, to: Zimmer DG Straße, tilt: 0}
+      - {assembly: geschossdecke, area: 8.66, to: Zimmer DG Hof, tilt: 0}
+  - name: Kind
+    use: kind
+    floor: OG
+    height: 3.2
+    outline: [[8.12, 0.205], [11.585, 0.205], [11.585, 4.145], [8.12, 4.145]]
+    emitters:
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.16, sections: 18}
+    elements:
+      - {assembly: aussenwand_hof, area: 10.32, to: outside, orientation: E}
+      - {assembly: fenster, count: 2, to: outside, orientation: E}
+      - {assembly: trennwand_nachbar, area: 13.79, to: neighbour, orientation: S}
+      - {assembly: innenwand, area: 12.61, to: Bad}
+      - {assembly: innenwand, area: 11.09, to: Flur OG}
+      - {assembly: geschossdecke, area: 16.57, to: Küche, tilt: 0}
+      - {assembly: geschossdecke, area: 16.57, to: Zimmer DG Hof, tilt: 0}
+  - name: Flur OG
+    use: flur
+    floor: OG
+    height: 3.2
+    outline: [[0.425, 4.265], [11.585, 4.265], [11.585, 6.295], [0.425, 6.295]]
+    emitters:
+      - {kind: gliederheizkoerper, height: 1.0, depth: 0.16, sections: 15}
+    elements:
+      - {assembly: aussenwand_strasse, area: 5.83, to: outside, orientation: W}
+      - {assembly: fenster, count: 1, to: outside, orientation: W}
+      - {assembly: aussenwand_hof, area: 5.83, to: outside, orientation: E}
+      - {assembly: fenster, count: 1, to: outside, orientation: E, name: treppenfenster}
+      - {assembly: trennwand_nachbar, area: 42.0, to: neighbour, orientation: N}
+      - {assembly: innenwand, area: 14.40, to: Schlafen}
+      - {assembly: innenwand, area: 9.46, to: Bad}
+      - {assembly: innenwand, area: 11.09, to: Kind}
+      - {assembly: geschossdecke, area: 27.54, to: Flur EG, tilt: 0}
+      - {assembly: geschossdecke, area: 13.77, to: Zimmer DG Straße, tilt: 0}
+      - {assembly: geschossdecke, area: 13.77, to: Zimmer DG Hof, tilt: 0}
+  - name: Zimmer DG Straße
+    use: arbeiten
+    floor: DG
+    height: 2.4
+    volume: 72.8
+    outline: [[0.425, 0.205], [5.945, 0.205], [5.945, 6.295], [0.425, 6.295]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.2}
+    elements:
+      - {assembly: dachschraege, area: 12.71, to: outside, orientation: W, tilt: 45}
+      - {assembly: dachfenster, count: 2, to: outside, orientation: W, tilt: 45}
+      - {assembly: aussenwand_strasse, area: 5.20, to: outside, orientation: W}     # Kniestock
+      - {assembly: trennwand_nachbar, area: 13.12, to: neighbour, orientation: S}
+      - {assembly: trennwand_nachbar, area: 13.12, to: neighbour, orientation: N}
+      - {assembly: innenwand, area: 14.62, to: Zimmer DG Hof}
+      - {assembly: geschossdecke, area: 20.96, to: Schlafen, tilt: 0}
+      - {assembly: geschossdecke, area: 4.27, to: Bad, tilt: 0}
+      - {assembly: geschossdecke, area: 13.77, to: Flur OG, tilt: 0}
+      - {assembly: kehlbalkendecke, area: 28.60, to: unheated, b_u: 0.9, tilt: 0}
+  - name: Zimmer DG Hof
+    use: kind
+    floor: DG
+    height: 2.4
+    volume: 72.8
+    outline: [[6.065, 0.205], [11.585, 0.205], [11.585, 6.295], [6.065, 6.295]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.2}
+    elements:
+      - {assembly: dachschraege, area: 12.71, to: outside, orientation: E, tilt: 45}
+      - {assembly: dachfenster, count: 2, to: outside, orientation: E, tilt: 45}
+      - {assembly: aussenwand_hof, area: 5.20, to: outside, orientation: E}         # Kniestock
+      - {assembly: trennwand_nachbar, area: 13.12, to: neighbour, orientation: S}
+      - {assembly: trennwand_nachbar, area: 13.12, to: neighbour, orientation: N}
+      - {assembly: innenwand, area: 14.62, to: Zimmer DG Straße}
+      - {assembly: geschossdecke, area: 8.66, to: Bad, tilt: 0}
+      - {assembly: geschossdecke, area: 16.57, to: Kind, tilt: 0}
+      - {assembly: geschossdecke, area: 13.77, to: Flur OG, tilt: 0}
+      - {assembly: kehlbalkendecke, area: 28.60, to: unheated, b_u: 0.9, tilt: 0}
+# Schwerkraftheizung der 1920er-Jahre, später mit Pumpe und Gaskessel im Keller; Küche, Bad und
+# Dachgeschoss haben jüngere Plattenheizkörper. Drei Steigstränge, je Eintrag
+# [Name, Rohrlänge ab dem vorigen in m (einfach), ggf. Innendurchmesser ab hier in m].
+heating:
+  generator: KG
+  circuits:
+    - name: Heizkörper
+      theta_v: 70
+      theta_r: 55
+      strands:
+        - name: Strang Straße
+          emitters: [[Salon 1, 6.0, 0.025], [Salon 2, 3.0], [Schlafen, 4.0, 0.020], [Zimmer DG Straße, 4.0, 0.016]]
+        - name: Strang Mitte
+          emitters: [[Flur EG, 3.0, 0.025], [Essen, 4.0], [Bad, 4.0, 0.020], [Flur OG, 5.0, 0.016]]
+        - name: Strang Hof
+          emitters: [[Küche, 7.0, 0.025], [Kind, 4.0, 0.020], [Zimmer DG Hof, 4.0, 0.016]]
