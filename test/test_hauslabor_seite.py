@@ -101,3 +101,17 @@ const t = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.st
     assert two == [("key", '"a"'), ("num", "1"), ("str", '"x: y"'), ("key", '"b"'), ("num", "-2e3")]
     assert three == [("key", "a"), ("str", "'offen"), ("key", "b"), ("num", "1"), ("str", "<2")]
     assert four == [("key", "url"), ("str", "http://x.de:80")]
+
+
+def test_taking_over_a_house_says_what_comes_next():
+    page = (PAGE/"index.html").read_text(encoding="utf-8")
+    tools = (PAGE/"werkzeuge.js").read_text(encoding="utf-8")
+    # every way to a new house ends in the box with one highlighted next step, and replaces no other house
+    assert page.count("guideHouse(NEXT_PLAN)") == 2 and tools.count("HL.guideHouse(") == 2
+    assert page.count("fresh: true") + tools.count("fresh: true") == 3
+    box = page[page.index("function guideHouse"):page.index("const NEXT_PLAN")]
+    assert box.count('class="haupt"') == 1
+    # the next step is a tool that exists
+    keys = {k for k, _ in json.loads(re.search(r"^const LIST = (\[\s*\[.*?\]\s*\]);", tools, re.M | re.S).group(1))}
+    assert {"plan", "hb"} <= keys
+    assert set(re.findall(r'\{go: "(\w+)"', page + tools)) <= keys

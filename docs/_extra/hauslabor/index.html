@@ -180,6 +180,8 @@ html{scroll-padding-top:58px}
 .jump a[aria-current]{color:var(--brick);box-shadow:inset 0 -3px 0 var(--brick);border-radius:0}
 .start{margin:0 0 12px;font-weight:600}
 .weiter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 18px;font-size:15px;color:var(--mute)}
+.guide{border:2px solid var(--brick);border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px;scroll-margin-top:70px}
+.guide[hidden]{display:none}.guide p{margin:6px 0}.guide .ws-btns{margin:10px 0 0}
 .haupt,button.go[data-run]{background:var(--brick);color:var(--on-brick);border-color:var(--brick)}
 a.haupt{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:8px;text-decoration:none}
 .jump-m{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:0 4px;border-top:1px solid var(--line);padding:4px 0}.jump-m[hidden]{display:none}
@@ -375,6 +377,7 @@ body.druck{background:#fff}
     <div><label for="heizung">Heizung</label><select id="heizung"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
     <div style="grid-column:1/-1"><label for="klima">Klimajahr</label><select id="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select></div>
   </div>
+  <div class="guide" id="weiter-haus" role="status" tabindex="-1" hidden></div>
   <div class="load" id="weg-box" hidden><button type="button" id="weg">Dieses Haus löschen</button></div>
   <div class="load" id="weg-frage" role="group" aria-labelledby="weg-text" hidden><span id="weg-text" style="flex:1 1 100%"></span>
     <button type="button" id="weg-ja">Endgültig löschen</button><button type="button" id="weg-nein">Abbrechen</button></div>
@@ -486,6 +489,7 @@ body.druck{background:#fff}
   <div id="ws-layers"></div>
   <div class="ws-btns"><button type="button" id="ws-add">Schicht hinzufügen</button><button type="button" id="ws-addf">Balkenlage hinzufügen</button>
     <button type="button" id="ws-reset">Zurücksetzen</button><button type="button" id="ws-apply">Ins Haus übernehmen</button></div>
+  <div class="guide" id="weiter-ws" role="status" hidden></div>
   <div class="ws-btns" id="ws-tpl" role="group" aria-label="Vorlagen"><span>Vorlagen:</span><button type="button" data-t="luft">Gipskarton auf Lattung, 3 cm Luft</button><button type="button" data-t="daemm">Gipskarton auf Lattung, 6 cm gedämmt</button><button type="button" data-t="ziegel">Ziegeldeckung einzeichnen</button></div>
   <p class="note" id="ws-clad" hidden></p>
   <p class="py-status"></p>
@@ -669,7 +673,8 @@ function addHouse(h) {
             heating: validHeating(h.heating) ? h.heating : null,
             heatload: h.heatload && Array.isArray(h.heatload.rooms) ? h.heatload : null,
             measures: Array.isArray(h.measures) ? h.measures : null,
-            source: h.source && typeof h.source === "object" ? h.source : null};
+            source: h.source && typeof h.source === "object" ? h.source : null,
+            start: h.start && ["gas", "wp"].includes(h.start.heat) && num1(h.start.vl) ? {heat: h.start.heat, vl: Math.min(75, Math.max(35, Math.round(h.start.vl)))} : null};
   return key;
 }
 function ownHouses() { try { return JSON.parse(localStorage.getItem("hauslabor-eigen")) || {}; } catch (e) { return {}; } }
@@ -687,7 +692,7 @@ const UNIT = Object.fromEntries([...GROUPS.map(g => [g.k, [" W/m²K", 2]]), ...E
 
 function defaults(key) {
   const h = H[key];
-  const st = {house: key, heat: $("heizung").value || "gas", klima: $("klima").value || "mittel", wrg: false, ti: 20, vl: 70, n: h.n, nb: 0, over: {}};
+  const st = {house: key, heat: $("heizung").value || "gas", klima: $("klima").value || "mittel", wrg: false, ti: 20, vl: h.start ? h.start.vl : 70, n: h.n, nb: 0, over: {}};
   for (const g of GROUPS) st[g.k] = h.groups[g.k] ? h.groups[g.k].U : 0;
   return st;
 }
@@ -1065,7 +1070,22 @@ function python() {
 // ---- building files: YAML/JSON of the library, or the JSON of save_house -----
 function storeOwn(key, h) {
   const own = ownHouses(); own[key] = h;
-  try { localStorage.setItem("hauslabor-eigen", JSON.stringify(own)); } catch (err) {}
+  try { localStorage.setItem("hauslabor-eigen", JSON.stringify(own)); } catch (err) { return false; }
+  return true;
+}
+// the name, or the name with a number if an own house has it already
+function freeName(name) {
+  const cut = n => name.slice(0, 60 - n.length).trim() + n, taken = l => "eigen:" + l in H;
+  let label = cut("");
+  for (let i = 2; taken(label); i++) label = cut(` (${i})`);
+  return label;
+}
+// Room temperatures and the factor from the bills belong to the building: a rebuilt house keeps them.
+function inherit(from, to) {
+  for (const k of ["hauslabor-raumtemp", "hauslabor-abgleich"]) try {
+    const all = JSON.parse(localStorage.getItem(k)) || {};
+    if (from in all) { all[to] = all[from]; localStorage.setItem(k, JSON.stringify(all)); }
+  } catch (e) {}
 }
 // Remove an own house with everything stored under its key, also from the stores of the
 // page's former name (see the top), which would otherwise keep a copy. False if the
@@ -1091,9 +1111,17 @@ function askDelete(open) {
   $("weg-box").hidden = !own || open;
   $("weg-frage").hidden = !own || !open;
 }
-function showHouse(h) {
+let shown = null;     // what the last showHouse did: {key, from, before (its settings), updated, stored}
+function showHouse(h, {name, fresh, start, rebuilt} = {}) {
+  const from = s.house, before = clone(s);
+  if (fresh || name) h.label = freeName(name || String(h.label || "Eigenes Haus"));
+  if (h.source && typeof h.source === "object") h.source.name = h.label;
+  if (start) h.start = start;
+  const updated = "eigen:" + String(h.label || "Eigenes Haus").slice(0, 60) in H;
   const key = addHouse(h);
-  storeOwn(key, h);
+  if (!start && updated && ownHouses()[key]?.start) { h.start = ownHouses()[key].start; addHouse(h); }
+  shown = {key, from, before, updated, stored: storeOwn(key, h)};
+  if (rebuilt && from !== key) inherit(from, key);
   fillHouses();
   drawnPlan = null;
   selectHouse(key);
@@ -1101,12 +1129,52 @@ function showHouse(h) {
     + (H[key].Q_ref ? "" : " Ohne Referenzsimulation: Heizwärme nicht kalibriert.");
   return key;
 }
+// After a house was taken over: what happened, and one highlighted next step. `next`: {why, go, label};
+// the house before stays one tap away.
+function guideHouse(next, note = "") {
+  const {key, from, updated, stored} = shown, name = esc(houseName(H[key])), file = !!H[key].source, box = $("weiter-haus");
+  box.innerHTML = `<b>✓ ${updated ? `„${name}“ ist aktualisiert.` : `„${name}“ ist jetzt Ihr ausgewähltes Haus.`}</b>
+    <p>Alles auf dieser Seite rechnet damit. ${stored ? "Es ist in diesem Browser gespeichert." : "<b>Der Browser konnte es nicht speichern.</b> Nach dem Schließen der Seite ist es weg, sichern Sie vorher die Gebäudedatei."}${from !== key && H[from] ? ` „${esc(houseName(H[from]))}“ bleibt unverändert in der Auswahl.` : ""}</p>
+    ${note ? `<p>${note}</p>` : ""}${file ? `<p><b>Nächster Schritt:</b> ${next.why}</p>` : "<p>In dieser Datei fehlt die Gebäudebeschreibung. Die Regler gehen, die Werkzeuge unter „Planen“ nicht.</p>"}
+    <div class="ws-btns">${file ? `<button type="button" class="haupt" data-go="${next.go}"${next.run ? " data-now" : ""}>${next.label}</button><button type="button" data-w="dl">Gebäudedatei herunterladen</button>` : ""}${from !== key && H[from] ? `<button type="button" data-w="back">Zurück zum vorigen Haus</button>` : ""}</div>`;
+  box.hidden = false;
+  box.scrollIntoView({behavior: "smooth", block: "center"});
+  box.focus({preventScroll: true});
+}
+$("weiter-haus").addEventListener("click", e => {
+  const w = e.target.dataset.w;
+  if (w === "dl") $("ed-dl").click();
+  if (w === "back") { const {from, before} = shown; selectHouse(from); s = clone(before); base.heat = s.heat; ref = model(base); render(); $("haus-wahl").focus(); }
+});
+const NEXT_PLAN = {go: "plan", label: "Sanierungsfahrplan rechnen", why: "Der Sanierungsfahrplan zeigt, welche Maßnahmen sich bei diesem Haus lohnen."};
+// After a U-value went to the sliders only: say so, and offer to keep it as a variant.
+function guideSliders(box, what) {
+  box.innerHTML = `<b>✓ ${what}</b><p>Heizlast, Heizwärme und Kosten oben rechnen jetzt damit. Die Gebäudedatei bleibt unverändert, und beim Wechsel des Hauses geht der Wert verloren.</p>
+    <p><b>Nächster Schritt:</b> Speichern Sie die Einstellung als Variante, dann bleibt sie erhalten.</p>
+    <div class="ws-btns"><button type="button" class="haupt" data-w="keep">Als Variante speichern</button><button type="button" data-w="top">Wirkung oben ansehen</button></div>`;
+  box.hidden = false;
+  box.onclick = e => {
+    const w = e.target.dataset.w;
+    if (w === "top") $("o-hl").scrollIntoView({behavior: "smooth", block: "center"});
+    if (w !== "keep") return;
+    const name = saveVariant();
+    box.innerHTML = name ? `<b>✓ Gespeichert als „${esc(name)}“.</b><p>Die Variante steht unter <a href="#varianten">Varianten vergleichen</a> und lässt sich dort jederzeit laden.</p>`
+      : `<b>Der Browser konnte die Variante nicht speichern.</b>`;
+  };
+}
 let lastResult = null, askedHouse = null;   // askedHouse: the house the delete button stands for
-async function analyseText(text) {
+// opt.fresh: a new house, never in place of one with the same name; opt.name: its name;
+// opt.start: heating and flow temperature to begin with; opt.rebuilt: the selected house after works
+async function analyseText(text, opt = {}) {
   $("ed-warn").textContent = "";
   let h = null;
   try { h = JSON.parse(text); } catch (e) {}
-  if (h && h.format && validHouse(h)) { lastResult = h; return showHouse(h); }
+  if (h && h.format && validHouse(h)) {
+    lastResult = h;
+    const key = showHouse(h, opt);
+    if (H[key].source) $("ed-text").value = JSON.stringify(h.source, null, 1);
+    return key;
+  }
   const hb = await python();
   pyStatus("Rechne Heizlast, Feuchte und die Stundensimulation in drei Klimajahren (etwa 10 s) …");
   await paint();
@@ -1115,8 +1183,16 @@ async function analyseText(text) {
   if (out.error) { $("ed-warn").textContent = "Fehler: " + out.error; $("eigen-hint").textContent = "Fehler: " + out.error; return null; }
   if (out.warnings && out.warnings.length) $("ed-warn").textContent = "Hinweise:\n" + out.warnings.join("\n");
   lastResult = out;
+  const label = out.label, key = showHouse(out, opt);
+  if (out.label !== label) {          // the text in the editor carries the new name, too
+    const line = "name: " + JSON.stringify(out.label);
+    if (/^name:.*$/m.test(text)) text = text.replace(/^name:.*$/m, () => line);
+    else if (!text.trim().startsWith("{")) text = line + "\n" + text;
+    else text = JSON.stringify(out.source, null, 1);
+    $("ed-text").value = text;
+  }
   try { localStorage.setItem("hauslabor-yaml", text); } catch (e) {}
-  return showHouse(out);
+  return key;
 }
 function download(name, text, type) {
   const a = document.createElement("a");
@@ -1175,6 +1251,7 @@ let ws = null, wsTimer = null, wsSeq = 0;
 const clone = x => JSON.parse(JSON.stringify(x));
 function wsConstructions() { return (H[s.house].constructions || []).filter(c => c.spec); }
 function wsOpen(name) {
+  $("weiter-ws").hidden = true;
   const cs = wsConstructions();
   const c = cs.find(x => x.name === name) || cs[0];
   const over = s.over && c && s.over[c.name];
@@ -1384,7 +1461,7 @@ function setU(name, U) {      // a measured U-value; the layers stay as they are
 function wsApply() {
   if (!ws || !ws.name || !ws.result || ws.result.error) return;
   applyU(ws.name, ws.group, {U: ws.result.U, spec: clone(ws.spec), moisture: ws.result.moisture ? {glaser: {condensation: ws.result.moisture.glaser.condensation, mass: ws.result.moisture.glaser.mass, evaporation: ws.result.moisture.glaser.evaporation, passed: ws.result.moisture.glaser.passed}} : null});
-  $("ws-verdict").textContent += `\nÜbernommen: ${GROUPS.find(g => g.k === ws.group).name} jetzt U ${fmt(s[ws.group], 2)} im Mittel.`;
+  guideSliders($("weiter-ws"), `Übernommen: ${GROUPS.find(g => g.k === ws.group).name} jetzt U ${fmt(s[ws.group], 2)} im Mittel.`);
 }
 
 // ---- costs over the years ----------------------------------------------------
@@ -1445,9 +1522,11 @@ function saveVariant() {
   const all = variants(), list = all[s.house] = all[s.house] || [];
   const name = ($("v-name").value || "").trim().slice(0, 60) || `Variante ${list.length + 1}`;
   list.push({name, s: clone(s)});
-  try { localStorage.setItem("hauslabor-varianten", JSON.stringify(all)); } catch (e) {}
+  let kept = true;
+  try { localStorage.setItem("hauslabor-varianten", JSON.stringify(all)); } catch (e) { kept = false; }
   $("v-name").value = "";
   drawVariants();
+  return kept ? name : null;
 }
 
 // ---- the year: hourly simulation per standard year, condensed to days --------
@@ -1782,7 +1861,7 @@ function render() {
 
 // what werkzeuge.js (planning tools, quick house, report) needs from this page
 window.HL = {
-  $, fmt, esc, axes, path, planFloors, floorSvg, floorTitle, python, paint, pyStatus, analyseText, setFactor, setU, data: DATA, PRICES, price, setPrice, render,
+  $, fmt, esc, axes, path, planFloors, floorSvg, floorTitle, python, paint, pyStatus, analyseText, guideHouse, guideSliders, NEXT_PLAN, setFactor, setU, data: DATA, PRICES, price, setPrice, render,
   state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s), houseName, CLIMATE, adjusted: () => changesOf(s).length > 0, ownTemps: () => !!hlTemps(s.house) && Object.keys(hlTemps(s.house)).length > 0, changed: () => ({ti: s.ti !== base.ti, n: s.n !== base.n, wrg: s.wrg, nb: s.nb !== base.nb}),
   hints: () => hintsOf(H[s.house], model(s)), drawHints: () => drawHints(H[s.house], model(s)), hintBody, changes: () => changesOf(s),
   roomTemps: () => H[s.house].heatload ? hlCompute(H[s.house].heatload, hlTemps(s.house)).th : {},
@@ -1805,7 +1884,7 @@ for (const g of [...GROUPS, ...EXTRA]) $("s-" + g.k).addEventListener("input", e
 $("wrg").addEventListener("change", e => { s.wrg = e.target.checked; s.preset = null; render(); });
 $("heizung").addEventListener("change", e => { s.heat = e.target.value; base.heat = s.heat; render(); });
 $("klima").addEventListener("change", e => { s.klima = base.klima = e.target.value; ref = model(base); render(); });
-function selectHouse(key) { const heat = s.heat; base = defaults(key); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); }
+function selectHouse(key) { const heat = H[key].start?.heat || s.heat; $("weiter-haus").hidden = $("weiter-ws").hidden = true; base = defaults(key); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); }
 $("weg").addEventListener("click", () => {
   const n = (variants()[s.house] || []).length;
   $("weg-text").textContent = `„${H[s.house].label.replace(/ \(eigenes\)$/, "")}“ löschen? `
@@ -1830,10 +1909,10 @@ $("eigen-datei").addEventListener("change", async e => {
   if (!f) return;
   const text = await f.text();
   $("ed-text").value = /\.ya?ml$/i.test(f.name) || !text.trim().startsWith("{") || !/"format"/.test(text) ? text : $("ed-text").value;
-  try { await analyseText(text); }
+  try { if (await analyseText(text, {fresh: true})) guideHouse(NEXT_PLAN); }
   catch (err) { $("eigen-hint").textContent = "Die Datei ließ sich nicht rechnen: " + err.message; }
 });
-$("haus-wahl").addEventListener("change", e => { const heat = s.heat; base = defaults(e.target.value); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); });
+$("haus-wahl").addEventListener("change", e => selectHouse(e.target.value));
 for (const [id, k] of [["p-gas", "gas"], ["p-strom", "wp"]]) $(id).addEventListener("input", () => { if (setPrice(k, $(id).valueAsNumber)) { render(); window.HL.onPrice?.(k, id); } });
 PRESETS.forEach((p, i) => $("pre-" + i).addEventListener("click", () => {
   s = {...base, heat: s.heat, vl: s.vl, nb: i ? s.nb : base.nb, ...p.set(H[s.house]), preset: i};   // empty houses next door are no measure
@@ -1880,7 +1959,7 @@ $("ed-bsp").addEventListener("change", async e => {
 });
 $("ed-run").addEventListener("click", async () => {
   if (!$("ed-text").value.trim()) { $("ed-warn").textContent = "Erst eine Beschreibung eingeben oder ein Beispiel wählen."; return; }
-  try { const key = await analyseText($("ed-text").value); if (key) window.scrollTo({top: 0, behavior: "smooth"}); }
+  try { const key = await analyseText($("ed-text").value); if (key) guideHouse(NEXT_PLAN); }
   catch (err) { $("ed-warn").textContent = "Fehler: " + err.message; }
 });
 $("ed-dl").addEventListener("click", () => download("haus.yaml", $("ed-text").value, "text/yaml"));
