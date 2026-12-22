@@ -53,7 +53,7 @@ svg{display:block;width:100%;height:auto}
 .row output{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .row input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--brick)}
 .row .hint{grid-column:1/-1;color:var(--mute);font-size:13px;margin-top:-4px}
-select,input[type=number],button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px}
+select,input[type=number],input[type=date],button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px}
 button{cursor:pointer;font-weight:600}
 button[aria-pressed=true]{background:var(--brick);color:#fff;border-color:var(--brick)}
 :focus-visible{outline:3px solid var(--cold);outline-offset:2px}
@@ -154,6 +154,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
 .warn:empty{margin:0}
 .jump{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;font-size:15px;font-weight:600}
 .jump a{display:inline-block;padding:8px 0}
+.ws-top>[hidden]{display:none}
 .ws-top label small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
 .ws-top .chk{display:flex;align-items:center;align-self:end;font-size:15px}
@@ -178,22 +179,32 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 #groups [aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--brick);box-shadow:inset 0 0 0 2px var(--brick)}
 #groups [aria-pressed=true] b{color:var(--brick)}
 @media(max-width:820px){#groups{grid-template-columns:repeat(2,minmax(0,1fr))}#groups button{padding:8px 10px}#groups small{font-size:13px}}
-#tabs[hidden],#tabs [hidden]{display:none}
+#tabs[hidden],#tabs [hidden],#zu-box[hidden]{display:none}
 #tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 #tabs [aria-selected=true]{background:var(--brick);color:#fff;border-color:var(--brick)}
 .tool h3{font-size:20px;margin:0 0 6px}
 .tool h4,#bericht h4{font-size:16px;margin:14px 0 6px}
 .ws-res h4{margin-top:0}
 .tool .figs{max-width:900px}
+.uhr{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;margin:0 0 14px}
+.uhr button{min-height:44px;padding:0;font-size:14px;border-radius:6px}
+@media(max-width:860px){.uhr{grid-template-columns:repeat(12,minmax(0,1fr))}}
+@media(max-width:520px){.uhr{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.ws-top label[hidden]{display:none}
 button:disabled{opacity:.55;cursor:default}
 button.mini{min-height:36px;min-width:36px;padding:2px 8px}
-#m-table td{vertical-align:middle}
-#m-table tr{cursor:default}
-#m-table .chk{white-space:normal}
+#m-table td,#ht-table td{vertical-align:middle}
+#m-table tr,#ht-table tr{cursor:default}
+#m-table .chk,#ht-table .chk{white-space:normal}
 #m-table tr.off td:not(:first-child){opacity:.5}
 #m-table select{min-height:36px;padding:2px 6px}
 .tool .bar{grid-template-columns:minmax(6em,11em) minmax(0,1fr) 5.5em}
+.stack{display:grid;grid-template-columns:minmax(6em,8em) minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:8px 0;font-size:15px}.stack div{display:flex;gap:2px;height:20px}.stack i{display:block;border-radius:0 4px 4px 0}.stack i:first-child{border-radius:0;opacity:.5}.stack em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+:root{--h-gas:light-dark(#b5452b,#e0765a);--h-waermepumpe:light-dark(#2f6fa8,#4d8fcc);--h-hybrid:light-dark(#c98a00,#b98a1f);--h-pellets:light-dark(#2f8a5b,#3d9a6a);--h-fernwaerme:light-dark(#7d5bb5,#9b7fd0)}
 table.heat td:not(:first-child){text-align:center}
+.ce-field th,.ce-field td{padding:5px 4px!important}.ce-field th:not(:first-child){text-align:center!important;font-size:12px}
+.ws-top.now{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.ce-head{border-left:5px solid var(--line);padding-left:12px;font-size:16px}.ce-head b{font-size:19px;display:block}.ce-head[data-answer=yes]{border-color:light-dark(#2d6a3e,#8fd3a2)}.ce-head[data-answer=no]{border-color:var(--brick)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin:6px 0 10px}
 .legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px}
 .multi{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
@@ -218,6 +229,16 @@ table.plain tbody tr{cursor:default}table.plain th{white-space:normal;vertical-a
 .tscale i{display:block;height:12px;border-radius:3px;background:linear-gradient(90deg,#1f4e79 0,#7fb0de 36%,#f5f0e8 70.4%,#f0b48a 84%,#b5452b 100%)}
 .tscale div{position:relative;height:1.4em}.tscale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .schema{width:100%;background:#fff;border-radius:8px;padding:8px}
+.cm-grid{display:grid;grid-template-columns:minmax(6em,9em) minmax(0,1fr) 9.5em;gap:6px 10px;align-items:center;font-size:14px;margin:6px 0 12px}
+.cm-grid.head{font-weight:600;color:var(--mute);font-size:13px;margin-bottom:0}
+.cm-strip{position:relative;cursor:crosshair}.cm-strip img{display:block;width:100%;height:36px;image-rendering:pixelated}
+.cm-strip i{position:absolute;top:-3px;bottom:-3px;border-left:2px solid var(--ink);pointer-events:none}
+.cm-grid span.on{font-weight:800}.cm-grid em{font-style:normal;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.cm-mon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));text-align:center;overflow:hidden}
+.cm-ctl{align-items:end}.cm-ctl label{font-weight:600;font-size:14px;flex:1 1 180px}.cm-ctl input[type=range]{display:block;width:100%;height:36px;accent-color:var(--brick)}.cm-ctl select{display:block;width:100%;margin-top:4px}
+.cm-now{min-height:4.6em}
+#cm-map{cursor:crosshair}
+@media(max-width:600px){.cm-grid{grid-template-columns:5.6em minmax(0,1fr)}.cm-grid em{grid-column:2;margin-top:-4px}.cm-grid.head em{display:none}.cm-mon{font-size:10px}}
 #bericht{display:none}
 @media print{
 @page{margin:14mm 14mm 16mm;@bottom-left{content:"Hauslabor, homesweethome";font:8pt sans-serif;color:#666}@bottom-right{content:"Seite " counter(page) " von " counter(pages);font:8pt sans-serif;color:#666}}
@@ -237,6 +258,7 @@ body.druck{background:#fff}
 #bericht h4{font-size:11pt;margin:8pt 0 3pt}#bericht .legend{font-size:8.5pt;margin:3pt 0}
 #bericht .part{padding:8pt}#bericht .parts{gap:8pt}#bericht .part>svg{max-height:62mm}#bericht .part .u{font-size:8.5pt;margin:2pt 0 4pt}
 #bericht .badges{margin-top:5pt;gap:4pt}#bericht .badge{font-size:8pt;padding:1pt 6pt}#bericht .tscale{margin:6pt 34px 14pt 14px}
+#bericht .stack{grid-template-columns:9em minmax(0,1fr) 7em;font-size:9pt;margin:3pt 0;break-inside:avoid}#bericht .stack div{height:10pt}
 #bericht .bar{grid-template-columns:15em minmax(0,1fr) 6em;font-size:9pt;margin:2pt 0}#bericht .bar i{height:9pt}
 #bericht .multi{grid-template-columns:11em minmax(0,1fr) 10em;font-size:9pt;margin:3pt 0}
 #bericht .note,#bericht .lede{max-width:none}
@@ -244,7 +266,8 @@ body.druck{background:#fff}
 #bericht .in div{display:flex;justify-content:space-between;gap:8pt;border-bottom:1px solid var(--line);padding:2pt 0}
 #bericht .in span{color:var(--mute);min-width:0}#bericht .in b{font-weight:600;text-align:right}
 #bericht ul{margin:4pt 0;padding-left:14pt}#bericht li{margin:5pt 0}
-#bericht .keep{break-inside:avoid}
+#bericht .keep,#bericht .cm-grid{break-inside:avoid}
+#bericht .cm-strip img{height:20pt}
 #bericht dl{columns:2;column-gap:18pt;font-size:9pt;margin:6pt 0}#bericht dt{font-weight:700;break-after:avoid}#bericht dd{margin:0 0 6pt;break-inside:avoid}
 #bericht .parts{grid-template-columns:repeat(2,minmax(0,1fr))}
 #bericht *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -350,6 +373,8 @@ body.druck{background:#fff}
   <div id="tabs" role="tablist" aria-label="Werkzeuge"></div>
   <div class="ws-top" id="zu-box"><label for="zu">Gerechnet wird<select id="zu"><option value="heute">das Haus heute</option><option value="saniert">das Haus nach den Maßnahmen, die im Fahrplan angehakt sind</option></select></label></div>
   <div id="panels"></div>
+  <details class="hl" id="lv-box" style="margin-top:22px"><summary>Kleine Hebel: was ohne Sanierung geht <span id="lv-sum">· Kleiner Aufwand, guter Hebel</span></summary>
+  <div class="hl-body tool" id="lv-body"></div></details>
   <p class="py-status" aria-live="polite"></p>
   </div>
 </div></section>
@@ -642,8 +667,53 @@ function planCompat(f) {
   });
   return {...f, width: S, height: S, scaled: false, rooms};
 }
+const floorTitle = n => (/^-?\d+$/.test(n) ? "Ebene " : "") + esc(n);
+// the storeys of a house that can be drawn
+const planFloors = h => (h.floors || []).filter(f => f && (num(f.side) || num(f.width)) && Array.isArray(f.rooms)).map(planCompat);
+// One storey as SVG. look(room) gives fill, ink, title, short (the value in narrow rooms), lines (below the
+// name in wide rooms: size, weight, text) and mark (outline of a chosen room).
+function floorSvg(f, look, label) {
+  const W = f.width ?? f.side, Hm = f.height ?? f.side, k = 300 / Math.max(W, Hm, 1e-9);
+  const X = x => x * k, Y = y => (Hm - y) * k;
+  const ok = r => Array.isArray(r.poly) && r.poly.length > 2 && r.poly.every(p => num(p[0]) && num(p[1]));
+  const rs = f.rooms.filter(ok);
+  const rooms = rs.map(r => {
+    const {fill, ink, title, short, lines} = look(r);
+    const pts = r.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ");
+    const xs = r.poly.map(p => p[0]), ys = r.poly.map(p => p[1]);
+    const w = (Math.max(...xs) - Math.min(...xs)) * k, hgt = (Math.max(...ys) - Math.min(...ys)) * k;
+    const [lx, ly] = Array.isArray(r.label) ? r.label : [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    const cx = X(lx), cl = (num(r.clear) ? r.clear : Math.min(w, hgt) / k) * k;
+    const small = cl < 52 || w < 70, mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const inside = (x, y) => r.poly.reduce((c, a, i) => { const b = r.poly[(i + 1) % r.poly.length]; return (a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) ? !c : c; }, false);
+    const cy = Y(small && w < hgt && inside(lx, mid) ? mid : ly);      // upright text has the most room at half height
+    const txt = small
+      ? `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="${ink}" ${w < hgt ? `transform="rotate(-90 ${cx} ${cy})"` : ""}>${esc(r.name)}${short ? ": " + short : ""}</text>`
+      : `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">${esc(r.name)}</text>
+         ${lines.map(([size, weight, text], i) => `<text x="${cx}" y="${cy + 3 + 19 * i}" text-anchor="middle" font-size="${size}" font-weight="${weight}" fill="${ink}">${text}</text>`).join("")}`;
+    return `<polygon points="${pts}" data-room="${esc(r.name)}" fill="${fill}" stroke="#3d3a36" stroke-width="1"><title>${esc(title)}</title></polygon>${txt}`;
+  }).join("");
+  const walls = rs.map(r => r.poly.map((p, i) => {
+    if (!(r.outer || [])[i]) return "";
+    const p2 = r.poly[(i + 1) % r.poly.length];
+    return `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(p2[0])}" y2="${Y(p2[1])}" stroke="#1d1a17" stroke-width="5" stroke-linecap="square"/>`;
+  }).join("")).join("");
+  const windows = rs.flatMap(r => (r.marks || []).filter(m => m.every(num)).map(([x0, y0, x1, y1]) =>
+    `<line x1="${X(x0)}" y1="${Y(y0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="#5ba3d0" stroke-width="9"/>`)).join("");
+  const below = (f.below || []).filter(q => ok(q) && Array.isArray(q.label)).map(q => {        // lower parts of the house this storey leaves uncovered
+    const c = q.label;
+    const span = [0, 1].map(j => (Math.max(...q.poly.map(p => p[j])) - Math.min(...q.poly.map(p => p[j]))) * k), up = span[0] < 80 && span[1] > span[0];
+    return `<polygon points="${q.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="5 4"/>
+      <text x="${X(c[0])}" y="${Y(c[1])}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="var(--mute)"${up ? ` transform="rotate(-90 ${X(c[0])} ${Y(c[1])})"` : ""}><tspan x="${X(c[0])}" dy="-0.6em">darunter:</tspan><tspan x="${X(c[0])}" dy="1.25em">${esc(q.name)}</tspan></text>`;
+  }).join("");
+  const chosen = rs.filter(r => look(r).mark).map(r => `<polygon points="${r.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="#1d1a17" stroke-width="4" stroke-dasharray="9 5" pointer-events="none"/>`).join("");
+  const vw = X(W), vh = Y(0);
+  return `<svg viewBox="-8 -8 ${vw + 46} ${vh + 16}" role="img" aria-label="${esc(label)}">${below}${rooms}${walls}${windows}${chosen}
+    <path d="M${vw + 22} 70 l0 -40 m-7 10 l7 -10 l7 10" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+    <text x="${vw + 22}" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg>`;
+}
 function drawPlans(h, phiOf = r => r.phi) {
-  const fl = (h.floors || []).filter(f => f && (num(f.side) || num(f.width)) && Array.isArray(f.rooms)).map(planCompat);
+  const fl = planFloors(h);
   $("haus-info").hidden = !fl.length && !(h.constructions || []).length;
   $("plans").hidden = !fl.length;
   const schema = fl.some(f => !f.scaled);
@@ -657,48 +727,14 @@ function drawPlans(h, phiOf = r => r.phi) {
   $("scale-lo").textContent = fmt(lo) + " W/m²";
   $("scale-hi").textContent = fmt(hi) + " W/m²";
   $("plans").innerHTML = fl.map(f => {
-    const W = f.width ?? f.side, Hm = f.height ?? f.side, k = 300 / Math.max(W, Hm, 1e-9);
-    const X = x => x * k, Y = y => (Hm - y) * k;
-    const ok = r => Array.isArray(r.poly) && r.poly.length > 2 && r.poly.every(p => num(p[0]) && num(p[1]));
-    const rs = f.rooms.filter(ok);
-    const rooms = rs.map(r => {
-      const q = r.heated && r.area > 0 ? r.phi / r.area : null;
-      const t = q == null ? null : (q - lo) / Math.max(hi - lo, 1e-9);
-      const fill = t == null ? "#dddddd" : heat(0.08 + 0.92 * t), ink = t != null && t > 0.6 ? "#fff" : "#1d1a17";
-      const pts = r.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ");
-      const xs = r.poly.map(p => p[0]), ys = r.poly.map(p => p[1]);
-      const w = (Math.max(...xs) - Math.min(...xs)) * k, hgt = (Math.max(...ys) - Math.min(...ys)) * k;
-      const [lx, ly] = Array.isArray(r.label) ? r.label : [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-      const cx = X(lx), cl = (num(r.clear) ? r.clear : Math.min(w, hgt) / k) * k;
-      const small = cl < 52 || w < 70, mid = (Math.min(...ys) + Math.max(...ys)) / 2;
-      const inside = (x, y) => r.poly.reduce((c, a, i) => { const b = r.poly[(i + 1) % r.poly.length]; return (a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) ? !c : c; }, false);
-      const cy = Y(small && w < hgt && inside(lx, mid) ? mid : ly);      // upright text has the most room at half height
-      const txt = small
-        ? `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="${ink}" ${w < hgt ? `transform="rotate(-90 ${cx} ${cy})"` : ""}>${esc(r.name)}${q != null ? ": " + fmt(q) : ""}</text>`
-        : `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">${esc(r.name)}</text>
-           <text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="12" fill="${ink}">${fmt(r.area)} m², ${fmt(r.theta)} °C</text>
-           ${q != null ? `<text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="14" font-weight="800" fill="${ink}">${fmt(q)} W/m²</text>` : ""}`;
-      return `<polygon points="${pts}" data-room="${esc(r.name)}" fill="${fill}" stroke="#3d3a36" stroke-width="1"><title>${esc(r.name)}: ${fmt(r.phi)} W Heizlast</title></polygon>${txt}`;
-    }).join("");
-    const walls = rs.map(r => r.poly.map((p, i) => {
-      if (!(r.outer || [])[i]) return "";
-      const p2 = r.poly[(i + 1) % r.poly.length];
-      return `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(p2[0])}" y2="${Y(p2[1])}" stroke="#1d1a17" stroke-width="5" stroke-linecap="square"/>`;
-    }).join("")).join("");
-    const windows = rs.flatMap(r => (r.marks || []).filter(m => m.every(num)).map(([x0, y0, x1, y1]) =>
-      `<line x1="${X(x0)}" y1="${Y(y0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="#5ba3d0" stroke-width="9"/>`)).join("");
-    const below = (f.below || []).filter(q => ok(q) && Array.isArray(q.label)).map(q => {        // lower parts of the house this storey leaves uncovered
-      const c = q.label;
-      const span = [0, 1].map(j => (Math.max(...q.poly.map(p => p[j])) - Math.min(...q.poly.map(p => p[j]))) * k), up = span[0] < 80 && span[1] > span[0];
-      return `<polygon points="${q.poly.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="5 4"/>
-        <text x="${X(c[0])}" y="${Y(c[1])}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="var(--mute)"${up ? ` transform="rotate(-90 ${X(c[0])} ${Y(c[1])})"` : ""}><tspan x="${X(c[0])}" dy="-0.6em">darunter:</tspan><tspan x="${X(c[0])}" dy="1.25em">${esc(q.name)}</tspan></text>`;
-    }).join("");
     const kw = f.rooms.reduce((a, r) => a + (num(r.phi) ? r.phi : 0), 0) / 1000;
-    const vw = X(W), vh = Y(0);
-    return `<div><h3>${/^-?\d+$/.test(f.name) ? "Ebene " : ""}${esc(f.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(kw, 1)} kW${f.scaled ? "" : " · Schema"}</span></h3>
-      <svg viewBox="-8 -8 ${vw + 46} ${vh + 16}" role="img" aria-label="Grundriss ${esc(f.name)}">${below}${rooms}${walls}${windows}
-      <path d="M${vw + 22} 70 l0 -40 m-7 10 l7 -10 l7 10" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
-      <text x="${vw + 22}" y="88" text-anchor="middle" font-size="13" fill="var(--ink)">N</text></svg></div>`;
+    const look = r => {
+      const q = r.heated && r.area > 0 ? r.phi / r.area : null, t = q == null ? null : (q - lo) / Math.max(hi - lo, 1e-9);
+      return {fill: t == null ? "#dddddd" : heat(0.08 + 0.92 * t), ink: t != null && t > 0.6 ? "#fff" : "#1d1a17", title: `${r.name}: ${fmt(r.phi)} W Heizlast`,
+              short: q == null ? "" : fmt(q), lines: [[12, 400, `${fmt(r.area)} m², ${fmt(r.theta)} °C`], ...(q == null ? [] : [[14, 800, `${fmt(q)} W/m²`]])]};
+    };
+    return `<div><h3>${floorTitle(f.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(kw, 1)} kW${f.scaled ? "" : " · Schema"}</span></h3>
+      ${floorSvg(f, look, "Grundriss " + f.name)}</div>`;
   }).join("");
 }
 
@@ -1173,15 +1209,21 @@ function drawGlaser(r) {
     + `<text x="${W - 14}" y="24" text-anchor="end" font-size="12" fill="var(--brick)">Sättigungsdampfdruck</text>`
     + `<text x="${W - 14}" y="40" text-anchor="end" font-size="12" fill="var(--cold)">Dampfdruck${g.condensation ? ", Tauwasser blau hinterlegt" : ""}</text>`;
 }
-function wsApply() {
-  if (!ws || !ws.name || !ws.result || ws.result.error) return;
-  const h = H[s.house];
-  s.over = {...(s.over || {}), [ws.name]: {U: ws.result.U, spec: clone(ws.spec)}};
-  const cs = (h.constructions || []).filter(c => c.group === ws.group);
-  const A = cs.reduce((a, c) => a + c.area, 0);
-  if (A > 0) s[ws.group] = cs.reduce((a, c) => a + (s.over[c.name] ? s.over[c.name].U : c.U) * c.area, 0) / A;
+// one construction with another U-value (over), and the slider of its group at the new mean
+function applyU(name, group, over) {
+  s.over = {...(s.over || {}), [name]: over};
+  const cs = (H[s.house].constructions || []).filter(c => c.group === group), A = cs.reduce((a, c) => a + c.area, 0);
+  if (A > 0) s[group] = cs.reduce((a, c) => a + (s.over[c.name] ? s.over[c.name].U : c.U) * c.area, 0) / A;
   s.preset = null;
   render();
+}
+function setU(name, U) {      // a measured U-value; the layers stay as they are
+  const c = (H[s.house].constructions || []).find(q => q.name === name);
+  if (c) applyU(name, c.group, {U, spec: clone(c.spec || {}), measured: true});
+}
+function wsApply() {
+  if (!ws || !ws.name || !ws.result || ws.result.error) return;
+  applyU(ws.name, ws.group, {U: ws.result.U, spec: clone(ws.spec)});
   $("ws-verdict").textContent += `\nÜbernommen: ${GROUPS.find(g => g.k === ws.group).name} jetzt U ${fmt(s[ws.group], 2)} im Mittel.`;
 }
 
@@ -1337,7 +1379,7 @@ function drawParts(h, st) {
     const card = (() => {
     const Unew = now[c.name], changed = Math.abs(Unew / U0 - 1) > 0.005;
     const head = `<h3>${esc(c.label || c.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(c.area)} m²</span></h3>
-      <p class="u">U im Bestand <b>${fmt(c.U, 2)}</b> W/m²K${ov ? `, Werkstatt <b>${fmt(U0, 2)}</b>` : ""}${changed ? `, eingestellt <b>${fmt(Unew, 2)}</b>` : ""}</p>`;
+      <p class="u">U im Bestand <b>${fmt(c.U, 2)}</b> W/m²K${ov ? `, ${ov.measured ? "gemessen" : "Werkstatt"} <b>${fmt(U0, 2)}</b>` : ""}${changed ? `, eingestellt <b>${fmt(Unew, 2)}</b>` : ""}</p>`;
     if (c.group === "fenster" || c.group === "tuer") {
       const info = c.glazing ? `<ul><li><s style="background:#cbe6ef"></s><em>U<sub>g</sub> ${fmt(c.U_g, 1)}</em><span>${esc(c.glazing)}<br><small>g = ${fmt(c.g, 2)}</small></span></li>
         <li><s style="background:#7a5a3a"></s><em>U<sub>f</sub> ${fmt(c.U_f, 1)}</em><span>${esc(c.frame)}</span></li></ul>` : "";
@@ -1514,7 +1556,7 @@ function render() {
 
 // what werkzeuge.js (planning tools, quick house, report) needs from this page
 window.HL = {
-  $, fmt, esc, axes, path, python, paint, pyStatus, analyseText, setFactor, data: DATA,
+  $, fmt, esc, axes, path, planFloors, floorSvg, floorTitle, python, paint, pyStatus, analyseText, setFactor, setU, data: DATA,
   state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s),
   roomTemps: () => H[s.house].heatload ? hlCompute(H[s.house].heatload, hlTemps(s.house)).th : {},
   hasSource: () => !H[s.house].own || !!H[s.house].source,
@@ -1625,8 +1667,10 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
 </script>
 <script src="hilfe.js"></script>
+<script src="keller.js"></script>
 <script src="werkzeuge.js"></script>
 <script src="heizform.js"></script>
+<script src="messdaten.js"></script>
 <script src="ansicht3d.js"></script>
 <script>
 // small results bar at the bottom of narrow screens: shown while the controls are

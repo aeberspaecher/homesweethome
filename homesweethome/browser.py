@@ -20,8 +20,12 @@ Python objects:
 * `quick_house` turns a dozen numbers into a building file.
 * `tool` answers one of the planning questions of `homesweethome.planning`
   (renovation roadmap, summer, thermal bridges, spread of the heat load,
-  consumption, heat pump, ventilation, interior insulation over the years) or of `homesweethome.thermal_response`
-  (heat wave, cooling down and heating up) for a building file.
+  consumption, heat pump, ventilation), of `homesweethome.thermal_response`
+  (heat wave, cooling down and heating up), of `homesweethome.dhw` (hot water)
+  or of `homesweethome.heating_comparison`
+  (gas, heat pump, hybrid, pellets, district heating) for a building file,
+  or evaluates the user's own measurements with `homesweethome.field_data`.
+* `logger_columns` lists the columns of logger files with a guess of what they measure.
 
 Everything runs on the user's device; nothing is sent anywhere.
 
@@ -273,7 +277,11 @@ def tool(name, text, params="{}"):
         "summer", "cold_corners", "heat_load_range", "consumption_check",
         "heat_pump_check", "heat_pump_circuits", "ventilation_check" or
         "small_levers" (functions of `homesweethome.planning`), "heat_week" or
-        "cooling_down" (`homesweethome.thermal_response`), or for the roadmap "plan_state" (evaluates one
+        "cooling_down" (`homesweethome.thermal_response`), "comfort_year"
+        (`homesweethome.comfort_map`), "cellar_year" (`homesweethome.cellar`),
+        "hot_water" (`homesweethome.dhw`), "compare_heating"
+        (`homesweethome.heating_comparison`), "wall_from_data", "house_from_data" or
+        "example_files" (`homesweethome.field_data`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders". For interior
         insulation "interior_year" (computes a "case" up to a "year") and then "interior", both
         with "run", the keywords of `planning.interior_run`.
@@ -291,7 +299,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import planning, thermal_response
+    from . import cellar, comfort_map, dhw, field_data, heating_comparison, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -311,19 +319,43 @@ def tool(name, text, params="{}"):
             while run.years[p["case"]] < p["year"]:
                 run.advance(p["case"])
             return json.dumps({"years": run.years, "settled": bool(run.settled)})
-        dynamic = name in ("heat_week", "cooling_down")
-        if not dynamic and name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
-                        "heat_pump_check", "heat_pump_circuits", "ventilation_check", "small_levers"):
+        module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
+                  "comfort_year": comfort_map, "hot_water": dhw,
+                  "compare_heating": heating_comparison,
+                  **dict.fromkeys(("wall_from_data", "house_from_data", "example_files"), field_data),
+                  **dict.fromkeys(("summer", "cold_corners", "heat_load_range", "consumption_check", "heat_pump_check",
+                                   "heat_pump_circuits", "ventilation_check", "small_levers"), planning)}.get(name)
+        if module is None:
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
         if renovated:
             b, radiators = _renovated(text, renovated)
-            if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down"):
+            if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down", "compare_heating"):
                 p["radiators"] = radiators
-        return json.dumps(_clean(getattr(thermal_response if dynamic else planning, name)(b, **p)), ensure_ascii=False)
+        return json.dumps(_clean(getattr(module, name)(b, **p)), ensure_ascii=False)
     except KeyError as err:
         return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
     except (ValueError, TypeError) as err:
+        return json.dumps({"error": str(err)}, ensure_ascii=False)
+
+
+def logger_columns(files):
+    """Columns of logger files and what they probably measure (`field_data.describe_files`).
+
+    Parameters
+    ----------
+    files : str
+        JSON list of {"name", "text"}.
+
+    Returns
+    -------
+    str
+        JSON of the description, or with "error".
+    """
+    from .field_data import describe_files
+    try:
+        return json.dumps(_clean(describe_files(json.loads(files))), ensure_ascii=False)
+    except ValueError as err:
         return json.dumps({"error": str(err)}, ensure_ascii=False)
 
 

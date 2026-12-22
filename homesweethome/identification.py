@@ -35,6 +35,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.optimize import least_squares
+from scipy.signal import lfilter
 
 HOUR = 3600.0
 
@@ -55,6 +56,9 @@ class RC2:
         Constant gains (persons, appliances, heat from the ground), W.
     f_i : float
         Share of the solar gains on the air node.
+    theta_m_start : float, optional
+        Temperature of the mass at the first sample of the record the model was fitted to
+        (set by `fit_rc2`), degC.
     """
 
     H_ie: float
@@ -65,6 +69,7 @@ class RC2:
     A_sol: float = 0.0
     phi_0: float = 0.0
     f_i: float = 0.5
+    theta_m_start: float = None
 
     @property
     def H(self):
@@ -97,19 +102,19 @@ class RC2:
         te = np.asarray(theta_e, float)
         ph = np.asarray(phi_h, float)
         I = np.zeros_like(te) if irradiance is None else np.asarray(irradiance, float)
-        n = len(te)
         Ci, Cm = self.C_i/dt, self.C_m/dt
         M = np.array([[Ci + self.H_ie + self.H_im, -self.H_im],
                       [-self.H_im, Cm + self.H_im + self.H_me]])
-        Minv = np.linalg.inv(M)
-        x = np.array([theta0, theta0 if theta_m0 is None else theta_m0], float)
-        out = np.empty((n, 2))
-        for k in range(n):
-            q = self.A_sol*I[k]
-            b = np.array([Ci*x[0] + self.H_ie*te[k] + ph[k] + self.phi_0 + self.f_i*q,
-                          Cm*x[1] + self.H_me*te[k] + (1 - self.f_i)*q])
-            x = Minv @ b
-            out[k] = x
+        q = self.A_sol*I
+        b = np.array([self.H_ie*te + ph + self.phi_0 + self.f_i*q, self.H_me*te + (1 - self.f_i)*q])
+        # x_k = M^-1 (C x_{k-1} + b_k). With y = C^(1/2) x the step matrix is symmetric, so its two
+        # modes decay independently, each a first-order filter.
+        root = np.sqrt([Ci, Cm])
+        w, V = np.linalg.eigh(M/np.outer(root, root))
+        y0 = V.T @ (root*np.array([theta0, theta0 if theta_m0 is None else theta_m0], float))
+        g = (V/root[:, None]).T @ b
+        y = np.array([lfilter([1/wk], [1.0, -1/wk], gk, zi=[yk/wk])[0] for wk, gk, yk in zip(w, g, y0, strict=True)])
+        out = ((V/root[:, None]) @ y).T
         return out[:, 0], out[:, 1]
 
     def heating(self, theta_e, set_point, irradiance=None, max_power=np.inf, dt=HOUR, warmup=168):
@@ -160,10 +165,13 @@ class RC2:
         return self.H*(theta_i - theta_e) - self.phi_0 - self.A_sol*irradiance
 
 
+#: Assumed error of the model in K, correlated over a day, that `gains` is weighed against.
+MODEL_ERROR = 0.3
+
 _NAMES = ("H_ie", "H_im", "H_me", "C_i", "C_m", "A_sol", "phi_0")
 
 
-def fit_rc2(theta_i, theta_e, phi_h, irradiance=None, dt=HOUR, start=None, f_i=0.5):
+def fit_rc2(theta_i, theta_e, phi_h, irradiance=None, dt=HOUR, start=None, f_i=0.5, gains=None):
     """Identify an `RC2` model from measured series by an output-error fit.
 
     Parameters
@@ -178,6 +186,11 @@ def fit_rc2(theta_i, theta_e, phi_h, irradiance=None, dt=HOUR, start=None, f_i=0
         Sampling interval, s.
     start : RC2, optional
         Initial guess (default: a guess from the mean heat balance).
+    gains : (float, float), optional
+        Expected constant gains phi_0 and their uncertainty in W. Without them only
+        the weather changes separate phi_0 from H: in the mean, more gains and a larger H
+        fit equally well. The expectation enters like a measurement (maximum a
+        posteriori), against model errors of `MODEL_ERROR` that persist for a day.
 
     Returns
     -------
@@ -211,7 +224,7 @@ def fit_rc2(theta_i, theta_e, phi_h, irradiance=None, dt=HOUR, start=None, f_i=0
     names = [n for n in _NAMES if use_sol or n != "A_sol"]
 
     def unpack(p):
-        kw = dict(zip(names, np.exp(p[:-1]), strict=True))
+        kw = dict(zip(names, np.exp(np.clip(p[:-1], -30, 30)), strict=True))
         kw.setdefault("A_sol", 0.0)
         return RC2(f_i=f_i, **kw), p[-1]
 
@@ -220,7 +233,9 @@ def fit_rc2(theta_i, theta_e, phi_h, irradiance=None, dt=HOUR, start=None, f_i=0
         # the first sample is the start state; the model predicts the rest
         sim, _ = m.simulate(te[1:], ph[1:], None if I is None else I[1:], theta0=ti[0], dt=dt,
                             theta_m0=tm0)
-        return sim - ti[1:]
+        if gains is None:
+            return sim - ti[1:]
+        return np.r_[sim - ti[1:], MODEL_ERROR*np.sqrt(24*HOUR/dt)*(m.phi_0 - gains[0])/gains[1]]
 
     # several starts that split the loss differently between the direct path
     # and the path through the mass; the best fit wins
@@ -237,5 +252,5 @@ def fit_rc2(theta_i, theta_e, phi_h, irradiance=None, dt=HOUR, start=None, f_i=0
         if best is None or sol.cost < best.cost:
             best = sol
     sol = best
-    model, _ = unpack(sol.x)
-    return model, float(np.sqrt(np.mean(sol.fun**2)))
+    model, model.theta_m_start = unpack(sol.x)
+    return model, float(np.sqrt(np.mean(sol.fun[:len(ti) - 1]**2)))
