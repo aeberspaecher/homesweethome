@@ -102,7 +102,6 @@ const line = (el, ids) => {
 };
 line($("hf-body"), [["heizkoerper", "Hilfe zum Formular"], ["bypass", "Heizkörper am Bypass eines Hahnblocks"]]);
 line($("quick-form"), [["eigenes-haus", "Drei Wege zum eigenen Haus"]]);
-line($("lv-body"), [["hebel", "Hilfe zu den kleinen Hebeln"]]);
 line($("v3-body"), [["dreid", "Hilfe zur 3D-Ansicht"]]);
 line($("hl-box").querySelector(".hl-body"), [["heizlast", "Hilfe zur Heizlast"]]);
 document.querySelector(".top .ctl").prepend(Object.assign(document.createElement("div"), {className: "h-line", innerHTML: `<button type="button" class="h-link" data-hilfe="regler">? Regler und Kennzahlen</button>`}));

@@ -243,7 +243,7 @@ der Wohnungen) und `abstell` 15 °C, `keller` 10 °C; Küche, Bad und WC mit
 Ergänzung DIN/TS 12831-1 (Tabelle 32), keine Nutzungsprofile wie in DIN V 18599;
 `abstell` und `keller` sind Praxiswerte. `theta` und `n_min` am Raum
 überschreiben die Vorgabe, etwa für einen Flur, der bewusst kühler bleibt. Im
-Hauslabor lassen sich die Temperaturen unter „So rechnet die Heizlast“ für jeden
+Hauslabor lassen sich die Temperaturen unter „Heizlast Raum für Raum“ für jeden
 Raum ändern.
 
 ### Wenn die Raumflächen nicht zum Geschoss passen
@@ -357,8 +357,9 @@ Heizlast je Raum, die Schichtaufbauten der Hüllbauteile, die Heizkörper und de
 nach Änderungen an den Beispielhäusern neu laufen lassen.
 
 Die Abschnitte stehen nach Häufigkeit der Nutzung: Regler, Planen, Heizkörper, Grundrisse und Bauteile,
-Aufbau-Werkstatt, Jahr, Varianten, Kosten über die Jahre, Gebäudedatei. Die Leiste oben bleibt beim Rollen stehen.
-Ein Knopf oder Link mit `data-go="hb"` öffnet von überall das Werkzeug mit diesem Schlüssel.
+Aufbau-Werkstatt, Jahr, Varianten, Kosten über die Jahre, Gebäudedatei. Die Leiste oben bleibt beim Rollen stehen,
+am Rechner auch das Bild des Hauses mit den Kennzahlen. „Haus“ und „Mehr“ klappen in der Leiste die selteneren Abschnitte auf.
+Ein Knopf oder Link mit `data-go="hb"` öffnet von überall das Werkzeug mit diesem Schlüssel, die Adresse `#t-hb` tut dasselbe.
 
 Schieberegler, Kosten über die Jahre und Variantenvergleich rechnet die Seite selbst in
 JavaScript, sofort und ohne Python. Für alles, was die Bibliothek braucht, lädt sie bei Bedarf
@@ -377,7 +378,18 @@ erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutze
 
 Eigene Häuser liegen nur im `localStorage` des Browsers (`hauslabor-eigen`), Varianten, Raumtemperaturen und der
 Abgleichfaktor je Haus in weiteren Einträgen unter demselben Schlüssel. „Dieses Haus löschen“ räumt sie alle ab
-(`deleteOwn`); wer je Haus etwas Neues speichert, nimmt den Eintrag dort in die Liste auf.
+(`deleteOwn`); wer je Haus etwas Neues speichert, nimmt den Eintrag dort in die Liste auf. So stehen auch die Angaben
+unter „Planen“ je Haus in `hauslabor-werkzeuge` (`keep` und `recall` in `werkzeuge.js`, jedes Feld mit einer `id` ist dabei).
+
+Energiepreise gibt es nur einmal (`PRICES` in `index.html`, gespeichert in `hauslabor-preise`): Gas wie auf der Rechnung,
+also je kWh Brennwert, Strom für die Wärmepumpe und Haushaltsstrom. Startwerte für Gas und Wärmepumpenstrom sind die aus
+`heating_comparison.PRICES`. Ein Feld mit `data-price` zeigt und ändert den gemeinsamen Preis. Wo Gas je kWh Heizwert zählt
+(Kennzahlen oben, Sanierungsfahrplan, Warmwasser, kleine Hebel), rechnet `HL.price("gas")` ihn mit `GAS_HS_HI` um;
+`compare_heating` macht das selbst.
+
+„Diese Einstellung im Fahrplan rechnen“ übersetzt die Regler in Maßnahmen (`fromSliders`). Ändert sich eine Eingabe, bleibt
+das alte Ergebnis blass stehen (`stale`). Kennt ein Haus keine Heizkörper, rechnet der hydraulische Abgleich mit dem
+Vorschlag aus `heating_form` und sagt das dazu.
 
 Unter den Grundrissen lässt sich „Das Haus in 3D“ aufklappen (`ansicht3d.js`). Die Flächen rechnet
 `model3d.building_3d`: Raumumrisse auf Außenmaße geweitet, Geschosse gestapelt, Dachschrägen aus Neigung, Kniestock und
@@ -412,7 +424,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Warmwasser und Zirkulation | `dhw.hot_water` | `dhw` (Speicher, Rohr über den Tag), `hvac.heat_pump`, DVGW W 551; hängt nicht an der Hülle |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
 | Keller lüften | `cellar.cellar_year`; die Sofortantwort `cellar.airing_now` steht auch in `keller.js` | `moisture`, Wasserbilanz mit speichernden Wänden |
-| Kleine Hebel (aufklappbar in der Gruppe Sanieren, nicht im Bericht) | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
+| Kleine Hebel | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
 
 Das Formular „Heizkörper und Stränge“ (`heizform.js`, Rechnung in `heating_form.py`) füllt den Block `heating` ohne YAML.
 Es folgt dem Rohr: Jede Heizfläche steht einmal, an ihrem Platz im Strang, mit Raum, Bauart, Größe, Rohrlänge und

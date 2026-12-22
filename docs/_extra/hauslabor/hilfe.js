@@ -72,7 +72,7 @@ const TOPICS = [
 {id: "speichern", g: "wie", t: "Speichern, sichern, weitergeben", at: "editor", k: "daten datenschutz backup export gerät handy browser privat link pdf", b: `
   <p>Alles bleibt in diesem Browser auf diesem Gerät. Niemand sonst sieht Ihr Haus. Auf einem anderen Gerät ist es deshalb auch nicht da, und wer die Browserdaten löscht, löscht das Haus mit.</p>
   <ul><li><b>Haus sichern oder mitnehmen:</b> unten bei „Gebäudedatei bearbeiten“ auf „YAML herunterladen“ klicken. Am anderen Gerät mit „Gebäudedatei öffnen“ laden.</li>
-  <li><b>Varianten, eigene Raumtemperaturen und der Abgleich mit dem Verbrauch</b> stehen nicht in der Datei.</li>
+  <li><b>Varianten, eigene Raumtemperaturen, die Angaben unter „Planen“ und der Abgleich mit dem Verbrauch</b> stehen nicht in der Datei.</li>
   <li><b>Einstellung verschicken:</b> „Link kopieren“ bei den Varianten. Das geht nur mit Beispielhäusern.</li>
   <li><b>Ergebnisse als PDF:</b> der ${L("report", "Bericht")}.</li></ul>`},
 // ---- top ---------------------------------------------------------------------------------------------------
@@ -84,7 +84,8 @@ const TOPICS = [
   <li><b>U-Werte:</b> kleiner heißt besser gedämmt. Wie viele Zentimeter Dämmung das sind, steht bei den ${L("bauteile", "Bauteilen")}.</li>
   <li><b>Luftwechsel:</b> wie oft je Stunde frische Luft das Haus füllt. Mit dem Häkchen für die Lüftungsanlage holt sie 80 % der Wärme zurück.</li>
   <li><b>Vorlauf bei Normkälte:</b> zählt nur für die Wärmepumpe. Je kühler das Heizwasser, desto weniger Strom.</li>
-  <li><b>Preise:</b> Gas, Strom und CO₂-Preis gelten auch im Sanierungsfahrplan.</li></ul>
+  <li><b>Preise:</b> gelten auf der ganzen Seite. Beim Gas zählt der Preis von der Rechnung. Er gilt je kWh Brennwert, die Seite rechnet ihn auf den Heizwert um.</li>
+  <li><b>„Diese Einstellung im Fahrplan rechnen“</b> übernimmt die Regler als Maßnahmen in den ${L("plan", "Sanierungsfahrplan")}.</li></ul>
   <h4>Ablesen</h4>
   <ul><li><b>Heizlast:</b> Leistung am kältesten Tag, danach richtet sich die Größe der Heizung.</li>
   <li><b>Heizwärme:</b> was die Räume in einem Jahr brauchen, ohne Warmwasser.</li>
@@ -111,15 +112,16 @@ const TOPICS = [
 {id: "planen", g: "planen", t: "So funktioniert „Planen“", at: "werkzeuge", k: "werkzeuge python laden saniert heute", b: `
   <p>Oben wählen Sie, worum es geht, darunter das Werkzeug. Angaben prüfen, dann den Knopf darunter drücken. Beim ersten Mal lädt die Seite Python, etwa 30 MB. Am Handy also besser im WLAN.</p>
   <ul><li><b>Gerechnet wird:</b> „das Haus heute“ oder „nach den Maßnahmen“. Damit sind die Häkchen im ${L("plan", "Sanierungsfahrplan")} gemeint. So sehen Sie etwa, welche Wärmepumpe nach der Sanierung passt.</li>
-  <li>Ändern Sie eine Angabe, verschwindet das alte Ergebnis. Dann neu rechnen.</li>
-  <li>Regler und Aufbau-Werkstatt wirken hier nicht. Es zählt die Gebäudedatei.</li></ul>`},
+  <li>Ändern Sie eine Angabe, bleibt das alte Ergebnis blass stehen, bis Sie neu rechnen.</li>
+  <li>Ihre Angaben bleiben für jedes Haus in diesem Browser gespeichert, auch nach dem Neuladen. Die Ergebnisse rechnen Sie dann neu.</li>
+  <li>Es zählt die Gebäudedatei, nicht die Regler. „Diese Einstellung im Fahrplan rechnen“ unter den Kennzahlen macht aus den Reglern und aus Bauteilen der Aufbau-Werkstatt Maßnahmen. Wählen Sie dann „nach den Maßnahmen“, rechnen auch die anderen Werkzeuge damit.</li></ul>`},
 {id: "plan", g: "sanieren", t: "Sanierungsfahrplan", tool: "plan", k: "maßnahmen reihenfolge förderung isfp beg kfw kosten", b: `
   <p>Welche Maßnahme bringt was, was kostet sie, und in welcher Reihenfolge?</p>
   <ol><li>Maßnahmen anhaken, Zielwerte und Kosten prüfen. Die Kosten sind grobe Annahmen, Angebote sind besser.</li>
   <li>Mit ↑ und ↓ sortieren und auf „Fahrplan rechnen“ klicken.</li>
   <li>Oder „Beste Reihenfolge suchen“: Das geht mit zwei bis sechs Maßnahmen und sortiert die Tabelle um.</li></ol>
   <p><b>Lesen:</b> Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. Die farbige Tabelle nennt den Vorlauf, den jeder Raum braucht. Der höchste Wert einer Spalte bestimmt ihn für das ganze Haus.</p>
-  <p>Gas- und Strompreis kommen von oben, der CO₂-Preis auch. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
+  <p>Gas- und Strompreis gelten überall auf der Seite, egal wo Sie sie ändern. Der CO₂-Preis kommt von oben. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
   <p class="h-tip">Mehr in ${NB(600, "Sanierungsfahrplan")} und ${NB(610, "Wirtschaftlichkeit und Förderung")}.</p>`},
 {id: "heat", g: "heizen", t: "Heizungen im Vergleich", tool: "heat", k: "gaskessel wärmepumpe hybrid pellets fernwärme heizungstausch kfw 458 förderung biotreppe co2-preis amortisation lohnt", b: `
   <p>Der alte Kessel muss raus. Was kostet welche neue Heizung in Ihrem Haus über die Jahre, und wie viel CO₂ verursacht sie?</p>
@@ -136,7 +138,7 @@ const TOPICS = [
   <p class="h-tip">Größe, Schall und Strom der Wärmepumpe: ${L("hp", "Wärmepumpe und PV")}. Hintergrund in ${NB(440, "Heizungen im Vergleich")}.</p>`},
 {id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät", b: `
   <p>Bekommt jeder Heizkörper das Wasser, das er braucht? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel.</p>
-  <ol><li>Zuerst ${L("heizkoerper", "Heizkörper und Stränge eintragen")}, falls das Haus noch keine hat.</li>
+  <ol><li>Hat das Haus noch keine Heizkörper, rechnet das Werkzeug mit einem Vorschlag. Für echte Einstellwerte ${L("heizkoerper", "Heizkörper und Stränge eintragen")}.</li>
   <li>Wärmeerzeuger wählen: Wärmepumpe oder Gas-Brennwertkessel. Spreizung und Restförderhöhe springen auf übliche Werte.</li>
   <li>Wählen, wo das Gerät steht. So lassen sich Geschosse vergleichen, ohne das Haus zu ändern.</li>
   <li>Den Rest dürfen Sie leer lassen. Mindestvolumenstrom und Restförderhöhe stehen im Datenblatt.</li></ol>
@@ -150,7 +152,7 @@ const TOPICS = [
   <p>Welche Größe passt, was hört der Nachbar, und wie viel Strom kommt vom Dach?</p>
   <ul><li><b>Leistung bei A2/W35:</b> leer lassen, dann schlägt die Rechnung eine vor.</li>
   <li><b>Schallleistung nachts:</b> steht im Datenblatt. Mit Abstand, Aufstellung und Gebiet wird daraus der Pegel am Nachbarfenster.</li>
-  <li><b>Photovoltaik, Batterie, Haushaltsstrom:</b> 0 eintragen, was es nicht gibt.</li><li><b>Preise:</b> gelten nur für dieses Werkzeug.</li></ul>
+  <li><b>Photovoltaik, Batterie, Haushaltsstrom:</b> 0 eintragen, was es nicht gibt.</li><li><b>Haushaltsstrom:</b> der Preis gilt auch bei den kleinen Hebeln. Den Tarif für die Wärmepumpe allein stellen Sie oben ein.</li></ul>
   <p><b>Lesen:</b> Unter dem Bivalenzpunkt reicht die Wärmepumpe nicht mehr allein, dann hilft der Heizstab. Ist der Vorlauf höher als 55 °C, lohnt sich ein Blick auf den Raum, der ihn bestimmt.</p>
   <p class="h-tip">Ob auch Rohre und Heizkörper passen, zeigt ${L("hb", "Hydraulischer Abgleich")}. Mehr in ${NB(410, "Wärmepumpe im Bestand")} und ${NB(411, "Wärmepumpe und PV")}.</p>`},
 {id: "dhw", g: "heizen", t: "Warmwasser und Zirkulation", tool: "dhw", k: "zirkulationspumpe legionellen speicher boiler zeitschaltuhr taster warmhalteverlust trinkwasser hygiene dusche rohre dämmen w 551", b: `
@@ -164,7 +166,7 @@ const TOPICS = [
   <li><b>Die Leitung über den Tag:</b> Steht die Pumpe, kühlt das Wasser im Rohr aus. Im grauen Band zwischen 25 und 45 °C vermehren sich Legionellen.</li>
   <li><b>Hygiene:</b> Rot heißt, eine Regel ist verletzt. Sparen Sie an Laufzeit und Dämmung, nicht an den 60 °C im Speicher.</li>
   <li><b>Was spart wie viel:</b> Jede Maßnahme allein gegen heute, der blaue Balken alle zusammen, die sich in 30 Jahren bezahlt machen.</li></ul>
-  <p>Gas- und Strompreis kommen von oben. Verluste in beheizten Räumen zählen im Winter als Heizwärme.</p>
+  <p>Gas- und Strompreis gelten überall auf der Seite. Verluste in beheizten Räumen zählen im Winter als Heizwärme.</p>
   <p class="h-tip">Hintergrund in ${NB(430, "Trinkwarmwasser")}. Einen Sparduschkopf rechnen die ${L("hebel", "Kleinen Hebel")}.</p>`},
 {id: "cold", g: "heizen", t: "Auskühlen und Aufheizen", tool: "cold", k: "heizungsausfall frost nachtabsenkung zeitkonstante", b: `
   <p>Wie lange bleibt es warm, wenn die Heizung ausfällt? Und lohnt sich die Nachtabsenkung?</p>
@@ -257,8 +259,8 @@ const TOPICS = [
   <ol><li>Titel, Bearbeiter und Anmerkungen eintragen, wenn Sie mögen.</li>
   <li>„Fehlendes rechnen“ rechnet alle Werkzeuge mit den Angaben, die gerade dort stehen. Das dauert eine Weile. Den Verbrauch müssen Sie selbst eintragen.</li>
   <li>„Bericht drucken“ öffnet den Druckdialog. Dort lässt sich der Bericht als PDF speichern.</li></ol>
-  <p>Der Bericht enthält Grundrisse, Bauteile, Heizlast je Raum und jedes gerechnete Werkzeug mit Erklärung. „Kleine Hebel“ und die Regler oben sind nicht dabei.</p>`},
-{id: "hebel", g: "sanieren", t: "Kleine Hebel", at: "lv-box", open: ["lv-box"], k: "sparen ohne sanierung duschkopf rohre dämmen nachtabsenkung", b: `
+  <p>Der Bericht enthält Grundrisse, Bauteile, Heizlast je Raum und jedes gerechnete Werkzeug mit Erklärung. Die Regler oben sind nicht dabei.</p>`},
+{id: "hebel", g: "sanieren", t: "Kleine Hebel", tool: "hebel", k: "sparen ohne sanierung duschkopf rohre dämmen nachtabsenkung", b: `
   <p>Was bringt es, ohne große Sanierung: ein Grad weniger, Rohre dämmen, neue Pumpe, Duschkopf? Heizung, Personen, Rohrlängen und Preise eintragen, dann „Kleine Hebel rechnen“.</p>
   <p><b>Lesen:</b> Oben steht, was eine eingesparte Kilowattstunde am wenigsten kostet. Jeder Hebel ist allein gerechnet, der erste Satz nennt die Ersparnis aller zusammen.</p>`},
 // ---- plans, parts, radiators ---------------------------------------------------------------------------------
@@ -272,7 +274,7 @@ const TOPICS = [
   <li><b>Färben</b> nach Heizlast, U-Wert (mit den Reglern von oben) oder Temperatur.</li><li><b>Antippen</b> zeigt das Bauteil.</li>
   <li><b>Hineinsehen:</b> „Geschosse auseinanderziehen“ oder „Dachraum und Keller“ abwählen.</li></ul>
   <p>Fenster sitzen auf der richtigen Wand, aber gleichmäßig verteilt. Ein roter Hinweis nennt Wände, die nicht zusammenpassen, meist wegen einer falschen Himmelsrichtung.</p>`},
-{id: "heizlast", g: "haus", t: "So rechnet die Heizlast", at: "hl-box", open: ["hl-box"], k: "din en 12831 raumtemperatur transmission normtemperatur", b: `
+{id: "heizlast", g: "haus", t: "Heizlast Raum für Raum", at: "hl-box", open: ["hl-box"], k: "din en 12831 raumtemperatur transmission normtemperatur", b: `
   <p>Die Tabelle zeigt für jeden Raum den Verlust durch Bauteile (Φ<sub>T</sub>) und mit der Luft (Φ<sub>V</sub>). Ein Klick auf eine Zeile zeigt die ganze Rechnung.</p>
   <p>In der Spalte θ können Sie jede Raumtemperatur ändern. Das wirkt auch auf Grundriss, 3D-Ansicht und ${L("heizflaechen", "Heizkörper")}, nicht auf die Kosten oben. „Normtemperaturen“ setzt alles zurück.</p>
   <p class="h-tip">Mehr in ${NB(300, "Heizlast nach DIN EN 12831-1")}.</p>`},

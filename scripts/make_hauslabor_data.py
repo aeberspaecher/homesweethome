@@ -20,18 +20,21 @@ from homesweethome.climate import STANDARD_YEARS, standard_year
 from homesweethome import moisture
 from homesweethome.constants import (CO2_FACTOR, CO2_PRICE_BEHG, CO2_PRICE_FACTOR, CO2_PRICE_SCENARIOS,
                                      DELTA_AIR, DHW_DEMAND, EFFICIENCY_CLASSES, F_RSI_MIN,
-                                     GLASER_CONDENSATION, GLASER_EVAPORATION, GLASER_MAX_CONDENSATE,
+                                     GAS_HS_HI, GLASER_CONDENSATION, GLASER_EVAPORATION, GLASER_MAX_CONDENSATE,
                                      HP_APPROACH, HP_EXERGETIC_EFFICIENCY, MOULD_PHI_I, MOULD_THETA_E,
                                      MOULD_THETA_I, PRIMARY_ENERGY_FACTOR, R_SE_MOISTURE,
                                      R_SI_MOISTURE, VAT)
 from homesweethome.browser import catalogue
+from homesweethome.heating_comparison import PRICES
 from homesweethome.hauslabor import AZIMUTH, house_data
+from homesweethome.planning import _new_window
 
 #: Pyodide release the page loads on demand (CPython for WebAssembly with NumPy,
 #: SciPy and PyYAML); see https://pyodide.org.
 PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/"
 ROOT = Path(__file__).resolve().parent.parent
 AZ = AZIMUTH
+WINDOW = next(c for c in example("einfamilienhaus_1965").constructions.values() if c.window)
 
 
 def house(name, label):
@@ -57,6 +60,10 @@ data = {
     "heat_pump": {"eta": HP_EXERGETIC_EFFICIENCY, "approach": HP_APPROACH},
     "co2": CO2_FACTOR,
     "dhw": DHW_DEMAND,
+    # ct/kWh; gas as on the bill (gross calorific value), hs_hi turns it into the price per kWh of net calorific value
+    "prices": {"gas": round(100*PRICES["gas"], 2), "wp": round(100*PRICES["strom"], 2), "hs_hi": GAS_HS_HI},
+    # U-values of the new windows the renovation roadmap offers
+    "glazings": {g: round(_new_window(WINDOW, g).U, 2) for g in ("zweifach", "dreifach", "dreifach_passiv")},
     "catalogue": json.loads(catalogue()),
     "moisture": {"P0": moisture._P0, "A_water": moisture._A_WATER, "B_water": moisture._B_WATER,
                  "A_ice": moisture._A_ICE, "B_ice": moisture._B_ICE, "delta_air": DELTA_AIR,
