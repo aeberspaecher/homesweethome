@@ -133,6 +133,20 @@ table.var input[type=number]{width:5.2em;min-height:36px;padding:2px 6px;text-al
 .hl-line small{grid-column:1/-1;color:var(--mute);font-variant-numeric:tabular-nums}
 .hl-line b{font-variant-numeric:tabular-nums}
 .plans polygon[data-room]{cursor:pointer}
+.v3-stage{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+#v3-gl{display:block;width:100%;height:clamp(320px,56vw,560px);touch-action:pan-y;cursor:grab}
+#v3-gl:active{cursor:grabbing}
+#v3-gl:focus-visible{outline-offset:-3px}
+#v3-labels{position:absolute;inset:0;pointer-events:none;font-size:12px;line-height:1.2;color:#1d1a17}
+#v3-labels span{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
+.v3-stage .v3-n{position:absolute;left:8px;top:8px;width:48px;pointer-events:none}
+.v3-zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+.v3-zoom button{width:44px;padding:0;font-size:20px}
+.v3-scale{margin:10px 0 4px}
+.v3-ctl{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin:12px 0 0}
+.v3-ctl>label:first-child{font-weight:600;font-size:15px;flex:1 1 220px}
+.v3-ctl input[type=range]{width:100%;height:28px;accent-color:var(--brick)}
+#v3-body>[hidden]{display:none}
 textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
 .warn{color:var(--brick);font-size:14px;margin:6px 0;white-space:pre-line}
 .warn:empty{margin:0}
@@ -222,7 +236,7 @@ body.druck{background:#fff}
 <header class="band" style="padding-bottom:0"><div class="wrap">
 <h1><img class="logo" src="icon.svg" alt="">Hauslabor</h1>
 <p class="lede">Drehen Sie an Wand, Dach, Fenstern, Lüftung und Heizung eines der Beispielhäuser oder Ihres eigenen Hauses und sehen Sie sofort, wo die Wärme hinausgeht, was das im Jahr kostet und was eine Wärmepumpe daraus macht.</p>
-<nav class="jump" aria-label="Abschnitte"><a href="#quick-box" id="jump-quick">Eigenes Haus anlegen</a><a href="#werkzeuge">Planen: Fahrplan, Sommer, Schimmel, Wärmepumpe</a><a href="#haus-info">Grundrisse und Bauteile</a><a href="#werkstatt">Aufbau-Werkstatt</a><a href="#editor">Gebäudedatei</a></nav>
+<nav class="jump" aria-label="Abschnitte"><a href="#quick-box" id="jump-quick">Eigenes Haus anlegen</a><a href="#werkzeuge">Planen: Fahrplan, Sommer, Schimmel, Wärmepumpe</a><a href="#haus-info">Grundrisse und Bauteile</a><a href="#v3-box" id="jump-3d">Haus in 3D</a><a href="#werkstatt">Aufbau-Werkstatt</a><a href="#editor">Gebäudedatei</a></nav>
 </div></header>
 
 <main>
@@ -323,6 +337,7 @@ body.druck{background:#fff}
   <p class="lede" id="plan-lede">Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster.</p>
   <div class="plans" id="plans"></div>
   <div class="scale"><span id="scale-lo"></span><i></i><span id="scale-hi"></span></div>
+  <details class="hl" id="v3-box"><summary>Das Haus in 3D <span>· drehbar, nach Heizlast, U-Wert oder Temperatur gefärbt</span></summary><div class="hl-body" id="v3-body"></div></details>
   <details class="hl" id="hl-box"><summary>So rechnet die Heizlast <span id="hl-sum">· DIN EN 12831-1, Raum für Raum</span></summary>
   <div class="hl-body">
     <p class="lede">Jeder Raum verliert Wärme durch seine Bauteile (Φ<sub>T</sub>) und mit der Luft (Φ<sub>V</sub>), beides proportional zum Temperaturunterschied am kältesten Auslegungstag. Die Raumtemperaturen lassen sich hier einzeln ändern; ein Klick auf eine Zeile oder einen Raum im Grundriss zeigt die Rechnung dieses Raums.</p>
@@ -435,6 +450,14 @@ function validHeating(z) {
     && z.circuits.every(c => c && num(c.theta_v) && num(c.head) && num(c.flow) && Array.isArray(c.rows)
       && c.rows.every(r => r && num(r.theta_r) && num(r.flow) && num(r.kv)));
 }
+function validModel(m) {
+  const num = x => typeof x === "number" && isFinite(x), pt = p => Array.isArray(p) && p.length === 3 && p.every(num);
+  return !!m && Array.isArray(m.size) && m.size.length === 2 && m.size.every(num)
+    && Array.isArray(m.levels) && m.levels.every(l => l && num(l.z))
+    && Array.isArray(m.labels) && m.labels.every(l => l && pt(l.p) && num(l.level))
+    && Array.isArray(m.faces) && m.faces.length > 0
+    && m.faces.every(f => f && num(f.level) && Array.isArray(f.p) && f.p.length > 2 && f.p.every(pt));
+}
 function addHouse(h) {
   const label = String(h.label || "Eigenes Haus").slice(0, 60);
   const key = "eigen:" + label;
@@ -445,6 +468,7 @@ function addHouse(h) {
             Q_ref: typeof h.Q_ref === "number" && h.Q_ref > 0 ? h.Q_ref : null, own: true,
             years: h.years && typeof h.years === "object" && Object.values(h.years).every(y => y && Array.isArray(y.heat_day) && y.overheating) ? h.years : null,
             floors: Array.isArray(h.floors) ? h.floors : null,
+            model3d: validModel(h.model3d) ? h.model3d : null,
             constructions: Array.isArray(h.constructions) ? h.constructions : null,
             heating: validHeating(h.heating) ? h.heating : null,
             heatload: h.heatload && Array.isArray(h.heatload.rooms) ? h.heatload : null,
@@ -715,6 +739,7 @@ function hlCompute(d, over) {
 const TO = {outside: "außen", ground: "Erdreich", unheated: "unbeheizt"};
 function drawHeatLoad() {
   hlDraw();
+  window.HL?.on3d?.();
   window.onRoomTemps?.();         // other parts of the page that use the room temperatures
 }
 function hlDraw() {
@@ -1241,18 +1266,28 @@ function windowClass(U) {
     : U >= 1.0 ? "wie gutes 2-fach- oder einfaches 3-fach-Fenster" : "wie 3-fach-Wärmeschutzglas im gedämmten Rahmen";
 }
 
-function drawParts(h, st) {
+// U-value of every construction as set now: from the workshop, then scaled with the slider of its group
+function uNow(h, st) {
   const cs = (h.constructions || []).filter(c => c && num(c.U) && c.U > 0);
   const over = st.over || {};
   const Ueff = g => {      // mean U of a group with the constructions changed in the workshop
     const gc = cs.filter(c => c.group === g), A = gc.reduce((a, c) => a + c.area, 0);
     return A > 0 ? gc.reduce((a, c) => a + (over[c.name] ? over[c.name].U : c.U) * c.area, 0) / A : null;
   };
+  return Object.fromEntries(cs.map(c => {
+    const U0 = over[c.name] ? over[c.name].U : c.U, grp = h.groups[c.group];
+    const Ug = Ueff(c.group) || (grp && grp.U > 0 ? grp.U : c.U);
+    return [c.name, num(st[c.group]) ? U0 * st[c.group] / Ug : U0];
+  }));
+}
+
+function drawParts(h, st) {
+  const cs = (h.constructions || []).filter(c => c && num(c.U) && c.U > 0);
+  const over = st.over || {}, now = uNow(h, st);
   $("parts").innerHTML = cs.map(c => {
     const ov = over[c.name], U0 = ov ? ov.U : c.U;
     const card = (() => {
-    const grp = h.groups[c.group], Ug = Ueff(c.group) || (grp && grp.U > 0 ? grp.U : c.U);
-    const Unew = num(st[c.group]) ? U0 * st[c.group] / Ug : U0, changed = Math.abs(Unew / U0 - 1) > 0.005;
+    const Unew = now[c.name], changed = Math.abs(Unew / U0 - 1) > 0.005;
     const head = `<h3>${esc(c.label || c.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(c.area)} m²</span></h3>
       <p class="u">U im Bestand <b>${fmt(c.U, 2)}</b> W/m²K${ov ? `, Werkstatt <b>${fmt(U0, 2)}</b>` : ""}${changed ? `, eingestellt <b>${fmt(Unew, 2)}</b>` : ""}</p>`;
     if (c.group === "fenster" || c.group === "tuer") {
@@ -1425,12 +1460,14 @@ function render() {
   try { localStorage.setItem("hauslabor", JSON.stringify(s)); } catch (e) {}
   window.claude?.hot?.snapshot?.(() => s);
   window.HL?.onRender?.();
+  window.HL?.on3d?.();
 }
 
 // what werkzeuge.js (planning tools, quick house, report) needs from this page
 window.HL = {
   $, fmt, esc, axes, path, python, paint, pyStatus, analyseText, setFactor, data: DATA,
-  state: () => s, house: () => H[s.house],
+  state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s),
+  roomTemps: () => H[s.house].heatload ? hlCompute(H[s.house].heatload, hlTemps(s.house)).th : {},
   hasSource: () => !H[s.house].own || !!H[s.house].source,
   houseText: async () => H[s.house].own ? JSON.stringify(H[s.house].source) : (await bundle()).yaml[s.house],
 };
@@ -1523,6 +1560,7 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 </script>
 <script src="werkzeuge.js"></script>
 <script src="heizform.js"></script>
+<script src="ansicht3d.js"></script>
 <script>
 // small results bar at the bottom of narrow screens: shown while the controls are
 // in view and the results above them are not, so a slider shows its effect at once

@@ -50,6 +50,7 @@ Gebäude
    homesweethome.uncertainty
    homesweethome.embodied
    homesweethome.hauslabor
+   homesweethome.model3d
    homesweethome.browser
    homesweethome.simulation
    homesweethome.identification

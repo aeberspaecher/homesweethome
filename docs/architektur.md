@@ -314,6 +314,7 @@ homesweethome/
 ├── details.py         Detailkatalog: Ecke, Deckenauflager, Balkon, Fensterlaibung 
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph            
 ├── typology.py        Pauschal-U-Werte nach Baualter (BAnz AT 04.12.2020 B1), quick_house
+├── model3d.py         Flächen im Raum für die 3D-Ansicht: Umrisse in Außenmaßen, Dachformen, Prüfhinweise
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370)
 ├── uncertainty.py     Monte-Carlo-Unsicherheit der Heizlast, Rangkorrelation (JCGM 101)
 ├── identification.py  2R2C-Grey-Box-Modell des Hauses aus Messdaten (Madsen, Bacher)
@@ -358,6 +359,13 @@ oder JSON im Format von `building.from_dict`) mit Heizlast, Stundensimulation, G
 Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufbau der
 Aufbau-Werkstatt. So gibt es nur eine Implementierung der Bauphysik, und was im Browser
 erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutzers.
+
+Unter den Grundrissen lässt sich „Das Haus in 3D“ aufklappen (`ansicht3d.js`). Die Flächen rechnet
+`model3d.building_3d`: Raumumrisse auf Außenmaße geweitet, Geschosse gestapelt, Dachschrägen aus Neigung, Kniestock und
+Raumhöhe. Die Seite zeichnet sie mit WebGL, ohne Zusatzbibliothek, gefärbt nach Heizlast, U-Wert (mit den Reglern)
+oder Temperatur. Was die Datei nicht sagt, ist vereinfacht: Fenster sitzen gleichmäßig verteilt auf der Außenwand ihrer
+Himmelsrichtung, über einer obersten Decke steht ein angenommenes Satteldach. Bei Häusern mit Umrissen nennt die Ansicht
+Außenkanten ohne Bauteil und Bauteile ohne Außenkante, meist eine falsche Himmelsrichtung.
 
 Der Abschnitt „Planen“ (`werkzeuge.js`) stellt der Gebäudedatei Planungsfragen. Er ruft
 `browser.tool` auf, das die Funktionen von `homesweethome.planning` anbietet; die Datei selbst

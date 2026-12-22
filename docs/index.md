@@ -15,7 +15,7 @@
 - {doc}`api/index`: alle Module, Klassen und Funktionen.
 - [Hauslabor](https://aeberspaecher.github.io/homesweethome/hauslabor/): die Beispielhäuser im Browser, mit Schiebereglern für
   U-Werte, Lüftung, Raumtemperatur und Heizung in drei Klimajahren (kühl, mittel, mild) mit der
-  Stundensimulation über das Jahr, dazu Grundrisse mit der Heizlast je Raum, die
+  Stundensimulation über das Jahr, dazu Grundrisse mit der Heizlast je Raum, eine drehbare 3D-Ansicht, die
   Bauteilaufbauten mit Tauwasser- und Schimmelprüfung, eine Aufbau-Werkstatt, Kosten über die
   Jahre und ein Variantenvergleich. Ein eigenes Haus lässt sich aus einem Dutzend Angaben anlegen
   oder als Gebäudedatei (YAML oder JSON) laden. Die Bibliothek rechnet dafür im Browser auch
