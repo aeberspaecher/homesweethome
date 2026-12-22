@@ -20,6 +20,11 @@ pump_control
     hydraulic separator seen from the boiler and the heat pump.
 heat_pump
     COP model, capacity, bivalence, seasonal performance factor.
+performance_map
+    What a heat pump can do over source and supply temperature: Carnot
+    fraction or datasheet table.
+devices
+    Heat pumps from YAML files, shipped with the package or your own.
 boiler
     Condensing gas boiler: efficiency over the return temperature.
 schematic
@@ -37,7 +42,9 @@ from .hydraulics import HydraulicNetwork, Pipe, Pump, Source, Valve
 from .system import HeatingCircuit, HeatingSystem, Strand, Tap, balance
 from .placement import fill_pressure, heat_pump_balance, move_generator
 from .heat_pump import HeatPump, distance_for_level, seasonal_performance, sound_pressure_level
+from .devices import example_heat_pump, heat_pump_names, load_heat_pump
 
 __all__ = ["Emitter", "log_mean_excess", "HeatingCurve", "HydraulicNetwork", "Pipe", "Pump", "Source",
            "Valve", "HeatingCircuit", "HeatingSystem", "Strand", "Tap", "balance", "HeatPump",
+           "example_heat_pump", "heat_pump_names", "load_heat_pump",
            "fill_pressure", "heat_pump_balance", "move_generator", "distance_for_level", "seasonal_performance", "sound_pressure_level"]
