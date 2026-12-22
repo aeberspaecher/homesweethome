@@ -2,12 +2,14 @@ name: Wolf CHA-Monoblock 16/20
 source: air
 refrigerant: R290
 reference:
-  title: Wolf, Planungsinformation CHA-16/20, Dok. 4801847, Abschnitt 7.1 und 8.7.1
-  url: https://www.heima24.de/shop/images/products/media/pa-wolf-cha-16-20.pdf
+  title: Wolf, Planungsinformation CHA-16/20, Dok. 4801847, S. 47 f., Abschnitt 8.5 und 8.9; Leistungen aus den Kennlinien abgelesen
+  url: https://usercontent.one/wp/green-vision-germany.de/wp-content/uploads/Planungsinformation-CHA-16.pdf
   retrieved: 2026-12-22
-supply_max: 70
+supply_max: {-22: 61, -12: 70}
 source_min: -22
-# Quelle, Vorlauf, COP, Last in kW
+# Quelle, Vorlauf, COP, Last in kW. Die ersten zehn Punkte (DIN EN 14825) stammen aus einer anderen Ausgabe derselben
+# Unterlage (https://www.heima24.de/shop/images/products/media/pa-wolf-cha-16-20.pdf, Abschnitt 8.7.1),
+# maschinell gelesen und nicht am PDF geprüft.
 points:
   - [-10, 35, 2.6, 13.5]
   - [-7, 34, 3.4, 12.0]
@@ -27,10 +29,12 @@ points:
   - [2, 35, 4.6, 9.9]
   - [7, 35, 5.7, 7.3]
 capacity_kW:
-  35: {-7: 16.7}
-  45: {-7: 16.1}
-  55: {-7: 15.9}
-  65: {-7: 14.3}
+  35: {-22: 9.6, -20: 10.71, -15: 13.26, -10: 15.56, -7: 16.65, 2: 18.13, 7: 19.99, 12: 20.03, 20: 19.99}
+  45: {-22: 10.36, -20: 11.29, -15: 13.09, -10: 15.06, -7: 16.12, 2: 18.43, 7: 20, 12: 20.03, 20: 20}
+  55: {-22: 9.47, -20: 10.39, -15: 12.47, -10: 14.67, -7: 15.93, 2: 19.31, 7: 20, 12: 20.02, 20: 20}
+  65: {-22: 7.79, -20: 8.21, -15: 9.23, -10: 12.44, -7: 14.35, 2: 18.77, 7: 20.06, 12: 20.13, 20: 20.03}
 min_capacity_kW:
-  35: {7: 6.3, 12: 7.1}
-  55: {7: 5.9, 12: 6.8}
+  35: {-22: 3.2, -20: 3.48, -15: 4.19, -10: 3.76, -7: 3.67, 2: 5.05, 7: 5.9, 12: 6.55, 20: 7.57}
+  45: {-22: 3.71, -20: 3.76, -15: 3.92, -10: 3.38, -7: 3.26, 2: 4.53, 7: 5.37, 12: 6.02, 20: 7.04}
+  55: {-22: 3.42, -20: 3.96, -15: 4.7, -10: 4.13, -7: 3.85, 2: 4.03, 7: 4.83, 12: 5.32, 20: 6.27}
+  65: {-15: 6.45, -10: 4.87, -7: 4.26, 2: 4.61, 7: 5.52, 12: 5.15, 20: 5.62}

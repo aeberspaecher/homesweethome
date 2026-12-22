@@ -57,11 +57,12 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from .constants import (DHW_DEMAND, DHW_TEMPERATURE, EMITTER_INSTALLATION, HP_HEAD, HP_SUPPLY_ADVISED, KFW458_SPF_MIN,
+from .constants import (DHW_DEMAND, EMITTER_INSTALLATION, HP_HEAD, HP_SUPPLY_ADVISED, KFW458_SPF_MIN,
                         PIPE_FRICTION_MAX, PIPE_FRICTION_OLD, RHO_WATER)
 from .heatload import heat_load
 from .heating_form import DIAMETERS
 from .hvac.emitters import Emitter
+from .hvac.devices import find_heat_pump
 from .hvac.heat_pump import HeatPump, seasonal_performance
 from .hvac.heating_curve import HeatingCurve
 from .hvac.hydraulics import G, M3H, Pipe
@@ -340,7 +341,7 @@ def hydraulics(building, spread, load, power, head=HP_HEAD, flow_min=None):
     return None
 
 
-def _design(building, choice, spread, load, power, sim, price, years, costs, head, flow_min, theta_hp):
+def _design(building, choice, spread, load, power, sim, price, years, costs, head, flow_min, theta_hp, unit=None):
     found = hydraulics(_with_choice(building, choice), spread, load, power, head, flow_min)
     if found is None:
         return None
@@ -350,10 +351,10 @@ def _design(building, choice, spread, load, power, sim, price, years, costs, hea
         return None
     curve = HeatingCurve(o.theta_v, o.theta_v - spread, building.location.theta_e, 20.0)
     hours = int((np.asarray(sim.theta_e) < curve.heating_limit).sum())
-    hp = HeatPump(phi_nominal=1000.0*power, min_modulation=0.3, theta_supply_max=theta_hp)
+    hp = unit or HeatPump(phi_nominal=1000.0*power, min_modulation=0.3, theta_supply_max=theta_hp)
     year = seasonal_performance(sim, hp, curve)
     q_w = DHW_DEMAND*building.heated_area
-    w_w = float(np.mean(q_w/hp.cop(DHW_TEMPERATURE, sim.theta_e)))
+    w_w = hp.hot_water_electricity(q_w, sim.theta_e)
     loud = set(o.loud_valves)
     controllers = [s.name for c in o.building.heating.circuits for s in c.strands if loud & {t.emitter for t in s.taps}]
     items = {"heizkoerper": sum(x.cost for x in choice.values()),
@@ -364,8 +365,13 @@ def _design(building, choice, spread, load, power, sim, price, years, costs, hea
                   year["spf"], (year["Q"] + q_w)/(year["W"] + w_w), year["backup_share"], price, years)
 
 
+def _of_unit(unit, theta_e):
+    """Capacity at A2/W35 in kW and highest supply temperature at the outside temperature of a product."""
+    return float(unit.capacity(2.0, 35.0))/1000, float(unit.map.supply_max(unit.source_temperature(theta_e)))
+
+
 def search(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=20, power=None, costs=None, climate="mittel",
-           head=HP_HEAD, flow_min=None, theta_hp=THETA_HP):
+           head=HP_HEAD, flow_min=None, theta_hp=THETA_HP, unit=None):
     """Search the designs for a building.
 
     Parameters
@@ -390,6 +396,9 @@ def search(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=20, power=N
         Least flow of the heat pump, m^3/h.
     theta_hp : float
         Highest supply temperature of the heat pump, degC. Above it the model leaves the heat to the heating rod.
+    unit : HeatPump, optional
+        A product (`hvac.devices`). Its data replace power (the capacity at A2/W35) and theta_hp (the limit at
+        the design temperature).
 
     Returns
     -------
@@ -400,6 +409,8 @@ def search(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=20, power=N
     today = heat_pump_balance(building, heat_load=hl)
     te = building.location.theta_e
     sim = simulate(building, _year(climate))
+    if unit is not None:
+        power, theta_hp = _of_unit(unit, te)
     if power is None:
         cool = min(today.theta_v, theta_max, theta_hp)
         power = _heat_pump_sizes(sim, hl.phi_HL, HeatingCurve(cool, cool - SPREAD, te, 20.0))[2]
@@ -418,7 +429,7 @@ def search(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=20, power=N
             sets.append({**keep, **c})
     designs = []
     for c in sets:
-        found = [_design(building, c, s, hl, power, sim, price, years, costs, head, flow_min, theta_hp) for s in SPREADS]
+        found = [_design(building, c, s, hl, power, sim, price, years, costs, head, flow_min, theta_hp, unit) for s in SPREADS]
         designs += [d for d in found if d is not None]
     if not designs:
         raise ValueError("Mit diesen Rohren und dieser Pumpe findet die Suche keine Lösung.")
@@ -496,7 +507,7 @@ def _as_dict(d, s, load):
 
 
 def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=20, power=None, costs=None,
-                     climate="mittel", head=None, flow_min=None, theta_hp=THETA_HP, most=8):
+                     climate="mittel", head=None, flow_min=None, theta_hp=THETA_HP, most=8, unit=None):
     """`search` as a dict for the Hauslabor page.
 
     Parameters
@@ -509,10 +520,13 @@ def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=2
         Least flow of the heat pump, l/h.
     most : int
         Largest number of designs returned.
+    unit : dict, optional
+        A product as for `hvac.devices.find_heat_pump`; it replaces power and theta_hp.
 
     Returns
     -------
     dict
+        unit (name of the product or ""),
         phi_HL (W), power (kW), theta_today (degC) and room_today, theta_max, theta_hp, limit (theta, room or ""), years, price, spf_min
         (for the subsidy), costs, cold_rooms (heated rooms without emitter), levels (storey -> m) and designs, by investment. Each
         has tags ("klein", "guenstig"), theta_v, theta_r, spread, room (that sets the supply), invest and its items (EUR),
@@ -527,6 +541,11 @@ def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=2
         raise ValueError("Die Heizkreise passen nicht zu den Räumen: " + "; ".join(issues))
     given = lambda v: None if v in (None, "") else float(v)
     power, head, flow_min = map(given, (power, head, flow_min))
+    if unit:
+        unit = find_heat_pump(unit)
+        power, theta_hp = _of_unit(unit, building.location.theta_e)
+        if float(theta_max) > theta_hp >= 35:
+            raise ValueError(f"{unit.name} schafft am kältesten Tag höchstens {theta_hp:.0f} °C Vorlauf. Bitte einen kühleren Vorlauf oder ein anderes Gerät wählen.")
     if not 35 <= float(theta_max) <= float(theta_hp) <= 80:
         raise ValueError("Der gewünschte Vorlauf muss zwischen 35 °C und dem höchsten Vorlauf der Wärmepumpe liegen, dieser höchstens bei 80 °C.")
     if any(v is not None and not v > 0 for v in (power, head, flow_min)) or not float(price) > 0:
@@ -537,9 +556,9 @@ def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=2
     if unknown or any(not float(v) >= 0 for v in (costs or {}).values()):
         raise ValueError("Kosten dürfen nicht negativ sein." if not unknown else f"Unbekannte Kosten: {', '.join(sorted(unknown))}.")
     s = search(building, float(theta_max), float(price), int(years), power, costs, climate,
-               HP_HEAD if head is None else head*RHO_WATER*G, None if flow_min is None else flow_min/1000, float(theta_hp))
+               HP_HEAD if head is None else head*RHO_WATER*G, None if flow_min is None else flow_min/1000, float(theta_hp), unit or None)
     hl = heat_load(building)
-    return {"phi_HL": _r(s.phi_HL, 0), "power": _r(s.power), "theta_today": _r(s.theta_today), "room_today": s.room_today,
+    return {"unit": unit.name if unit else "", "phi_HL": _r(s.phi_HL, 0), "power": _r(s.power), "theta_today": _r(s.theta_today), "room_today": s.room_today,
             "theta_max": _r(s.theta_max), "theta_hp": _r(float(theta_hp)), "limit": {"theta": s.limit[0], "room": s.limit[1]}, "years": int(years), "price": float(price), "spf_min": KFW458_SPF_MIN,
             "costs": {**COSTS, **(costs or {})}, "levels": {k: _r(v) for k, v in floor_levels(building).items()},
             "cold_rooms": [{"room": r.name, "phi": _r(r.phi_HL, 0)} for r in hl.rooms if r.name in rooms_without_emitter(building)],

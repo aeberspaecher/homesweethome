@@ -158,3 +158,12 @@ def test_page_interface():
     assert "yaml" in json.loads(design_file(text, json.dumps(r["designs"][-1]["change"])))
     for bad in ({"theta_max": 20}, {"costs": {"heizkoerper": -1}}, {"years": 0}, {"power": 0}, {"costs": {"gold": 1}}):
         assert "error" in json.loads(tool("heat_pump_design", text, json.dumps(bad)))
+
+
+def test_design_with_a_product():
+    house = example("einfamilienhaus_1965")
+    r = heat_pump_design(house, unit={"name": "bosch_compress_5800i_12"}, power=5)
+    assert r["unit"].startswith("Bosch") and r["power"] == 12.6 and r["theta_hp"] == 60     # its data win
+    assert all(d["theta_v"] <= 60.5 for d in r["designs"] if d["tags"])
+    with pytest.raises(ValueError, match="höchstens 60 °C"):
+        heat_pump_design(house, theta_max=65, unit={"name": "bosch_compress_5800i_12"})

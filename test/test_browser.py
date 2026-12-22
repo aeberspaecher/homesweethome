@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from homesweethome.browser import analyse, assembly_report, catalogue
+from homesweethome.browser import analyse, assembly_report, catalogue, heat_pump_file
 
 DATA = Path(__file__).resolve().parent.parent/"homesweethome"/"data"/"buildings"
 
@@ -61,3 +61,10 @@ def test_catalogue_lists_every_material_once():
     assert len(keys) == len(set(keys)) == len(list(default_db())) + 1
     assert keys[-1] == "luft"
     assert {g["key"] for g in c["glazings"]} >= {"zweifach", "dreifach"}
+
+
+def test_heat_pump_file():
+    r = json.loads(heat_pump_file("name: X\nsupply_max: 60\npoints: [[7, 35, 4.5]]\ncapacity_kW: {35: {-7: 7}}"))
+    assert r["name"] == "X" and r["power"] == 7.0 and r["supply_max"] == 60 and r["assumptions"]
+    assert "Zeile 2" in json.loads(heat_pump_file("a: 1\nb: [1"))["error"]
+    assert "capacity_kW" in json.loads(heat_pump_file("name: X"))["error"]

@@ -2,14 +2,15 @@ name: Bosch Compress 5800i AW, 7 OR-S
 source: air
 refrigerant: R290
 reference:
-  title: Bosch, Produktblatt 6721110843 (2025/09), Punkte nach DIN EN 14825; größte Leistung bei A2 und A7 aus dem Datenblatt Compress 5800i AW (09-2026)
-  url: https://nefit-nl-nl-b.boschhc-documents.com/download/pdf/file/6721110843
+  title: Bosch, Planungsunterlage 6721891866 (2025/04), S. 14 bis 19 und Abschnitt 6.3.1; Punkte nach DIN EN 14825 aus dem Produktblatt 6721110843 (2025/09)
+  url: https://bosch-de-de.boschhc-documents.com/download/pdf/file/6721891866.pdf
   retrieved: 2026-12-22
-note: "Im Heizbetrieb höchstens 60 °C (Meier Tobler; Buderus WLW176i, Planungsunterlage 2024/04). Das spanische Datenblatt nennt 75 °C. COP bei A2/W42 aus dem EU-Produktdatenblatt (3,47), das Produktblatt druckt 2,64."
+# Produktblatt: https://nefit-nl-nl-b.boschhc-documents.com/download/pdf/file/6721110843
+note: "Im Heizbetrieb höchstens 60 °C, zur Warmwasserbereitung 75 °C (Planungsunterlage S. 4). Leistungen und die COP bei W35, W45 und W55 bis −7 °C sind aus den Kennlinien abgelesen, bei voller Leistung. COP bei A2/W42 aus dem EU-Produktdatenblatt (3,47), das Produktblatt druckt 2,64."
 supply_max: 60
 source_min: -20
-# aus Prüfpunkten bei A2/W30 bis W35 (10 und 12 OR-T auch A7/W35) mit großer und kleiner Last
-part_load_gain: 1.0
+# aus den Prüfpunkten bei A2/W35 und A7/W35 mit großer und kleiner Last
+part_load_gain: 0.9
 # Quelle, Vorlauf, COP, Last in kW
 points:
   - [-10, 35, 2.23, 5.86]
@@ -22,12 +23,26 @@ points:
   - [2, 42, 3.47, 3.5]
   - [7, 36, 4.68, 2.45]
   - [12, 30, 5.75, 1.8]
-  - [2, 35, 2.81, 7.08]
-  - [7, 35, 2.61, 7.97]
-  - [7, 35, 4.28, 4.25]
+  - [2, 35, 2.83, 7.09]
+  - [2, 35, 4.06, 2.87]
+  - [7, 35, 3.07, 7.97]
+  - [7, 35, 4.85, 2.84]
+  - [7, 55, 2.64, 7.45]
+  - [-20, 35, 2.03, 5.04]
+  - [-15, 35, 2.22, 5.88]
+  - [-7, 35, 2.36, 6.75]
+  - [-20, 45, 1.78, 4.74]
+  - [-15, 45, 1.96, 5.23]
+  - [-10, 45, 2.11, 6.05]
+  - [-7, 45, 2.12, 5.71]
+  - [-20, 55, 1.59, 3.65]
+  - [-15, 55, 1.74, 5.06]
+  - [-7, 55, 1.85, 5.07]
 capacity_kW:
-  35: {-15: 5.83, -7: 6.7, 2: 7.1, 7: 7.97}
-  55: {-10: 5.21, -7: 5.94, 2: 5.7, 7: 7.45}
-  65: {2: 5.2, 7: 5.7}
+  35: {-20: 5.04, -15: 5.88, -10: 5.91, -7: 6.75, 2: 7.13, 7: 8.02, 15: 9.91, 20: 10.09}
+  45: {-20: 4.74, -15: 5.23, -10: 6.05, -7: 5.71, 2: 7.08, 7: 7.85, 15: 9.04, 20: 10}
+  55: {-20: 3.65, -15: 5.06, -10: 5.24, -7: 5.07, 2: 5.75, 7: 7.49, 15: 8.55, 20: 8.86}
 min_capacity_kW:
-  35: {12: 1.85}
+  35: {-20: 1.98, -15: 1.32, -10: 1.6, -7: 1.78, 2: 1.91, 7: 1.67, 15: 2.02, 20: 2.26}
+  45: {-20: 1.77, -15: 1.12, -10: 1.39, -7: 1.55, 2: 1.68, 7: 1.4, 15: 1.85, 20: 2.08}
+  55: {-20: 1.71, -15: 1.07, -10: 1.31, -7: 1.47, 2: 1.59, 7: 1.31, 15: 1.71, 20: 2.01}

@@ -39,7 +39,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from ..constants import HP_APPROACH, HP_CDH, HP_EXERGETIC_EFFICIENCY, SOUND_DIRECTIVITY
+from ..constants import DHW_TEMPERATURE, HP_APPROACH, HP_CDH, HP_EXERGETIC_EFFICIENCY, SOUND_DIRECTIVITY
 from .performance_map import CarnotMap, PerformanceMap, cop_carnot
 
 
@@ -176,6 +176,15 @@ class HeatPump:
     def capacity(self, theta_e, theta_supply=35.0):
         """Largest heating power in W at the outside and supply temperature (degC)."""
         return self.map.capacity(self.source_temperature(theta_e), theta_supply)
+
+    def hot_water_electricity(self, Q, theta_e, theta_supply=DHW_TEMPERATURE):
+        """Electricity in kWh for the heat Q (kWh), spread evenly over the hours of theta_e.
+
+        In hours in which the unit cannot reach theta_supply the water is heated electrically.
+        """
+        cop = np.asarray(self.cop(theta_supply, theta_e))
+        reached = self.map.supply_max(self.source_temperature(theta_e)) >= theta_supply
+        return float(np.mean(Q/np.where(reached, cop, 1.0)))
 
     def bivalence_point(self, heat_load, theta_e_design=-12.0, theta_i=20.0, heating_limit=15.0,
                         curve=None):

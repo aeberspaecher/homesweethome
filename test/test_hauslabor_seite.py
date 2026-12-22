@@ -10,6 +10,7 @@ import pytest
 
 from homesweethome.building import Construction
 from homesweethome.heating_comparison import GAS_HS_HI, PRICES
+from homesweethome.hvac.devices import example_heat_pump, from_text, heat_pump_names
 from homesweethome.planning import _new_window
 
 PAGE = Path(__file__).resolve().parent.parent/"docs"/"_extra"/"hauslabor"
@@ -33,6 +34,14 @@ def test_prices_and_glazings_of_the_page_are_those_of_the_library():
         assert _new_window(window, name).U == pytest.approx(U, abs=0.005)
 
 
+def test_heat_pumps_of_the_page_are_those_of_the_library():
+    units = json.loads(re.search(r"^const UNITS = (\[.*?^\]);", TOOLS, re.M | re.S).group(1))
+    assert units == [[n, example_heat_pump(n).name] for n in heat_pump_names()]
+    # the template for an own unit is a valid file with nothing left to assume but the gain in part load
+    own = from_text(re.search(r"^const UNIT_FILE = `(.*?)`;", TOOLS, re.M | re.S).group(1))
+    assert own.name == "Meine Wärmepumpe" and len(own.assumptions) == 1
+
+
 def test_every_tool_is_in_the_report_lists():
     keys = [k for k, _ in json.loads(re.search(r"^const LIST = (\[\s*\[.*?\]\s*\]);", TOOLS, re.M | re.S).group(1))]
     for table in ("READ", "NAME", "SUM"):
@@ -43,7 +52,7 @@ def test_every_tool_is_in_the_report_lists():
 
 
 def test_what_is_stored_per_house_goes_with_the_house():
-    stored = set(re.findall(r'"hauslabor(-\w+)"', INDEX + TOOLS)) - {"-preise", "-yaml", "-zu"}      # not per house
+    stored = set(re.findall(r'"hauslabor(-\w+)"', INDEX + TOOLS)) - {"-preise", "-yaml", "-zu", "-waermepumpen"}      # not per house
     removed = re.search(r'\["-eigen".*?\]', INDEX).group(0)
     assert "-werkzeuge" in stored
     assert stored <= set(re.findall(r'"(-\w+)"', removed))
