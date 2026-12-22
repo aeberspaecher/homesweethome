@@ -267,7 +267,7 @@ homesweethome/
 ├── identification.py  2R2C-Grey-Box-Modell des Hauses aus Messdaten (Madsen, Bacher)
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen
-├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung
+├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung, kleine Hebel
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser
 ├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026), CO₂-Preis, Biotreppe des GModG
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv
@@ -279,6 +279,7 @@ homesweethome/
     ├── heating_curve.py Heizkurve: Vorlauf über Außentemperatur
     ├── hydraulics.py    Rohrnetz, Ventile, Pumpen, Mischer, Weiche (Newton-Verfahren)
     ├── heat_pump.py     COP, Leistung, Bivalenz, JAZ; Kennfeld aus Datenblatt
+    ├── boiler.py        Brennwertkessel: Wirkungsgrad aus der Verbrennung über dem Rücklauf
     ├── schematic.py     Hydraulikschema, Rohre nach Wassertemperatur gefärbt
     └── examples.py      Beispielanlagen
 data/ im Paket: materials.csv, hygric.csv, radiators.csv, u_pauschal.csv, buildings/*.yaml
@@ -318,6 +319,7 @@ fragt nur ab und zeichnet:
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
+| Kleine Hebel (aufklappbar unter den Werkzeugen, nicht im Bericht) | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
 
 Die Kosten der Maßnahmen (`planning.COSTS`) und die Streuungen der U-Werte
 (`planning.KNOWLEDGE`) sind Annahmen. Der Bericht sammelt die gerechneten Werkzeuge

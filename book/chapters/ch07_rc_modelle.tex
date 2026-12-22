@@ -211,6 +211,15 @@ bestimmt aus stündlichen Messungen ein 2R2C-Modell des ganzen Hauses und rechne
 Aufheizen nach der Nachtabsenkung und Auskühlen bei einem Heizungsausfall.
 \end{computebox}
 
+\begin{hebelbox}{lohnt die Nachtabsenkung bei mir?}
+Was die Absenkung spart, hängt an der Zeitkonstante des Hauses. Das aus Messdaten angepasste
+2R2C-Modell kennt sie: Mit 20 auf \SI{16}{\celsius} von 22 bis 6~Uhr spart das Haus von 1965
+(\SI{43}{\hour}) von Januar bis März gut \SI{8}{\percent}, dasselbe Modell mit \SI{40}{\percent}
+der Verluste (\SI{108}{\hour}) knapp \SI{6}{\percent} von einem viel kleineren Verbrauch. Zwei
+Wochen eigene Messwerte geben die Zahl für das eigene Haus; mit begrenzter Heizleistung oder
+einer Wärmepumpe wird sie kleiner (\notebook{331}).
+\end{hebelbox}
+
 \begin{problems}
 \item Zeigen Sie, dass die Matrix $\mat K$ in \eqref{eq:zustandsraum} symmetrisch
   ist und dass $\vec\theta\T\mat K\vec\theta > 0$ für $\vec\theta \neq 0$ gilt, wenn
