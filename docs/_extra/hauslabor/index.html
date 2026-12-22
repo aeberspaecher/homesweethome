@@ -192,12 +192,14 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 .ws-top label[hidden]{display:none}
 button:disabled{opacity:.55;cursor:default}
 button.mini{min-height:36px;min-width:36px;padding:2px 8px}
-#m-table td{vertical-align:middle}
-#m-table tr{cursor:default}
-#m-table .chk{white-space:normal}
+#m-table td,#ht-table td{vertical-align:middle}
+#m-table tr,#ht-table tr{cursor:default}
+#m-table .chk,#ht-table .chk{white-space:normal}
 #m-table tr.off td:not(:first-child){opacity:.5}
 #m-table select{min-height:36px;padding:2px 6px}
 .tool .bar{grid-template-columns:minmax(6em,11em) minmax(0,1fr) 5.5em}
+.stack{display:grid;grid-template-columns:minmax(6em,8em) minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:8px 0;font-size:15px}.stack div{display:flex;gap:2px;height:20px}.stack i{display:block;border-radius:0 4px 4px 0}.stack i:first-child{border-radius:0;opacity:.5}.stack em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+:root{--h-gas:light-dark(#b5452b,#e0765a);--h-waermepumpe:light-dark(#2f6fa8,#4d8fcc);--h-hybrid:light-dark(#c98a00,#b98a1f);--h-pellets:light-dark(#2f8a5b,#3d9a6a);--h-fernwaerme:light-dark(#7d5bb5,#9b7fd0)}
 table.heat td:not(:first-child){text-align:center}
 .ce-field th,.ce-field td{padding:5px 4px!important}.ce-field th:not(:first-child){text-align:center!important;font-size:12px}
 .ws-top.now{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
@@ -255,6 +257,7 @@ body.druck{background:#fff}
 #bericht h4{font-size:11pt;margin:8pt 0 3pt}#bericht .legend{font-size:8.5pt;margin:3pt 0}
 #bericht .part{padding:8pt}#bericht .parts{gap:8pt}#bericht .part>svg{max-height:62mm}#bericht .part .u{font-size:8.5pt;margin:2pt 0 4pt}
 #bericht .badges{margin-top:5pt;gap:4pt}#bericht .badge{font-size:8pt;padding:1pt 6pt}#bericht .tscale{margin:6pt 34px 14pt 14px}
+#bericht .stack{grid-template-columns:9em minmax(0,1fr) 7em;font-size:9pt;margin:3pt 0;break-inside:avoid}#bericht .stack div{height:10pt}
 #bericht .bar{grid-template-columns:15em minmax(0,1fr) 6em;font-size:9pt;margin:2pt 0}#bericht .bar i{height:9pt}
 #bericht .multi{grid-template-columns:11em minmax(0,1fr) 10em;font-size:9pt;margin:3pt 0}
 #bericht .note,#bericht .lede{max-width:none}

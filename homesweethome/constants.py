@@ -272,6 +272,10 @@ PRIMARY_ENERGY_FACTOR = {"gas": 1.1, "oel": 1.1, "strom": 1.8, "holz": 0.2}
 #: energy (GEG/GModG Anlage 9: gas 240, oil 310, grid electricity 560,
 #: wood 20 g/kWh).
 CO2_FACTOR = {"gas": 0.240, "oel": 0.310, "strom": 0.560, "holz": 0.020}
+#: Assumed emission factors of coming years in kg/kWh, linear between (year, value) and constant
+#: outside: electricity from today's factor to 0.05 in 2045; district heating from 0.20 (assumed mean
+#: today) to 0.05 as the Wärmeplanungsgesetz asks for 30 % renewable heat from 2030, 80 % from 2040.
+CO2_PATH = {"strom": [(2025, 0.560), (2045, 0.05)], "fernwaerme": [(2025, 0.20), (2045, 0.05)]}
 #: Upper limits of the energy efficiency classes of residential buildings,
 #: final energy in kWh/(m^2 a) (GEG/GModG Anlage 10); above the last: H.
 EFFICIENCY_CLASSES = [("A+", 30.0), ("A", 50.0), ("B", 75.0), ("C", 100.0), ("D", 130.0),
@@ -444,17 +448,24 @@ BEG_EM_MIN_INVEST = 300.0
 #: occupiers replacing an old fossil heating; minus 4 points every half year
 #: from 01.02.2027, gone for applications from 01.08.2028), income bonus by
 #: taxable household income (EUR; one child under 18 lowers the income by
-#: 10000 EUR once), largest total rate and eligible cost of the first dwelling
-#: (minus 750 EUR every half year from 01.02.2027).
+#: 10000 EUR once), largest total rate (income up to the limit; everyone else) and
+#: eligible cost of the first dwelling (minus 750 EUR every half year from 01.02.2027).
+#: The two largest rates: KfW, Merkblatt 458, Stand 09/2026.
 KFW458_BASE = 0.30
 KFW458_CLIMATE_BONUS = 0.16
 KFW458_INCOME_BONUS = [(30000.0, 0.40), (40000.0, 0.30), (50000.0, 0.10)]
 KFW458_CHILD_INCOME_REDUCTION = 10000.0
-KFW458_MAX_RATE = 0.80
+KFW458_MAX_RATE = [(30000.0, 0.80), (float("inf"), 0.70)]
 KFW458_COST_CAP = (28000.0, 15000.0, 8000.0)
 KFW458_STEP_START = "2027-02-01"
 KFW458_CLIMATE_BONUS_STEP = 0.04
 KFW458_COST_CAP_STEP = 750.0
+#: Base rate for heat pumps not made in the EU or an associated country, from this date:
+#: BEG EM vom 17.08.2026, Nr. 8.4.1 c and 8.4.6, halves the base rate of heat pumps in 2027 and
+#: gives 15 points back for an EU origin. The date is that of the draft of 18.11.2026 and
+#: not final (state of December 2026).
+KFW458_BASE_HP_NON_EU = 0.15
+KFW458_HP_ORIGIN_START = "2027-07-01"
 
 # --- Ventilation of dwellings (DIN 1946-6:2019-12, UBA) -----------------------
 #: Total outside air flow of a dwelling for nominal ventilation in m^3/h,

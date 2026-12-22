@@ -49,9 +49,11 @@ import numpy as np
 
 from .constants import (CO2_PRICE_BEHG, CO2_PRICE_FACTOR, CO2_PRICE_SCENARIOS, VAT,
                         BEG_EM_CAPS, BEG_EM_ISFP_BONUS, BEG_EM_MIN_INVEST, BEG_EM_RATE,
-                        KFW458_BASE, KFW458_CHILD_INCOME_REDUCTION, KFW458_CLIMATE_BONUS,
+                        KFW458_BASE, KFW458_BASE_HP_NON_EU, KFW458_CHILD_INCOME_REDUCTION,
+                        KFW458_CLIMATE_BONUS,
                         KFW458_CLIMATE_BONUS_STEP, KFW458_COST_CAP, KFW458_COST_CAP_STEP,
-                        KFW458_INCOME_BONUS, KFW458_MAX_RATE, KFW458_STEP_START, GAS_BIO_SHARE, GAS_BIO_SHARE_START)
+                        KFW458_HP_ORIGIN_START, KFW458_INCOME_BONUS, KFW458_MAX_RATE, KFW458_STEP_START,
+                        GAS_BIO_SHARE, GAS_BIO_SHARE_START)
 
 
 def annuity_factor(rate, years):
@@ -124,19 +126,24 @@ def _half_years_since(date, start=KFW458_STEP_START):
 
 
 def kfw458_rate(owner_occupier=True, replaces_fossil=True, taxable_income=None, children=False,
-                date="2026-12-20"):
-    """Subsidy rate of KfW 458 (heating), as a fraction, for an application on `date`."""
-    rate = KFW458_BASE
+                date="2026-12-20", non_eu_heat_pump=False):
+    """Subsidy rate of KfW 458 (heating), as a fraction, for an application on `date`.
+
+    Base rate, climate speed bonus and income bonus, together at most 80 % up to
+    30000 EUR of taxable income (one child lowers the income by 10000 EUR) and 70 %
+    above. `non_eu_heat_pump`: a heat pump made outside the EU, whose base rate is
+    halved from `constants.KFW458_HP_ORIGIN_START`.
+    """
+    halved = non_eu_heat_pump and str(date) >= KFW458_HP_ORIGIN_START
+    rate = KFW458_BASE_HP_NON_EU if halved else KFW458_BASE
     steps = _half_years_since(date)
     if owner_occupier and replaces_fossil:
         rate += max(KFW458_CLIMATE_BONUS - KFW458_CLIMATE_BONUS_STEP*steps, 0.0)
+    income = float("inf")
     if owner_occupier and taxable_income is not None:
         income = taxable_income - (KFW458_CHILD_INCOME_REDUCTION if children else 0.0)
-        for limit, bonus in KFW458_INCOME_BONUS:
-            if income <= limit:
-                rate += bonus
-                break
-    return min(rate, KFW458_MAX_RATE)
+        rate += next((bonus for limit, bonus in KFW458_INCOME_BONUS if income <= limit), 0.0)
+    return min(rate, next(top for limit, top in KFW458_MAX_RATE if income <= limit))
 
 
 def kfw458_cost_cap(dwellings=1, date="2026-12-20"):

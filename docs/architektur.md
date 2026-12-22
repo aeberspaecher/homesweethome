@@ -323,6 +323,7 @@ homesweethome/
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen
 ├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung, kleine Hebel
+├── heating_comparison.py Gaskessel, Wärmepumpe, Hybrid, Pellets und Fernwärme über die Jahre: Kosten, Förderung, CO₂
 ├── thermal_response.py Hitzewoche mit Wärmebilanz, Auskühlen und Nachtabsenkung, Bauteil am heißen Tag
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser
 ├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026), CO₂-Preis, Biotreppe des GModG
@@ -394,6 +395,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Schimmel an Ecken | `cold_corners` | `details` (2D-FEM), f_Rsi |
 | Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
+| Heizungen im Vergleich | `heating_comparison.compare_heating` | `simulation`, `hvac.heat_pump`, `economics` (KfW 458, CO₂-Preis, Biotreppe); Rechnung aus Notebook 440 (Heizungen im Vergleich) |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
 | Wärmepumpe und Abgleich | `heat_pump_circuits` | `hvac.placement`, `hvac.system`; braucht `heating`, das Formular darüber trägt es ein |
 | Warmwasser und Zirkulation | `dhw.hot_water` | `dhw` (Speicher, Rohr über den Tag), `hvac.heat_pump`, DVGW W 551; hängt nicht an der Hülle |
@@ -421,6 +423,10 @@ für den Druck. Er soll ohne die Seite lesbar sein: Zu jedem Teil stehen Frage, 
 Eingaben, die Maßnahmen mit Kosten und Förderung, am Ende die Begriffe. Das Hydraulikschema der Wärmepumpe zeichnet `scripts/make_hauslabor_schema.py`:
 
 ![Hydraulikschema der Wärmepumpe mit Heizkörpern und Fußbodenheizung](_extra/hauslabor/schema_wp.svg)
+
+Der Heizungsvergleich zeigt daneben die Gas-Hybridheizung, bei der die Wärmepumpe den Rücklauf vorwärmt:
+
+![Hydraulikschema der Gas-Hybridheizung mit Wärmepumpe, Gaskessel und Heizkörpern](_extra/hauslabor/schema_hybrid.svg)
 
 Jeder Modul-Docstring nennt Norm, Literatur und Vereinfachungen; normative
 Konstanten stehen mit Quelle in `constants.py`. Abhängigkeiten sind nur NumPy und

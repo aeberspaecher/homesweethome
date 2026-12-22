@@ -8,7 +8,7 @@ window.HILFE = (() => {
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 340: "340_thermische_behaglichkeit",
-  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser",
+  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 621: "621_keller_und_sockel"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
@@ -163,6 +163,19 @@ const TOPICS = [
   <p><b>Lesen:</b> Wo die rote Linie die gestrichelte trifft, stimmen Rechnung und Verbrauch überein. Darunter steht, um wie viel Grad die Räume dafür kühler oder wärmer sein müssten als in der Norm.</p>
   <p>Die Anpassung gilt nur für die Zahlen oben. Zurück geht es mit „Zurücknehmen“ unter den Kennzahlen. Der Fahrplan rechnet weiter ohne sie.</p>
   <p class="h-tip">Mehr in ${NB(330, "Energiesignatur aus dem Verbrauch")}.</p>`},
+{id: "heat", g: "heizen", t: "Heizungen im Vergleich", tool: "heat", k: "gaskessel wärmepumpe hybrid pellets fernwärme heizungstausch kfw 458 förderung biotreppe co2-preis amortisation lohnt", b: `
+  <p>Der alte Kessel muss raus. Was kostet welche neue Heizung in Ihrem Haus über die Jahre, und wie viel CO₂ verursacht sie?</p>
+  <ol><li>Heizungen ankreuzen, die infrage kommen. Fernwärme nur, wenn es ein Netz gibt.</li>
+  <li>Anschaffung, Wartung und Preise prüfen. Voreingestellt sind grobe Richtwerte für ein Einfamilienhaus, Angebote sind besser. Größere Heizkörper für die Wärmepumpe rechnet das Werkzeug selbst dazu.</li>
+  <li>Angaben zur Förderung wählen und auf „Heizungen vergleichen“ klicken.</li></ol>
+  <p><b>Lesen:</b> Im Balken ist hell die Anschaffung nach Förderung, kräftig der Betrieb. Im Liniendiagramm hat sich die teurere Heizung bezahlt gemacht, sobald ihre Linie die andere kreuzt. „Summe je nach CO₂-Preis“ zeigt die Spanne vom niedrigen bis zum hohen Szenario.</p>
+  <ul><li><b>Gaskessel:</b> bekommt keine Förderung und muss ab 2029 einen wachsenden Anteil Biogas verbrennen.</li>
+  <li><b>Gas-Hybrid:</b> Eine kleine Wärmepumpe heizt fast immer, der Kessel hilft bei Kälte. Die Heizkörper bleiben, wie sie sind.</li>
+  <li><b>Antrag:</b> Klimabonus und Kostengrenze sinken ab Februar 2027 jedes halbe Jahr. Erst den Antrag stellen, dann den Auftrag fest erteilen.</li>
+  <li><b>Wärmepumpe aus der EU:</b> Für andere soll die Förderung 2027 um 15 Punkte sinken. Gerechnet wird mit dem 1. Juli 2027, das ist erst ein Entwurf.</li></ul>
+  <p>Mit „nach den Maßnahmen“ sehen Sie den Vergleich im sanierten Haus. Die Sanierung selbst ist in den Summen nicht enthalten.</p>
+  <img class="h-schema" src="schema_hybrid.svg" alt="Hydraulikschema der Gas-Hybridheizung: Die Wärmepumpe wärmt den Rücklauf vor, der Gaskessel heizt nach">
+  <p class="h-tip">Größe, Schall und Strom der Wärmepumpe: ${L("hp", "Wärmepumpe und PV")}. Hintergrund in ${NB(440, "Heizungen im Vergleich")}.</p>`},
 {id: "hp", g: "heizen", t: "Wärmepumpe und PV", tool: "hp", k: "photovoltaik batterie schall nachbar heizstab bivalenzpunkt jahresarbeitszahl eigenverbrauch autarkie", b: `
   <p>Welche Größe passt, was hört der Nachbar, und wie viel Strom kommt vom Dach?</p>
   <ul><li><b>Leistung bei A2/W35:</b> leer lassen, dann schlägt die Rechnung eine vor.</li>
@@ -276,6 +289,7 @@ const WORDS = [["Arbeitszahl, Jahresarbeitszahl", "Wärme, die eine Wärmepumpe 
   ["BEG, KfW 458, iSFP", "Bundesförderung für effiziente Gebäude, ihr Zuschuss für neue Heizungen und der geförderte individuelle Sanierungsfahrplan."],
   ["Bivalenzpunkt", "Außentemperatur, unter der die Wärmepumpe allein nicht mehr reicht."],
   ["Endenergie, Klasse", "Gekaufte Energie (Gas, Strom) je Jahr und Quadratmeter Wohnfläche. A+ ist die beste Klasse, H die schlechteste."],
+  ["Gas-Hybrid", "Kleine Wärmepumpe und Gaskessel in einer Heizung. Die Wärmepumpe läuft fast immer, der Kessel hilft bei Kälte."],
   ["f<sub>Rsi</sub>", "Temperaturfaktor der kältesten Stelle: 1 heißt so warm wie der Raum, 0 so kalt wie draußen. Gefordert sind mindestens 0,70."],
   ["Heizlast", "Leistung, die das Haus am kältesten Tag der Norm braucht, um warm zu bleiben, in Kilowatt (kW)."],
   ["Heizstab", "Elektrische Zusatzheizung der Wärmepumpe."],
