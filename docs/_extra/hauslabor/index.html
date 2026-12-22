@@ -57,6 +57,7 @@ button{cursor:pointer;font-weight:600}
 button[aria-pressed=true]{background:var(--brick);color:#fff;border-color:var(--brick)}
 :focus-visible{outline:3px solid var(--cold);outline-offset:2px}
 .load{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 12px}
+.load[hidden]{display:none}
 .load .hint{color:var(--mute);font-size:13px;flex:1 1 16em}
 .pre{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -257,6 +258,9 @@ body.druck{background:#fff}
     <div><label for="heizung">Heizung</label><select id="heizung"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
     <div style="grid-column:1/-1"><label for="klima">Klimajahr</label><select id="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select><small class="sub-hint" id="klima-hint">Die Notebooks und das Büchlein rechnen mit dem Jahr <code>synthetic_year()</code> (9,5 °C, anderes Wetter); ihre Heizwärme liegt deshalb einige Prozent neben der Zahl hier, beim Einfamilienhaus 1965 etwa 36,7 statt 35,5 MWh.</small></div>
   </div>
+  <div class="load" id="weg-box" hidden><button type="button" id="weg">Dieses Haus löschen</button></div>
+  <div class="load" id="weg-frage" role="group" aria-labelledby="weg-text" hidden><span id="weg-text" style="flex:1 1 100%"></span>
+    <button type="button" id="weg-ja">Endgültig löschen</button><button type="button" id="weg-nein">Abbrechen</button></div>
   <div class="load"><input type="file" id="eigen-datei" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
     <button type="button" id="eigen-laden">Gebäudedatei öffnen</button>
     <span class="hint" id="eigen-hint">YAML oder JSON im Gebäudeformat der Bibliothek (wie die Beispielhäuser, siehe <a href="#editor">unten</a>) oder die Datei von <code>save_house</code>. Gerechnet wird in Ihrem Browser; die Datei verlässt Ihr Gerät nicht.</span></div>
@@ -402,6 +406,7 @@ body.druck{background:#fff}
 <script>
 {
 const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
 const fmt = (x, d = 0) => x.toLocaleString("de-DE", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−");
 const GROUPS = [
   {k: "wand", name: "Außenwände", min: 0.1, max: 2.0, step: 0.01},
@@ -479,7 +484,7 @@ function addHouse(h) {
 function ownHouses() { try { return JSON.parse(localStorage.getItem("hauslabor-eigen")) || {}; } catch (e) { return {}; } }
 for (const h of Object.values(ownHouses())) if (validHouse(h)) addHouse(h);
 function fillHouses() {
-  $("haus-wahl").innerHTML = Object.entries(H).map(([k, h]) => `<option value="${k}">${h.label.replace(/[<&]/g, "")}</option>`).join("");
+  $("haus-wahl").innerHTML = Object.entries(H).map(([k, h]) => `<option value="${esc(k)}">${esc(h.label)}</option>`).join("");
 }
 
 fillHouses();
@@ -589,7 +594,6 @@ function drawMonths(m, k) {
   }).join("") + `<text x="0" y="12" font-size="13" fill="var(--mute)">MWh</text>`;
 }
 
-const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
 const num = x => typeof x === "number" && isFinite(x);
 const heat = t => {          // 0..1 -> light to brick red
   const a = [251, 227, 214], b = [181, 69, 43];
@@ -849,6 +853,30 @@ function storeOwn(key, h) {
   const own = ownHouses(); own[key] = h;
   try { localStorage.setItem("hauslabor-eigen", JSON.stringify(own)); } catch (err) {}
 }
+// Remove an own house with everything stored under its key, also from the stores of the
+// page's former name (see the top), which would otherwise keep a copy. False if the
+// browser refused to write.
+function deleteOwn(key) {
+  try {
+    for (const page of ["hauslabor", "hausregler"]) for (const k of ["-eigen", "-varianten", "-raumtemp", "-abgleich"]) {
+      const text = localStorage.getItem(page + k);
+      if (text === null) continue;
+      let all = null;
+      try { all = JSON.parse(text); } catch (e) {}
+      if (!all || !(key in all)) continue;
+      delete all[key];
+      localStorage.setItem(page + k, JSON.stringify(all));
+    }
+  } catch (e) { return false; }
+  delete H[key];
+  lastResult = null;
+  return true;
+}
+function askDelete(open) {
+  const own = !!H[s.house].own;
+  $("weg-box").hidden = !own || open;
+  $("weg-frage").hidden = !own || !open;
+}
 function showHouse(h) {
   const key = addHouse(h);
   storeOwn(key, h);
@@ -859,7 +887,7 @@ function showHouse(h) {
     + (H[key].Q_ref ? "" : " Ohne Referenzsimulation: Heizwärme nicht kalibriert.");
   return key;
 }
-let lastResult = null;
+let lastResult = null, askedHouse = null;   // askedHouse: the house the delete button stands for
 async function analyseText(text) {
   $("ed-warn").textContent = "";
   let h = null;
@@ -1421,6 +1449,7 @@ function render() {
   $("heizung").value = s.heat;
   $("klima").value = s.klima || "mittel";
   $("haus-wahl").value = s.house;
+  if (askedHouse !== s.house) { askedHouse = s.house; askDelete(false); }
   const m = model(s), k = calib(s);
   const e = energy(s, m, k), e0 = energy(base, ref, k);
   const pct = (a, b) => b ? (a < b ? "−" : "+") + fmt(Math.abs(100 * (a / b - 1))) + " % zum Bestand" : "";
@@ -1488,6 +1517,23 @@ $("wrg").addEventListener("change", e => { s.wrg = e.target.checked; s.preset = 
 $("heizung").addEventListener("change", e => { s.heat = e.target.value; base.heat = s.heat; render(); });
 $("klima").addEventListener("change", e => { s.klima = base.klima = e.target.value; ref = model(base); render(); });
 function selectHouse(key) { const heat = s.heat; base = defaults(key); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); }
+$("weg").addEventListener("click", () => {
+  const n = (variants()[s.house] || []).length;
+  $("weg-text").textContent = `„${H[s.house].label.replace(/ \(eigenes\)$/, "")}“ löschen? `
+    + (n ? `${n === 1 ? "Eine gespeicherte Variante" : n + " gespeicherte Varianten"} und die Einstellungen zu diesem Haus gehen` : "Die Einstellungen zu diesem Haus gehen")
+    + " mit verloren. Der Text im Editor unten bleibt stehen.";
+  askDelete(true);
+  $("weg-nein").focus();
+});
+$("weg-nein").addEventListener("click", () => { askDelete(false); $("weg").focus(); });
+$("weg-ja").addEventListener("click", () => {
+  const key = s.house, label = H[key].label.replace(/ \(eigenes\)$/, "");
+  if (!deleteOwn(key)) { askDelete(false); $("eigen-hint").textContent = "Der Browser lässt das Löschen nicht zu."; return; }
+  fillHouses();
+  selectHouse(Object.keys(H).find(k => H[k].own) || "einfamilienhaus_1965");
+  $("eigen-hint").textContent = `„${label}“ ist gelöscht.`;
+  $("haus-wahl").focus();
+});
 $("eigen-laden").addEventListener("click", () => $("eigen-datei").click());
 $("eigen-datei").addEventListener("change", async e => {
   const f = e.target.files[0];

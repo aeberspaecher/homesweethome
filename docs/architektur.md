@@ -361,6 +361,10 @@ Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufba
 Aufbau-Werkstatt. So gibt es nur eine Implementierung der Bauphysik, und was im Browser
 erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutzers.
 
+Eigene Häuser liegen nur im `localStorage` des Browsers (`hauslabor-eigen`), Varianten, Raumtemperaturen und der
+Abgleichfaktor je Haus in weiteren Einträgen unter demselben Schlüssel. „Dieses Haus löschen“ räumt sie alle ab
+(`deleteOwn`); wer je Haus etwas Neues speichert, nimmt den Eintrag dort in die Liste auf.
+
 Unter den Grundrissen lässt sich „Das Haus in 3D“ aufklappen (`ansicht3d.js`). Die Flächen rechnet
 `model3d.building_3d`: Raumumrisse auf Außenmaße geweitet, Geschosse gestapelt, Dachschrägen aus Neigung, Kniestock und
 Raumhöhe. Die Seite zeichnet sie mit WebGL, ohne Zusatzbibliothek, gefärbt nach Heizlast, U-Wert (mit den Reglern)
