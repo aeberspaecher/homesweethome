@@ -158,20 +158,39 @@ def from_dict(data):
         table = PointMap(points, watt(cap), **common)
     else:
         table = TableMap(cop, watt(cap), watt(_table(data, "cop_load_kW", 0.0, 200.0)), **common)
+    reference = data.get("reference") or {}
+    if not isinstance(reference, dict):
+        reference = {"title": str(reference)}
     return HeatPump(name=str(data.get("name", "Wärmepumpe")), performance=table, source=source, theta_ground=ground,
-                    theta_source_min=source_min, reference=data.get("reference") or {}, assumptions=tuple(assumed))
+                    theta_source_min=source_min, reference=reference, assumptions=tuple(assumed))
+
+
+def from_text(text):
+    """A `HeatPump` from the text of a YAML or JSON file; errors as in `from_dict`."""
+    import yaml
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as err:
+        mark = getattr(err, "problem_mark", None)
+        where = f" in Zeile {mark.line + 1}" if mark else ""
+        raise ValueError(f"Die Datei ist kein gültiges YAML: Fehler{where}.") from None
+    return from_dict(data)
 
 
 def load_heat_pump(path):
     """Read a heat pump from a YAML or JSON file (needs PyYAML)."""
-    import yaml
     with open(path, encoding="utf-8") as f:
-        return from_dict(yaml.safe_load(f))
+        return from_text(f.read())
 
 
 def _folder():
     from importlib import resources
     return resources.files("homesweethome") / "data" / "heat_pumps"
+
+
+def find_heat_pump(ref):
+    """The unit behind an entry of the Hauslabor: {"name": shipped unit} or {"yaml": text of an own file}."""
+    return from_text(ref["yaml"]) if ref.get("yaml") else example_heat_pump(ref["name"])
 
 
 def heat_pump_names():

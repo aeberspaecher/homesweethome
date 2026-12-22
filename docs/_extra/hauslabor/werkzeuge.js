@@ -248,12 +248,50 @@ const F_C = [["aussen_jalousie", "Raffstore außen (F_c 0,25)"], ["aussen_rollla
              ["aussen_markise", "Markise (F_c 0,40)"], ["innen_jalousie", "Jalousie innen (F_c 0,75)"]];
 // heatings to compare: key, name, investment and maintenance (heating_comparison.HEATINGS, a test keeps them equal)
 const HEAT = [["gas", "Gaskessel", 13000, 280], ["waermepumpe", "Wärmepumpe", 30000, 150], ["hybrid", "Gas-Hybrid", 26000, 380], ["pellets", "Pellets", 35000, 450], ["fernwaerme", "Fernwärme", 12000, 100]];
+// heat pumps shipped with the library: file in data/heat_pumps and name (a test keeps them equal)
+const UNITS = [
+  ["bosch_compress_5800i_04", "Bosch Compress 5800i AW, 4 OR-S"],
+  ["bosch_compress_5800i_05", "Bosch Compress 5800i AW, 5 OR-S"],
+  ["bosch_compress_5800i_07", "Bosch Compress 5800i AW, 7 OR-S"],
+  ["bosch_compress_5800i_10", "Bosch Compress 5800i AW, 10 OR-T"],
+  ["bosch_compress_5800i_12", "Bosch Compress 5800i AW, 12 OR-T"],
+  ["lambda_eu13l", "Lambda EU13L"],
+  ["lg_therma_v_r290_12", "LG Therma V R290 Monobloc, HM123HF"],
+  ["nibe_s2125_16", "Nibe S2125-16"],
+  ["panasonic_aquarea_l_9", "Panasonic Aquarea L, WH-WDG09LE5"],
+  ["vaillant_arotherm_plus_12", "Vaillant aroTHERM plus VWL 125/8.1 A 400V"],
+  ["viessmann_vitocal_250a_a10", "Viessmann Vitocal 250-A, Typ 251.A10"],
+  ["wolf_cha_16", "Wolf CHA-Monoblock 16/20"]
+];
+// start of a file for an own unit; format of homesweethome.hvac.devices
+const UNIT_FILE = `name: Meine Wärmepumpe
+source: air            # air = Luft, ground = Sole
+reference:
+  title: Datenblatt, Ausgabe, Seite
+supply_max: 70         # höchster Vorlauf, °C
+source_min: -20        # kälteste Außenluft, °C
+# Prüfpunkte: [Außenluft °C, Vorlauf °C, COP, Heizleistung dabei in kW]
+points:
+  - [-7, 35, 2.9, 8.0]
+  - [2, 35, 4.3, 5.0]
+  - [7, 35, 5.2, 4.0]
+  - [-7, 55, 2.1, 7.5]
+  - [7, 55, 3.1, 4.5]
+# größte Heizleistung, je Vorlauf: {Außenluft: kW}
+capacity_kW:
+  35: {-7: 8.0, 2: 9.0, 7: 10.0}
+  55: {-7: 7.5, 7: 9.5}
+# kleinste Heizleistung (darf fehlen)
+min_capacity_kW:
+  35: {-7: 2.5, 7: 2.8}
+`;
 // One line per tool: key and title. Its group is that of the help topic with the same key (g in hilfe.js),
 // the order here is the order within the group.
 const LIST = [
   ["plan", "Sanierungsfahrplan"],
   ["hebel", "Kleine Hebel"],
   ["heat", "Heizungen im Vergleich"],
+  ["wpv", "Wärmepumpen vergleichen"],
   ["wpa", "Wärmepumpe auslegen"],
   ["hb", "Hydraulischer Abgleich"],
   ["hp", "Wärmepumpe und PV"],
@@ -277,7 +315,7 @@ const AS_IS = ["plan", "hebel", "use", "data", "dhw", "cellar"];          // too
 // a price of the common set (HL.PRICES), shown in every form that uses it: a change counts everywhere
 const PRICE = {gas: ["Gas, ct/kWh", "wie auf der Rechnung, mit CO₂-Preis"], wp: ["Strom für die Wärmepumpe, ct/kWh", ""], haus: ["Haushaltsstrom, ct/kWh", ""]};
 const priceField = (id, k, hint = PRICE[k][1]) => field(id, PRICE[k][0], `<input type="number" id="${id}" data-price="${k}" value="${window.HL.PRICES[k]}" min="1" max="100" step="0.1" inputmode="decimal">`, hint);
-const PRICE_USERS = {gas: ["plan", "hebel", "heat", "dhw", "hb"], wp: ["plan", "hebel", "heat", "dhw", "hb", "wpa"], haus: ["hebel", "hp", "hb"]};
+const PRICE_USERS = {gas: ["plan", "hebel", "heat", "dhw", "hb"], wp: ["plan", "hebel", "heat", "dhw", "hb", "wpa", "wpv"], haus: ["hebel", "hp", "hb"]};
 const lastIn = {};           // group -> the tool last shown in it
 $("groups").innerHTML = TOOL_GROUPS.map(([g, t, q]) => `<button type="button" data-group="${g}" title="${q}"><b>${t}</b><small>${g !== "bericht" ? LIST.filter(([k]) => groupOf(k) === g).map(x => x[1]).join(" · ") : q}</small></button>`).join("");
 $("tabs").innerHTML = LIST.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="t-${k}" data-tab="${k}">${t}</button>`).join("");
@@ -346,8 +384,18 @@ $("panels").innerHTML =
      ${select("hp-az", "Ausrichtung", [["90", "Ost"], ["135", "Südost"], ["180", "Süd"], ["225", "Südwest"], ["270", "West"]], "180")}
      ${number("hp-ba", "Batterie, kWh", 0, 0, 100, 1)}${number("hp-hh", "Haushaltsstrom, kWh/Jahr", 3500, 0, 50000, 100)}
      ${priceField("hp-p", "haus", "ein Zähler für Haus und Wärmepumpe")}${number("hp-fi", "Einspeisung, ct/kWh", 8, 0, 50, 0.1, "Annahme")}</div>`) +
+  panel("wpv", "Wärmepumpen vergleichen", "Echte Geräte im selben Haus, Stunde für Stunde durch dasselbe Jahr: Wie viel Strom braucht jedes, wann hilft der Heizstab, wie oft taktet es, und wo fehlt Wärme?",
+    `<div class="ws-top">${field("wpv-tv", "Vorlauf am kältesten Tag, °C", `<input type="number" id="wpv-tv" min="25" max="80" step="1" placeholder="wie nötig">`, "leer: was die Heizkörper brauchen")}${number("wpv-hs", "Heizstab, kW", 9, 0, 30, 0.5, "0: keiner")}${priceField("wpv-p", "wp")}
+     ${check("wpv-ww", "Warmwasser einrechnen", true)}${check("wpv-fit", "nur Geräte in passender Größe", true)}</div>
+     <details class="hl mehr"><summary>Geräte auswählen <span>· alle sind angehakt</span></summary><div class="hl-body"><div class="ws-top">${UNITS.map(([k, t]) => check("wpv-on-" + k, t, true)).join("")}</div></div></details>
+     <details class="hl mehr" id="wpv-box"><summary>Eigene Wärmepumpe laden <span id="wpv-hint">· aus einer YAML-Datei</span></summary><div class="hl-body">
+       <p class="note">Werte aus dem Datenblatt in die Vorlage eintragen oder eine Datei öffnen. Dezimalzahlen mit Punkt. Das Gerät bleibt in diesem Browser gespeichert und steht auch bei „Wärmepumpe auslegen“ zur Wahl.</p>
+       <div id="wpv-own"></div>
+       <label for="wpv-yaml">Gerätedatei (YAML)</label><textarea id="wpv-yaml" rows="22" spellcheck="false" autocomplete="off"></textarea>
+       <div class="ws-btns"><button type="button" class="go" id="wpv-add">Prüfen und hinzufügen</button><label class="mini" for="wpv-file" style="cursor:pointer">Datei öffnen <input type="file" id="wpv-file" accept=".yaml,.yml,.json,.txt"></label><button type="button" id="wpv-save">Als Datei sichern</button><button type="button" id="wpv-new">Vorlage einsetzen</button></div>
+       <p id="wpv-msg" role="status"></p></div></details>`, "Geräte vergleichen") +
   panel("wpa", "Wärmepumpe auslegen: mit wenig Aufwand", "Was muss sich an der alten Heizung wirklich ändern, damit eine Wärmepumpe gut läuft? Gesucht werden die wenigsten Eingriffe an Heizkörpern, Rohren und Pumpe, und welcher davon sich auf Dauer lohnt.",
-    `<div class="ws-top">${number("wpa-tv", "Gewünschter Vorlauf am kältesten Tag, °C", 55, 35, 75, 1, "Richtwert 55, kühler spart Strom")}${number("wpa-rad", "Neuer Heizkörper mit Einbau, €", 900, 0, 10000, 50, "mittlere Größe, 2 kW Normleistung")}${priceField("wpa-wp", "wp")}</div>
+    `<div class="ws-top"><label for="wpa-unit">Gerät<select id="wpa-unit"></select><small>mit Gerät gelten dessen Leistung, Arbeitszahlen und höchster Vorlauf</small></label>${number("wpa-tv", "Gewünschter Vorlauf am kältesten Tag, °C", 55, 35, 75, 1, "Richtwert 55, kühler spart Strom")}${number("wpa-rad", "Neuer Heizkörper mit Einbau, €", 900, 0, 10000, 50, "mittlere Größe, 2 kW Normleistung")}${priceField("wpa-wp", "wp")}</div>
      <details class="hl mehr"><summary>Gerät und weitere Kosten <span>· übliche Werte sind eingetragen</span></summary><div class="hl-body"><div class="ws-top">${field("wpa-kw", "Leistung bei A2/W35, kW", `<input type="number" id="wpa-kw" min="1" max="100" step="0.5" placeholder="Vorschlag">`, "leer: Vorschlag der Rechnung")}
      ${number("wpa-max", "Höchster Vorlauf des Geräts, °C", 70, 40, 80, 1, "Datenblatt; mit Propan (R290) meist 70 bis 75, sonst 55 bis 60")}${field("wpa-q", "Mindestvolumenstrom, l/h", `<input type="number" id="wpa-q" min="50" max="10000" step="10" placeholder="80 je kW">`, "Datenblatt")}${number("wpa-h", "Restförderhöhe der Pumpe, m", 4.6, 0.5, 15, 0.1, "Datenblatt")}
      ${number("wpa-an", "Anschluss versetzen, €", 300, 0, 10000, 50, "für breitere Heizkörper")}${number("wpa-ro", "Neue Rohre, € je m Weg", 120, 0, 2000, 10, "Vor- und Rücklauf, auf der Wand")}${number("wpa-sp", "Trennspeicher mit Pumpe, €", 2000, 0, 20000, 100)}${number("wpa-ab", "Hydraulischer Abgleich, €", 1000, 0, 10000, 50)}${number("wpa-y", "Betrachtete Jahre", 20, 1, 40, 1)}</div></div></details>`, "Auslegung suchen") +
@@ -475,7 +523,7 @@ function invalidate(ids = LIST.map(([k]) => k), away = false) {
   drawConfig();
 }
 $("zu").addEventListener("change", () => pumpFollows());
-$("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "wpa", "hb", "air"]));
+$("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "wpv", "wpa", "hb", "air"]));
 
 // ---- roadmap ---------------------------------------------------------------------------
 let ms = [];
@@ -512,7 +560,7 @@ $("m-table").addEventListener("click", e => {
   drawMeasures(); invalidate(["plan"]); keep();
   $("m-table").querySelector(`button[data-m="${b.dataset.m}"][data-i="${j}"]`)?.focus();
 });
-function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "wpa", "hb", "air"] : ["plan"]); }
+function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "wpv", "wpa", "hb", "air"] : ["plan"]); }
 for (const id of ["m-gap", "m-hor", "m-sub", "m-isfp"]) $(id).addEventListener("change", () => invalidate(["plan"]));
 
 const plannerParams = () => {
@@ -1360,11 +1408,130 @@ function wpaText(r) {
   const more = s.invest - c.invest, less = c.running - s.running;
   return `${today} Auf Dauer am günstigsten ist: ${effort(c)} (${eur(c.invest)}), bei ${fmt(c.theta_v)} °C Vorlauf. ${more > 0 ? `Für ${fmt(r.theta_max)} °C kostet der Umbau ${eur(more)} mehr und spart ${eur(less)} Strom im Jahr${less > 0 && more / less > r.years ? `. Das rechnet sich in ${fmt(r.years)} Jahren nicht` : ""}.` : `Für ${fmt(r.theta_max)} °C genügt schon ein Umbau für ${eur(s.invest)}: ${effort(s)}.`}${c.spf_total < r.spf_min ? ` Achtung: Für die Förderung könnte die Jahresarbeitszahl hier zu klein sein (${fmt(c.spf_total, 2)} statt ${fmt(r.spf_min, 2)}).` : ""}`;
 }
+// ---- products: shipped and own heat pumps ----------------------------------------------------------------
+const OWN = "hauslabor-waermepumpen";
+let own = (() => { try { const a = JSON.parse(localStorage.getItem(OWN)); return Array.isArray(a) ? a.filter(u => u && typeof u.name === "string" && typeof u.yaml === "string") : []; } catch (e) { return []; } })();
+// the value of a choice as the library wants it; null: no product
+const unitOf = v => v.startsWith("eigen:") ? (u => u ? {yaml: u.yaml} : null)(own.find(u => "eigen:" + u.name === v)) : v ? {name: v} : null;
+function unitForm() {
+  const f = !!val("wpa-unit");
+  for (const id of ["wpa-kw", "wpa-max"]) $(id).disabled = f;
+}
+function drawUnits() {
+  const old = val("wpa-unit"), opt = ([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`;
+  $("wpa-unit").innerHTML = opt(["", "mittleres Gerät, passende Größe"]) + (own.length ? `<optgroup label="Eigene">${own.map(u => opt(["eigen:" + u.name, u.name])).join("")}</optgroup>` : "") + `<optgroup label="Mitgeliefert">${UNITS.map(opt).join("")}</optgroup>`;
+  $("wpa-unit").value = [...$("wpa-unit").options].some(o => o.value === old) ? old : "";
+  $("wpv-own").innerHTML = own.map((u, i) => `<p>${esc(u.name)} <button type="button" class="mini" data-edit="${i}">bearbeiten</button> <button type="button" class="mini" data-del="${i}" aria-label="${esc(u.name)} entfernen">entfernen</button></p>`).join("");
+  $("wpv-hint").textContent = own.length ? `· ${own.length} geladen, werden immer mitverglichen` : "· aus einer YAML-Datei";
+  unitForm();
+}
+function saveUnits() {
+  let ok = true;
+  try { localStorage.setItem(OWN, JSON.stringify(own)); } catch (e) { ok = false; }
+  drawUnits(); invalidate(["wpv", "wpa"]); keep();
+  return ok;
+}
+const unitMsg = (t, bad = false) => { $("wpv-msg").className = bad ? "warn" : "note"; $("wpv-msg").textContent = t; };
+$("wpv-yaml").value = UNIT_FILE;
+drawUnits();
+$("wpa-unit").addEventListener("change", unitForm);
+$("wpv-new").addEventListener("click", () => { $("wpv-yaml").value = UNIT_FILE; unitMsg(""); });
+$("wpv-file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  if (f.size > 200000) { unitMsg("Die Datei ist zu groß für eine Gerätedatei.", true); return; }
+  $("wpv-yaml").value = await f.text();
+  $("wpv-add").click();
+});
+$("wpv-save").addEventListener("click", () => {
+  const a = document.createElement("a"), name = (/^name:\s*(.+)$/m.exec(val("wpv-yaml")) || [])[1] || "waermepumpe";
+  a.href = URL.createObjectURL(new Blob([val("wpv-yaml")], {type: "text/yaml"}));
+  a.download = name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, "_").replace(/^_|_$/g, "") + ".yaml";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("wpv-add").addEventListener("click", async () => {
+  const text = val("wpv-yaml"), b = $("wpv-add");
+  b.disabled = true; unitMsg("Prüfe die Datei …");
+  try {
+    const py = await python(), r = JSON.parse(py.heat_pump_file(text));
+    if (r.error) throw new Error(r.error);
+    const i = own.findIndex(u => u.name === r.name), u = {name: r.name, yaml: text};
+    if (i < 0) own.push(u); else own[i] = u;
+    const kept = saveUnits();
+    unitMsg(`${r.name} ist ${i < 0 ? "hinzugefügt" : "ersetzt"}: ${fmt(r.power, 1)} kW bei A2/W35, ${fmt(r.cold, 1)} kW bei A−7/W55, höchstens ${fmt(r.supply_max)} °C Vorlauf.${r.assumptions.length ? ` Angenommen, weil es in der Datei fehlt: ${r.assumptions.join("; ")}.` : ""}${kept ? "" : " Der Browser konnte es nicht speichern, es gilt nur bis zum Schließen der Seite."}`);
+  } catch (e) { unitMsg(e.message, true); }
+  finally { pyStatus(""); b.disabled = false; }
+});
+$("wpv-own").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.edit) { $("wpv-yaml").value = own[+b.dataset.edit].yaml; unitMsg(""); $("wpv-yaml").focus(); return; }
+  const [u] = own.splice(+b.dataset.del, 1);
+  $("wpv-yaml").value = u.yaml;          // still there to add it again
+  saveUnits(); unitMsg(`${u.name} ist entfernt. Der Text steht noch im Feld.`);
+});
+const biv = u => u.bivalence === null ? "keiner" : u.bivalence === "nie" ? "immer" : fmt(u.bivalence, 1) + " °C";
+const YEARS = [["kalt", "kühl"], ["mittel", "mittel"], ["warm", "mild"]];
+let wpvNow = null;
+function wpvText(r) {
+  const full = r.units.filter(u => u.unmet < 1), a = full[0], z = full[full.length - 1], short = r.units.filter(u => u.unmet >= 1);
+  const hot = short.filter(u => u.too_hot_hours), miss = short.length ? ` An den kältesten Tagen fehlt Wärme mit ${short.map(u => esc(u.name)).join("; ")}.${hot.length ? ` ${hot.length === short.length ? "Der Grund ist" : "Ein Grund ist"} der Vorlauf: Nötig sind ${fmt(r.theta_v)} °C, ${hot.length === 1 ? "das Gerät schafft" : "die Geräte schaffen"} höchstens ${[...new Set(hot.map(u => fmt(u.supply_max)))].join(" oder ")} °C. Größere Heizkörper lösen das.` : ""}` : "";
+  if (!a) return `Keines der Geräte deckt mit ${fmt(r.backup, 1)} kW Heizstab den ganzen Bedarf bei ${fmt(r.theta_v)} °C Vorlauf.`;
+  const d = z.W - a.W;
+  return (full.length === 1 ? `${esc(a.name)} braucht ${kwh(a.W)} Strom im Jahr.` : `${short.length ? "Von den Geräten, die immer reichen, braucht" : "Am wenigsten Strom braucht"} ${esc(a.name)} ${short.length ? "am wenigsten Strom, " : "mit "}${kwh(a.W)} im Jahr, am meisten ${esc(z.name)} mit ${kwh(z.W)}. Das sind ${eur(z.cost - a.cost)} im Jahr${d < 0.05 * a.W ? ", also kein echter Unterschied" : ""}.`) + miss;
+}
+// electricity of each unit, split up
+function wpvBars(r) {
+  const W = 640, rowH = 44, Hh = r.units.length * rowH + 6, m = Math.max(...r.units.map(u => u.W)), X = v => v / m * (W - 110);
+  return `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Strom im Jahr je Gerät">${r.units.map((u, i) => { let x = 0; const y = i * rowH; return `<text x="0" y="${y + 15}" font-size="14" fill="var(--ink)">${esc(u.name)}</text>` + [[u.W_heat, "var(--cold)"], [u.W_backup, "var(--brick)"], [u.W_dhw, "#d99a3d"]].map(([v, c]) => { const t = `<rect x="${x}" y="${y + 21}" width="${X(v)}" height="14" fill="${c}"/>`; x += X(v); return t; }).join("") + `<text x="${x + 6}" y="${y + 33}" font-size="13" fill="var(--mute)">${kwh(u.W)}</text>`; }).join("")}</svg>
+    <p class="legend">${key("var(--cold)", "Wärmepumpe, Heizen")}${key("var(--brick)", "Heizstab")}${r.Q_w ? key("#d99a3d", "Warmwasser") : ""}</p>`;
+}
+function wpvDetail(r, i) {
+  const u = r.units[i], l = r.line, W = 640, Hh = 270, x = l.theta_e, ok = u.capacity.map((v, j) => v === null ? -1 : j).filter(j => j >= 0), a = axes(W, Hh, x[0], 15, 0, 1.12 * Math.max(...l.demand, ...u.capacity.filter(v => v !== null)), "Außentemperatur, °C", "kW", 40);
+  const at = q => ok.map(j => q[j]), xs = at(x), band = ok.length > 1 ? `<path d="${path(xs, at(u.capacity), a.X, a.Y)} L${[...ok].reverse().map(j => `${a.X(x[j])} ${a.Y(u.minimum[j])}`).join(" L")} Z" fill="var(--cold)" opacity=".16"/>${curve(a, xs, at(u.capacity), "var(--cold)", 3)}${curve(a, xs, at(u.minimum), "var(--cold)", 2, 'stroke-dasharray="6 4"')}` : "";
+  const src = u.reference, link = src.url && /^https?:\/\//.test(src.url) ? `<a href="${esc(src.url)}" rel="noopener" target="_blank">${esc(src.title || src.url)}</a>` : esc(src.title || "keine Angabe");
+  return `<h4>${esc(u.name)}: Leistung und Bedarf</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Wärmebedarf, größte und kleinste Leistung über der Außentemperatur">${a.g}${band}${curve(a, x, l.demand, "var(--brick)", 3)}</svg>
+    <p class="legend">${key("var(--brick)", "Bedarf des Hauses")}${key("var(--cold)", "größte und (gestrichelt) kleinste Leistung beim nötigen Vorlauf")}</p>
+    <p class="note">Liegt der Bedarf über dem blauen Band, hilft der Heizstab. Liegt er darunter, schaltet das Gerät ein und aus.${ok.length && ok[0] > 0 ? ` Unter ${fmt(x[ok[0]])} °C schafft das Gerät den Vorlauf nicht, dann heizt nur der Heizstab.` : ""}${u.backup_need > 0 ? ` Am kältesten Tag fehlen bis zu ${fmt(u.backup_need, 1)} kW.` : ""}</p>
+    <p class="note"><b>Quelle:</b> ${link}.${u.assumptions.length ? ` <b>Angenommen:</b> ${u.assumptions.map(esc).join("; ")}.` : ""}</p>
+    <p><button type="button" id="wpv-use" data-unit="${esc(u.key || "eigen:" + own[u.own]?.name)}">Mit diesem Gerät auslegen</button></p>`;
+}
+function wpvSelect(i) {
+  $("wpv-detail").innerHTML = wpvDetail(wpvNow, i);
+  for (const b of $("wpv-list").querySelectorAll("button")) b.setAttribute("aria-pressed", String(+b.dataset.d === i));
+  for (const t of $("wpv-list").querySelectorAll("tr[data-d]")) t.classList.toggle("sel", +t.dataset.d === i);
+  readable($("wpv-detail"));
+}
+TOOLS.wpv = {title: "Wärmepumpen vergleichen",
+  run: () => ask("heat_pump_units", {...climate(), ...renovated(), units: UNITS.map(([k]) => k).filter(k => $("wpv-on-" + k).checked), own: own.map(u => u.yaml), theta_v: numOf("wpv-tv"), backup: numOf("wpv-hs") ?? 9, price: window.HL.price("wp"), hot_water: $("wpv-ww").checked, fitting: $("wpv-fit").checked}),
+  draw(r) {
+    wpvNow = r;
+    out("wpv", `<div class="figs">${fig(fmt(r.phi_HL / 1000, 1) + " kW", "Heizlast", `bei ${fmt(r.theta_e)} °C draußen`)}${fig(fmt(r.theta_v) + " °C", "Vorlauf am kältesten Tag", r.room ? "bestimmt vom Raum " + esc(r.room) : "Ihre Vorgabe")}${fig(kwh(r.Q_h + r.Q_w), "Wärme im Jahr", r.Q_w ? "mit Warmwasser" : "nur Heizen")}</div>
+      <p class="verdict">${wpvText(r)}</p>
+      <div class="ws-res"><div><h4>Strom im Jahr</h4>${wpvBars(r)}</div><div id="wpv-detail"></div></div>
+      <h4>Alle Zahlen</h4><div class="tbl" id="wpv-list"><table class="var"><thead><tr><th>Gerät</th><th>Strom</th><th>Kosten</th><th>Arbeitszahl</th><th>Heizstab</th><th>Bivalenzpunkt</th><th>taktet</th><th>ungedeckt</th><th></th></tr></thead><tbody>${r.units.map((u, i) => `<tr data-d="${i}"><td style="min-width:11em">${esc(u.name)}${u.own === undefined ? "" : " (eigenes)"}</td><td>${kwh(u.W)}</td><td>${eur(u.cost)}</td><td>${fmt(u.spf_total, 2)}</td><td>${kwh(u.W_backup)}</td><td>${biv(u)}</td><td>${fmt(100 * u.cycling_share)} %</td><td>${u.unmet < 1 ? "nichts" : kwh(u.unmet)}</td><td><button type="button" class="mini" data-d="${i}" aria-pressed="false" aria-label="${esc(u.name)} ansehen">ansehen</button></td></tr>`).join("")}</tbody></table></div>
+      <p class="note">Unter dem Bivalenzpunkt reicht das Gerät nicht mehr allein. „Taktet“ ist der Anteil der Heizstunden, in denen das Haus weniger braucht als die kleinste Leistung. „Ungedeckt“ ist Wärme, die auch der Heizstab nicht mehr schafft.</p>
+      <h4>Strom in einem kühlen, mittleren und milden Jahr</h4><div class="tbl"><table class="var"><thead><tr><th>Gerät</th>${YEARS.map(([k, t]) => `<th>${t} (${fmt(DATA.climates[k].theta_mean, 1)} °C)</th>`).join("")}</tr></thead><tbody>${r.units.map(u => `<tr><td style="min-width:11em">${esc(u.name)}</td>${YEARS.map(([k]) => `<td>${kwh(u.years[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      ${r.left_out.length ? `<p class="note"><b>Nicht gezeigt, weil zu klein oder zu groß:</b> ${r.left_out.map(esc).join("; ")}. Häkchen „nur Geräte in passender Größe“ entfernen, um sie zu sehen.</p>` : ""}
+      <div class="ws-res"><div><h4>So ist die Anlage gedacht (Beispielschema)</h4><img class="schema" src="schema_wp.svg" alt="Hydraulikschema: Wärmepumpe mit Heizkörpern und Fußbodenheizung, Rohre nach Wassertemperatur gefärbt"></div></div>
+      <p class="note"><b>Keine Rangliste:</b> Die Werte stammen aus Datenblättern und vom Prüfstand, im Alltag sind sie schlechter. Die Hersteller geben verschieden viele Punkte an, dazwischen wird geschätzt. Unterschiede unter 5 % sagen nichts. Schall, Preis und Service stehen nicht in der Rechnung. Mehr in <a href="../notebooks/414_waermepumpen_vergleich.html">Notebook 414 (Wärmepumpen im Vergleich)</a>.</p>`);
+    wpvSelect(0);
+  }};
+$("t-wpv").addEventListener("click", e => {
+  const line = e.target.closest("#wpv-list [data-d]"), use = e.target.closest("#wpv-use");
+  if (line) wpvSelect(+line.dataset.d);
+  if (!use) return;
+  $("wpa-unit").value = use.dataset.unit;
+  $("wpa-unit").dispatchEvent(new Event("change", {bubbles: true}));
+  window.HL.openTool("wpa");
+});
 TOOLS.wpa = {title: "Wärmepumpe auslegen",
   async run() {
     const draft = hasCircuits() ? null : await window.HL.heatingDraft();
     const costs = Object.fromEntries([["heizkoerper", "wpa-rad"], ["anschluss", "wpa-an"], ["rohr", "wpa-ro"], ["speicher", "wpa-sp"], ["abgleich", "wpa-ab"]].filter(([, id]) => numOf(id) !== null).map(([k, id]) => [k, numOf(id)]));
-    const r = await ask("heat_pump_design", {...climate(), ...renovated(), theta_max: numOf("wpa-tv") ?? 55, theta_hp: numOf("wpa-max") ?? 70, price: window.HL.price("wp"), years: numOf("wpa-y") ?? 20, power: numOf("wpa-kw"), head: numOf("wpa-h"), flow_min: numOf("wpa-q"), costs}, draft?.text);
+    const r = await ask("heat_pump_design", {...climate(), ...renovated(), theta_max: numOf("wpa-tv") ?? 55, theta_hp: numOf("wpa-max") ?? 70, price: window.HL.price("wp"), years: numOf("wpa-y") ?? 20, power: numOf("wpa-kw"), head: numOf("wpa-h"), flow_min: numOf("wpa-q"), unit: unitOf(val("wpa-unit")), costs}, draft?.text);
     return {...r, drafted: !!draft, own: !!draft?.own, text: draft?.text ?? null};
   },
   draw(r) {
@@ -1373,10 +1540,10 @@ TOOLS.wpa = {title: "Wärmepumpe auslegen",
     out("wpa", `${r.drafted ? `<p class="note"><b>Gerechnet mit ${r.own ? "den Angaben aus dem Formular" : "vorgeschlagenen Heizkörpern"}.</b> In der Gebäudedatei stehen noch keine. Was wirklich zu tauschen ist, zeigt die Suche erst mit Ihren Heizkörpern.</p><p><button type="button" data-hk>Heizkörper eintragen</button></p>` : ""}
       <p class="verdict"><b>${wpaText(r)}</b></p>
       ${r.cold_rooms.length ? `<p class="note">Ohne Heizkörper: ${r.cold_rooms.map(x => `${esc(x.room)} (${fmt(x.phi)} W)`).join(", ")}. Diese Wärme fehlt in der Rechnung.</p>` : ""}
-      <div class="figs">${fig(fmt(r.power, 1) + " kW", numOf("wpa-kw") ? "Ihre Leistung" : "Vorschlag Leistung", `Heizlast ${fmt(r.phi_HL / 1000, 1)} kW`)}${fig(fmt(r.theta_today) + " °C", "Vorlauf mit den Heizkörpern von heute", "bestimmt vom Raum " + esc(r.room_today))}</div>
+      <div class="figs">${fig(fmt(r.power, 1) + " kW", r.unit ? "größte Leistung bei A2/W35" : numOf("wpa-kw") ? "Ihre Leistung" : "Vorschlag Leistung", `${r.unit ? esc(r.unit) + ", " : ""}Heizlast ${fmt(r.phi_HL / 1000, 1)} kW`)}${fig(fmt(r.theta_today) + " °C", "Vorlauf mit den Heizkörpern von heute", "bestimmt vom Raum " + esc(r.room_today))}</div>
       <h4>Vom kleinsten zum größten Umbau</h4><div class="tbl" id="wpa-list"><table class="var"><thead><tr><th>Umbau</th><th>Vorlauf</th><th>kostet</th><th>Strom im Jahr</th><th>Summe ${fmt(r.years)} Jahre</th><th></th></tr></thead><tbody>${D.map((d, i) => `<tr data-d="${i}"><td style="min-width:11em">${effort(d)}${d.tags.length ? `<br>${wpaMark(d, r)}` : ""}</td><td>${fmt(d.theta_v)} °C</td><td>${eur(d.invest)}</td><td>${eur(d.running)}</td><td>${eur(d.total)}</td><td><button type="button" class="mini" data-d="${i}" aria-pressed="false" aria-label="Umbau mit ${fmt(d.theta_v)} °C Vorlauf ansehen">ansehen</button></td></tr>`).join("")}</tbody></table></div><div class="ws-res" style="margin-top:14px">${effortChart(r)}</div>
       <div id="wpa-detail"></div>
-      <p class="note"><b>Was die Rechnung nicht weiß:</b> Kosten sind grobe Richtwerte, bitte Angebote eintragen. Die Rohre stimmen nur so gut wie die Angaben im Formular, in alten Häusern kennt sie oft niemand genau. Gerechnet ist ein mittleres Gerät mit Gütegrad 0,45. Die Heizlast ist die nach Norm, viele alte Häuser brauchen weniger, dann reicht auch kühleres Wasser. Aufstellort, Schall, Elektroanschluss und Warmwasser fehlen. Die verbindliche Auslegung macht der Fachbetrieb.</p>`);
+      <p class="note"><b>Was die Rechnung nicht weiß:</b> Kosten sind grobe Richtwerte, bitte Angebote eintragen. Die Rohre stimmen nur so gut wie die Angaben im Formular, in alten Häusern kennt sie oft niemand genau. ${r.unit ? `Gerechnet ist mit den Prüfwerten von ${esc(r.unit)}, im Alltag sind sie selten ganz zu erreichen.` : "Gerechnet ist ein mittleres Gerät mit Gütegrad 0,45."} Die Heizlast ist die nach Norm, viele alte Häuser brauchen weniger, dann reicht auch kühleres Wasser. Aufstellort, Schall, Elektroanschluss und Warmwasser fehlen. Die verbindliche Auslegung macht der Fachbetrieb.</p>`);
     wpaSelect(pick);
   }};
 $("t-wpa").addEventListener("click", async e => {
@@ -1586,6 +1753,7 @@ const READ = {
   data: "Was sagen eigene Messungen über das Haus? Aus Temperaturen und Wärmestrom oder Heizleistung folgt, wie viel Wärme eine Wand oder das ganze Haus wirklich verliert. Daneben steht der Wert, mit dem die übrigen Teile des Berichts rechnen.",
   heat: "Welche neue Heizung kostet über die Jahre am wenigsten, und wie viel CO₂ verursacht sie? Der helle Teil der Balken ist die Anschaffung nach Förderung, der kräftige Teil Energie und Wartung. Im Liniendiagramm beginnt jede Heizung bei ihrer Anschaffung. Je flacher die Linie steigt, desto billiger ist der Betrieb.",
   hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
+  wpv: "Was machen verschiedene Wärmepumpen in diesem Haus? Alle bekommen dieselbe Wärme zu liefern, mit derselben Heizkurve und demselben Wetter. Die Balken zeigen den Strom im Jahr. Ein kurzer Balken ist gut, ein langes rotes Stück heißt: Das Gerät ist zu klein, oder das Wasser muss heißer sein, als es kann.",
   wpa: "Was muss sich an der alten Heizung ändern, damit eine Wärmepumpe gut läuft? Die Liste reicht vom kleinsten bis zum größten Umbau. Jeder nimmt die billigsten Eingriffe, mit denen alle Räume warm werden. Kühleres Wasser spart Strom, kostet aber mehr Heizkörper. Darunter steht der ausgewählte Umbau im Einzelnen.",
   hb: "Bekommt jeder Heizkörper das Wasser, das er braucht, und passt es zum Wärmeerzeuger? Eine Wärmepumpe braucht viel Wasser und wenig Vorlauf, ein Brennwertkessel einen kühlen Rücklauf. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Gerät zu den Heizkörpern kommt und wie viel jeder bekommt. Danach steht, wie die Heizungspumpe einzustellen ist und was Spreizung, Brennwert, Arbeitszahl und Weiche damit zu tun haben.",
   dhw: "Wie viel der Wärme für das Warmwasser kommt am Hahn an? Speicher und Rohre sind Tag und Nacht warm und geben Wärme ab, vor allem, wenn eine Zirkulationspumpe das Wasser im Kreis führt. Zu kalt darf es aber auch nicht sein: Zwischen 25 und 45 °C vermehren sich Legionellen.",
@@ -1593,7 +1761,7 @@ const READ = {
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
 const NAME = {plan: "Sanierungsfahrplan und Kosten", hebel: "Kleine Hebel ohne Sanierung", summer: "Hitze im Sommer", week: "Hitzewoche", comfort: "Behaglichkeit nach Raum und Zeit", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", inner: "Innendämmung über mehrere Jahre", range: "Sicherheit der Heizlast",
-  use: "Rechnung und Verbrauch", data: "Eigene Messungen", heat: "Heizungen im Vergleich", hp: "Wärmepumpe und Photovoltaik", wpa: "Wärmepumpe mit wenig Aufwand auslegen", hb: "Hydraulischer Abgleich", dhw: "Warmwasser und Zirkulation", air: "Lüftung und Feuchte", cellar: "Keller lüften"};
+  use: "Rechnung und Verbrauch", data: "Eigene Messungen", heat: "Heizungen im Vergleich", hp: "Wärmepumpe und Photovoltaik", wpv: "Wärmepumpen im selben Haus", wpa: "Wärmepumpe mit wenig Aufwand auslegen", hb: "Hydraulischer Abgleich", dhw: "Warmwasser und Zirkulation", air: "Lüftung und Feuchte", cellar: "Keller lüften"};
 // one line per tool for the first page
 const SUM = {
   hebel: r => `Kleine Hebel sparen zusammen ${kwh(r.together.final)} und ${fmt(r.together.euro)} € im Jahr und kosten etwa ${fmt(r.together.cost)} €.`,
@@ -1610,6 +1778,7 @@ const SUM = {
   data: r => (r.example ? "Simuliertes Beispiel, keine echte Messung: " : "") + (r.kind === "wall" ? `Der gemessene U-Wert ${r.label ? `des Bauteils ${esc(r.label)} ` : ""}beträgt ${fmt(r.U, 2)} W/(m²K)${r.U_file ? `, angenommen sind ${fmt(r.U_file, 2)}` : ""}.` : `Das Haus verliert gemessen ${fmt(r.H)} W je Grad Temperaturunterschied, angenommen sind ${fmt(r.H_file)}.`),
   heat(r) { const S = [...r.systems].sort((a, b) => a.total - b.total); return `Über ${r.years.length} Jahre kostet mit Anschaffung, Förderung, Energie und Wartung: ${S.map(s => `${s.label} ${fmt(s.total / 1000)} Tsd. €`).join(", ")}.`; },
   hp: r => `Eine Wärmepumpe mit ${fmt(r.power, 1)} kW erreicht die Jahresarbeitszahl ${fmt(r.spf_total, 1)} bei ${fmt(r.theta_v)} °C Vorlauf am kältesten Tag.`,
+  wpv: r => wpvText(r),
   wpa: r => (r.drafted ? "Mit vorgeschlagenen, nicht mit den echten Heizkörpern gerechnet. " : "") + wpaText(r),
   hb: r => (r.drafted ? "Mit vorgeschlagenen, nicht mit den echten Heizkörpern gerechnet. " : "") + (r.source === "gas" ? `Mit Gaskessel und ${fmt(r.theta_v)} °C Vorlauf nehmen die Heizkreise ${fmt(r.flow_circuits)} l/h, das Wasser kommt am kältesten Tag mit ${fmt(r.theta_r_hp)} °C zurück. ${fmt(100 * r.boiler.condensing)} % der Wärme fallen mit Kondensation an.` : `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator && !r.separator_file ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`) + r.control.pumps.filter(p => p.ok && p.mode !== "flow").map(p => ` ${esc(pumpName(p))}: ${PUMP_MODE[p.mode]}, ${fmt(p.setting, 1)} m (${watts(p)}).`).join(""),
   dhw: r => `Speicher und Rohre verlieren ${kwh(r.heat - r.useful)} im Jahr, am Hahn kommen ${kwh(r.useful)} an. Warmwasser kostet ${fmt(r.cost)} € im Jahr.${r.levers.length && r.levers[0].euro > 0 ? ` Am meisten spart: ${esc(r.levers[0].label)} (${fmt(r.levers[0].euro)} € im Jahr).` : ""}`,
@@ -1668,7 +1837,7 @@ $("re-print").addEventListener("click", async () => {
 // ---- changes of house and climate -----------------------------------------------------------------------------
 for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], inner: ["in-w", "in-s", "in-d", "in-f", "in-o", "in-e", "in-r", "in-l", "in-y"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"], hebel: ["lv-h", "lv-p", "lv-r", "lv-z"], cellar: ["ce-w", "ce-s", "ce-a", "ce-g", "ce-n"],
   heat: [...HEAT.flatMap(([k]) => ["ht-on-" + k, "ht-inv-" + k, "ht-m-" + k]), "ht-pellets", "ht-fern", "ht-esc", "ht-y", "ht-date", "ht-inc", "ht-own", "ht-old", "ht-eu", "ht-tv", "ht-rad"],
-  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-fi"], wpa: ["wpa-tv", "wpa-rad", "wpa-kw", "wpa-max", "wpa-q", "wpa-h", "wpa-an", "wpa-ro", "wpa-sp", "wpa-ab", "wpa-y"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l", "hb-ph", "hb-pw"]}))
+  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-fi"], wpv: ["wpv-tv", "wpv-hs", "wpv-ww", "wpv-fit", ...UNITS.map(([k]) => "wpv-on-" + k)], wpa: ["wpa-unit", "wpa-tv", "wpa-rad", "wpa-kw", "wpa-max", "wpa-q", "wpa-h", "wpa-an", "wpa-ro", "wpa-sp", "wpa-ab", "wpa-y"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l", "hb-ph", "hb-pw"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
 $("k-szen").addEventListener("change", () => invalidate(["heat"]));
 $("k-szen").addEventListener("change", () => invalidate(["plan"]));
@@ -1690,7 +1859,7 @@ $("panels").addEventListener("change", e => {
 // All fields with an id except prices (one set for all houses), files and the form of the radiators (it is in
 // the building file). A house without an entry starts with what the fields show.
 const KEEP = "hauslabor-werkzeuge", stored = () => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch (e) { return {}; } };
-const kept = () => [$("zu"), ...$("panels").querySelectorAll("input[id], select[id], textarea[id]")].filter(el => !el.dataset.price && el.type !== "file" && !/^(hf|md|cm-(view|room|day|hour))/.test(el.id) && !el.closest("[id$='-out']"));
+const kept = () => [$("zu"), ...$("panels").querySelectorAll("input[id], select[id], textarea[id]")].filter(el => !el.dataset.price && el.type !== "file" && !/^(hf|md|cm-(view|room|day|hour)|wpv-yaml)/.test(el.id) && !el.closest("[id$='-out']"));
 function keep() {
   const all = stored();
   all[window.HL.state().house] = {f: Object.fromEntries(kept().map(el => [el.id, el.type === "checkbox" ? el.checked : el.value])), clock: pumpHours(), pump: hasPump(),
@@ -1708,7 +1877,7 @@ function recall() {
     if (el.type === "checkbox") el.checked = !!v;
     else if (el.tagName !== "SELECT" || [...el.options].some(o => o.value === v)) el.value = v;
   }
-  hbSource(); pumpForm(); cellarNow();
+  hbSource(); pumpForm(); cellarNow(); unitForm();
   if (val("wa-z") === "eigen" && Array.isArray(old.clock)) for (const b of clockButtons) b.setAttribute("aria-pressed", String(old.clock.includes(+b.dataset.h)));
   // measures by key: the file may have changed since
   if (Array.isArray(old.ms)) {

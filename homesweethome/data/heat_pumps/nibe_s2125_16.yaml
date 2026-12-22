@@ -2,10 +2,10 @@ name: Nibe S2125-16
 source: air
 refrigerant: R290
 reference:
-  title: NIBE, Installateurhandbuch S2125, IHB DE 2421-1, S. 56 und 64
+  title: NIBE, Installateurhandbuch S2125, IHB DE 2421-1, S. 51, 52, 56 und 64
   url: https://assetstore.nibe.se/hcms/v2.3/entity/document/887685/storage/ODg3Njg1LzAvbWFzdGVy
   retrieved: 2026-12-22
-note: Die größte Leistung steht im Handbuch nur als Diagramm (S. 52); verwendet ist der Wert bei −10 °C.
+note: Größte und kleinste Leistung sind aus dem Diagramm auf S. 52 abgelesen (Dauerbetrieb ohne Enteisung).
 supply_max: {-25: 65, -10: 75}
 source_min: -25
 # Quelle, Vorlauf, COP, Last in kW
@@ -21,6 +21,10 @@ points:
   - [7, 35, 5.55, 5.1]
   - [7, 45, 4.12, 4.85]
 capacity_kW:
-  55: {-10: 10.5}
+  35: {-25: 7.22, -20: 8.24, -15: 9.32, -10: 10.56, -7: 11.42, 2: 14.12, 7: 15.82, 12: 18.59, 15: 19.77, 20: 21.1}
+  45: {-25: 7.19, -20: 8.23, -15: 9.32, -10: 10.53, -7: 11.42, 2: 14.46, 7: 16.22, 12: 18.26, 15: 19.17, 20: 20.33}
+  55: {-25: 7.24, -20: 8.2, -15: 9.21, -10: 10.41, -7: 11.32, 2: 14.44, 7: 16.22, 12: 18.14, 15: 18.96, 20: 20}
 min_capacity_kW:
-  35: {7: 5.1, 12: 5.7}
+  35: {-25: 5.95, -20: 5.93, -15: 5.9, -10: 5.91, -7: 5.85, 2: 5.32, 7: 5.16, 12: 5.71, 15: 6.19, 20: 6.92}
+  45: {-25: 5.83, -20: 5.79, -15: 5.75, -10: 5.73, -7: 5.66, 2: 5.12, 7: 4.96, 12: 5.45, 15: 5.93, 20: 6.71}
+  55: {-25: 5.84, -20: 5.77, -15: 5.7, -10: 5.65, -7: 5.56, 2: 4.96, 7: 4.77, 12: 5.33, 15: 5.79, 20: 6.49}

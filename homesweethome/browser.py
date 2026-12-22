@@ -283,7 +283,8 @@ def tool(name, text, params="{}"):
         (`homesweethome.comfort_map`), "cellar_year" (`homesweethome.cellar`),
         "hot_water" (`homesweethome.dhw`), "compare_heating"
         (`homesweethome.heating_comparison`), "heat_pump_design"
-        (`homesweethome.heat_pump_design`), "wall_from_data", "house_from_data" or
+        (`homesweethome.heat_pump_design`), "heat_pump_units"
+        (`homesweethome.heat_pump_comparison`), "wall_from_data", "house_from_data" or
         "example_files" (`homesweethome.field_data`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders". For interior
         insulation "interior_year" (computes a "case" up to a "year") and then "interior", both
@@ -302,7 +303,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import cellar, comfort_map, dhw, field_data, heat_pump_design, heating_comparison, planning, thermal_response
+    from . import cellar, comfort_map, dhw, field_data, heat_pump_comparison, heat_pump_design, heating_comparison, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -325,6 +326,7 @@ def tool(name, text, params="{}"):
         module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
                   "comfort_year": comfort_map, "hot_water": dhw,
                   "compare_heating": heating_comparison, "heat_pump_design": heat_pump_design,
+                  "heat_pump_units": heat_pump_comparison,
                   **dict.fromkeys(("wall_from_data", "house_from_data", "example_files"), field_data),
                   **dict.fromkeys(("summer", "cold_corners", "heat_load_range", "consumption_check", "heat_pump_check",
                                    "heat_pump_circuits", "ventilation_check", "small_levers"), planning)}.get(name)
@@ -335,11 +337,31 @@ def tool(name, text, params="{}"):
             renovated = [m for m in renovated if m["key"] != "heizkoerper"]
         if renovated:
             b, radiators = _renovated(text, renovated)
-            if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down", "compare_heating"):
+            if name in ("heat_pump_check", "heat_pump_circuits", "heat_pump_units", "cooling_down", "compare_heating"):
                 p["radiators"] = radiators
         return json.dumps(_clean(getattr(module, name)(b, **p)), ensure_ascii=False)
     except KeyError as err:
         return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
+    except (ValueError, TypeError) as err:
+        return json.dumps({"error": str(err)}, ensure_ascii=False)
+
+
+def heat_pump_file(text):
+    """Check the YAML file of an own heat pump (`homesweethome.hvac.devices`).
+
+    Returns
+    -------
+    str
+        JSON with name, power (kW at A2/W35), cold (kW at A-7/W55), supply_max (degC at 7 degC outside)
+        and assumptions, or with "error".
+    """
+    from .hvac.devices import from_text
+    try:
+        hp = from_text(text)
+        return json.dumps(_clean({"name": hp.name, "power": round(float(hp.capacity(2.0, 35.0))/1000, 1),
+                                  "cold": round(float(hp.capacity(-7.0, 55.0))/1000, 1),
+                                  "supply_max": float(hp.map.supply_max(hp.source_temperature(7.0))),
+                                  "assumptions": list(hp.assumptions)}), ensure_ascii=False)
     except (ValueError, TypeError) as err:
         return json.dumps({"error": str(err)}, ensure_ascii=False)
 

@@ -3,7 +3,7 @@
 import pytest
 
 from homesweethome.building import example
-from homesweethome.heat_pump_comparison import compare_heat_pumps
+from homesweethome.heat_pump_comparison import compare_heat_pumps, heat_pump_units
 from homesweethome.hvac import HeatPump
 from homesweethome.planning import _year
 from homesweethome.simulation import simulate
@@ -48,3 +48,38 @@ def test_lower_supply_temperature_saves(house):
     W = [compare_heat_pumps(b, [HeatPump(12000.0, theta_supply_max=75)], theta_v=t, simulation=sim)["units"][0]["W"]
          for t in (70, 55)]
     assert W[1] < W[0]
+
+
+OWN = """
+name: Eigenes Gerät
+supply_max: 65
+reference: {title: Datenblatt, url: "javascript:alert(1)"}
+points: [[-7, 35, 2.9, 8.0], [7, 55, 3.1, 4.5]]
+capacity_kW: {35: {-7: 8.0, 7: 10.0}}
+"""
+
+
+def test_units_for_the_page():
+    house = example("einfamilienhaus_1965")
+    r = heat_pump_units(house, own=[OWN], theta_v=55)
+    names = [u["name"] for u in r["units"]]
+    assert "Eigenes Gerät" in names and not set(names) & set(r["left_out"])
+    # only web addresses become links
+    assert "url" not in next(u for u in r["units"] if "own" in u)["reference"]
+    for u in r["units"]:
+        assert u["W"] == pytest.approx(u["W_heat"] + u["W_backup"] + u["W_dhw"], abs=2)
+        assert u["years"]["kalt"] > u["years"]["mittel"] > u["years"]["warm"]
+        assert u["years"]["mittel"] == u["W"]
+        assert len(u["capacity"]) == len(r["line"]["theta_e"])
+    assert [u["W"] + u["unmet"] for u in r["units"]] == sorted(u["W"] + u["unmet"] for u in r["units"])
+    every = heat_pump_units(house, theta_v=55, fitting=False)
+    assert len(every["units"]) == 12 and every["left_out"] == []
+    with pytest.raises(ValueError, match="mindestens ein Gerät"):
+        heat_pump_units(house, units=[])
+
+
+def test_supply_out_of_reach_has_no_capacity():
+    r = heat_pump_units(example("einfamilienhaus_1965"), units=["bosch_compress_5800i_12"], theta_v=70)
+    u, line = r["units"][0], r["line"]
+    assert u["supply_max"] == 60
+    assert [c is None for c in u["capacity"]] == [tv > 60 for tv in line["theta_v"]]
