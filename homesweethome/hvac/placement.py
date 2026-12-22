@@ -66,7 +66,8 @@ def floor_levels(building):
 
     The storeys are sorted by the usual names (KG, EG, OG, 1. OG, DG), else taken in the
     order of the rooms; a storey is as high as its highest room plus 0.3 m of slab. A cellar
-    without rooms is added as "KG" if no room of the house lies on the ground.
+    without rooms is added as "KG" if no room of the house lies on the ground, or if the
+    heat generator stands there (a house with a cellar under only a part of it).
     """
     names = list(dict.fromkeys(r.floor for r in building.rooms))
     ranks = [_rank(n) for n in names]
@@ -75,7 +76,8 @@ def floor_levels(building):
     height = {n: max(r.height for r in building.rooms if r.floor == n) + SLAB for n in names}
     below = [n for n in names if _rank(n) == -1]
     z, out = -sum(height[n] for n in below), {}
-    if not below and not any(e.to == "ground" for r in building.rooms for e in r.elements):
+    in_cellar = building.heating is not None and building.heating.generator == CELLAR
+    if not below and (in_cellar or not any(e.to == "ground" for r in building.rooms for e in r.elements)):
         out[CELLAR] = -CELLAR_HEIGHT
     for n in names:
         out[n] = z
@@ -138,6 +140,8 @@ def move_generator(building, floor):
     if building.heating is None:
         raise ValueError("the building has no heating circuits (key 'heating')")
     levels = floor_levels(building)
+    if floor == CELLAR and floor not in levels:      # a cellar under a part of the house
+        levels = {CELLAR: -CELLAR_HEIGHT, **levels}
     if floor not in levels:
         raise ValueError(f"no storey {floor!r}; known: {', '.join(levels)}")
     z0, zf = levels[generator_floor(building)], levels[floor]

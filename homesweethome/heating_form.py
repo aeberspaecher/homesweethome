@@ -29,7 +29,7 @@ from .constants import CP_WATER, ONEPIPE_KVS, RHO_WATER
 from .heatload import heat_load
 from .hvac.emitters import Emitter, radiator_catalogue
 from .hvac.hydraulics import Pipe
-from .hvac.placement import floor_levels, generator_floor, move_generator
+from .hvac.placement import CELLAR, floor_levels, generator_floor, move_generator
 from .hvac.system import (HeatingCircuit, HeatingSystem, Strand, Tap, circuit_problems, emitter_from_dict,
                           emitters_from_list)
 
@@ -163,7 +163,8 @@ def reroute(data, form, generator):
     """The form with the generator in another storey, on the same pipes (`placement.move_generator`)."""
     data = write_form(data, form)
     b = move_generator(from_dict(data), generator)
-    return _form(b, b.heating, _specs(data))
+    out = _form(b, b.heating, _specs(data))
+    return {**out, "levels": {**(form.get("levels") or {}), **out["levels"]}}       # the way back stays open
 
 
 # --- form to file ---------------------------------------------------------------------
@@ -273,7 +274,7 @@ def write_form(data, form):
             s["emitters"] = [t if len(t) == 3 else dict(zip(("emitter", "length", "d", "onepipe", "kvs"), t, strict=True))
                              for t in s["emitters"]]
     floor = form.get("generator") or next(iter(levels))
-    if floor not in levels:
+    if floor not in levels and floor != CELLAR:      # a cellar under a part of the house has no rooms here
         raise ValueError(f"Das Geschoss {floor!r} gibt es im Haus nicht.")
     data["heating"] = {"generator": floor, **({"separator": True} if form.get("separator") else {}), "circuits": circuits}
     problems = circuit_problems(from_dict(data))

@@ -26,7 +26,8 @@ Bauteil-Ebene, ψ-Werte aus der Detail-Ebene, beide fließen in das Gebäude.
 Ein Gebäude ist eine YAML-Datei (oder ein Python-Dictionary gleicher Struktur),
 gelesen mit `homesweethome.building.load` bzw. `from_dict`. Das Beispielhaus
 liegt in `homesweethome/data/buildings/einfamilienhaus_1965.yaml`, ein Altbau von 1928 mit
-ausgebautem Dach in `siedlungshaus_1928.yaml` (Notebook 302 (Altbau mit ausgebautem Dach)); ein eigenes
+ausgebautem Dach in `siedlungshaus_1928.yaml` (Notebook 302 (Altbau mit ausgebautem Dach)), ein Haus mit niedrigerem Anbau und L-förmigem
+Wohn-Ess-Bereich zum Üben in `einfamilienhaus_1995.yaml` (Notebook 303 (Übungshaus 1995 mit Anbau)); ein eigenes
 Haus legt `homesweethome.typology.quick_house` aus Baujahr und Grundriss an
 (Notebook 001 (Mein Haus erfassen)). Ein Ausschnitt:
 

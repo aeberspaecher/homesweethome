@@ -52,6 +52,16 @@ def test_reroute_keeps_the_pipes():
     assert write_form(data, up)["heating"]["generator"] == "OG"
 
 
+def test_cellar_under_a_part_of_the_house():
+    """The 1995 house has rooms on the ground and its boiler in the cellar: that storey stays available."""
+    data = load("einfamilienhaus_1995")
+    form = read_form(data)
+    assert form["generator"] == "KG"
+    assert heat_pump_circuits(from_dict(write_form(data, form)), power=8) == heat_pump_circuits(from_dict(data), power=8)
+    up = reroute(data, form, "OG")
+    assert "KG" in up["levels"] and reroute(data, up, "KG")["generator"] == "KG"
+
+
 def test_draft():
     """Panel radiators cover the heat load at 70/55, pipes stay below the friction chosen for them."""
     data = load("einfamilienhaus_1965")

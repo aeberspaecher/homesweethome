@@ -1,0 +1,242 @@
+# Drittes Beispielhaus, zum Durchspielen: freistehendes Einfamilienhaus, Baujahr 1995,
+# mit einem Anbau im Westen, der ein Stockwerk niedriger ist als das Haupthaus.
+# Haupthaus 10,0 m (Ost-West) x 8,5 m (Nord-Süd), zwei Vollgeschosse, unbeheizter
+# Dachraum und Keller; Anbau 4,5 m x 8,5 m, ein Geschoss, Flachdach, Bodenplatte.
+# Geschosshöhe 2,8 m. Erfundenes Haus mit typischer Bauweise der Zeit. Absichtlich
+# eingebaut, damit es etwas zu finden gibt:
+# - Der Wohn-Ess-Bereich ist ein L: Essen im Haupthaus, Wohnen im Anbau, dort mit eigenem
+#   Dach, eigenem Boden auf Erdreich und viel Glas nach Süden und Westen.
+# - Der Geräteraum im Anbau ist unbeheizt, die Wand zu ihm ungedämmt.
+# - Das Flachdach des Anbaus ist nicht belüftet und lebt von seiner Dampfsperre.
+# - Oben Heizkörper, unten im L Fußbodenheizung: zwei Heizkreise. Das Bad ist knapp bemessen.
+# Umrisse: Innenmaße in m, x nach Osten, y nach Norden, Nullpunkt an der Südwestecke
+# des Haupthauses außen. Hüllflächen in Außenmaßen, geteilt in der Mitte der Innenwände.
+name: Einfamilienhaus 1995 mit Anbau (Bestand)
+location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
+n50: 4.0
+shielding: moderate
+delta_U_tb: 0.10
+ground: {area: 38.25, perimeter: 17.5, wall_thickness: 0.28}      # nur der Anbau
+assemblies:
+  aussenwand:
+    name: Kalksandstein 17,5 cm mit 8 cm Wärmedämmverbundsystem
+    layers: [[gipsputz, 0.015], [ks_1800, 0.175], [eps_040, 0.08], [kunstharzputz, 0.01]]
+  innenwand:
+    name: Kalksandstein 11,5 cm, verputzt
+    outside: unheated
+    layers: [[gipsputz, 0.015], [ks_1800, 0.115], [gipsputz, 0.015]]
+  wand_geraeteraum:
+    name: Kalksandstein 17,5 cm zum Geräteraum, ungedämmt
+    outside: unheated
+    layers: [[gipsputz, 0.015], [ks_1800, 0.175], [kalkzementputz, 0.015]]
+  fenster:
+    window: {width: 1.2, height: 1.3, glazing: zweifach_luft, frame: kunststoff_alt, spacer: aluminium}
+  tuer: {U: 2.0}
+  oberste_decke:
+    name: Holzbalkendecke mit 16 cm Mineralwolle
+    heat_flow: up
+    layers:
+      - [gipskarton, 0.0125]
+      - [pe_folie, 0.0002]
+      - {d: 0.16, frame: nadelholz, infill: steinwolle_040, frame_width: 0.08, spacing: 0.70}
+      - [spanplatte, 0.022]
+  flachdach:
+    name: Flachdach des Anbaus, nicht belüftet, 18 cm Mineralwolle
+    heat_flow: up
+    layers:
+      - [gipskarton, 0.0125]
+      - [pe_folie, 0.0002]
+      - {d: 0.18, frame: nadelholz, infill: steinwolle_040, frame_width: 0.08, spacing: 0.70}
+      - [osb, 0.022]
+      - [bitumenbahn, 0.008]
+  kellerdecke:
+    name: Stahlbetondecke mit 6 cm Dämmung unter dem Estrich
+    heat_flow: down
+    layers: [[zementestrich, 0.05], [pe_folie, 0.0002], [eps_t_045, 0.03], [eps_040, 0.03], [stahlbeton, 0.18], [gipsputz, 0.01]]
+  bodenplatte:
+    name: Bodenplatte des Anbaus mit 6 cm Dämmung unter dem Heizestrich
+    heat_flow: down
+    outside: ground
+    layers: [[zementestrich, 0.065], [eps_040, 0.06], [bitumenbahn, 0.005], [stahlbeton, 0.15]]
+rooms:
+  - name: Wohnen-Essen
+    use: wohnen
+    floor: EG
+    height: 2.5
+    outline: [[-4.22, 0.28], [5.6, 0.28], [5.6, 3.9], [0, 3.9], [0, 5.72], [-4.22, 5.72]]   # das L
+    emitters:
+      - {name: Wohnen-Essen Boden, kind: fussbodenheizung, area: 38.0, q: 65, theta_v: 45, theta_r: 37, spacing: 0.15}
+      - {name: Essen Heizkörper, type: 22, height: 0.6, length: 1.4}
+    elements:
+      - {assembly: aussenwand, area: 18.95, to: outside, orientation: S}
+      - {assembly: fenster, area: 6.30, to: outside, orientation: S, name: terrassentuer}
+      - {assembly: fenster, area: 3.20, to: outside, orientation: S, name: fenster_essen}
+      - {assembly: aussenwand, area: 12.18, to: outside, orientation: W}
+      - {assembly: fenster, area: 4.00, to: outside, orientation: W, name: fenster_west}
+      - {assembly: wand_geraeteraum, area: 12.60, to: Geräteraum}
+      - {assembly: innenwand, area: 18.7, to: Flur EG}
+      - {assembly: innenwand, area: 9.9, to: Küche}
+      - {assembly: flachdach, area: 26.01, to: outside, tilt: 0}
+      - {assembly: bodenplatte, area: 26.01, to: ground, tilt: 0}
+      - {assembly: kellerdecke, area: 22.41, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Küche
+    use: kueche
+    floor: EG
+    height: 2.5
+    outline: [[5.72, 0.28], [9.72, 0.28], [9.72, 3.9], [5.72, 3.9]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.5}
+    elements:
+      - {assembly: aussenwand, area: 10.59, to: outside, orientation: S}
+      - {assembly: fenster, area: 1.56, to: outside, orientation: S}
+      - {assembly: aussenwand, area: 9.53, to: outside, orientation: E}
+      - {assembly: fenster, area: 1.56, to: outside, orientation: E}
+      - {assembly: innenwand, area: 9.9, to: Wohnen-Essen}
+      - {assembly: kellerdecke, area: 17.19, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Gast
+    use: wohnen
+    floor: EG
+    height: 2.5
+    outline: [[6.72, 4.02], [9.72, 4.02], [9.72, 8.22], [6.12, 8.22], [6.12, 5.22], [6.72, 5.22]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.0}
+    elements:
+      - {assembly: aussenwand, area: 11.15, to: outside, orientation: E}
+      - {assembly: fenster, area: 1.56, to: outside, orientation: E}
+      - {assembly: aussenwand, area: 11.03, to: outside, orientation: N}
+      - {assembly: kellerdecke, area: 17.17, to: unheated, b_u: 0.5, tilt: 0}
+  - name: WC
+    use: wc
+    floor: EG
+    height: 2.5
+    outline: [[3.92, 5.22], [6.0, 5.22], [6.0, 8.22], [3.92, 8.22]]
+    emitters:
+      - {type: 11, height: 0.6, length: 0.9}
+    elements:
+      - {assembly: aussenwand, area: 5.66, to: outside, orientation: N}
+      - {assembly: fenster, area: 0.50, to: outside, orientation: N}
+      - {assembly: kellerdecke, area: 7.35, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Flur EG
+    use: flur
+    floor: EG
+    height: 2.5
+    outline: [[0.2, 4.02], [6.6, 4.02], [6.6, 5.1], [3.8, 5.1], [3.8, 8.22], [0.2, 8.22]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.0}
+    elements:
+      - {assembly: aussenwand, area: 8.71, to: outside, orientation: N}
+      - {assembly: tuer, area: 2.10, to: outside, orientation: N, name: haustuer, opening: true}
+      - {assembly: wand_geraeteraum, area: 7.62, to: Geräteraum}
+      - {assembly: innenwand, area: 18.7, to: Wohnen-Essen}
+      - {assembly: kellerdecke, area: 20.88, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Geräteraum
+    use: abstell
+    floor: EG
+    heated: false              # die Temperatur stellt sich ein
+    height: 2.5
+    outline: [[-4.22, 5.92], [0, 5.92], [0, 8.22], [-4.22, 8.22]]
+    elements:
+      - {assembly: aussenwand, area: 10.50, to: outside, orientation: N}
+      - {assembly: tuer, area: 2.10, to: outside, orientation: N, name: gartentuer, opening: true}
+      - {assembly: aussenwand, area: 7.62, to: outside, orientation: W}
+      - {assembly: wand_geraeteraum, area: 12.60, to: Wohnen-Essen}
+      - {assembly: wand_geraeteraum, area: 7.62, to: Flur EG}
+      - {assembly: flachdach, area: 12.24, to: outside, tilt: 0}
+      - {assembly: bodenplatte, area: 12.24, to: ground, tilt: 0}
+  - name: Schlafen
+    use: schlafen
+    floor: OG
+    height: 2.5
+    outline: [[0.28, 0.28], [4.0, 0.28], [4.0, 4.3], [0.28, 4.3]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.0}
+    elements:
+      - {assembly: aussenwand, area: 9.21, to: outside, orientation: S}
+      - {assembly: fenster, area: 2.16, to: outside, orientation: S}
+      - {assembly: aussenwand, area: 10.65, to: outside, orientation: W}       # über dem Anbaudach
+      - {assembly: fenster, area: 1.56, to: outside, orientation: W}
+      - {assembly: oberste_decke, area: 17.70, to: unheated, b_u: 0.9, tilt: 0}
+  - name: Kind 1
+    use: kind
+    floor: OG
+    height: 2.5
+    outline: [[4.12, 0.28], [6.86, 0.28], [6.86, 4.3], [4.12, 4.3]]
+    emitters:
+      - {type: 22, height: 0.6, length: 0.8}
+    elements:
+      - {assembly: aussenwand, area: 5.85, to: outside, orientation: S}
+      - {assembly: fenster, area: 2.16, to: outside, orientation: S}
+      - {assembly: oberste_decke, area: 12.47, to: unheated, b_u: 0.9, tilt: 0}
+  - name: Kind 2
+    use: kind
+    floor: OG
+    height: 2.5
+    outline: [[6.98, 0.28], [9.72, 0.28], [9.72, 4.3], [6.98, 4.3]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.0}
+    elements:
+      - {assembly: aussenwand, area: 6.46, to: outside, orientation: S}
+      - {assembly: fenster, area: 2.16, to: outside, orientation: S}
+      - {assembly: aussenwand, area: 10.65, to: outside, orientation: E}
+      - {assembly: fenster, area: 1.56, to: outside, orientation: E}
+      - {assembly: oberste_decke, area: 13.43, to: unheated, b_u: 0.9, tilt: 0}
+  - name: Arbeiten
+    use: arbeiten
+    floor: OG
+    height: 2.5
+    outline: [[7.72, 4.42], [9.72, 4.42], [9.72, 8.22], [6.72, 8.22], [6.72, 5.62], [7.72, 5.62]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.0}
+    elements:
+      - {assembly: aussenwand, area: 10.03, to: outside, orientation: E}
+      - {assembly: fenster, area: 1.56, to: outside, orientation: E}
+      - {assembly: aussenwand, area: 9.35, to: outside, orientation: N}
+      - {assembly: innenwand, area: 7.35, to: Bad}
+      - {assembly: oberste_decke, area: 12.63, to: unheated, b_u: 0.9, tilt: 0}
+  - name: Bad
+    use: bad
+    floor: OG
+    height: 2.5
+    outline: [[3.52, 5.62], [6.6, 5.62], [6.6, 8.22], [3.52, 8.22]]
+    emitters:
+      - {type: 22, height: 0.6, length: 0.9}
+    elements:
+      - {assembly: aussenwand, area: 7.96, to: outside, orientation: N}
+      - {assembly: fenster, area: 1.00, to: outside, orientation: N}
+      - {assembly: innenwand, area: 15.35, to: Flur OG}
+      - {assembly: innenwand, area: 7.35, to: Arbeiten}
+      - {assembly: oberste_decke, area: 9.41, to: unheated, b_u: 0.9, tilt: 0}
+  - name: Flur OG
+    use: flur
+    floor: OG
+    height: 2.5
+    outline: [[0.28, 4.42], [7.6, 4.42], [7.6, 5.5], [3.4, 5.5], [3.4, 8.22], [0.28, 8.22]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.0}
+    elements:
+      - {assembly: aussenwand, area: 8.69, to: outside, orientation: N}
+      - {assembly: fenster, area: 1.00, to: outside, orientation: N, name: treppenfenster}
+      - {assembly: aussenwand, area: 11.59, to: outside, orientation: W}       # über dem Anbaudach
+      - {assembly: innenwand, area: 15.35, to: Bad}
+      - {assembly: oberste_decke, area: 19.36, to: unheated, b_u: 0.9, tilt: 0}
+# Niedertemperaturkessel im Keller, zwei Kreise: Heizkörper direkt, der Boden im
+# Wohn-Ess-Bereich über einen Mischer. Je Strang [Name, Rohrlänge ab dem vorigen in m,
+# ggf. Innendurchmesser ab hier in m].
+heating:
+  generator: KG
+  circuits:
+    - name: Heizkörper
+      theta_v: 65
+      theta_r: 50
+      strands:
+        - name: Strang Ost
+          emitters: [[Küche, 7.0, 0.016], [Gast, 5.0], [Arbeiten, 4.0], [Kind 2, 5.0, 0.013], [Kind 1, 4.0]]
+        - name: Strang West
+          emitters: [[Essen Heizkörper, 8.0, 0.016], [Flur EG, 5.0], [WC, 3.0], [Bad, 4.0], [Flur OG, 5.0, 0.013], [Schlafen, 6.0]]
+    - name: Fußboden EG
+      theta_v: 45
+      theta_r: 37
+      mixed: true
+      strands:
+        - name: Verteiler Anbau
+          emitters: [[Wohnen-Essen Boden, 8.0, 0.020]]
