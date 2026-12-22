@@ -9,7 +9,7 @@ const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">No
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 340: "340_thermische_behaglichkeit",
   401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 420: "420_lueftung_waermerueckgewinnung",
-  600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung"};
+  600: "600_sanierungsfahrplan", 621: "621_keller_und_sockel", 610: "610_wirtschaftlichkeit_foerderung"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
 
@@ -178,6 +178,17 @@ const TOPICS = [
   <li><b>Luftdichtheit n<sub>50</sub>:</b> steht aus der Gebäudedatei da. Nach einem Fenstertausch einen kleineren Wert probieren.</li></ul>
   <p><b>Lesen:</b> Liegt im ersten Bild eine farbige Linie über der gestrichelten, ist in diesem Monat Schimmel möglich. Rechts steht, wie viel Luft die Fugen bringen und wie viel nötig ist.</p>
   <p class="h-tip">Mehr in ${NB(420, "Lüftung und Wärmerückgewinnung")}.</p>`},
+{id: "cellar", g: "feuchte", t: "Keller lüften, ja oder nein?", tool: "cellar", k: "kellerlüftung taupunkt sommer kondenswasser tauwasser muffig entfeuchter hygrometer", b: `
+  <p>Trocknet Lüften den Keller gerade, oder macht es ihn nasser? Die Antwort erscheint sofort beim Eintippen, auch am Handy im Keller.</p>
+  <ol><li>Temperatur und Feuchte im Keller und draußen im Schatten messen. Ein Thermometer mit Feuchteanzeige für etwa 15 € genügt.</li>
+  <li>Alle vier Werte unter „Jetzt“ eintragen. Wer die kälteste Wand messen kann, trägt sie mit ein.</li>
+  <li>Für den Überblick übers Jahr die Angaben darunter prüfen und „Kellerjahr rechnen“ klicken.</li></ol>
+  <p><b>Warum nicht einfach die Feuchte vergleichen?</b> Warme Luft enthält bei gleicher Prozentzahl viel mehr Wasser. 27 °C und 50 % draußen sind im 16 °C kühlen Keller fast 100 %. Entscheidend ist der Taupunkt: Lüften trocknet, wenn er draußen tiefer liegt als im Keller.</p>
+  <h4>Lesen</h4>
+  <ul><li><b>Tabelle nach Monat und Uhrzeit:</b> gelb trocknet, blau macht feucht. Nachts ist es etwas besser als mittags, der Monat zählt aber mehr.</li>
+  <li><b>Bild:</b> Über der gestrichelten Linie kann an der kältesten Wand Schimmel wachsen.</li>
+  <li><b>Wasser aus Wänden und Boden</b> kennt niemand genau. Probieren Sie einen kleinen und einen großen Wert. Bleibt die Reihenfolge der Gewohnheiten gleich, ist sie verlässlich.</li></ul>
+  <p class="h-tip">Stehen Pfützen im Keller oder blüht Salz aus der Wand, hilft Lüften nicht. Dann muss die Abdichtung geprüft werden. Mehr in ${NB(621, "Keller und Sockel")}.</p>`},
 {id: "report", g: "bericht", t: "Bericht drucken", tool: "report", k: "pdf drucken energieberater export", b: `
   <ol><li>Titel, Bearbeiter und Anmerkungen eintragen, wenn Sie mögen.</li>
   <li>„Fehlendes rechnen“ rechnet alle Werkzeuge mit den Angaben, die gerade dort stehen. Das dauert eine Weile. Den Verbrauch müssen Sie selbst eintragen.</li>

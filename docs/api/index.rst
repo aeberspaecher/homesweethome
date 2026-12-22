@@ -75,6 +75,7 @@ Anlagentechnik
    homesweethome.hvac.boiler
    homesweethome.hvac.schematic
    homesweethome.ventilation
+   homesweethome.cellar
    homesweethome.pv
    homesweethome.dhw
    homesweethome.hvac.examples
