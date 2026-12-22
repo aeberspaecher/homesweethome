@@ -22,6 +22,16 @@ dew point, the difference of absolute humidities condenses, often far more
 than diffusion through the intact layer (DIN 4108-7 requires an airtight
 layer for this reason).
 
+For wider gaps, such as around an old attic hatch, the entry and exit of the
+air add a loss that grows with the square of the flow. `crack_flow` solves
+
+    dp = 12 mu d/(w^3 L) Q + zeta rho/2 (Q/(w L))^2,   zeta = 1.5,
+
+(entry 0.5, exit 1.0), the quadratic crack law of Baker, Sharples and Ward;
+for slots of 1 mm and less it equals the laminar value, at 4 mm it gives a
+fifth of it. `leak_heat_loss` adds up the heat and the condensate that such
+a gap carries over a heating season driven by the stack effect.
+
 References
 ----------
 DIN EN ISO 9972:2018-12, Wärmetechnisches Verhalten von Gebäuden --
@@ -31,6 +41,8 @@ Planungs- und Ausführungsempfehlungen sowie -beispiele.
 DIN V 18599-2:2018-09, Nutzenergiebedarf für Heizen und Kühlen von
 Gebäudezonen (infiltration, e_wind).
 Gebäudemodernisierungsgesetz (GModG) vom 23.07.2026, § 26.
+P. H. Baker, S. Sharples, I. C. Ward: Air flow through cracks, Building and
+Environment 22 (1987) 293-304.
 
 Examples
 --------
@@ -43,8 +55,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .constants import (AIRTIGHTNESS_LIMIT_N50, AIRTIGHTNESS_LIMIT_Q50, DELTA_AIR, E_WIND,
-                        GRAVITY, MU_AIR, R_AIR, T_ZERO_CELSIUS)
+from .constants import (AIRTIGHTNESS_LIMIT_N50, AIRTIGHTNESS_LIMIT_Q50, CRACK_ZETA, DELTA_AIR, E_WIND,
+                        GRAVITY, MU_AIR, R_AIR, RHO_CP_AIR, T_ZERO_CELSIUS)
 from .moisture import absolute_humidity, saturation_pressure
 
 
@@ -152,6 +164,65 @@ def slot_flow(width, dp, length=1.0, depth=0.2, mu=MU_AIR):
     """
     w = np.asarray(width, dtype=float)
     return w**3*length*np.asarray(dp, dtype=float)/(12.0*mu*depth)*3600.0
+
+
+def crack_flow(width, dp, length=1.0, depth=0.2, mu=MU_AIR, zeta=CRACK_ZETA, theta=20.0):
+    """Air flow through a slot with friction and entry/exit losses, m^3/h.
+
+    Solves dp = a Q + b Q^2 with the laminar resistance a = 12 mu d/(w^3 L)
+    and b = zeta rho/(2 (w L)^2) (Baker, Sharples and Ward 1987). Never more
+    than `slot_flow`; equal to it for narrow slots.
+
+    Examples
+    --------
+    >>> round(float(crack_flow(0.002, 3.0, 3.6, 0.03)), 1)      # attic hatch, 2 mm
+    29.7
+    """
+    w = np.asarray(width, dtype=float)
+    dp = np.asarray(dp, dtype=float)
+    a = 12.0*mu*depth/(w**3*length)
+    b = zeta*air_density(theta)/(2.0*(w*length)**2)
+    q = 2.0*np.abs(dp)/(a + np.sqrt(a*a + 4.0*b*np.abs(dp)))     # stable root of b q^2 + a q = dp
+    return q*3600.0
+
+
+def leak_heat_loss(width, length, depth, height, theta_e, theta_i=20.0, phi_i=0.5, theta_cold=None,
+                   heating_limit=15.0, dt=3600.0):
+    """Heat and moisture carried by one gap over the climate data.
+
+    The gap sits `height` m above the neutral plane, so the stack pressure
+    (`stack_pressure`) pushes the room air out through it while it is colder
+    outside. Counted are the hours below `heating_limit`.
+
+    Parameters
+    ----------
+    width, length, depth : float
+        Gap width, length along the joint and depth through the component, m.
+    height : float
+        Height above the neutral plane, m (about half the heated height).
+    theta_e : array_like
+        Outside temperature per step, degC.
+    theta_i, phi_i : float
+        Room air.
+    theta_cold : array_like, optional
+        Temperature behind the gap where the air cools (default: theta_e,
+        a cold attic).
+
+    Returns
+    -------
+    dict
+        flow (mean m^3/h in the heating hours), heat (kWh), condensate (kg)
+        and hours.
+    """
+    te = np.asarray(theta_e, dtype=float)
+    cold = te if theta_cold is None else np.broadcast_to(np.asarray(theta_cold, dtype=float), te.shape)
+    on = te < heating_limit
+    q = crack_flow(width, np.maximum(stack_pressure(height, theta_i, te), 0.0), length, depth, theta=theta_i)
+    q = np.where(on, q, 0.0)
+    heat = float(np.sum(RHO_CP_AIR/3600.0*q*(theta_i - te))*dt/3.6e6)
+    water = float(np.sum(leak_condensate(q, theta_i, phi_i, cold))*dt/3600.0/1000.0)
+    n = int(on.sum())
+    return {"flow": float(q[on].mean()) if n else 0.0, "heat": heat, "condensate": water, "hours": n}
 
 
 def leak_condensate(air_flow, theta_i=20.0, phi_i=0.5, theta_cold=0.0):

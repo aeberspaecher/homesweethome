@@ -14,6 +14,8 @@ hydraulics
     separator; Newton solution of flows and temperatures.
 heat_pump
     COP model, capacity, bivalence, seasonal performance factor.
+boiler
+    Condensing gas boiler: efficiency over the return temperature.
 schematic
     Hydraulic schematics: symbols for boiler, pump, valve, radiator,
     underfloor heating, mixing valve and separator, pipes coloured by
