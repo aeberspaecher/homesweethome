@@ -298,7 +298,8 @@ def heat_pump_balance(building, floor=None, spread=7.0, theta_v=None, flow_min=N
         Room -> list of emitters, in place of those of the file (same names).
     line_length, line_d : float, optional
         Line between outdoor and indoor unit: length one way and inner diameter in m. Default
-        5 m plus the height of the indoor unit above the ground, and 26 mm up to 8 kW, else 32 mm.
+        5 m plus the height of the indoor unit above the ground, and 26 mm up to 8 kW, else 32 mm;
+        length 0 for a generator without such a line, as a gas boiler.
     heat_load : homesweethome.heatload.HeatLoad, optional
 
     Returns
@@ -327,8 +328,10 @@ def heat_pump_balance(building, floor=None, spread=7.0, theta_v=None, flow_min=N
         circuits = []
         for c in b.heating.circuits:
             t = min(c.theta_v, tv) if c.mixed else tv
-            # theta_r only shares the load of a room between its emitters (see `system`)
-            circuits.append(replace(c, theta_v=t, theta_r=t - spread))
+            # theta_r only shares the load of a room between its emitters (see `system`); a wide spread
+            # wanted for the radiators would leave an underfloor heating without output
+            ds = min(spread, c.theta_v - c.theta_r) if c.mixed else spread
+            circuits.append(replace(c, theta_v=t, theta_r=t - ds))
         x = copy.copy(b)
         x.heating = replace(b.heating, circuits=circuits)
         return x, balance(x, hl)
@@ -358,7 +361,7 @@ def heat_pump_balance(building, floor=None, spread=7.0, theta_v=None, flow_min=N
         line_length = HP_LINE + abs(z)
     if line_d is None:
         line_d = 0.026 if kw <= 8 else 0.032
-    dp_line = float(Pipe(2*line_length, line_d, zeta=10.0).dp(q_line*M3H))
+    dp_line = float(Pipe(2*line_length, line_d, zeta=10.0).dp(q_line*M3H)) if line_length > 0 else 0.0
     # behind a separator and behind a mixer the circuits have their own pumps
     own = [h for (n, h), c in zip(res.head.items(), b.heating.circuits, strict=True) if not c.mixed]
     dp = dp_line + (0.0 if separator or not own else max(own)*RHO_WATER*G)

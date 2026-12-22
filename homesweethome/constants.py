@@ -264,6 +264,16 @@ HP_MIN_FLOW = 0.08
 #: 56 kPa at the highest flow), and the usual horizontal way from the outdoor to the indoor unit, m.
 HP_HEAD = 45e3
 HP_LINE = 5.0
+#: Wall-hung condensing gas boilers: pressure the built-in pump has left for the circuits, Pa (Vaillant
+#: ecoTEC plus 250 mbar at the nominal flow, newer data sheets 150 to 220 mbar at 21 and 26 kW), spread at
+#: the nominal flow, K, and the largest flow without a hydraulic separator, m^3/h, by power in kW
+#: (Viessmann Vitodens 200-W, planning guide). An overflow valve inside replaces a least flow.
+BOILER_HEAD = 25e3
+BOILER_SPREAD = 20.0
+BOILER_MAX_FLOW = ((19.0, 1.2), (26.0, 1.4), (float("inf"), 1.6))
+#: Flue gas of a condensing boiler above its return, K, and highest usual supply temperature of radiators, degC.
+BOILER_APPROACH = 5.0
+BOILER_THETA_MAX = 75.0
 
 # --- Renovation planning: energy, primary energy, emissions -----------------
 #: Non-renewable primary energy factors (GEG, now GModG, Anlage 4).
