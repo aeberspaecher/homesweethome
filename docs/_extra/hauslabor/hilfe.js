@@ -159,6 +159,7 @@ const TOPICS = [
   <h4>Heizungspumpe einstellen</h4>
   <ul><li><b>Betriebsart:</b> Heizkörper meist Δp-v, Fußbodenheizung und Hahnblock Δp-c. Die Pumpe einer Wärmepumpe hält einen festen Volumenstrom.</li>
   <li><b>Einstellen auf:</b> der Wert für Display oder Drehknopf. Bei Δp-v ist er höher als die Förderhöhe im Betrieb.</li>
+  <li><b>„zeigt etwa … W“:</b> was eine neue Pumpe mit dieser Einstellung etwa anzeigt, von wenig Wasser bis zum kältesten Tag. Damit prüfen Sie die Einstellung, wenn das Display nur Watt zeigt.</li>
   <li><b>Pumpe von heute:</b> Tragen Sie Förderhöhe und Watt ein, dann zeigt das Werkzeug, was eine zu starke Pumpe an Rücklauf, Brennwert und Strom kostet.</li>
   <li><b>Spreizung:</b> Die Wärmepumpe will viel Wasser und kühlen Vorlauf, bis der Pumpenstrom überwiegt. Der Brennwertkessel will wenig Wasser und kühlen Rücklauf.</li>
   <li><b>Weiche:</b> Fördert der Kessel mehr als die Heizkreise, läuft heißes Wasser in den Rücklauf. Fördert die Wärmepumpe weniger, muss sie heißer laufen.</li></ul>

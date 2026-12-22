@@ -105,6 +105,9 @@ def test_boiler(gas):
     (p,), t = c["pumps"], c["today"]
     assert p["mode"] == "proportional" and p["setting"] > p["head"] and p["head"] == pytest.approx(gas["dp_needed"]/9.733, abs=0.01)
     assert p["valve"]["own"] < p["valve"]["constant"]
+    # what the display shows: rho g H Q over the efficiency, and less with less water
+    assert p["power"] == p["points"][0]["power"] > p["power_low"] == p["points"][-1]["power"]
+    assert 0.15 < 9.733*gas["flow_circuits"]/3600*p["head"]/p["power"] < PUMP_EFFICIENCY
     # the same season as the efficiency of the tool
     now = next(r for r in c["spreads"] if r["spread"] == 15)
     assert now["factor"] == pytest.approx(gas["boiler"]["eta_year"], abs=0.002)
