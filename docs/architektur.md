@@ -360,6 +360,7 @@ homesweethome/
     ├── placement.py     Geschoss des Wärmeerzeugers, Fülldruck, Auftrieb, Abgleich für die Wärmepumpe
     ├── heating_curve.py Heizkurve: Vorlauf über Außentemperatur
     ├── hydraulics.py    Rohrnetz, Ventile, Pumpen, Mischer, Weiche (Newton-Verfahren)
+    ├── pump_control.py  Betriebsart und Förderhöhe der Pumpen, Teillast, Strom, Spreizung, Weiche
     ├── heat_pump.py     COP, Leistung, Bivalenz, JAZ; Kennfeld aus Datenblatt
     ├── boiler.py        Brennwertkessel: Wirkungsgrad aus der Verbrennung über dem Rücklauf
     ├── schematic.py     Hydraulikschema, Rohre nach Wassertemperatur gefärbt, auf Wunsch so dick wie ihr Durchmesser
@@ -462,6 +463,14 @@ Es folgt dem Rohr: Jede Heizfläche steht einmal, an ihrem Platz im Strang, mit 
 Innendurchmesser; die Skizze der Stränge wächst beim Eintragen mit. Für ein Haus ohne Heizkreise schlägt `suggest`
 Plattenheizkörper nach der Heizlast (Typ 22, 70/55 °C) und Rohre mit höchstens 100 Pa/m vor. Hahnblock und Weiche lassen sich auswählen. `reroute` teilt die Stränge für ein
 Gerät in einem anderen Geschoss auf, `write_form` schreibt sie in die Gebäudedatei, wobei deren Kommentare verloren gehen.
+
+Zum Abgleich gehört die Einstellung der Pumpen (`control` in der Antwort von `heat_pump_circuits`, Rechnung in
+`hvac/pump_control.py`): Betriebsart nach Art des Heizkreises, Einstellwert, Strom mit dem Lastprofil der Verordnung (EG)
+641/2009. Dazu kommen drei Vergleiche über das Jahr: Spreizung gegen Arbeitszahl oder Brennwertnutzen und Pumpenstrom, der
+Volumenstrom vor einer Weiche und die Pumpe, wie sie heute eingestellt ist. Welche Warnung daraus folgt, entscheidet `hydraulicHints` in
+`hinweise.js`; die ernsten stehen auch bei den Hinweisen zum Haus, solange das Ergebnis gilt. Im Schema zum Hahnblock (unten) sieht man,
+warum dessen Pumpe den Druck halten soll. Vereinfacht ist: Die Arbeitszahl hängt nur am Vorlauf, Takten und Heizstab fehlen, und die
+Pumpenkennlinien sind Parabeln üblicher Größen.
 
 Eigene Messdaten (`messdaten.js`) bleiben im Speicher der Seite. `logger.read_series` liest Dateien von Loggern, Home
 Assistant und Wetterdienst und rät, was jede Spalte misst, `field_data.hourly` bringt sie auf gemeinsame Stundenmittel und

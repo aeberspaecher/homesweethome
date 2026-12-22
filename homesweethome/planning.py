@@ -823,8 +823,95 @@ def _condensing(result, building, climate):
             "theta_e": _r(float(grid[np.argmax(cold)])) if cold.any() else None}
 
 
+#: Spreads (K) compared in `heat_pump_circuits`, and ratios of generator flow to circuit flow at a separator.
+SPREADS = {"waermepumpe": (3, 4, 5, 6, 7, 8, 10, 12), "gas": (5, 8, 10, 12, 15, 20, 25)}
+FLOW_RATIOS = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
+
+
+def _pump_result(p, balance, hours):
+    """A `pump_control.PumpSetting` as a dict for the page, see `heat_pump_circuits`."""
+    from .constants import PUMP_PROFILE
+    from .hvac.hydraulics import M3H
+    from .hvac.pump_control import valve_pressure
+    q = np.linspace(0.0, p.pump.Q0, 41)
+    quiet = None
+    if p.kind == "heizkoerper" and p.ok:
+        part = min(x for x, _ in PUMP_PROFILE)
+        quiet = {"share": part, "own": _r(valve_pressure(balance, p.circuits, p.head_at(part), part)/1000),
+                 "constant": _r(valve_pressure(balance, p.circuits, p.head, part)/1000)}
+    return {"name": p.name, "kind": p.kind, "mode": p.mode, "circuits": list(p.circuits), "ok": p.ok,
+            "flow": _r(1000*p.flow, 0), "head": _r(p.head, 2),
+            # the dial has steps of 0.1 m: round up
+            "setting": None if p.mode == "flow" else _r(np.ceil(10*p.pump.setting - 1e-6)/10),
+            "size": _r(p.pump.H0), "power": _r(p.power()), "power_low": _r(p.power(min(x for x, _ in PUMP_PROFILE))),
+            "kwh": _r(p.energy(hours), 0), "valve": quiet,
+            "curve": {"flow": _r(1000*q, 0), "max": _r(p.pump.head_max(q*M3H), 2),
+                      "control": None if p.mode == "flow" else [_r(float(p.pump.head(x*M3H)), 2) for x in q]},
+            "points": [{"share": x, "time": t, "flow": _r(1000*p.flow*(1.0 if p.mode == "flow" else x), 0),
+                        "head": _r(p.head_at(x), 2), "power": _r(p.power(x))} for x, t in PUMP_PROFILE]}
+
+
+def _pump_control(o, building, climate, gas, run, spread, available, pump_head, pump_power):
+    """Pumps, spread, separator and the pump of today for `heat_pump_circuits`; `run` balances for a spread."""
+    from .constants import PUMP_EXCESS
+    from .hvac.heating_curve import HeatingCurve
+    from .hvac.pump_control import PRESSURE, rooms_to_keep_open, season_factor, system_pumps, valve_pressure
+    sim = simulate(building, _year(climate))
+    curve = lambda tv, tr: HeatingCurve(tv, tr, building.location.theta_e, 20.0)
+    te = np.asarray(sim.theta_e)
+    on = te < curve(50, 40).heating_limit
+    heat, te, hours = float(sim.phi_heat[on].sum()/1000), te[on], int(on.sum())
+    demand = curve(50, 40).load(te)                 # weights as in `_condensing`
+    pumps = system_pumps(o, gas)
+    names = [c.name for c in o.building.heating.circuits]
+
+    def season(tv, tr, ratio=None):
+        return season_factor(curve(tv, tr), te, demand, gas, ratio)
+
+    rows = []
+    for s in sorted({*SPREADS["gas" if gas else "waermepumpe"], spread}):
+        x = run(s)
+        own = system_pumps(x, gas)
+        f = season(x.theta_v, x.theta_r_hp)
+        ok = all(p.ok for p in own) and x.dp_needed <= available
+        rows.append({"spread": _r(s), "theta_v": _r(x.theta_v), "theta_r": _r(x.theta_r_hp),
+                     "flow": _r(1000*x.flow_line, 0), "dp_needed": _r(x.dp_needed/1000), "factor": _r(f, 3),
+                     "energy": _r(heat/f, 0), "ok": bool(ok),
+                     "pumps": _r(sum(p.energy(hours) for p in own), 0) if ok else None})
+    mixing = None
+    if o.separator:
+        mixing = {"ratio": list(FLOW_RATIOS), "flow": _r(1000*o.flow_circuits, 0),
+                  "open": [_r(season(o.theta_v, o.theta_r, k), 3) for k in FLOW_RATIOS],
+                  "half": [_r(season(o.theta_v, o.theta_r, 2*k), 3) for k in FLOW_RATIOS]}
+    direct = [c.name for c in o.building.heating.circuits if not c.mixed] or names
+    need = max(o.balance.head[n] for n in direct)
+    today = None
+    if pump_head is not None or pump_power is not None:
+        today = {"kwh": None if pump_power is None else _r(pump_power*hours/1000, 0), "head": pump_head}
+    if pump_head is not None:
+        first = next((p for p in pumps if set(p.circuits) & set(direct)), pumps[0])
+        # the pump of a heat pump also feeds the line outside
+        circuits = pump_head - (o.dp_line/PRESSURE if first.kind == "geraet" and not o.separator else 0.0)
+        dial = first.head if first.mode == "flow" else first.pump.setting
+        today |= {"setting": _r(dial, 2), "strong": bool(pump_head > PUMP_EXCESS*dial), "weak": bool(pump_head < 0.95*first.head)}
+        if circuits > 0:
+            net = o.balance.network(head=dict.fromkeys(direct, circuits)).solve()
+            base = net if abs(circuits/need - 1) < 1e-9 else o.balance.network().solve()
+            back, back0 = float(net.theta["R"]), float(base.theta["R"])
+            today |= {"flow": _r(1000*net.flow["Erzeuger" if not o.building.heating.separator else "Vorlauf Sammler"], 0),
+                      "theta_r": _r(back), "theta_r_set": _r(back0), "factor": _r(season(o.theta_v, back), 3),
+                      "factor_set": _r(season(o.theta_v, back0), 3),
+                      "valve": _r(valve_pressure(o.balance, direct, circuits, 0.25)/1000)}
+    keep = None
+    if not gas and not o.separator and o.flow_min > 0:
+        keep = {"share": _r(o.flow_min/o.flow_circuits, 2), "rooms": rooms_to_keep_open(o.balance, o.flow_min)}
+    return {"hours": hours, "heat": _r(heat, 0), "pumps": [_pump_result(p, o.balance, hours) for p in pumps],
+            "spreads": rows, "separator": mixing, "today": today, "keep_open": keep}
+
+
 def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, power=None, spread=7.0,
-                       theta_v=None, flow_min=None, head=None, line_length=None, source="waermepumpe"):
+                       theta_v=None, flow_min=None, head=None, line_length=None, source="waermepumpe",
+                       pump_head=None, pump_power=None):
     """Supply temperature, water flows, valve settings and pump of the circuits fed by a heat pump or a gas boiler.
 
     The balancing is the same for both. A heat pump wants much water at a low supply temperature; a condensing
@@ -853,6 +940,8 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
         Line between outdoor and indoor unit, one way, m (heat pump only).
     source : str
         "waermepumpe" or "gas" (condensing boiler).
+    pump_head, pump_power : float, optional
+        Head in m to which the pump of the radiators is set today, and its power in W.
 
     Returns
     -------
@@ -871,6 +960,14 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
         (return below which the flue gas condenses, degC), eta (efficiency at design, H_i), eta_year and
         condensing (over the heating season, weighted with the load, with the balanced flows all winter), theta_e
         (outside temperature above which it condenses, degC; None if never).
+        control (`hvac.pump_control`): hours and heat (kWh) of the heating season; pumps (name, kind, mode, circuits,
+        ok, flow in l/h, head and setting in m, size: largest head in m, power and power_low in W at full and at a quarter of the flow,
+        kwh, valve: highest pressure at a valve in kPa at a share of the flow with this mode and with constant pressure,
+        curve, points over the load profile); spreads (theta_v, theta_r, flow, dp_needed, factor: efficiency or seasonal
+        performance factor, energy and pumps in kWh/a, ok: the pumps manage it, else pumps is None); separator (factor over the ratio of the
+        generator's flow to that of the circuits, with all thermostats open and with half the flow; None without one); today (the pump as it is:
+        kwh, head, setting it should have, strong, weak, flow, theta_r and factor at the generator, the same balanced (_set), valve in kPa; None if
+        nothing is given); keep_open (heat pump without separator: least share of the flow, emitters without thermostat).
     """
     from .constants import BOILER_HEAD, BOILER_MAX_FLOW, BOILER_SPREAD, CP_WATER, HP_HEAD, RHO_WATER
     from .hvac.heating_curve import HeatingCurve
@@ -887,12 +984,13 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
     if issues:
         raise ValueError("Die Heizkreise passen nicht zu den Räumen: " + "; ".join(issues))
     given = lambda v: None if v in (None, "") else float(v)
-    power, theta_v, flow_min, head, line_length = map(given, (power, theta_v, flow_min, head, line_length))
+    power, theta_v, flow_min, head, line_length, pump_head, pump_power = map(
+        given, (power, theta_v, flow_min, head, line_length, pump_head, pump_power))
     spread = float(spread)
     most = 30.0 if gas else 20.0
     if not 2.0 <= spread <= most:
         raise ValueError(f"Die Spreizung muss zwischen 2 und {most:.0f} K liegen.")
-    if any(v is not None and not v > 0 for v in (power, flow_min, head, line_length)):
+    if any(v is not None and not v > 0 for v in (power, flow_min, head, line_length, pump_head, pump_power)):
         raise ValueError("Leistung, Volumenstrom, Förderhöhe und Leitungslänge müssen größer als null sein.")
     if theta_v is not None and not theta_v >= 25.0 + spread:
         raise ValueError("Der Vorlauf ist zu niedrig für diese Spreizung.")
@@ -944,7 +1042,9 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
     q_unit = o.flow_min
     if gas and not q_unit:
         q_unit = 1000*power/(RHO_WATER*CP_WATER*BOILER_SPREAD)*3600
-    head_unit = BOILER_HEAD if gas else HP_HEAD
+    head_unit = (BOILER_HEAD if gas else HP_HEAD) if head is None else head*RHO_WATER*G
+    control = _pump_control(o, building, climate, gas, lambda s: heat_pump_balance(building, floor, **{**kw, "spread": s}),
+                            spread, head_unit, pump_head, pump_power)
     return {"source": source, "boiler": _condensing(o, building, climate) if gas else None, "flow_unit": lph(q_unit),
             "flow_max": lph(next(q for p, q in BOILER_MAX_FLOW if power <= p)) if gas else None,
             "phi_HL": _r(hl.phi_HL, 0), "power": _r(power), "theta_v": _r(o.theta_v), "theta_need": _r(need.theta_v),
@@ -954,7 +1054,7 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
             "separator_file": building.heating.separator, "theta_mixed": _r(separator_mixing(o.theta_v, o.theta_r, q_unit, o.flow_circuits) if o.separator else o.theta_v),
             "spread_circuits": _r(o.theta_v - o.theta_r), "theta_r": _r(o.theta_r),
             "theta_r_hp": _r(o.theta_r_hp), "dp_line": _r(o.dp_line/1000), "dp_needed": _r(o.dp_needed/1000),
-            "dp_available": _r((head_unit if head is None else head*RHO_WATER*G)/1000),
+            "dp_available": _r(head_unit/1000), "control": control,
             "line_length": _r(o.line_length), "line_d": _r(1000*o.line_d, 0),
             "pressure": {k: v if isinstance(v, bool) else _r(v) for k, v in o.pressure().items()},
             "tight": o.tight_valves, "loud": o.loud_valves, "short": [r.emitter.name for r in o.balance.rows if r.short],
