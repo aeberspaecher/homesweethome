@@ -383,6 +383,7 @@ nach Änderungen an den Beispielhäusern neu laufen lassen.
 Die Abschnitte stehen nach Häufigkeit der Nutzung: Regler, Planen, Heizkörper, Grundrisse und Bauteile,
 Aufbau-Werkstatt, Jahr, Varianten, Kosten über die Jahre, Gebäudedatei. Die Leiste oben bleibt beim Rollen stehen,
 am Rechner auch das Bild des Hauses mit den Kennzahlen. „Haus“ und „Mehr“ klappen in der Leiste die selteneren Abschnitte auf.
+Sie nennt auch das geladene Haus und seinen Stand („Bestand“ oder „geändert“), am Handy in einer eigenen Zeile; der Link führt zur Hausauswahl.
 Jedes Thema mit eigener Überschrift ist ein eigener Abschnitt (`section.band`) auf dunklerem Grund, der als Streifen
 dazwischen steht. Alle Abschnitte unter den Reglern lassen sich einklappen; unter der Überschrift steht dann die wichtigste
 Zahl (`brief` in `index.html`, Absatz `kz-…`). Bis 860 px Breite starten nur Regler, Hinweise und „Planen“ offen, am Rechner
