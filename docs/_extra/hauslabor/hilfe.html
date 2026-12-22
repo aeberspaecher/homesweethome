@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hilfe zum Hauslabor</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="hilfe.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#17120f);--ink:light-dark(#1d1a17,#f2ece6);--mute:light-dark(#6b625a,#b3a89d);--line:light-dark(#e4dbd1,#3a302a);--cold:light-dark(#1f4e79,#7fb0de);--panel:light-dark(#ffffff,#211a16)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1{font-weight:800;font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 6px}
+.lede{color:var(--mute);max-width:68ch;margin:0 0 22px}
+a{color:var(--cold)}
+:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.cols{display:grid;grid-template-columns:270px minmax(0,68ch);gap:44px;align-items:start}
+nav{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;font-size:15px;padding:3px}
+nav .h-list a{padding:4px 0}
+main section{padding:0 0 18px;margin:0 0 22px;border-bottom:1px solid var(--line)}
+main h2{font-size:23px;font-weight:800;line-height:1.2;margin:0 0 8px}
+.open{font-size:14px;font-weight:600}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr);gap:26px}nav{position:static;max-height:none}nav .h-list a{padding:7px 0}}
+@media print{nav,.open{display:none}.cols{display:block}main section{break-inside:avoid}}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Hilfe zum Hauslabor</h1>
+<p class="lede">Dieselben Texte stehen im <a href="index.html">Hauslabor</a> hinter jedem <b class="h-q">?</b>, gleich neben dem Formular.</p>
+<div class="cols">
+<nav class="h-text" aria-label="Themen"><input type="search" class="h-search" id="q" placeholder="Suchen, z. B. Bypass" aria-label="Hilfe durchsuchen"><div id="toc" aria-live="polite"></div></nav>
+<main class="h-text" id="texts"></main>
+</div></div>
+<script src="hilfe.js"></script>
+<script>
+(() => {
+  const {GROUPS, TOPICS, list} = window.HILFE, $ = id => document.getElementById(id);
+  $("toc").innerHTML = list();
+  $("texts").innerHTML = GROUPS.flatMap(([g]) => TOPICS.filter(t => t.g === g)).map(t => `<section id="hilfe=${t.id}"><h2>${t.t}</h2>${t.b}${t.at || t.tool ? `<p class="open"><a href="index.html#hilfe=${t.id}">Im Hauslabor öffnen</a></p>` : ""}</section>`).join("");
+  $("q").addEventListener("input", e => { $("toc").innerHTML = list(e.target.value); });
+  if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+})();
+</script>
+</body>
+</html>

@@ -810,24 +810,7 @@ const SUM = {
   hb: r => `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator && !r.separator_file ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`,
   air: r => r.needed ? "Die Fugen allein halten das Haus nicht trocken, eine lüftungstechnische Maßnahme ist nötig." : "Die Luft durch die Fugen reicht rechnerisch für den Feuchteschutz.",
 };
-const WORDS = [["Arbeitszahl, Jahresarbeitszahl", "Wärme, die eine Wärmepumpe im Jahr je Kilowattstunde Strom liefert. Mehr ist besser."],
-  ["A2/W35", "Prüfpunkt für Wärmepumpen: 2 °C Außenluft, 35 °C Heizwasser."],
-  ["BEG, KfW 458, iSFP", "Bundesförderung für effiziente Gebäude, ihr Zuschuss für neue Heizungen und der geförderte individuelle Sanierungsfahrplan."],
-  ["Bivalenzpunkt", "Außentemperatur, unter der die Wärmepumpe allein nicht mehr reicht."],
-  ["Endenergie, Klasse", "Gekaufte Energie (Gas, Strom) je Jahr und Quadratmeter Wohnfläche. A+ ist die beste Klasse, H die schlechteste."],
-  ["f<sub>Rsi</sub>", "Temperaturfaktor der kältesten Stelle: 1 heißt so warm wie der Raum, 0 so kalt wie draußen. Gefordert sind mindestens 0,70."],
-  ["Heizlast", "Leistung, die das Haus am kältesten Tag der Norm braucht, um warm zu bleiben, in Kilowatt (kW)."],
-  ["Heizstab", "Elektrische Zusatzheizung der Wärmepumpe."],
-  ["Heizwärme", "Wärme, die die Räume in einem Jahr brauchen. 1 MWh sind 1.000 kWh."],
-  ["Kelvinstunden (Kh)", "Maß für Überhitzung: Grad über der Grenztemperatur mal Stunden, übers Jahr addiert."],
-  ["Kilowatt-Peak (kWp)", "Leistung einer Solaranlage bei voller Sonne."],
-  ["Luftdichtheit n<sub>50</sub>", "Wie oft je Stunde die Luft im Haus bei 50 Pascal Druck durch Fugen wechselt. Neubau etwa 1, Altbau 5 bis 10."],
-  ["Norm-Außentemperatur", "Kältester Tag, für den die Heizung ausgelegt wird, je nach Ort."],
-  ["U-Wert", "Wärmeverlust eines Bauteils in Watt je Quadratmeter und Grad Unterschied, W/(m²K). Kleiner ist besser."],
-  ["Vorlauftemperatur", "Temperatur des Heizwassers auf dem Weg zu den Heizkörpern. Unter 55 °C arbeitet eine Wärmepumpe gut."],
-  ["Zeitkonstante", "Maß dafür, wie träge ein Haus auskühlt: Nach dieser Zeit sind rund zwei Drittel des Temperaturunterschieds verschwunden."],
-  ["WLS 035", "Übliche Dämmstoffgüte, Wärmeleitfähigkeit 0,035 W/(mK)."],
-  ["ψ (Psi)", "Zusätzlicher Wärmeverlust eines Anschlusses je Meter Länge, W/(mK). An Außenecken negativ, weil mit Außenmaßen gerechnet wird."]];
+const {WORDS} = window.HILFE;          // the terms are in hilfe.js
 const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
 // the form of a tool as text: label and present value
 function inputsOf(k) {

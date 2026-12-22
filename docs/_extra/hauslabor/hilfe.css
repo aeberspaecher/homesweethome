@@ -1,0 +1,40 @@
+/* Help of the Hauslabor: the texts (.h-text) here and in hilfe.html, the window and the ? buttons. */
+.h-text h3{font-size:16px;font-weight:800;margin:18px 0 4px}
+.h-text h4{font-size:15px;font-weight:800;margin:14px 0 4px}
+.h-text p{margin:0 0 10px}
+.h-text ul,.h-text ol{margin:0 0 10px;padding-left:1.35em}
+.h-text li{margin:5px 0}
+.h-text .h-list{list-style:none;padding:0;margin:0 0 6px}
+.h-text .h-list li{margin:0}
+.h-text .h-list a{display:block;padding:7px 0}
+.h-text dt{font-weight:700;margin-top:10px}.h-text dd{margin:0}
+.h-tip{border-left:3px solid var(--cold);padding-left:10px;color:var(--mute)}
+.h-schema{display:block;width:100%;background:#fff;border-radius:8px;padding:6px;margin:0 0 10px}
+.h-q{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border:1.5px solid var(--cold);border-radius:50%;color:var(--cold);font-size:.85em;line-height:1}
+.h-search{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px}
+.h-btn{position:relative;flex:none;display:inline-grid;place-items:center;width:28px;height:28px;min-height:0;padding:0;border:1.5px solid var(--cold);border-radius:50%;background:transparent;color:var(--cold);font:inherit;font-size:16px;font-weight:800;line-height:1;cursor:pointer;vertical-align:middle}
+.h-btn::after{content:"";position:absolute;inset:-9px}
+.h-btn:hover,.h-btn[aria-expanded=true]{background:var(--cold);color:var(--bg)}
+h2>.h-btn,h3>.h-btn{margin-left:8px}
+.jump a.h-nav{border:1.5px solid var(--cold);border-radius:999px;padding:5px 14px;margin:2px 0;text-decoration:none}
+.h-line{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.h-link{min-height:40px;padding:4px 12px;font-size:14px;border-color:var(--cold);color:var(--cold);background:transparent}
+#hilfe-win{position:fixed;z-index:30;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 0 24px rgb(0 0 0/.18);right:0;top:0;bottom:0;width:min(420px,100vw)}
+#hilfe-win[hidden]{display:none}
+#hilfe-win header{display:flex;align-items:center;gap:6px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+#hilfe-win header h2{flex:1;font-size:18px;line-height:1.2;margin:0;outline:none}
+#hilfe-win header button{width:44px;padding:0;flex:none;font-size:18px}
+#hilfe-win .h-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 20px;font-size:15px}
+#hilfe-win .h-act{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+#hilfe-win .h-act button{min-height:40px;font-size:14px}
+#h-small{display:none}
+@media(min-width:1200px){body.h-open{padding-right:420px}}
+@media(max-width:859px){
+#hilfe-win{top:auto;left:0;width:auto;height:62vh;height:62dvh;border-radius:14px 14px 0 0}
+#hilfe-win.klein{height:auto}#hilfe-win.klein .h-body,#hilfe-win.klein .h-act{display:none}
+#h-small{display:block}
+body.h-open{padding-bottom:62vh}
+body.h-open .minibar{display:none}
+.h-btn{width:32px;height:32px}}
+@media print{#hilfe-win,.h-btn,.jump a.h-nav{border:1.5px solid var(--cold);border-radius:999px;padding:5px 14px;margin:2px 0;text-decoration:none}
+.h-line{display:none!important}body.h-open{padding:0!important}}

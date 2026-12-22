@@ -399,6 +399,14 @@ Innendurchmesser; die Skizze der Stränge wächst beim Eintragen mit. Für ein H
 Plattenheizkörper nach der Heizlast (Typ 22, 70/55 °C) und Rohre mit höchstens 100 Pa/m vor. Hahnblock und Weiche lassen sich auswählen. `reroute` teilt die Stränge für ein
 Gerät in einem anderen Geschoss auf, `write_form` schreibt sie in die Gebäudedatei, wobei deren Kommentare verloren gehen.
 
+Die **Hilfe** steht nur einmal, in `hilfe.js`: je Thema Titel, Suchwörter, Text und die Stelle der Seite, zu der es gehört.
+`hilfefenster.js` zeigt sie neben den Formularen (am Handy als Blatt am unteren Rand) und setzt die ?-Knöpfe, `hilfe.html` zeigt alle
+Themen auf einer eigenen Seite. `#hilfe=bypass` hinter der Adresse öffnet ein Thema. Auch die Begriffe des Berichts stehen dort.
+Wer ein Werkzeug ergänzt oder ein Feld umbenennt, ändert das Thema mit; `test/test_hauslabor_hilfe.py` prüft, dass jedes
+Werkzeug eines hat und alle Verweise stimmen. Das Thema zum Hahnblock zeigt sein Schema, ebenfalls aus `make_hauslabor_schema.py`:
+
+![Hydraulikschema: Heizkörper am Hahnblock, dessen Bypass das Geschoss darüber speist](_extra/hauslabor/schema_hahnblock.svg)
+
 Die Kosten der Maßnahmen (`planning.COSTS`) und die Streuungen der U-Werte
 (`planning.KNOWLEDGE`) sind Annahmen. Der Bericht sammelt die gerechneten Werkzeuge
 für den Druck. Er soll ohne die Seite lesbar sein: Zu jedem Teil stehen Frage, Leseanleitung und

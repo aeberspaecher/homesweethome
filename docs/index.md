@@ -21,6 +21,7 @@
   oder als Gebäudedatei (YAML oder JSON) laden und unter der Hausauswahl wieder löschen. Die Bibliothek rechnet dafür im Browser auch
   Sanierungsfahrplan, Sommerhitze, Schimmel an Ecken, die Spanne der Heizlast, den Abgleich mit dem
   Verbrauch, Wärmepumpe mit Photovoltaik und Schall sowie die Lüftung, und druckt daraus einen Bericht.
+  Eine [Hilfe](https://aeberspaecher.github.io/homesweethome/hauslabor/hilfe.html) erklärt jede Funktion.
 
 Das Begleitbüchlein *Ein Rundgang durch die Bauphysik* liegt als
 [PDF im Repository](https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf).

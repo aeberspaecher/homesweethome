@@ -1,8 +1,14 @@
-"""Draw the hydraulic schematic of the heat pump tool of the Hauslabor page.
+"""Draw the hydraulic schematics of the Hauslabor page.
 
-An example system, not the user's house: a heat pump that feeds two radiators
-and a floor heating directly, pipes coloured by water temperature. Written to
-docs/_extra/hauslabor/schema_wp.svg::
+Example systems, not the user's house, pipes coloured by water temperature, written to
+docs/_extra/hauslabor/:
+
+- schema_wp.svg, for the heat pump tool: a heat pump that feeds two radiators and a
+  floor heating directly.
+- schema_hahnblock.svg, for the help: a radiator on a one-pipe valve block whose bypass
+  feeds the radiators of the storey above.
+
+::
 
     python scripts/make_hauslabor_schema.py
 """
@@ -32,6 +38,34 @@ for k, (name, parts, emitter) in enumerate(emitters, start=1):
 fig, ax = plt.subplots(figsize=(10, 4.2))
 sm = draw_network(ax, net, {"nodes": nodes, "paths": {"Wärmepumpe": [(0, 0), (0, 2.5)]}}, net.solve())
 fig.colorbar(sm, ax=ax, orientation="horizontal", shrink=0.5, pad=0.08, aspect=30, label="Wassertemperatur [°C]")
-out = Path(__file__).resolve().parent.parent/"docs"/"_extra"/"hauslabor"/"schema_wp.svg"
-fig.savefig(out, bbox_inches="tight", metadata={"Date": None})
-print("wrote", out)
+OUT = Path(__file__).resolve().parent.parent/"docs"/"_extra"/"hauslabor"
+fig.savefig(OUT/"schema_wp.svg", bbox_inches="tight", metadata={"Date": None})
+
+# one-pipe block: the radiator between H1 and H2, beside it the bypass, behind it the riser
+net = HydraulicNetwork("Hahnblock mit Steigleitung")
+net.add_branch("Gerät", "R", "V", Pipe(8, 0.020, zeta=8),
+               Pump(H0=5, Q0=2.5, mode="constant", setting=2.0), source=Source(60.0, name="Gerät"))
+net.add_branch("Zuleitung", "V", "H1", Pipe(6, 0.016))
+net.add_branch("1. OG", "H1", "H2", Valve(0.6),
+               emitter=Emitter.from_design(1000, 60, 48, name="1. OG"))
+net.add_branch("Bypass", "H1", "H2", Valve(1.0))
+net.add_branch("Steigleitung", "H2", "V1", Pipe(4, 0.016))
+net.add_branch("Rücklauf", "R1", "R", Pipe(10, 0.016))
+net.add_branch("VL", "V1", "V2", Pipe(4, 0.013))
+net.add_branch("RL", "R2", "R1", Pipe(4, 0.013))
+for k in (1, 2):
+    net.add_branch(f"2. OG, Raum {k}", f"V{k}", f"R{k}", Valve(0.25),
+                   emitter=Emitter.from_design(900, 60, 45, name=f"2. OG, Raum {k}"))
+layout = {"nodes": {"V": (2, 2.8), "R": (2, -3.6), "H1": (4, 2.8), "H2": (8, 2.8),
+                    "V1": (12, 9.0), "R1": (12, 4.4), "V2": (18.5, 9.0), "R2": (18.5, 4.4)},
+          "labels": {"1. OG": (0.3, -0.9)},
+          "symbol_at": {"2. OG, Raum 1": 0.35, "2. OG, Raum 2": 0.35},
+          "paths": {"Gerät": [(0, -3.6), (0, 2.8)], "1. OG": [(4, 0.9), (8, 0.9)],
+                    "Steigleitung": [(9.5, 2.8), (9.5, 9.0)], "Rücklauf": [(10.6, 4.4), (10.6, -3.6)]}}
+fig, ax = plt.subplots(figsize=(7.4, 5.6))
+sm = draw_network(ax, net, layout, net.solve(), fontsize=10)
+ax.annotate("Bypass", (6, 2.8), (6, 3.9), ha="center", va="bottom", fontsize=11, fontweight="bold",
+            arrowprops={"arrowstyle": "-", "lw": 0.8})
+fig.colorbar(sm, ax=ax, orientation="horizontal", shrink=0.5, pad=0.06, aspect=30, label="Wassertemperatur [°C]")
+fig.savefig(OUT/"schema_hahnblock.svg", bbox_inches="tight", metadata={"Date": None})
+print("wrote", OUT/"schema_wp.svg", OUT/"schema_hahnblock.svg")
