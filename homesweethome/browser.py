@@ -258,7 +258,7 @@ def tool(name, text, params="{}"):
         "summer", "cold_corners", "heat_load_range", "consumption_check",
         "heat_pump_check", "heat_pump_circuits", "ventilation_check" or
         "small_levers" (functions of `homesweethome.planning`), "heat_week" or
-        "cooling_down" (`homesweethome.thermal_response`), or for the roadmap "plan_state" (evaluates one
+        "cooling_down" (`homesweethome.thermal_response`), "comfort_year" (`homesweethome.comfort_map`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders".
     text : str
         The building as YAML or JSON.
@@ -274,7 +274,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import planning, thermal_response
+    from . import comfort_map, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -287,8 +287,9 @@ def tool(name, text, params="{}"):
             else:
                 r = planning.order_result(planner, **p.get("horizon", {}))
             return json.dumps(_clean(r), ensure_ascii=False)
-        dynamic = name in ("heat_week", "cooling_down")
-        if not dynamic and name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
+        module = {"heat_week": thermal_response, "cooling_down": thermal_response,
+                  "comfort_year": comfort_map}.get(name, planning)
+        if module is planning and name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
                         "heat_pump_check", "heat_pump_circuits", "ventilation_check", "small_levers"):
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
@@ -297,7 +298,7 @@ def tool(name, text, params="{}"):
             b, radiators, _ = planner.state_building(list(planner.measures))
             if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down"):
                 p["radiators"] = radiators
-        return json.dumps(_clean(getattr(thermal_response if dynamic else planning, name)(b, **p)), ensure_ascii=False)
+        return json.dumps(_clean(getattr(module, name)(b, **p)), ensure_ascii=False)
     except KeyError as err:
         return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
     except (ValueError, TypeError) as err:

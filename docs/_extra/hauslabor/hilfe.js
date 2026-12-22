@@ -90,7 +90,7 @@ const TOPICS = [
   <li><b>Darunter:</b> außen (blaues Band), Mittel der Räume (schwarz) und der wärmste Raum (rot). Über der gestrichelten Linie ist es nach DIN 4108-2 zu warm.</li>
   <li><b>Tabelle:</b> dasselbe Haus im kühlen, mittleren und milden Klimajahr.</li>
   <li><b>„Behaglichkeit aus Temperatur und Feuchte“</b> aufklappen: Je dunkler ein Kästchen, desto mehr Stunden. Im grünen Feld fühlen sich die meisten wohl. Hintergrund in ${NB(340, "Thermische Behaglichkeit")}.</li></ul>
-  <p class="h-tip">Was Sonnenschutz und Nachtlüftung bringen, rechnet ${L("summer", "Sommerhitze")}.</p>`},
+  <p class="h-tip">Was Sonnenschutz und Nachtlüftung bringen, rechnet ${L("summer", "Sommerhitze")}. Jeden Raum einzeln zeigt ${L("comfort", "Behaglichkeit nach Raum und Zeit")}.</p>`},
 {id: "kosten", g: "oben", t: "Kosten über die Jahre", at: "k-inv", k: "amortisation investition förderung co2-preis teuerung", b: `
   <p>Lohnt sich Ihre Einstellung? Grau ist der Bestand mit Gaskessel, rot Ihre Einstellung samt Investition. Wo Rot unter Grau fällt, hat sie sich bezahlt gemacht.</p>
   <ol><li>Oben Regler und Heizung einstellen, auch die Preise für Gas und Strom.</li><li>Investition und Förderung eintragen.</li><li>CO₂-Preis, Preissteigerung und Zahl der Jahre wählen.</li></ol>
@@ -104,7 +104,7 @@ const TOPICS = [
   <ul><li><b>Gerechnet wird:</b> „das Haus heute“ oder „nach den Maßnahmen“. Damit sind die Häkchen im ${L("plan", "Sanierungsfahrplan")} gemeint. So sehen Sie etwa, welche Wärmepumpe nach der Sanierung passt.</li>
   <li>Ändern Sie eine Angabe, verschwindet das alte Ergebnis. Dann neu rechnen.</li>
   <li>Regler und Aufbau-Werkstatt wirken hier nicht. Es zählt die Gebäudedatei.</li></ul>
-  <p class="h-tip">Welches Werkzeug? Sanieren: ${L("plan", "Fahrplan")}. Zu heiß: ${L("summer", "Sommerhitze")} und ${L("week", "Hitzewoche")}. Schimmel: ${L("mould", "Ecken")} und ${L("air", "Lüftung")}. Neue Heizung: ${L("range", "Heizlast")}, ${L("hp", "Wärmepumpe")} und ${L("hb", "Abgleich")}.</p>`},
+  <p class="h-tip">Welches Werkzeug? Sanieren: ${L("plan", "Fahrplan")}. Zu heiß: ${L("summer", "Sommerhitze")} und ${L("week", "Hitzewoche")}. Wann und wo es sich gut anfühlt: ${L("comfort", "Behaglichkeit")}. Schimmel: ${L("mould", "Ecken")} und ${L("air", "Lüftung")}. Neue Heizung: ${L("range", "Heizlast")}, ${L("hp", "Wärmepumpe")} und ${L("hb", "Abgleich")}.</p>`},
 {id: "plan", g: "planen", t: "Sanierungsfahrplan", tool: "plan", k: "maßnahmen reihenfolge förderung isfp beg kfw kosten", b: `
   <p>Welche Maßnahme bringt was, was kostet sie, und in welcher Reihenfolge?</p>
   <ol><li>Maßnahmen anhaken, Zielwerte und Kosten prüfen. Die Kosten sind grobe Annahmen, Angebote sind besser.</li>
@@ -124,6 +124,14 @@ const TOPICS = [
   <ul><li><b>Zimmer:</b> für Verlauf und Wärmebilanz. „Das wärmste“ sucht die Rechnung selbst.</li>
   <li><b>Höchste und tiefste Temperatur, heiße Tage:</b> das Wetter der Hitzewelle.</li><li><b>Sonnenschutz und Luftwechsel nachts:</b> wie bei der ${L("summer", "Sommerhitze")}.</li></ul>
   <p><b>Lesen:</b> Rote Balken bringen Wärme ins Zimmer, blaue tragen sie hinaus. „Was hilft wie viel“ zeigt, um wie viel Grad jede Maßnahme das Maximum senkt. Die Tabelle nennt auch die Temperatur um 23 Uhr, wenn man schlafen will.</p>`},
+{id: "comfort", g: "planen", t: "Behaglichkeit nach Raum und Zeit", tool: "comfort", k: "pmv ppd wohlfühlen gefühlte temperatur feuchte lüften luftwechsel karte teppich grundriss", b: `
+  <p>Wann und wo ist es wie behaglich? Bewertet wird jede Stunde des Jahres in jedem beheizten Raum.</p>
+  <ul><li><b>Streifen je Raum:</b> von links nach rechts das Jahr, von unten nach oben die Uhrzeit. Blau ist zu kühl, Rot zu warm, Grau behaglich.</li>
+  <li><b>Grundrisse:</b> das ganze Haus zu einem Zeitpunkt. Tag und Uhrzeit mit den Reglern wählen oder in einen Streifen tippen. „Tag abspielen“ läuft einmal durch 24 Stunden.</li>
+  <li><b>Zeigen:</b> statt der Behaglichkeit auch die gefühlte Temperatur oder die Feuchte.</li></ul>
+  <p><b>Bewertung:</b> der Behaglichkeitswert PMV nach DIN EN ISO 7730 für jemanden, der still sitzt und sich zwischen T-Shirt und Pullover passend anzieht. Bis 0,5 ist es behaglich, bis 0,7 noch behaglich. Kalte Wände und Fenster zählen mit: Bei 20 °C Luft und 17 °C Wänden fühlt es sich wie 18,5 °C an. Fürs Schlafen unter der Decke gilt das nicht.</p>
+  <p><b>Lüften:</b> Jeder Raum tauscht seine Luft gleichmäßig mit draußen, Tag und Nacht, das ganze Jahr. Stoßlüften, Luft von Raum zu Raum und Abluft in Bad und Küche fehlen. Offene Fenster in Sommernächten gibt es nur, wenn Sie sie eintragen.</p>
+  <p class="h-tip">Hintergrund in ${NB(340, "Thermische Behaglichkeit")}. Ob das Lüften gegen Schimmel reicht, sagt ${L("air", "Lüftung")}.</p>`},
 {id: "cold", g: "planen", t: "Auskühlen und Aufheizen", tool: "cold", k: "heizungsausfall frost nachtabsenkung zeitkonstante", b: `
   <p>Wie lange bleibt es warm, wenn die Heizung ausfällt? Und lohnt sich die Nachtabsenkung?</p>
   <ul><li><b>Draußen:</b> Temperatur Tag und Nacht, ohne Sonne.</li><li><b>Nachts absenken um, von, bis:</b> Ihre Nachtabsenkung.</li></ul>
