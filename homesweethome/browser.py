@@ -258,7 +258,9 @@ def tool(name, text, params="{}"):
         "summer", "cold_corners", "heat_load_range", "consumption_check",
         "heat_pump_check", "heat_pump_circuits", "ventilation_check" or
         "small_levers" (functions of `homesweethome.planning`), "heat_week" or
-        "cooling_down" (`homesweethome.thermal_response`), "comfort_year" (`homesweethome.comfort_map`), or for the roadmap "plan_state" (evaluates one
+        "cooling_down" (`homesweethome.thermal_response`), "comfort_year"
+        (`homesweethome.comfort_map`), "cellar_year" (`homesweethome.cellar`),
+        or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders".
     text : str
         The building as YAML or JSON.
@@ -274,7 +276,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import comfort_map, planning, thermal_response
+    from . import cellar, comfort_map, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -287,10 +289,11 @@ def tool(name, text, params="{}"):
             else:
                 r = planning.order_result(planner, **p.get("horizon", {}))
             return json.dumps(_clean(r), ensure_ascii=False)
-        module = {"heat_week": thermal_response, "cooling_down": thermal_response,
-                  "comfort_year": comfort_map}.get(name, planning)
-        if module is planning and name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
-                        "heat_pump_check", "heat_pump_circuits", "ventilation_check", "small_levers"):
+        module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
+                  "comfort_year": comfort_map,
+                  **dict.fromkeys(("summer", "cold_corners", "heat_load_range", "consumption_check", "heat_pump_check",
+                                   "heat_pump_circuits", "ventilation_check", "small_levers"), planning)}.get(name)
+        if module is None:
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
         if renovated:

@@ -204,12 +204,14 @@ const LIST = [
   ["comfort", "Behaglichkeit"],
   ["mould", "Schimmel an Ecken"],
   ["air", "Lüftung"],
+  ["cellar", "Keller lüften"],
   ["range", "Wie sicher ist die Heizlast?"],
   ["use", "Verbrauch abgleichen"],
   ["report", "Bericht"]
 ];
 const {TOOL_GROUPS, WORDS, get: topic} = window.HILFE;          // groups and terms are in hilfe.js
 const groupOf = k => topic(k).g, toolsIn = g => LIST.filter(([k]) => groupOf(k) === g).map(([k]) => k);
+const AS_IS = ["plan", "use", "cellar"];          // tools that do not ask for the house after the measures
 const lastIn = {};           // group -> the tool last shown in it
 $("groups").innerHTML = TOOL_GROUPS.map(([g, t, q]) => `<button type="button" data-group="${g}"><b>${t}</b><small>${q}</small></button>`).join("");
 $("tabs").innerHTML = LIST.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="t-${k}" data-tab="${k}">${t}</button>`).join("");
@@ -261,6 +263,17 @@ $("panels").innerHTML =
   panel("air", "Lüftung nach dem Fenstertausch", "Neue Fenster machen das Haus dicht. Reichen die Fugen noch, damit es nicht schimmelt, oder braucht es ein Lüftungskonzept?",
     `<div class="ws-top">${number("ai-p", "Personen", 3, 1, 20, 1)}${field("ai-m", "Feuchte am Tag, kg", `<input type="number" id="ai-m" min="0" max="60" step="0.5" placeholder="2 je Person">`, "Atmen, Kochen, Duschen, Wäsche")}
      ${field("ai-n", "Luftdichtheit n<sub>50</sub>, 1/h", `<input type="number" id="ai-n" min="0.2" max="20" step="0.5">`, "dicht 1 bis 3, Altbau 5 bis 10")}</div>`) +
+  panel("cellar", "Keller lüften, ja oder nein?", "Im Sommer holt offenes Lüften oft Wasser in den Keller, statt ihn zu trocknen: Warme Luft bringt viel Wasser mit und kühlt an den Wänden ab. Vier Messwerte genügen für die Antwort.",
+    `<h4>Jetzt</h4><div class="ws-top now">${number("ce-ti", "Keller, °C", 16, -5, 35, 0.5)}${number("ce-pi", "Feuchte im Keller, %", 75, 5, 100, 1)}
+     ${number("ce-te", "Draußen, °C", 27, -25, 45, 0.5, "im Schatten")}${number("ce-pe", "Feuchte draußen, %", 50, 5, 100, 1, "Thermometer oder Wetterbericht")}
+     ${field("ce-tw", "Kälteste Kellerwand, °C", `<input type="number" id="ce-tw" min="-10" max="35" step="0.5" placeholder="2 unter der Luft">`, "Infrarotthermometer, sonst leer")}</div>
+     <div id="ce-now" aria-live="polite"></div>
+     <h4 style="margin-top:26px">Übers ganze Jahr</h4><p class="note" style="margin-top:0">Wann trocknet Lüften in Ihrem Klimajahr, und welche Gewohnheit hält den Keller am trockensten?</p>
+     <div class="ws-top">${number("ce-w", "Keller im Winter, °C", 9, -5, 25, 0.5, "kälteste Zeit")}${number("ce-s", "Keller im Sommer, °C", 17, 0, 30, 0.5, "wärmste Zeit")}
+     ${field("ce-a", "Kellerfläche, m²", `<input type="number" id="ce-a" min="1" max="2000" step="1" placeholder="aus dem Haus">`, "leer: Fläche der Kellerdecke")}
+     ${number("ce-g", "Wasser aus Wänden und Boden, l am Tag", 1, 0, 50, 0.1, "geschätzt: trocken unter 0,3, feuchter Altbau 1 bis 5")}
+     ${number("ce-n", "Luftwechsel bei offenem Fenster, 1/h", 2, 0.1, 20, 0.1, "ein Kippfenster etwa 0,5, quer gelüftet 2 bis 5")}</div>`,
+    "Kellerjahr rechnen") +
   `<div class="tool" id="t-report" role="tabpanel" aria-labelledby="tab-report" hidden><h3>Druckbarer Bericht</h3>
     <p class="lede">Haus, Grundrisse, Bauteile und alle gerechneten Werkzeuge auf wenigen Seiten. Im Druckdialog lässt sich der Bericht als PDF speichern.</p>
     <div class="ws-top">${field("re-t", "Titel", `<input type="text" id="re-t" maxlength="80" placeholder="Name des Hauses">`)}${field("re-b", "Bearbeitet von", `<input type="text" id="re-b" maxlength="80">`)}</div>
@@ -282,7 +295,7 @@ function show(id) {
     $("tab-" + k).tabIndex = k === id ? 0 : -1;
   }
   $("lv-box").hidden = g !== "sanieren";
-  $("zu-box").hidden = id === "plan" || id === "use" || id === "report";
+  $("zu-box").hidden = AS_IS.includes(id) || id === "report";
   if (id === "report") reportList();
 }
 const showGroup = g => { const k = lastIn[g] || toolsIn(g)[0]; if (k) show(k); };
@@ -929,6 +942,49 @@ TOOLS.air = {title: "Lüftung",
       <p class="note">${stateText()}, n<sub>50</sub> ${fmt(r.n50, 1)}, ${fmt(r.moisture, 1)} kg Feuchte am Tag. Vereinfacht: Die Luft ist im ganzen Haus gemischt, die Fugen bringen übers Jahr n<sub>50</sub> × 0,07. An windstillen Tagen ist es weniger, im geschlossenen Schlafzimmer steht die Luft schlechter. Ein Lüftungskonzept ist nach DIN 1946-6 fällig, wenn im Einfamilienhaus mehr als ein Drittel der Fenster getauscht oder der Dachfläche abgedichtet wird.</p>`);
   }};
 
+// ---- airing the cellar ------------------------------------------------------------------------------------
+// the answer for this moment comes from keller.js, at once and without Python
+function cellarNow() {
+  const ids = ["ce-ti", "ce-pi", "ce-te", "ce-pe"], v = ids.map(numOf), wall = numOf("ce-tw"), box = $("ce-now");
+  if (v.some(x => x === null) || [...ids, "ce-tw"].some(id => !$(id).checkValidity())) { box.innerHTML = `<p class="note">Bitte alle vier Werte eintragen, die Feuchte zwischen 5 und 100 %.</p>`; return; }
+  const [ti, pi, te, pe] = v, r = window.airingNow(ti, pi / 100, te, pe / 100, wall ?? undefined), g = fmt(Math.abs(r.water), 1), mixed = fmt(100 * r.phi_mixed);
+  const head = {yes: "✓ Ja, lüften trocknet", no: "✕ Nein, Fenster zu", even: "≈ Bringt gerade nichts"}[r.answer];
+  const fate = r.phi_mixed >= 1 ? "Im Keller abgekühlt könnte die Außenluft ihr Wasser nicht mehr halten, es schlägt sich nieder" : `Im Keller hätte die Außenluft ${mixed} % Feuchte`;
+  const why = {yes: `${fate}. Jeder Kubikmeter getauschte Luft trägt ${g} g Wasser hinaus.${te < 5 ? " Kurz und kräftig lüften, sonst kühlen die Wände aus." : ""}`,
+    no: `${fate}. Jeder Kubikmeter getauschte Luft bringt ${g} g Wasser herein.`,
+    even: `${fate}, fast wie jetzt. Der Unterschied ist kleiner als die Messgenauigkeit üblicher Geräte.`}[r.answer];
+  const wet = r.answer !== "yes" && r.condenses ? ` An der kältesten Wand (${fmt(r.theta_wall, 1)} °C) gibt es Tauwasser.` : "";
+  box.innerHTML = `<p class="verdict ce-head" data-answer="${r.answer}"><b>${head}.</b> ${why}${wet}</p>
+    <div class="badges"><span class="badge">Taupunkt Keller ${fmt(r.dew_i, 1)} °C</span><span class="badge">Taupunkt draußen ${fmt(r.dew_e, 1)} °C</span>${badge(!r.mould, r.phi_wall >= 1 ? "kälteste Wand ist nass" : `${fmt(100 * r.phi_wall)} % an der kältesten Wand${r.mould ? ", Schimmel möglich" : ""}`)}</div>
+    ${r.mould && r.answer !== "yes" ? `<p class="note">Der Keller ist schon zu feucht, und Lüften hilft gerade nicht. Dann hilft ein Luftentfeuchter bei geschlossenem Fenster.</p>` : ""}`;
+}
+for (const id of ["ce-ti", "ce-pi", "ce-te", "ce-pe", "ce-tw"]) $(id).addEventListener("input", cellarNow);
+cellarNow();
+TOOLS.cellar = {title: "Keller lüften",
+  run: () => ask("cellar_year", {...climate(), winter: numOf("ce-w") ?? 9, summer: numOf("ce-s") ?? 17, area: numOf("ce-a"), water: numOf("ce-g") ?? 1, n_open: numOf("ce-n") ?? 2}),
+  draw(r) {
+    const FULL = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split(" ");
+    const by = Object.fromEntries(r.habits.map(h => [h.key, h])), m = r.months, dry = FULL.filter((_, i) => m.dries[i] >= 0.9), damp = FULL.filter((_, i) => m.dries[i] <= 0.25);
+    const least = Math.min(...r.habits.map(h => h.mould_days)), rule = by.taupunkt, days = n => `${n} ${n === 1 ? "Tag" : "Tage"}`;
+    const W = 640, Hh = 270, a = axes(W, Hh, 0, 12, 40, 100, "", "% Feuchte an der kältesten Wand", 40, 30), xs = MON.map((_, i) => i + 0.5);
+    a.g = a.g.replace(/<text x="[^"]*" y="[^"]*" text-anchor="middle"[^>]*>[^<]*<\/text>/g, "");
+    const S = [["zu", "var(--mute)"], ["tag", "var(--brick)"], ["taupunkt", "var(--cold)"]].map(([k, c]) => ({t: by[k].label, v: by[k].phi_wall.map(x => 100 * x), c}));
+    // two hues around 70 %: amber dries, blue wets
+    const cell = v => { const d = Math.max(-1, Math.min(1, (v - 0.7) / 0.25)); return `<td style="background:color-mix(in srgb,${d < 0 ? "#d99a3d" : "var(--cold)"} ${Math.round(55 * Math.abs(d))}%,transparent)">${fmt(100 * v)}</td>`; };
+    out("cellar", `<p class="verdict">${dry.length ? `Lüften trocknet fast immer im ${list(dry)}.` : "In keinem Monat trocknet Lüften fast immer."} ${damp.length ? `Im ${list(damp)} hilft es nur selten, meist ist die Außenluft dann zu feucht.` : ""}
+      Bleibt der Keller zu, ist die kälteste Wand an ${days(by.zu.mould_days)}${by.zu.mould_days === 1 ? "" : "n"} im Jahr zu feucht. <b>Wer nur lüftet, wenn es trocknet, kommt auf ${days(rule.mould_days)}</b> und muss dafür ${fmt(rule.open_hours)} Stunden offen haben.${least > 60 ? " Ganz ohne feuchte Zeit geht es hier durch Lüften nicht. Im Sommer hilft dann ein Luftentfeuchter bei geschlossenem Fenster." : ""}</p>
+      <div class="ws-res"><div><h4>So feucht wäre die Außenluft im Keller, in %</h4><div class="tbl"><table class="var heat ce-field"><thead><tr><th>Uhr</th>${r.field[0].map((_, i) => `<th>${3 * i}–${3 * i + 3}</th>`).join("")}</tr></thead><tbody>${r.field.map((q, i) => `<tr><td>${MON[i]}</td>${q.map(cell).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="legend"><span><i style="background:#d99a3d"></i>unter 70 %: trocknet</span><span><i style="background:var(--cold)"></i>über 70 %: feucht, ab 100 % Tauwasser</span></p>
+      <p class="note">Mittelwerte. An einzelnen Tagen ist es anders, dafür ist die Antwort oben da.</p></div>
+      <div><h4>Feuchte an der kältesten Wand</h4><svg id="ce-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Feuchte an der kältesten Kellerwand je Monat">${a.g}${xs.map((x, i) => `<text x="${a.X(x)}" y="${Hh - 10}" text-anchor="middle" font-size="13" fill="var(--mute)">${MON[i]}</text>`).join("")}<line x1="${a.X(0)}" x2="${a.X(12)}" y1="${a.Y(80)}" y2="${a.Y(80)}" stroke="var(--ink)" stroke-dasharray="6 4"/><text x="${a.X(12)}" y="${a.Y(80) + 15}" text-anchor="end" font-size="12" fill="var(--ink)">80 %: Schimmel möglich</text>${S.map(q => curve(a, xs, q.v, q.c)).join("")}</svg>
+      <p class="legend">${S.map(q => key(q.c, q.t)).join("")}</p></div></div>
+      <h4>Fünf Gewohnheiten im Vergleich</h4><div class="tbl"><table class="var plain"><thead><tr><th>Fenster</th><th>Wand zu feucht, Tage</th><th>Tauwasser, Tage</th><th>offen, Stunden</th><th>Wasser hinaus Juni bis August, l</th></tr></thead><tbody>
+      ${r.habits.map(h => `<tr${h.key === "taupunkt" ? ' class="sel"' : ""}><td>${esc(h.label)}</td><td>${h.mould_days}</td><td>${h.wet_days}</td><td>${fmt(h.open_hours)}</td><td>${h.out_summer < 0 ? "−" : ""}${fmt(Math.abs(h.out_summer))}</td></tr>`).join("")}</tbody></table></div>
+      <p class="note">Keller mit ${fmt(r.area)} m²${r.area_from === "house" ? " (Kellerdecke des Hauses)" : r.area_from === "assumed" ? " (angenommen, das Haus hat keinen Keller in der Datei)" : ""} und 2,1 m Höhe. Zu feucht heißt: im Tagesmittel mindestens 80 % an der kältesten Wand, die 2 K kälter ist als die Kellerluft. Geschlossen wechselt die Luft 0,1-mal je Stunde. „Nur offen, wenn es trocknet“ heißt: Taupunkt draußen mindestens 1 K tiefer, kein Frost, Keller über 60 % Feuchte. So arbeitet auch eine Taupunktsteuerung mit Lüfter.
+      Vereinfacht: Die Wände speichern Feuchte mit einem festen Wert, und Lüften ändert die Kellertemperatur nicht. In Wirklichkeit kühlt Dauerlüften den Keller im Winter aus. Gegen Wasser, das durch die Wand drückt, hilft Lüften nicht, das ist ein Fall für die Abdichtung.</p>`);
+    readout($("ce-svg"), a, xs, S, i => MON[i], "%");
+  }};
+
 // ---- small levers (collapsed below the group "Sanieren", not in the report) ------------------------------
 $("lv-body").innerHTML = `<p class="lede" style="margin-top:0">Was bringt es, ohne Gerüst und Kredit: ein Grad weniger, Nachtabsenkung, Rollläden, Pumpe, Decke selbst dämmen, Duschkopf, Rohre und Bodentreppe? Jeder Hebel wird allein gegen das Haus gerechnet und nach den Kosten einer eingesparten Kilowattstunde sortiert.</p>
   <div class="ws-top">${select("lv-h", "Heizung", [["gas", "Gaskessel"], ["waermepumpe", "Wärmepumpe"]], "gas")}${number("lv-p", "Personen, die duschen", 3, 0, 20, 1)}
@@ -982,10 +1038,11 @@ const READ = {
   use: "Passt die Rechnung zum tatsächlichen Verbrauch? Die rote Linie zeigt den gerechneten Verbrauch, wenn alle Räume wärmer oder kühler sind als in der Norm (0 heißt: Normtemperatur). Wo sie die gestrichelte Linie trifft, stimmen Rechnung und Verbrauch überein.",
   hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
   hb: "Passen Heizkörper, Rohre und Ventile zur Wärmepumpe? Sie braucht viel Wasser, abgeglichene Heizkörper nehmen wenig. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Innengerät zu den Heizkörpern kommt und wie viel jeder bekommt.",
+  cellar: "Wann trocknet Lüften den Keller, und wann holt es Wasser hinein? Die erste Tabelle zeigt, wie feucht die Außenluft wäre, wenn sie im Keller abgekühlt oder erwärmt ist. Blau heißt feucht. Das Bild zeigt die Feuchte an der kältesten Kellerwand je nach Lüftungsgewohnheit. Über 80 % kann Schimmel wachsen.",
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
 const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", week: "Hitzewoche", comfort: "Behaglichkeit nach Raum und Zeit", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", range: "Sicherheit der Heizlast",
-  use: "Rechnung und Verbrauch", hp: "Wärmepumpe und Photovoltaik", hb: "Wärmepumpe und hydraulischer Abgleich", air: "Lüftung und Feuchte"};
+  use: "Rechnung und Verbrauch", hp: "Wärmepumpe und Photovoltaik", hb: "Wärmepumpe und hydraulischer Abgleich", air: "Lüftung und Feuchte", cellar: "Keller lüften"};
 // one line per tool for the first page
 const SUM = {
   plan(r) { const a = r.steps[0], b = r.steps[r.steps.length - 1], n = Object.values(r.notes), c = n.reduce((s, x) => s + x.cost, 0), g = n.reduce((s, x) => s + x.subsidy, 0);
@@ -999,12 +1056,13 @@ const SUM = {
   use: r => `Der gemessene Verbrauch beträgt ${fmt(100 * r.ratio)} % des gerechneten.`,
   hp: r => `Eine Wärmepumpe mit ${fmt(r.power, 1)} kW erreicht die Jahresarbeitszahl ${fmt(r.spf_total, 1)} bei ${fmt(r.theta_v)} °C Vorlauf am kältesten Tag.`,
   hb: r => `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator && !r.separator_file ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`,
+  cellar(r) { const z = r.habits.find(x => x.key === "zu"), t = r.habits.find(x => x.key === "taupunkt"); return `Bleibt der Keller zu, ist es an der kältesten Wand an ${z.mould_days} Tagen im Jahr zu feucht (80 % und mehr). Wer nur lüftet, wenn es trocknet, kommt auf ${t.mould_days} Tage.`; },
   air: r => r.needed ? "Die Fugen allein halten das Haus nicht trocken, eine lüftungstechnische Maßnahme ist nötig." : "Die Luft durch die Fugen reicht rechnerisch für den Feuchteschutz.",
 };
 const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
 // the form of a tool as text: label and present value
 function inputsOf(k) {
-  const rows = [...$("t-" + k).querySelectorAll(".ws-top label")].map(l => {
+  const rows = [...$("t-" + k).querySelectorAll(".ws-top:not(.now) label")].map(l => {
     const el = l.querySelector("select, input"), c = l.cloneNode(true);
     if (el.type === "checkbox") return row(l.textContent.trim(), el.checked ? "ja" : "nein");
     for (const x of c.querySelectorAll("select, input, small")) x.remove();
@@ -1012,7 +1070,7 @@ function inputsOf(k) {
     return row(c.innerHTML.trim(), esc(v));
   });
   if (k === "plan") rows.push(row("Gaspreis, ct/kWh", fmt(numOf("p-gas") || 11, 1)), row("Strompreis für die Wärmepumpe, ct/kWh", fmt(numOf("p-strom") || 27, 1)), row("CO₂-Preis ab 2028", esc($("k-szen").selectedOptions[0].text)));
-  if (!["plan", "use"].includes(k)) rows.unshift(row("Gerechnet für", val("zu") === "saniert" ? "Haus nach den Maßnahmen" : "Haus heute"));
+  if (!AS_IS.includes(k)) rows.unshift(row("Gerechnet für", val("zu") === "saniert" ? "Haus nach den Maßnahmen" : "Haus heute"));
   return `<h4>Eingaben</h4><div class="in">${rows.join("")}</div>`;
 }
 const FLOOR = {KG: "Kellergeschoss", EG: "Erdgeschoss", OG: "Obergeschoss", DG: "Dachgeschoss"};
@@ -1024,7 +1082,7 @@ function buildReport() {
   body.innerHTML = `<h1>${esc(val("re-t").trim() || h.label.replace(/ \(eigenes\)$/, ""))}</h1><p class="lede">Energetische Untersuchung vom ${new Date().toLocaleDateString("de-DE", {day: "numeric", month: "long", year: "numeric"})}${by ? ", bearbeitet von " + esc(by) : ""}</p>
     <p class="verdict">Dieser Bericht beschreibt, wie viel Wärme das Haus verliert, was Verbesserungen bringen und kosten und worauf dabei zu achten ist. Grundlage ist eine Beschreibung des Hauses mit Räumen, Flächen und Wandaufbauten. Alle Werte sind gerechnet, nicht gemessen, soweit nichts anderes dabeisteht. Fachwörter erklärt die letzte Seite.</p>
     ${val("re-n").trim() ? `<h2>Anmerkungen</h2><p class="verdict">${esc(val("re-n").trim())}</p>` : ""}
-    ${done.length ? `<section><h2>Das Wichtigste</h2><ul>${done.map(k => `<li><b>${NAME[k]}.</b> ${SUM[k](answers[k])}${!["plan", "use"].includes(k) && val("zu") === "saniert" ? " Gilt nach den Maßnahmen." : ""}</li>`).join("")}</ul></section>` : ""}
+    ${done.length ? `<section><h2>Das Wichtigste</h2><ul>${done.map(k => `<li><b>${NAME[k]}.</b> ${SUM[k](answers[k])}${!AS_IS.includes(k) && val("zu") === "saniert" ? " Gilt nach den Maßnahmen." : ""}</li>`).join("")}</ul></section>` : ""}
     <section><h2>Das Haus heute</h2><div class="figs">${fig(fmt(h.area) + " m²", "beheizte Fläche")}${fig(fmt(h.phi_HL / 1000, 1) + " kW", `Heizlast bei ${fmt(h.theta_e)} °C draußen`)}${h.Q_ref ? fig(fmt(h.Q_ref / 1000, 1) + " MWh", "Heizwärme im mittleren Klimajahr") : ""}${fig(fmt(h.n50, 1) + " je Stunde", "Luftwechsel bei 50 Pa (n<sub>50</sub>)")}</div>
     <div class="in">${row("Klimajahr der Rechnungen", esc(kl))}${row("Norm-Außentemperatur", fmt(h.theta_e) + " °C")}</div></section>
     ${$("plans").hidden ? "" : `<section class="new"><h2>Grundrisse mit Heizlast</h2><p class="note">${(h.floors || []).some(f => !f.scaled) ? "Die Grundrisse sind ein Schema: Raumgrößen nach Fläche, Lage nach den Außenwänden." : "Die Grundrisse sind maßstäblich."}${(h.floors || []).some(f => (f.below || []).length) ? " Gestrichelt sind niedrigere Gebäudeteile darunter." : ""} Blau sind Fenster. Je dunkler das Rot, desto mehr Heizleistung braucht der Raum je Quadratmeter (W/m²). Neben dem Geschoss steht seine Heizlast in kW, N zeigt nach Norden.${short.length ? " " + short.map(n => `${n}: ${FLOOR[n]}`).join(", ") + "." : ""}</p><div class="plans">${clone("plans")}</div></section>`}
@@ -1050,7 +1108,7 @@ $("re-print").addEventListener("click", async () => {
 });
 
 // ---- changes of house and climate -----------------------------------------------------------------------------
-for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"],
+for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"], cellar: ["ce-w", "ce-s", "ce-a", "ce-g", "ce-n"],
   hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-p", "hp-fi"], hb: ["hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
 for (const id of ["p-gas", "p-strom", "k-szen"]) $(id).addEventListener("change", () => invalidate(["plan"]));
