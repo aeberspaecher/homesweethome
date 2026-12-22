@@ -7,6 +7,8 @@ docs/_extra/hauslabor/:
   floor heating directly.
 - schema_hahnblock.svg, for the help: a radiator on a one-pipe valve block whose bypass
   feeds the radiators of the storey above.
+- schema_warmwasser.svg, for the hot water tool: storage tank, supply to the taps and
+  circulation return with its pump.
 
 ::
 
@@ -68,4 +70,37 @@ ax.annotate("Bypass", (6, 2.8), (6, 3.9), ha="center", va="bottom", fontsize=11,
             arrowprops={"arrowstyle": "-", "lw": 0.8})
 fig.colorbar(sm, ax=ax, orientation="horizontal", shrink=0.5, pad=0.06, aspect=30, label="Wassertemperatur [°C]")
 fig.savefig(OUT/"schema_hahnblock.svg", bbox_inches="tight", metadata={"Date": None})
-print("wrote", OUT/"schema_wp.svg", OUT/"schema_hahnblock.svg")
+
+# hot water circulation without a draw: the heat losses of the pipes sit in hidden branches of no
+# length, so that the water cools down along the loop from 60 to about 55 degC
+net = HydraulicNetwork("Zirkulation")
+net.add_branch("Speicher", "R", "V", Pipe(1, 0.016), source=Source(60.0, name="Speicher"))
+way = [("V", 1, 0.016), ("1", 5, 0.016), ("2", 7, 0.016), ("3", 7, 0.013), ("4", 5, 0.013)]
+losses = {"1": 60.0, "2": 60.0, "3": 50.0, "4": 50.0}
+for (a, length, d), (b, *_) in zip(way, way[1:], strict=False):
+    net.add_branch(f"Rohr {b}", a if a == "V" else a + "b", b, Pipe(length, d))
+    net.add_branch(f"Verlust {b}", b, b + "b", Pipe(0.1, 0.016),
+                   emitter=Emitter.from_design(losses[b], 59, 57, name="Verlust"))
+net.add_branch("Zirkulationspumpe", "4b", "R", Pipe(3, 0.013), Pump(H0=1, Q0=0.5, mode="flow", setting=0.040))
+xy = {"V": (0, 6), "R": (0, 0), "1": (6, 6), "2": (13, 6), "3": (13, 3.2), "4": (6, 3.2)}
+layout = {"nodes": {**xy, **{k + "b": xy[k] for k in losses}}, "hide": [f"Verlust {k}" for k in losses],
+          "paths": {"Zirkulationspumpe": [(6, 0)]}, "symbol_at": {"Speicher": 0.5, "Zirkulationspumpe": 0.7}}
+fig, ax = plt.subplots(figsize=(8.4, 5.2))
+res = net.solve()
+sm = draw_network(ax, net, layout, res, labels=False, tlim=(48, 61), size=1.0)
+ax.text(-1.4, 3.0, f"Austritt {res.theta['V']:.0f} °C\nRücklauf {res.theta['R']:.0f} °C", ha="right", va="center", fontsize=11)
+ax.text(3.2, -0.9, "Zirkulationspumpe, 40 l/h", ha="center", va="top", fontsize=11)
+for x, name in ((6, "Küche"), (13, "Bad")):              # taps on short branches, no draw at the moment
+    ax.plot([x, x, x + 1.3, x + 1.3], [6, 7.6, 7.6, 7.1], color="#888888", lw=2.2, solid_capstyle="round")
+    ax.plot([x - 0.35, x + 0.35], [8.0, 8.0], color="k", lw=2)
+    ax.plot([x, x], [7.6, 8.0], color="k", lw=2)
+    ax.text(x + 0.6, 8.3, name, ha="center", va="bottom", fontsize=12, fontweight="bold")
+ax.annotate("Kaltwasser", (0, 0), (-4.6, 0), ha="center", va="center", fontsize=11,
+            arrowprops={"arrowstyle": "-|>", "lw": 1.8, "color": "#1F4E79"})
+ax.text(9.5, 6.25, "Warmwasser", ha="center", va="bottom", fontsize=11)
+ax.text(9.5, 2.95, "Zirkulation", ha="center", va="top", fontsize=11)
+ax.set_xlim(-6, 15)
+ax.set_ylim(-2.2, 9.4)
+fig.colorbar(sm, ax=ax, orientation="horizontal", shrink=0.5, pad=0.04, aspect=30, label="Wassertemperatur [°C]")
+fig.savefig(OUT/"schema_warmwasser.svg", bbox_inches="tight", metadata={"Date": None})
+print("wrote", *(OUT/f"schema_{n}.svg" for n in ("wp", "hahnblock", "warmwasser")))

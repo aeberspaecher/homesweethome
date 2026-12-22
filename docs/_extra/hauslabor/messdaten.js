@@ -8,7 +8,7 @@ const {$, fmt, esc, python, paint, pyStatus, kit} = window.HL;
 const {TOOLS, ask, out, invalidate, axes, field, number, select, fig, badge, curve, key, readout, hrs} = kit;
 let files = [], columns = [], example = false, busy = false;
 
-const ROLES = {theta_i: "Raumluft", theta_si: "Wandoberfläche innen", theta_se: "Wandoberfläche außen", theta_e: "Außenluft", q: "Wärmestrom, W/m²", power: "Heizleistung oder Wärmezähler", sun: "Sonnenstrahlung"};
+const ROLES = {theta_i: "Raumluft", theta_si: "Wandoberfläche innen", theta_se: "Wandoberfläche außen", theta_e: "Außenluft", q: "Wärmestrom, W/m²", power: "Heizleistung", sun: "Sonnenstrahlung"};
 const FOR = {wall: ["theta_i", "theta_si", "theta_se", "theta_e", "q"], house: ["theta_i", "theta_e", "power", "sun"]};
 const UNITS = {power: [["W", "W"], ["kW", "kW"], ["kWh_meter", "Zählerstand, kWh"], ["kWh_row", "kWh je Zeile"], ["gas_meter", "Gaszähler, m³"]], sun: [["W/m2", "W/m²"], ["J/cm2", "J/cm² je Stunde (DWD)"]]};
 const COL = {theta_i: "var(--brick)", theta_si: "#d99a3d", theta_se: "#6b9a4b", theta_e: "var(--cold)"};
@@ -39,8 +39,8 @@ function drawForm() {
   $("md-table").innerHTML = `<thead><tr><th>Spalte</th><th style="text-align:left">misst</th><th>Werte</th><th>Zeitraum</th></tr></thead><tbody>` + columns.map((c, i) => {
     const role = usable(c) ? c.role : "", d = Math.max(Math.abs(c.min), Math.abs(c.max)) < 100 ? 1 : 0;
     return `<tr><td><b>${esc(c.name)}</b><br><small>${esc(c.file_name)}</small></td>
-      <td style="text-align:left"><select data-c="${i}" data-k="role" aria-label="${esc(c.name)} misst">${[["", "nicht verwenden"], ...FOR[k].map(r => [r, ROLES[r]])].map(([v, t]) => `<option value="${v}"${v === role ? " selected" : ""}>${t}</option>`).join("")}</select>
-      ${UNITS[role] ? `<select data-c="${i}" data-k="unit" aria-label="Einheit von ${esc(c.name)}">${UNITS[role].map(([v, t]) => `<option value="${v}"${v === c.unit ? " selected" : ""}>${t}</option>`).join("")}</select>` : ""}</td>
+      <td style="text-align:left"><select style="display:block;max-width:46vw" data-c="${i}" data-k="role" aria-label="${esc(c.name)} misst">${[["", "nicht verwenden"], ...FOR[k].map(r => [r, ROLES[r]])].map(([v, t]) => `<option value="${v}"${v === role ? " selected" : ""}>${t}</option>`).join("")}</select>
+      ${UNITS[role] ? `<select style="display:block;max-width:46vw;margin-top:4px" data-c="${i}" data-k="unit" aria-label="Einheit von ${esc(c.name)}">${UNITS[role].map(([v, t]) => `<option value="${v}"${v === c.unit ? " selected" : ""}>${t}</option>`).join("")}</select>` : ""}</td>
       <td>${fmt(c.min, d)} bis ${fmt(c.max, d)}<br><small>im Mittel ${fmt(c.mean, d)}</small></td><td>${day(c.start)} bis ${day(c.end)}<br><small>alle ${step(c.step)}</small></td></tr>`;
   }).join("") + "</tbody>";
   const has = r => columns.some(c => c.role === r && usable(c)), mark = r => `${has(r) ? "✓ " : ""}${ROLES[r].split(",")[0]}`, l = a => a.map(mark).join(", ");
