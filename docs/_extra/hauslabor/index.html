@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hauslabor</title>
 <meta name="description" content="Das eigene Haus im Browser durchrechnen: Sanierung, Heizung, hydraulischer Abgleich, Sommerhitze, Feuchte und eigene Messdaten.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbf7f2">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17120f">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="claude:search" content="Interaktiver Wärmebedarfsrechner für vier Beispielhäuser: Schieberegler für U-Werte von Wand, Dach, Fenster und Boden, Luftwechsel, Raumtemperatur und Heizung. Ein Hausschnitt zeigt, wo die Wärme verloren geht; dazu Heizlast, Heizwärme, Kosten, CO2 und Monatsbalken. Auch Sanierungsrechner oder Heizlast-Spielzeug genannt.">
@@ -12,15 +14,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="hilfe.css">
 <style>
-.fold-h{display:flex;align-items:center;gap:10px}.fold-h h2{flex:1;min-width:0}.fold-btn{flex:none}
-@media(max-width:520px){.fold-btn{font-size:13px;padding:4px 10px}}
+.fold-h{margin-bottom:12px}.fold-h>div{display:flex;align-items:center;gap:10px}.fold-h h2{flex:1;min-width:0;margin:0}.fold-btn{flex:none}
+.kurz{margin:4px 0 0;color:var(--mute);line-height:1.35}
 .fold-btn{margin-left:auto;font:inherit;font-size:14px;font-weight:600;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
-.fold-btn::before{content:"▾ ";display:inline-block}
-.band.zu .fold-btn::before{content:"▸ "}
-.band.zu .wrap>*:not(.fold-h){display:none!important}
-.band.zu{padding-bottom:10px}
+.fold-btn::before{content:"▾";display:inline-block;margin-right:.4em}
+.band.zu .fold-btn::before{content:"▸"}
+.band:not(.zu) .kurz{display:none}
+@media screen{.band.zu .wrap>*:not(.fold-h){display:none!important}
+.band.zu{padding-top:16px;padding-bottom:16px}.band.zu .fold-h{margin:0;cursor:pointer}}
 .toc-fold{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-@media print{.fold-btn{display:none}.band.zu .wrap>*:not(.fold-h){display:revert!important}}
+@media print{.fold-btn,.kurz{display:none}}
 .sub-hint{display:block;font-size:13px;color:var(--mute);margin-top:4px;line-height:1.35}
 .scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .scrollx-hint{display:none;font-size:13px;color:var(--mute);margin:2px 0 0}
@@ -29,7 +32,7 @@
 @media(max-width:860px){.minibar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgb(0 0 0/.12);transform:translateY(110%);transition:transform .2s}
 .minibar.on{transform:none}.minibar p{grid-column:1/-1;margin:0;text-align:center;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.minibar div{text-align:center;line-height:1.15}.minibar b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.minibar span{font-size:12px;color:var(--mute)}}
 @media print{.minibar{display:none!important}}
-:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#17120f);--ink:light-dark(#1d1a17,#f2ece6);--mute:light-dark(#6b625a,#b3a89d);--line:light-dark(#e4dbd1,#3a302a);--brick:light-dark(#b5452b,#e0765a);--cold:light-dark(#1f4e79,#7fb0de);--panel:light-dark(#ffffff,#211a16);--sky:light-dark(#dcebf5,#1c2a36);--ground:light-dark(#d9cbb6,#3a3026)}
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#17120f);--ink:light-dark(#1d1a17,#f2ece6);--mute:light-dark(#6b625a,#b3a89d);--line:light-dark(#e4dbd1,#3a302a);--brick:light-dark(#b5452b,#e0765a);--cold:light-dark(#1f4e79,#7fb0de);--panel:light-dark(#ffffff,#211a16);--sky:light-dark(#dcebf5,#1c2a36);--ground:light-dark(#d9cbb6,#3a3026);--gap:light-dark(#e6dacb,#090605);--on-brick:light-dark(#ffffff,#1d120c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -57,7 +60,7 @@ svg{display:block;width:100%;height:auto}
 .row .hint{grid-column:1/-1;color:var(--mute);font-size:13px;margin-top:-4px}
 select,input[type=number],input[type=date],button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px}
 button{cursor:pointer;font-weight:600}
-button[aria-pressed=true]{background:var(--brick);color:#fff;border-color:var(--brick)}
+button[aria-pressed=true]{background:var(--brick);color:var(--on-brick);border-color:var(--brick)}
 :focus-visible{outline:3px solid var(--cold);outline-offset:2px}
 .load{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 12px}
 .load[hidden]{display:none}
@@ -69,8 +72,6 @@ button[aria-pressed=true]{background:var(--brick);color:#fff;border-color:var(--
 .two select,.two input{width:100%}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px}
 .chk input{flex:none;width:24px;height:24px;accent-color:var(--brick)}
-.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
-@media(max-width:860px){.low{grid-template-columns:minmax(0,1fr)}}
 .bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
 .bar i{display:block;height:18px;background:var(--brick);border-radius:3px}
 .bar i.v{background:var(--cold)}
@@ -92,7 +93,14 @@ a{color:var(--cold)}
 .part li em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .part li small{color:var(--mute)}
 .part .add{color:var(--brick);font-weight:600;font-size:14px;margin-top:8px}
-.sec-alt{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+/* sections: panels on a darker ground that shows as a strip between them */
+main{--strip:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--strip);background:var(--gap);padding-bottom:var(--strip)}
+main .band{background:var(--panel);border:solid light-dark(#d8cabb,#4d4037);border-width:1px 0}
+#regler{background:var(--bg);border-top:0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--strip)}
+@media(min-width:861px){.pair>.band:first-child{border-right-width:1px;padding-right:32px;padding-left:max(4vw,calc(100% - 620px + var(--strip)/2))}.pair>.band:last-child{border-left-width:1px;padding-left:32px;padding-right:max(4vw,calc(100% - 620px + var(--strip)/2))}}
+@media(max-width:860px){main{--strip:14px}.pair{grid-template-columns:minmax(0,1fr)}
+.fold-btn{width:44px;height:44px;padding:0;font-size:20px;line-height:1}.fold-btn::before{margin:0}.fold-btn span{display:none}}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .badge{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;border:1px solid var(--line)}
 .badge.ok{color:light-dark(#2d6a3e,#8fd3a2);border-color:light-dark(#9cc9a8,#3d6b4a)}
@@ -172,7 +180,7 @@ html{scroll-padding-top:58px}
 .jump a[aria-current]{color:var(--brick);box-shadow:inset 0 -3px 0 var(--brick);border-radius:0}
 .start{margin:0 0 12px;font-weight:600}
 .weiter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 18px;font-size:15px;color:var(--mute)}
-.haupt,button.go[data-run]{background:var(--brick);color:#fff;border-color:var(--brick)}
+.haupt,button.go[data-run]{background:var(--brick);color:var(--on-brick);border-color:var(--brick)}
 a.haupt{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:8px;text-decoration:none}
 .jump-m{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:0 4px;border-top:1px solid var(--line);padding:4px 0}.jump-m[hidden]{display:none}
 .jump button{flex:none;min-height:40px;padding:0 10px;border:0;background:transparent;font-size:15px;white-space:nowrap}
@@ -205,7 +213,17 @@ a.haupt{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;
 #m-table td.now{grid-column:1/-1;color:var(--mute)}#m-table td.now::before{display:none}
 #m-table td.goal{grid-column:1}#m-table td.eur{grid-column:2}#m-table td.first{grid-column:1;grid-row:1}#m-table td.sort{grid-column:2;grid-row:1}
 #m-table td.sort button{min-width:44px;min-height:44px}#m-table tr.off td.goal,#m-table tr.off td.eur,#m-table tr.off td.sort{display:none}}
-@media print{.jump{display:none}}
+/* on the phone the section is the only frame: inside it lines instead of boxes */
+@media(max-width:600px){
+#regler{background:var(--panel)}
+.ctl{background:none;border-width:1px 0 0;border-radius:0;padding:18px 0 0}
+.parts{gap:0}.part{background:none;border-width:1px 0 0;border-radius:0;padding:16px 0}
+details.hl{background:none;border-width:1px 0;border-radius:0;margin:0 0 18px}details.hl+details.hl{border-top:0;margin-top:-18px}
+details.hl>summary{padding:12px 0}.hl-body{padding:0 0 16px}
+.hl-card{border-width:1px 0 0;border-radius:0;padding:14px 0 0}
+#m-table tr{border-width:1px 0 0;border-radius:0;padding:10px 0 12px;margin:0}
+.hw{background:none;border-width:0 0 0 5px;border-radius:0}}
+@media print{.jump{display:none}main{display:block;background:none}}
 .ws-top>[hidden]{display:none}
 .ws-top label small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
@@ -233,7 +251,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 @media(max-width:820px){#groups{grid-template-columns:repeat(2,minmax(0,1fr))}#groups button{padding:8px 10px}#groups small{font-size:13px}#tabs{gap:6px}#tabs button{font-size:14px;min-height:42px;padding:4px 9px}}
 #tabs[hidden],#tabs [hidden],#zu-box[hidden]{display:none}
 #tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-#tabs [aria-selected=true]{background:var(--brick);color:#fff;border-color:var(--brick)}
+#tabs [aria-selected=true]{background:var(--brick);color:var(--on-brick);border-color:var(--brick)}
 .tool h3{font-size:20px;margin:0 0 6px}
 .tool h4,#bericht h4{font-size:16px;margin:14px 0 6px}
 .ws-res h4{margin-top:0}
@@ -375,32 +393,34 @@ body.druck{background:#fff}
 </div>
 </div></section>
 
-<section class="band" id="hinweise" style="border-top:1px solid var(--line)"><div class="wrap">
+<section class="band" id="hinweise"><div class="wrap">
   <h2 id="hw-title">Worauf Sie achten sollten</h2>
+  <p class="kurz" id="kz-hinweise"></p>
   <p class="conf" data-conf="Geprüft wird"></p>
   <div id="hw-list"></div>
   <button type="button" id="hw-more" aria-expanded="false" aria-controls="hw-list"></button>
   <p class="note">Hinweise aus der Rechnung und aus Regeln, Stand Dezember 2026. Sie ersetzen keine Fachplanung und keine Rechtsberatung, und nicht jedes Problem lässt sich aus den Angaben erkennen.</p>
 </div></section>
 
-<section class="band" style="border-top:1px solid var(--line)"><div class="wrap low">
-<div>
+<div class="pair">
+<section class="band" id="verluste"><div class="wrap">
   <h2 id="t-bars">Wohin die Wärme geht</h2>
+  <p class="kurz" id="kz-verluste"></p>
   <p class="conf" data-conf="Gezeigt wird"></p>
   <div id="bars"></div>
-</div>
-<div>
+  <details class="hl" style="margin:18px 0 0"><summary>So rechnen Regler und Balken</summary><div class="hl-body"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über das gewählte Klimajahr mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand im selben Jahr. Die drei Klimajahre sind synthetisch (climate.standard_year), keine Testreferenzjahre des DWD. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Kosten: Gaspreis plus die Änderung des CO₂-Preises gegenüber 2026 (BEHG, ab 2028 Szenario für den EU-ETS2), Strom ohne CO₂-Preis; Effizienzklasse nach GEG Anlage 10 auf die Wohnfläche bezogen. Gebäudedateien, Bauteilprüfung und Aufbau-Werkstatt rechnet die Bibliothek selbst, in Ihrem Browser mit <a href="https://pyodide.org">Pyodide</a>. Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p><p class="note">Die Notebooks und das Büchlein rechnen mit dem Jahr <code>synthetic_year()</code> (9,5 °C, anderes Wetter); ihre Heizwärme liegt deshalb einige Prozent neben der Zahl hier, beim Einfamilienhaus 1965 etwa 36,7 statt 35,5 MWh.</p></div></details>
+</div></section>
+<section class="band" id="monate-box"><div class="wrap">
   <h2>Heizwärme je Monat</h2>
+  <p class="kurz" id="kz-monate-box"></p>
   <svg id="monate" viewBox="0 0 520 220" role="img" aria-label="Heizwärme je Monat"></svg>
   <p class="note" id="wp-note"></p>
+</div></section>
 </div>
-</div>
-<div class="wrap" style="margin-top:14px">
-  <details class="hl" style="margin:0"><summary>So rechnen Regler und Balken</summary><div class="hl-body"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über das gewählte Klimajahr mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand im selben Jahr. Die drei Klimajahre sind synthetisch (climate.standard_year), keine Testreferenzjahre des DWD. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Kosten: Gaspreis plus die Änderung des CO₂-Preises gegenüber 2026 (BEHG, ab 2028 Szenario für den EU-ETS2), Strom ohne CO₂-Preis; Effizienzklasse nach GEG Anlage 10 auf die Wohnfläche bezogen. Gebäudedateien, Bauteilprüfung und Aufbau-Werkstatt rechnet die Bibliothek selbst, in Ihrem Browser mit <a href="https://pyodide.org">Pyodide</a>. Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p><p class="note">Die Notebooks und das Büchlein rechnen mit dem Jahr <code>synthetic_year()</code> (9,5 °C, anderes Wetter); ihre Heizwärme liegt deshalb einige Prozent neben der Zahl hier, beim Einfamilienhaus 1965 etwa 36,7 statt 35,5 MWh.</p></div></details></div>
-</section>
 
-<section class="band sec-alt" id="werkzeuge"><div class="wrap">
+<section class="band" id="werkzeuge"><div class="wrap">
   <h2>Planen</h2>
+  <p class="kurz" id="kz-werkzeuge">Fahrplan, Heizung, Sommer, Feuchte, Bericht</p>
   <p class="lede">Gerechnet wird Raum für Raum mit der Gebäudedatei. Die Regler oben zählen erst, wenn Sie dort „Diese Einstellung im Fahrplan rechnen“ drücken. Beim ersten Mal lädt die Seite Python (etwa 30 MB).</p>
   <p class="warn" id="tools-missing" hidden>Zu diesem Haus fehlt die Gebäudedatei. Bitte öffnen Sie die YAML-Datei neu oder rechnen Sie das Haus im Editor unten noch einmal, dann stehen die Werkzeuge bereit.</p>
   <div id="tools-body">
@@ -414,6 +434,7 @@ body.druck{background:#fff}
 </div></section>
 <section class="band" id="heizflaechen"><div class="wrap">
   <h2>Heizkörper und Heizkreise</h2>
+  <p class="kurz" id="kz-heizflaechen"></p>
   <p class="conf" id="hz-conf" data-conf="Tabelle für"></p>
   <p class="lede" id="hz-lede"></p>
   <div class="ws-btns"><button type="button" class="haupt" data-go="hb">Hydraulischen Abgleich rechnen</button><button type="button" id="hz-edit">Heizkörper und Stränge eintragen</button></div>
@@ -424,8 +445,9 @@ body.druck{background:#fff}
   <p class="note">Leistung nach DIN EN 442: Φ = Φ<sub>n</sub> (Δθ/49,8 K)<sup>n</sup> mit der logarithmischen Übertemperatur, hier bei 7 K Spreizung. Die Heizlast der Räume folgt den Schiebereglern im Verhältnis des ganzen Hauses; welcher Raum von welcher Maßnahme am meisten hat, rechnet nur die Bibliothek. Heizflächen an einem gemischten Heizkreis behalten dessen Vorlauf. Volumenströme und Ventile gelten für den Bestand (<code>homesweethome.hvac.system</code>).</p>
   </div>
 </div></section>
-<section class="band sec-alt" id="haus-info"><div class="wrap">
+<section class="band" id="haus-info"><div class="wrap">
   <h2>Grundrisse</h2>
+  <p class="kurz" id="kz-haus-info"></p>
   <p class="lede" id="plan-lede">Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster.</p>
   <div class="plans" id="plans"></div>
   <div class="scale"><span id="scale-lo"></span><i></i><span id="scale-hi"></span></div>
@@ -443,14 +465,18 @@ body.druck{background:#fff}
       <div class="hl-card" id="hl-card"></div>
     </div>
   </div></details>
-  <h2 id="bauteile">Bauteile und Materialien</h2>
+</div></section>
+<section class="band" id="bauteile"><div class="wrap">
+  <h2>Bauteile und Materialien</h2>
+  <p class="kurz" id="kz-bauteile"></p>
   <p class="lede">Die Schichten von innen (links) nach außen (rechts), maßstäblich. Wer oben einen U-Wert senkt, sieht hier, wie viel Dämmung (WLS 035) das rechnerisch braucht.</p>
   <div class="parts" id="parts"></div>
   <p class="weiter"><span>Feuchte genauer:</span><button type="button" data-go="mould">Schimmel an Ecken</button><button type="button" data-go="inner">Innendämmung über Jahre</button></p>
-  <p class="note">Grundrisse ohne Raumumrisse (outline) sind ein Schema: Raumgrößen nach Fläche, Lage nach den Himmelsrichtungen der Außenwände. Die nötige Dämmdicke ist d = λ (1/U<sub>neu</sub> − 1/U<sub>alt</sub>) ohne Wärmebrücken und Befestigung.</p>
+  <p class="note">Die nötige Dämmdicke ist d = λ (1/U<sub>neu</sub> − 1/U<sub>alt</sub>) ohne Wärmebrücken und Befestigung.</p>
 </div></section>
 <section class="band" id="werkstatt"><div class="wrap">
   <h2>Aufbau-Werkstatt</h2>
+  <p class="kurz" id="kz-werkstatt">Schichten tauschen, U-Wert und Tauwasser rechnen</p>
   <p class="lede">Schichten tauschen, dicker machen, Dampfbremse einziehen: Die Bibliothek rechnet U-Wert (DIN EN ISO 6946), Tauwasser nach Glaser (DIN 4108-3) und Schimmelgefahr (DIN 4108-2) hier im Browser, dazu für den Sommer Phasenverschiebung und Dämpfung (DIN EN ISO 13786). Beim ersten Mal lädt die Seite dafür Python (einmalig etwa 30 MB).</p>
   <div class="ws-top">
     <label>Bauteil<select id="ws-c"></select></label>
@@ -473,8 +499,9 @@ body.druck{background:#fff}
   <p class="weiter"><span>Mit Schlagregen über Jahre:</span><button type="button" data-go="inner">Innendämmung über Jahre</button></p>
 </div></section>
 
-<section class="band sec-alt" id="jahr"><div class="wrap">
+<section class="band" id="jahr"><div class="wrap">
   <h2 id="j-title">Das Jahr in Stunden</h2>
+  <p class="kurz" id="kz-jahr"></p>
   <p class="conf" data-conf="Rote Linie"></p>
   <p class="lede">Die Stundensimulation der Bibliothek für das Haus im Bestand: Heizwärme je Tag (grau), dazu die eingestellte Variante aus der Tagesbilanz (rot). Darunter die Temperaturen: außen der Bereich von Tagesminimum bis -maximum, innen das Mittel der beheizten Räume und der wärmste Raum.</p>
   <svg id="j-heat" viewBox="0 0 960 230" role="img" aria-label="Heizwärme je Tag über das Jahr"></svg>
@@ -493,14 +520,16 @@ body.druck{background:#fff}
 
 <section class="band" id="varianten"><div class="wrap">
   <h2>Varianten vergleichen</h2>
+  <p class="kurz" id="kz-varianten"></p>
   <p class="lede">Die Einstellung der Regler unter einem Namen speichern und mit anderen vergleichen.</p>
   <div class="load"><input type="text" id="v-name" aria-label="Name der Variante" placeholder="Name der Variante" style="font:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink);flex:1 1 14em">
     <button type="button" id="v-save">Einstellung speichern</button><button type="button" id="v-link">Link kopieren</button><span class="hint" id="v-hint"></span></div>
   <div class="tbl"><table class="var" id="v-table"></table></div>
 </div></section>
 
-<section class="band sec-alt" id="kosten-jahre"><div class="wrap">
+<section class="band" id="kosten-jahre"><div class="wrap">
   <h2>Kosten über die Jahre</h2>
+  <p class="kurz" id="kz-kosten-jahre"></p>
   <p class="conf" data-conf="Variante im Vergleich"></p>
   <p class="lede">Bestand mit Gaskessel gegen die eingestellte Variante: Investition abzüglich Förderung, dann jedes Jahr die Energiekosten mit dem CO₂-Preis auf Gas nach BEHG und EU-ETS2-Szenario.</p>
   <div class="cost">
@@ -516,6 +545,7 @@ body.druck{background:#fff}
 
 <section class="band" id="editor"><div class="wrap">
   <h2>Gebäudedatei bearbeiten</h2>
+  <p class="kurz" id="kz-editor">Die ganze Hausbeschreibung als YAML oder JSON</p>
   <p class="lede">Die ganze Hausbeschreibung im Format der Bibliothek (YAML oder JSON): Räume, Bauteile, Flächen, Standort. Ändern, rechnen, und das Haus erscheint oben mit Heizlast je Raum, Stundensimulation, Aufbauten und Feuchteprüfung. Vorlage: <select id="ed-bsp" aria-label="Beispielhaus als Vorlage" style="min-height:36px"><option value="">Beispiel wählen …</option></select></p>
   <div class="ed"><pre id="ed-farben" aria-hidden="true"></pre><textarea id="ed-text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Gebäudebeschreibung"></textarea></div>
   <div class="ws-btns"><button type="button" id="ed-run">Rechnen</button><button type="button" id="ed-dl">YAML herunterladen</button><button type="button" id="ed-json">Ergebnis als JSON speichern</button></div>
@@ -564,6 +594,8 @@ const EXTRA = [
    hint: "Steht ein Haus nebenan leer und kalt, geht Wärme durch die Trennwand verloren"},
 ];
 const H = DATA.houses;
+// the line below the heading of a folded section: its most important figure
+const brief = (id, t) => { $("kz-" + id).textContent = t; };
 // Prices in ct/kWh, one set for the whole page, kept in this browser: gas as on the bill (gross calorific
 // value), electricity of the heat pump, electricity of the household. werkzeuge.js shows them in its forms too.
 const PRICE_KEY = "hauslabor-preise", PRICES = {gas: DATA.prices.gas, wp: DATA.prices.wp, haus: 32};
@@ -748,6 +780,8 @@ function drawMonths(m, k) {
   const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], names = "JFMAMJJASOND";
   let i = 0;
   const mon = days.map(d => { let q = 0; for (let j = 0; j < d; j++) q += m.qd[i++] * k; return q; });
+  const top = mon.indexOf(Math.max(...mon));
+  brief("monate-box", `Am meisten im ${["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"][top]}: ${fmt(mon[top] / 1000, 1)} MWh`);
   const max = Math.max(...mon, 1), W = 520, Hh = 190, bw = W / 12;
   $("monate").innerHTML = mon.map((q, j) => {
     const h = q / max * (Hh - 28);
@@ -816,7 +850,7 @@ function floorSvg(f, look, label) {
   const walls = rs.map(r => r.poly.map((p, i) => {
     if (!(r.outer || [])[i]) return "";
     const p2 = r.poly[(i + 1) % r.poly.length];
-    return `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(p2[0])}" y2="${Y(p2[1])}" stroke="#1d1a17" stroke-width="5" stroke-linecap="square"/>`;
+    return `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(p2[0])}" y2="${Y(p2[1])}" stroke="light-dark(#1d1a17,#cfc4b8)" stroke-width="5" stroke-linecap="square"/>`;
   }).join("")).join("");
   const windows = rs.flatMap(r => (r.marks || []).filter(m => m.every(num)).map(([x0, y0, x1, y1]) =>
     `<line x1="${X(x0)}" y1="${Y(y0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="#5ba3d0" stroke-width="9"/>`)).join("");
@@ -835,6 +869,7 @@ function floorSvg(f, look, label) {
 function drawPlans(h, phiOf = r => r.phi) {
   const fl = planFloors(h);
   $("haus-info").hidden = !fl.length && !(h.constructions || []).length;
+  $("bauteile").hidden = !(h.constructions || []).length;
   $("plans").hidden = !fl.length;
   const schema = fl.some(f => !f.scaled);
   $("plan-lede").textContent = fl.length ? "Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster."
@@ -842,7 +877,9 @@ function drawPlans(h, phiOf = r => r.phi) {
       + (fl.some(f => (f.below || []).length) ? " Gestrichelt: niedrigere Gebäudeteile darunter." : "")
     : "Diese Datei enthält keine Grundrisse. Exportieren Sie das Haus mit der aktuellen Bibliothek neu (save_house).";
   for (const f of fl) for (const r of f.rooms) r.phi = phiOf(r);
-  const spec = fl.flatMap(f => f.rooms.filter(r => r.heated && r.area > 0 && num(r.phi)).map(r => r.phi / r.area));
+  const warm = fl.flatMap(f => f.rooms.filter(r => r.heated && r.area > 0 && num(r.phi))), spec = warm.map(r => r.phi / r.area);
+  const worst = warm[spec.indexOf(Math.max(...spec))];
+  brief("haus-info", worst ? `Höchste Heizlast: ${worst.name} mit ${fmt(worst.phi / worst.area)} W/m²` : "Heizlast Raum für Raum");
   const lo = Math.min(...spec, 0), hi = Math.max(...spec, 1);
   $("scale-lo").textContent = fmt(lo) + " W/m²";
   $("scale-hi").textContent = fmt(hi) + " W/m²";
@@ -879,8 +916,8 @@ function drawComfort(c, C) {
     + poly(c.field["noch behaglich"], "light-dark(#f6d9a8,#4a3a1c)", "#c08a2e")
     + poly(c.field["behaglich"], "light-dark(#bfe0b6,#26401f)", "#3e7d3a") + cells
     + poly(c.field["noch behaglich"], "none", "#c08a2e") + poly(c.field["behaglich"], "none", "#3e7d3a")
-    + `<text x="${X(21.3)}" y="${Y(41)}" text-anchor="middle" font-size="13" font-weight="700" fill="#3e7d3a">behaglich</text>`
-    + `<text x="${X(25.8)}" y="${Y(24)}" text-anchor="middle" font-size="12" fill="#b07a1e">noch behaglich</text>`
+    + `<text x="${X(21.3)}" y="${Y(41)}" text-anchor="middle" font-size="13" font-weight="700" fill="light-dark(#2f6a2c,#9ad493)">behaglich</text>`
+    + `<text x="${X(25.8)}" y="${Y(24)}" text-anchor="middle" font-size="12" fill="light-dark(#8a5a0c,#e5b968)">noch behaglich</text>`
     + `<text x="${(L + W - R) / 2}" y="${Hh - 6}" text-anchor="middle" font-size="12" fill="var(--mute)">Raumlufttemperatur [°C]</text>`
     + `<text x="14" y="${(T + Hh - B) / 2}" text-anchor="middle" font-size="12" fill="var(--mute)" transform="rotate(-90 14 ${(T + Hh - B) / 2})">relative Feuchte [%]</text>`;
   const sh = c.share, hh = c.share_heating, pc = v => fmt(100 * v);
@@ -1381,6 +1418,8 @@ function drawCosts(e, e0) {
     <text x="${a.X(n) - 4}" y="${a.Y(cb[n] / 1000) - 6}" text-anchor="end" font-size="13" fill="var(--mute)">Bestand mit Gas ${fmt(cb[n] / 1000)} Tsd. €</text>
     <text x="${a.X(n) - 4}" y="${a.Y(cv[n] / 1000) + 18}" text-anchor="end" font-size="13" font-weight="600" fill="var(--brick)">Variante ${fmt(cv[n] / 1000)} Tsd. €</text>
     ${pay > 0 && inv > 0 ? `<line x1="${a.X(pay)}" x2="${a.X(pay)}" y1="10" y2="${Hh - 34}" stroke="var(--brick)" stroke-dasharray="4 3"/>` : ""}`;
+  const gain = cb[n] - cv[n];
+  brief("kosten-jahre", Math.abs(gain) < 50 ? "Noch kein Unterschied zum Bestand" : `Nach ${n} Jahren ${fmt(Math.abs(gain) / 1000, 1)} Tsd. € ${gain > 0 ? "gespart" : "teurer"}`);
   const A = H[s.house].area, q = e.E / A, q0 = e0.E / A;
   $("kosten-text").textContent = (inv > 0 ? (pay > 0 ? `Die Variante hat sich nach etwa ${pay} Jahren bezahlt gemacht. ` : `In ${n} Jahren holt die Variante die Investition nicht herein. `) : "Tragen Sie die Investition ein, um die Amortisation zu sehen. ")
     + `Nach ${n} Jahren ${cv[n] < cb[n] ? "spart" : "kostet"} die Variante ${fmt(Math.abs(cb[n] - cv[n]) / 1000, 1)} Tsd. €${cv[n] < cb[n] ? "" : " mehr"}. `
@@ -1392,7 +1431,7 @@ function drawCosts(e, e0) {
 function variants() { try { return JSON.parse(localStorage.getItem("hauslabor-varianten")) || {}; } catch (e) { return {}; } }
 function drawVariants() {
   const all = variants(), list = all[s.house] || [];
-  const k = calib(s);
+  brief("varianten", list.length ? `${list.length} gespeichert` : "Noch keine gespeichert");
   const row = (name, st, i) => {
     const d = changesOf({...st, house: s.house}), what = [heatingOf(st), ...d].join("; ");
     const m = model(st), e = energy(st, m, calib(st));
@@ -1445,7 +1484,7 @@ function drawYear(m, k) {
   // temperatures
   if (!y) {
     $("j-temp").innerHTML = `<text x="10" y="40" font-size="15" fill="var(--mute)">Für dieses Haus fehlt die Stundensimulation: Datei mit der aktuellen Bibliothek neu rechnen.</text>`;
-    $("j-text").textContent = ""; $("j-table").innerHTML = ""; drawComfort(null); return;
+    $("j-text").textContent = ""; $("j-table").innerHTML = ""; drawComfort(null); brief("jahr", "Für dieses Haus noch nicht gerechnet"); return;
   }
   const lo = Math.min(...y.theta_e_min_day), hi = Math.max(...y.theta_op_max_day, ...y.theta_e_max_day);
   a = axes(W, 250, 0, 365, Math.floor(lo / 5) * 5, Math.ceil((hi + 1) / 5) * 5, "", "°C", 50, 30);
@@ -1459,6 +1498,7 @@ function drawYear(m, k) {
     + `<path d="${path(days.map(i => i + 0.5), y.theta_op_mean_day, a.X, a.Y)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`
     + `<path d="${path(days.map(i => i + 0.5), y.theta_op_max_day, a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="1.5"/>`
     ;
+  brief("jahr", `Im Bestand ${o.room}: ${fmt(o.hours)} Stunden über ${fmt(o.theta_limit)} °C`);
   $("j-text").textContent = `Bestand, ${C.name} (Jahresmittel ${fmt(C.theta_mean, 1)} °C): Heizwärme ${fmt(y.Q / 1000, 1)} MWh, `
     + `höchste Heizleistung ${fmt(y.peak / 1000, 1)} kW. Sommer: ${o.room} liegt ${fmt(o.hours)} Stunden über ${fmt(o.theta_limit)} °C, `
     + `${fmt(o.Kh)} Kh/a Übertemperatur-Gradstunden (DIN 4108-2 erlaubt ${fmt(o.limit)} für Wohngebäude). `
@@ -1498,6 +1538,8 @@ function uNow(h, st) {
 function drawParts(h, st) {
   const cs = (h.constructions || []).filter(c => c && num(c.U) && c.U > 0);
   const over = st.over || {}, now = uNow(h, st);
+  const big = cs.reduce((a, c) => (!a || c.area > a.area ? c : a), null);
+  brief("bauteile", big ? `Größte Fläche: ${big.label || big.name}, U ${fmt(now[big.name], 2)} W/m²K` : "");
   $("parts").innerHTML = cs.map(c => {
     const ov = over[c.name], U0 = ov ? ov.U : c.U;
     const card = (() => {
@@ -1577,12 +1619,13 @@ function drawHeating(h, m) {
   const z = h.heating;
   $("hz-body").hidden = !z;
   $("hz-edit").textContent = `Heizkörper und Stränge ${z ? "ändern" : "eintragen"}`;
-  if (!z) { $("hz-lede").textContent = "Für dieses Haus sind noch keine Heizkörper eingetragen. Der Abgleich rechnet mit einem Vorschlag, bis Sie Ihre eigenen eintragen."; return; }
+  if (!z) { $("hz-lede").textContent = "Für dieses Haus sind noch keine Heizkörper eingetragen. Der Abgleich rechnet mit einem Vorschlag, bis Sie Ihre eigenen eintragen."; brief("heizflaechen", "Noch keine Heizkörper eingetragen"); return; }
   const rows = heatingRows(h, m);
   const direct = rows.filter(x => x.tv !== null);
   const krit = direct.length ? direct.reduce((a, b) => (b.tv > a.tv ? b : a)) : null;
   $("hz-lede").textContent = "Welchen Vorlauf jeder Raum am kältesten Tag braucht und was seine Heizflächen beim eingestellten Vorlauf von "
     + fmt(s.vl) + " °C schaffen. Die Regler oben ändern beides.";
+  brief("heizflaechen", krit ? `${krit.r.name} braucht ${fmt(krit.tv, 1)} °C Vorlauf` : "Alle Räume am gemischten Heizkreis");
   $("hz-table").innerHTML = `<tr><th>Raum</th><th style="text-align:left">Heizflächen</th><th>Normleistung</th><th>Heizlast</th><th>nötiger Vorlauf</th><th>bei ${fmt(s.vl)} °C</th></tr>`
     + rows.map(x => {
       const ok = x.out >= x.phi * 0.995;
@@ -1654,7 +1697,9 @@ function drawHints(h, m) {
   $("hw-more").hidden = list.length <= HW_FIRST;
   $("hw-more").setAttribute("aria-expanded", String(hwAll));
   $("hw-more").textContent = hwAll ? "Weniger zeigen" : `${list.length - HW_FIRST} weitere zeigen`;
-  const sum = !list.length ? "" : `<a href="#hinweise">${n ? `${n} ${n > 1 ? "Warnungen" : "Warnung"}${list.length > n ? ` und ${list.length - n} ${list.length - n > 1 ? "Hinweise" : "Hinweis"}` : ""}` : `${list.length} ${list.length > 1 ? "Hinweise" : "Hinweis"}`} ansehen</a>`;
+  const count = !list.length ? "Keine Hinweise" : n ? `${n} ${n > 1 ? "Warnungen" : "Warnung"}${list.length > n ? ` und ${list.length - n} ${list.length - n > 1 ? "Hinweise" : "Hinweis"}` : ""}` : `${list.length} ${list.length > 1 ? "Hinweise" : "Hinweis"}`;
+  brief("hinweise", count);
+  const sum = list.length ? `<a href="#hinweise">${count} ansehen</a>` : "";
   if ($("hw-sum").innerHTML !== sum) $("hw-sum").innerHTML = sum;
 }
 $("hw-more").addEventListener("click", () => { hwAll = !hwAll; drawHints(H[s.house], model(s)); });
@@ -1705,6 +1750,8 @@ function render() {
   const dT = s.ti - H[s.house].theta_e, max = Math.max(...Object.values(m.parts)) * dT;
   $("bars").innerHTML = Object.entries(m.parts).filter(([kk, v]) => kk !== "nachbar" || v > 0).sort((a, b) => b[1] - a[1]).map(([kk, v]) =>
     `<div class="bar"><span>${labels[kk]}</span><i class="${kk === "luft" ? "v" : ""}" style="width:${100 * v * dT / max}%"></i><em>${fmt(v * dT / 1000, 1)} kW</em></div>`).join("");
+  const [most, loss] = Object.entries(m.parts).reduce((a, b) => (b[1] > a[1] ? b : a));
+  brief("verluste", `${labels[most]}: ${fmt(loss * dT / 1000, 1)} von ${fmt(m.phi / 1000, 1)} kW`);
   $("t-bars").textContent = `Wohin die Wärme geht, bei ${fmt(H[s.house].theta_e)} °C`;
   $("wp-note").textContent = s.heat === "wp"
     ? `Jahresarbeitszahl der Wärmepumpe: ${fmt(e.jaz, 2)}. Jedes Kelvin weniger Vorlauf hebt sie. Gas wäre gleich teuer bei einer Jahresarbeitszahl von ${fmt(0.9 * price("wp") / price("gas"), 2)}.`
@@ -1930,45 +1977,45 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 })();
 </script>
 <script>
-// long page: every section below the results can be folded; the state is kept per
-// section, and a jump link or a hash opens its section. The two workshop sections
-// and the costs start folded.
+// long page: every section below the sliders can be folded to its heading and its most
+// important figure. On narrow screens only the hints and the planning tools start open, on
+// wide ones all but the two workshops and the costs. What the reader folds or unfolds is
+// kept per section; a jump link or a hash opens its section for this visit only.
 (() => {
-  const KEY = "hauslabor-zu", FIRST = ["werkstatt", "kosten-jahre", "editor"];
+  const KEY = "hauslabor-zu", narrow = matchMedia("(max-width:860px)").matches;
+  const starts = id => narrow ? !["hinweise", "werkzeuge"].includes(id) : ["werkstatt", "kosten-jahre", "editor"].includes(id);
   let st;
-  try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { st = null; }
-  st = {...Object.fromEntries(FIRST.map(k => [k, true])), ...st};
+  try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { st = {}; }
   if ("s0" in st) { st.jahr ??= st.s0; delete st.s0; }        // its key before the section had an id
   delete st.s1;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-  const secs = [...document.querySelectorAll("main > section.band")].slice(3);
-  secs.forEach((sec, i) => {
-    const wrap = sec.querySelector(".wrap"), h = wrap && wrap.querySelector(":scope > h2");
-    if (!h) return;
-    const key = sec.id || "s" + i;
-    const head = document.createElement("div");
+  for (const sec of document.querySelectorAll("main section.band:not(#regler)")) {
+    const h = sec.querySelector(".wrap > h2"), brief = sec.querySelector(".kurz");
+    const head = document.createElement("div"), b = document.createElement("button");
     head.className = "fold-h";
-    h.replaceWith(head);
-    head.appendChild(h);
-    const b = document.createElement("button");
     b.type = "button";
     b.className = "fold-btn";
-    head.appendChild(b);
+    b.innerHTML = "<span></span>";
+    h.replaceWith(head);
+    const row = document.createElement("div");
+    row.append(h, b);
+    head.append(row, brief);
     const set = zu => {
+      const word = zu ? "Aufklappen" : "Einklappen";
       sec.classList.toggle("zu", zu);
       b.setAttribute("aria-expanded", String(!zu));
-      b.textContent = zu ? "Aufklappen" : "Einklappen";
-      b.setAttribute("aria-label", (zu ? "Aufklappen: " : "Einklappen: ") + h.textContent);
+      b.firstChild.textContent = word;
+      b.setAttribute("aria-label", `${word}: ${h.textContent}`);
+      if (!zu) dispatchEvent(new Event("resize"));             // drawings measure their width
     };
-    set(!!st[key]);
-    b.addEventListener("click", () => {
-      st[key] = !sec.classList.contains("zu");
-      set(st[key]);
-      save();
-      if (!st[key]) dispatchEvent(new Event("resize"));
+    set(st[sec.id] ?? starts(sec.id));
+    head.addEventListener("click", e => {                      // folded, the whole heading opens
+      const zu = sec.classList.contains("zu");
+      if (!b.contains(e.target) && (!zu || e.target.closest("a, button"))) return;
+      set(st[sec.id] = !zu);
+      try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (err) {}
     });
-    sec._open = () => { if (sec.classList.contains("zu")) { st[key] = false; set(false); save(); dispatchEvent(new Event("resize")); } };
-  });
+    sec._open = () => { if (sec.classList.contains("zu")) set(false); };
+  }
   const openFor = id => {
     const el = id && document.getElementById(id);
     const sec = el && el.closest("section.band");
