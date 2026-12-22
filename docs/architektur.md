@@ -118,6 +118,17 @@ das Geschoss ein Schema: jeder Raum ein Rechteck mit seiner Fläche, gelegt nach
 den Himmelsrichtungen seiner Außenwände. Auf die Rechnung hat der Umriss keinen
 Einfluss; die Wandflächen trägt man weiter selbst ein.
 
+Alle Geschosse haben denselben Nullpunkt und liegen deshalb in den Zeichnungen am selben
+Platz. Was ein Geschoss von den Räumen darunter frei lässt, etwa einen niedrigeren
+Anbau, erscheint gestrichelt. `outline_share` (sonst 1) ist der Anteil des Umrisses, der als
+Raumfläche zählt, wenn ein Raum für ein ganzes Geschoss samt Innenwänden steht.
+
+**Anbau.** `quick_house(..., annex={"width": 5, "depth": 4, "side": "N"})` stellt einen beheizten
+Anbau mit höchstens so vielen Geschossen wie das Haus an eine Seite. Wo beide sich berühren,
+steht eine `trennwand` zwischen zwei Räumen; darüber bleibt die Hauswand Außenwand. Der Anbau
+hat eigene Bauteile (`anbau_wand`, `anbau_fenster`, `anbau_flachdach` oder `anbau_decke`,
+`anbau_boden`) und auf Wunsch ein eigenes Baujahr. Die Geschosshöhe ist die des Hauses.
+
 ### Heizkörper und Heizkreise
 
 Freiwillig nennt die Datei auch die Heizung. `emitters` listet je Raum die Heizflächen (Kennlinie nach
@@ -348,7 +359,7 @@ fragt nur ab und zeichnet:
 
 | Werkzeug | Funktion | Grundlage |
 |---|---|---|
-| Haus in zwei Minuten | `quick_building` | `typology`, U-Werte nach Baujahr |
+| Haus in zwei Minuten | `quick_building` | `typology`, U-Werte nach Baujahr; auf Wunsch mit Anbau (`annex`) |
 | Sanierungsfahrplan | `make_planner`, `plan_result`, `order_result` | `renovation`, `economics` |
 | Sommerhitze | `summer` | `simulation`, Übertemperaturgradstunden nach DIN 4108-2 |
 | Schimmel an Ecken | `cold_corners` | `details` (2D-FEM), f_Rsi |

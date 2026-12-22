@@ -96,29 +96,52 @@ def quick_building(p):
         wall, window, roof, roof_kind, floor, floor_kind, window_share, theta_e,
         name, ...), and optionally window_year (year of the present windows),
         wall_insulation, roof_insulation and floor_insulation (thickness added
-        later, m, lambda = 0.035 W/(m K)).
+        later, m, lambda = 0.035 W/(m K)). annex is the dict of `quick_house` for
+        an extension; it may have the same extra keys. Without a year of its own the
+        extension takes window_year and the later insulation from the house, with one
+        they count as unchanged since then.
 
     Returns
     -------
     dict
         For `homesweethome.building.from_dict`.
     """
-    from .typology import default_u, quick_house
+    from .typology import annex_defaults, quick_house
     p = {k: v for k, v in p.items() if v is not None and v != ""}
     year = int(p.pop("year"))
-    window_year = int(p.pop("window_year", year))
-    if window_year < year:
-        raise ValueError("Die Fenster können nicht älter sein als das Haus.")
     keys = {"wall": p.get("wall", "aw_hochlochziegel"), "roof": p.get("roof", "decke_holz"),
-            "floor": p.get("floor", "boden_beton")}
-    U = {"window": default_u(p.get("window", "fenster_holz"), window_year)}
-    for role, key in keys.items():
-        d = float(p.pop(f"{role}_insulation", 0.0))
+            "floor": p.get("floor", "boden_beton"), "window": p.get("window", "fenster_holz")}
+    later = {k: p.pop(k) for k in _LATER if k in p}
+    annex = p.pop("annex", None)
+    if annex:
+        a = {k: v for k, v in annex.items() if v is not None and v != ""}
+        inherited = {} if "year" in a else later
+        a_later = {**inherited, **{k: a.pop(k) for k in _LATER if k in a}}
+        a = annex_defaults(a, year=year, roof_kind=p.get("roof_kind", "dachboden"),
+                           floor_kind=p.get("floor_kind", "erdreich"), **keys)
+        a["U"] = {**_improved_u(int(a["year"]), a, a_later, "der Anbau"), **a.get("U", {})}
+        p["annex"] = a
+    return quick_house(year, U=_improved_u(year, keys, later), **p)   # g of the windows from their U-value
+
+
+#: Improvements since the house was built, as `quick_building` takes them.
+_LATER = ("window_year", "wall_insulation", "roof_insulation", "floor_insulation")
+
+
+def _improved_u(year, keys, later, what="das Haus"):
+    """U-values by role: default of the year, windows of window_year, insulation added."""
+    from .typology import default_u
+    window_year = int(later.get("window_year", year))
+    if window_year < year:
+        raise ValueError(f"Die Fenster können nicht älter sein als {what}.")
+    U = {"window": default_u(keys["window"], window_year)}
+    for role in ("wall", "roof", "floor"):
+        d = float(later.get(f"{role}_insulation", 0.0))
         if d < 0:
             raise ValueError("Die Dämmdicke darf nicht negativ sein.")
-        u = default_u(key, year)
+        u = default_u(keys[role], year)
         U[role] = round(1.0/(1.0/u + d/0.035), 3) if d else u
-    return quick_house(year, U=U, **p)     # g of the windows from their U-value
+    return U
 
 
 # --- measures ---------------------------------------------------------------------------------
@@ -146,7 +169,7 @@ def _label(name):
 
 def _roof_cost(name):
     return COSTS["dachschraege" if name == "dachschraege" else
-                 "flachdach" if name == "flachdach" else "decke"]
+                 "flachdach" if name in ("flachdach", "anbau_flachdach") else "decke"]
 
 
 def default_measures(building):
