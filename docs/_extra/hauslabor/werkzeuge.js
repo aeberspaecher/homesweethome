@@ -192,7 +192,7 @@ function panel(id, title, lede, form, button = "Rechnen", extra = "") {
 }
 const F_C = [["aussen_jalousie", "Raffstore außen (F_c 0,25)"], ["aussen_rollladen", "Rollladen außen (F_c 0,30)"],
              ["aussen_markise", "Markise (F_c 0,40)"], ["innen_jalousie", "Jalousie innen (F_c 0,75)"]];
-const LIST = [["plan", "Sanierungsfahrplan"], ["summer", "Sommerhitze"], ["mould", "Schimmel an Ecken"], ["range", "Wie sicher ist die Heizlast?"],
+const LIST = [["plan", "Sanierungsfahrplan"], ["summer", "Sommerhitze"], ["week", "Hitzewoche im Zimmer"], ["cold", "Auskühlen und Aufheizen"], ["mould", "Schimmel an Ecken"], ["range", "Wie sicher ist die Heizlast?"],
               ["use", "Verbrauch abgleichen"], ["hp", "Wärmepumpe und PV"], ["hb", "Wärmepumpe und Abgleich"], ["air", "Lüftung"], ["report", "Bericht"]];
 $("tabs").innerHTML = LIST.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="t-${k}" data-tab="${k}">${t}</button>`).join("");
 $("panels").innerHTML =
@@ -204,6 +204,13 @@ $("panels").innerHTML =
     "Fahrplan rechnen", `<button type="button" class="go" id="m-orders">Beste Reihenfolge suchen</button>`) + `` +
   panel("summer", "Sommerhitze", "Wie heiß werden die Zimmer, und was bringen Sonnenschutz und offene Fenster in der Nacht?",
     `<div class="ws-top">${select("su-f", "Sonnenschutz", F_C)}${number("su-n", "Luftwechsel nachts, 1/h", 2, 0.5, 10, 0.5, "gekippt etwa 1 bis 2, Querlüften bis 5")}</div>`) +
+  panel("week", "Hitzewoche im Zimmer", "Ein paar heiße, klare Tage hintereinander: Wie warm wird das Zimmer, woher kommt die Hitze, und was hilft? Verglichen werden Sonnenschutz, offene Fenster in der Nacht, schwere Bauteile innen und Holzfaser im Dach.",
+    `<div class="ws-top"><label for="we-r">Zimmer<select id="we-r"></select><small>für Verlauf und Wärmebilanz</small></label>
+     ${number("we-p", "Höchste Temperatur am Tag, °C", 34, 26, 45, 1)}${number("we-l", "Tiefste in der Nacht, °C", 20, 10, 30, 1)}${number("we-d", "Heiße Tage", 5, 1, 14, 1)}
+     ${select("we-f", "Sonnenschutz", F_C)}${number("we-n", "Luftwechsel nachts, 1/h", 2, 0.5, 10, 0.5, "gekippt etwa 1 bis 2, Querlüften bis 5")}</div>`) +
+  panel("cold", "Auskühlen und Aufheizen", "Wie schnell wird das Haus kalt, wenn die Heizung ausfällt? Und lohnt es sich, sie nachts abzusenken, wenn sie morgens mehr leisten muss?",
+    `<div class="ws-top">${number("co-t", "Draußen, °C", -5, -25, 10, 1, "Tag und Nacht gleich, trüb")}${number("co-k", "Nachts absenken um, K", 4, 0.5, 10, 0.5)}
+     ${number("co-a", "von, Uhr", 22, 12, 23, 1)}${number("co-b", "bis, Uhr", 6, 1, 11, 1)}</div>`) +
   panel("mould", "Schimmel an Ecke, Laibung und Decke", "Die Werkstatt prüft die ungestörte Wand. Kälter ist es an Ecken und Anschlüssen. Hier rechnet die Bibliothek sie als zweidimensionales Temperaturfeld bei 20 °C innen und −5 °C außen.",
     `<div class="ws-top"><label for="mo-w">Außenwand<select id="mo-w"></select></label>${check("mo-b", "mit durchlaufender Balkonplatte", false)}</div>`) +
   panel("range", "Wie sicher ist die Heizlast?", "Alte Bauteile kennt niemand genau. Wählen Sie, wie gut Sie jedes kennen: Die Rechnung würfelt 300-mal und zeigt die Spanne und welches Nachmessen sich lohnt.",
@@ -267,7 +274,7 @@ function invalidate(ids = [...LIST.map(([k]) => k), "levers"]) {
   token++;
   for (const k of ids) if (TOOLS[k]) { results[k] = false; out(k, ""); $("t-" + k + "-err").textContent = ""; }
 }
-$("zu").addEventListener("change", () => invalidate(["summer", "mould", "range", "hp", "hb", "air", "levers"]));
+$("zu").addEventListener("change", () => invalidate(["summer", "week", "cold", "mould", "range", "hp", "hb", "air", "levers"]));
 
 // ---- roadmap ---------------------------------------------------------------------------
 let ms = [];
@@ -301,7 +308,7 @@ $("m-table").addEventListener("click", e => {
   [ms[i], ms[j]] = [ms[j], ms[i]];
   drawMeasures(); invalidate(["plan"]);
 });
-function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "mould", "range", "hp", "hb", "air", "levers"] : ["plan"]); }
+function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "cold", "mould", "range", "hp", "hb", "air", "levers"] : ["plan"]); }
 for (const id of ["m-gap", "m-hor", "m-sub", "m-isfp"]) $(id).addEventListener("change", () => invalidate(["plan"]));
 
 const plannerParams = () => {
@@ -402,6 +409,109 @@ TOOLS.summer = {title: "Sommerhitze",
       <p class="legend"><span><i style="background:${col[0]}"></i>wie es ist</span><span><i style="background:${col[3]}"></i>mit beidem</span><span><i style="background:var(--mute)"></i>außen</span></p></div></div>
       <p class="note">${stateText()}. Stundensimulation mit einem synthetischen Klimajahr. Der Sonnenschutz schließt ab 200 W/m² auf dem Fenster, die Fenster sind von 23 bis 6 Uhr offen, solange es drinnen über 23 °C und draußen kühler ist. Ein Hinweis, kein Nachweis nach DIN 4108-2. Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme.</p>`);
   }};
+
+// ---- heat wave, outage and setback -----------------------------------------------------------
+// Pointer readout for a line chart: a vertical line and the values of all series at the nearest point.
+function readout(svg, a, xs, series, when, unit) {
+  if (!svg) return;
+  const NS = "http://www.w3.org/2000/svg", line = document.createElementNS(NS, "line"), tip = document.createElement("div"), vb = svg.viewBox.baseVal;
+  for (const [k, v] of Object.entries({y1: 24, y2: vb.height - 34, stroke: "var(--ink)", "stroke-width": 1, visibility: "hidden"})) line.setAttribute(k, v);
+  svg.append(line);
+  tip.className = "readout"; tip.hidden = true;
+  svg.parentElement.classList.add("has-readout");
+  svg.after(tip);
+  const off = () => { tip.hidden = true; line.setAttribute("visibility", "hidden"); };
+  svg.addEventListener("pointermove", e => {
+    const box = svg.getBoundingClientRect(), x = (e.clientX - box.left) * vb.width / box.width;
+    let i = 0;
+    xs.forEach((v, k) => { if (Math.abs(a.X(v) - x) < Math.abs(a.X(xs[i]) - x)) i = k; });
+    const X = a.X(xs[i]);
+    line.setAttribute("x1", X); line.setAttribute("x2", X); line.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${when(i)}</b>${series.map(q => `<span><i style="background:${q.c}"></i>${esc(q.t)} ${fmt(q.v[i], 1)} ${unit}</span>`).join("")}`;
+    tip.hidden = false;
+    tip.style.top = box.top - svg.parentElement.getBoundingClientRect().top + 4 + "px";
+    const w = tip.offsetWidth, px = X * box.width / vb.width;
+    tip.style.left = Math.max(0, Math.min(box.width - w, px < box.width / 2 ? px + 12 : px - w - 12)) + "px";
+  });
+  svg.addEventListener("pointerleave", off);
+}
+const curve = (a, xs, v, c, w = 2.5, d = "") => `<path d="${path(xs, v, a.X, a.Y)}" fill="none" stroke="${c}" stroke-width="${w}" ${d}/>`;
+const key = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`;
+const hrs = h => h < 1 ? "einer Stunde" : h < 36 ? `${fmt(h)} Stunde${Math.round(h) === 1 ? "" : "n"}` : `${fmt(h / 24, 1)} Tagen`;
+const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " und " + a[a.length - 1];
+TOOLS.week = {title: "Hitzewoche im Zimmer",
+  run: () => ask("heat_week", {...renovated(), room: val("we-r") || null, peak: numOf("we-p") ?? 34, night: numOf("we-l") ?? 20, days: numOf("we-d") ?? 5,
+    shading: val("we-f"), night_ventilation: numOf("we-n") ?? 2}),
+  draw(r) {
+    const i = r.rooms.indexOf(r.room), by = Object.fromEntries(r.cases.map(c => [c.key, c])), base = by.base, all = by.all;
+    const gain = r.cases.filter(c => !["base", "all"].includes(c.key)).map(c => ({...c, d: base.max[i] - c.max[i]})).sort((x, y) => y.d - x.d), top = gain[0];
+    const W = 640, Hh = 290, xs = r.theta_e.map((_, k) => k / 24), vs = [...r.theta_e, ...base.theta, ...all.theta];
+    const a = axes(W, Hh, 0, xs.length / 24, Math.floor(Math.min(...vs) - 1), Math.ceil(Math.max(...vs) + 1), "Tage", "°C", 40);
+    const zone = `<rect x="${a.X(r.hot[0] / 24)}" y="24" width="${a.X(r.hot[1] / 24) - a.X(r.hot[0] / 24)}" height="${Hh - 58}" fill="var(--brick)" opacity="0.08"/><text x="${a.X(r.hot[0] / 24) + 6}" y="37" font-size="12" fill="var(--mute)">heiße Tage</text>`;
+    const B = r.balance.filter(b => Math.abs(b.base) >= 0.05 || Math.abs(b.all) >= 0.05), m = Math.max(...B.map(b => Math.abs(b.base)), 0.1);
+    const neg = Math.max(0, ...B.map(b => -b.base)), span = m + neg || 1, zero = 100 * neg / span;
+    const bar = b => `<div class="bal"><span>${esc(b.label)}</span><div style="--zero:${zero}%"><i style="left:${b.base < 0 ? zero + 100 * b.base / span : zero}%;width:${100 * Math.abs(b.base) / span}%;background:var(--${b.base < 0 ? "cold" : "brick"})"></i></div><em>${fmt(b.base, 1)} → ${fmt(b.all, 1)}</em></div>`;
+    const dach = r.balance.find(b => b.key === "dach").base, sonne = r.balance.find(b => b.key === "sonne").base;
+    const source = sonne > 0.05 && sonne > 2 * Math.max(dach, 0) ? `Die Hitze kommt hier vor allem durch die Fenster: ${fmt(sonne, 1)} kWh Sonne an jedem heißen Tag${r.roof ? `, durch Dach und Decke ${dach > 0.05 ? `${fmt(dach, 1)} kWh` : dach < -0.05 ? "geht über den Tag gerechnet sogar Wärme hinaus" : "so gut wie nichts"}` : ""}.`
+      : dach > 0.05 ? `Durch das Dach kommen ${fmt(dach, 1)} kWh an jedem heißen Tag, durch die Fenster ${fmt(sonne, 1)} kWh. Hier zählt das Dach also mit.` : "";
+    const order = [...r.rooms.keys()].sort((x, y) => base.max[y] - base.max[x]);
+    out("week", `<p class="verdict"><b>${esc(r.room)}: bis ${fmt(base.max[i], 1)} °C</b>, um 23 Uhr noch ${fmt(base.bed[i], 1)} °C. ${top.d >= 0.3 ? `Am meisten hilft ${{shading: "der Sonnenschutz", night: "das Lüften in der Nacht", heavy: "mehr Masse innen", fibre: "Holzfaser im Dach"}[top.key]} (${fmt(top.d, 1)} Grad weniger)` : "Einzeln hilft hier keine Maßnahme spürbar"}, alles zusammen senkt das Maximum auf ${fmt(all.max[i], 1)} °C. ${source}</p>
+      <div class="ws-res"><div><h4>${esc(r.room)}: gefühlte Temperatur</h4><svg id="we-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Temperaturverlauf in der Hitzewoche">${zone}${a.g}${curve(a, xs, r.theta_e, "var(--mute)", 1.5)}${curve(a, xs, base.theta, "var(--brick)")}${curve(a, xs, all.theta, "var(--cold)")}</svg>
+      <p class="legend">${key("var(--brick)", "wie es ist")}${key("var(--cold)", "alles zusammen")}${key("var(--mute)", "außen")}</p>
+      <h4>Höchster Wert: Was hilft wie viel?</h4>${gain.map(c => `<div class="bar"><span>${esc(c.label)}</span><i style="width:${100 * Math.max(c.d, 0) / Math.max(base.max[i] - all.max[i], 0.1)}%"></i><em>−${fmt(Math.max(c.d, 0), 1)} Grad</em></div>`).join("")}<div class="bar"><span>${esc(all.label)}</span><i class="v" style="width:100%"></i><em>−${fmt(base.max[i] - all.max[i], 1)} Grad</em></div></div>
+      <div><h4>${esc(r.room)}: Wärme je heißem Tag, kWh</h4><div class="bal head"><span>hinein (+) und hinaus (−)</span><b></b><em>wie es ist → alles</em></div>${B.map(bar).join("")}
+      <p class="note">Was übrig bleibt, speichern Luft und Innenbauteile: Der Raum wird von Tag zu Tag wärmer.</p></div></div>
+      <h4>Alle Zimmer: höchster Wert in °C, letzte Spalten um 23 Uhr</h4><div class="tbl"><table class="var plain"><thead><tr><th>Raum</th>${r.cases.map(c => `<th>${esc(c.label)}</th>`).join("")}<th>23 Uhr, wie es ist</th><th>23 Uhr, alles</th></tr></thead><tbody>
+      ${order.map(k => `<tr${k === i ? ' class="sel"' : ""}><td>${esc(r.rooms[k])}</td>${r.cases.map(c => `<td>${fmt(c.max[k], 1)}</td>`).join("")}<td>${fmt(base.bed[k], 1)}</td><td>${fmt(all.bed[k], 1)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="note">${stateText()}. Drei gewöhnliche Wochen mit 13 bis 24 °C, dann ${r.days === 1 ? "ein klarer Tag" : `${r.days} klare Tage`} mit ${fmt(r.night)} bis ${fmt(r.peak)} °C, Mitte Juli, ohne Kühlung und ohne Schatten durch Bäume oder Nachbarhäuser. Fenster offen von 23 bis 6 Uhr, solange es draußen kühler ist. Der Sonnenschutz schließt ab 200 W/m². 3 cm Lehm auf 2,5 m² Wand und Decke je m² Boden.${by.fibre ? " Holzfaser ersetzt die Dämmung im Dach bei gleicher Dicke und gleichem Dämmwert, der Unterschied kommt also nur vom Speichern." : " Holzfaser im Dach fehlt im Vergleich, weil die Datei dort keine Dämmschicht nennt."} Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme.</p>`);
+    readout($("we-svg"), a, xs, [{t: "wie es ist", v: base.theta, c: "var(--brick)"}, {t: "alles", v: all.theta, c: "var(--cold)"}, {t: "außen", v: r.theta_e, c: "var(--mute)"}], k => `Tag ${Math.floor(k / 24) + 1}, ${k % 24} Uhr`, "°C");
+  }};
+TOOLS.cold = {title: "Auskühlen und Aufheizen",
+  run: () => ask("cooling_down", {...climate(), ...renovated(), theta_e: numOf("co-t") ?? -5, setback: numOf("co-k") ?? 4, start: numOf("co-a") ?? 22, end: numOf("co-b") ?? 6}),
+  draw(r) {
+    const o = r.outage, n = r.night, y = r.year, W = 640, Hh = 280, xs = o.mean.map((_, k) => k / 24), T0 = o.mean[0];
+    const a = axes(W, Hh, 0, xs[xs.length - 1], Math.floor(Math.min(0, ...o.coldest) - 1), Math.ceil(Math.max(...o.warmest, ...o.mean) + 1), "Tage nach dem Ausfall", "°C", 40);
+    const limit = `<line x1="${a.X(0)}" x2="${a.X(xs[xs.length - 1])}" y1="${a.Y(16)}" y2="${a.Y(16)}" stroke="var(--ink)" stroke-dasharray="6 4"/><text x="${a.X(xs[xs.length - 1])}" y="${a.Y(16) - 5}" text-anchor="end" font-size="12" fill="var(--ink)">16 °C</text>`;
+    const frost = o.after.filter(q => q.h72 < 3).map(q => q.name), cold = o.after.find(q => q.name === o.room_cold);
+    const hx = n.hour.flatMap(h => [h, h + 1]), step = v => v.flatMap(q => [q, q]), pmax = 1.1 * Math.max(...n.power, n.power0);
+    const c = axes(W, Hh, 12, 36, 0, pmax, "Uhrzeit", "kW", 40);
+    c.g = c.g.replace(/<text x="[^"]*" y="[^"]*" text-anchor="middle"[^>]*>[^<]*<\/text>/g, "") + [12, 16, 20, 24, 28, 32, 36].map(h => `<text x="${c.X(h)}" y="${Hh - 18}" text-anchor="middle" font-size="12" fill="var(--mute)">${h % 24}</text>`).join("");
+    const sQ = 100 * (1 - y.Q / y.Q0), sW = 100 * (1 - y.W / y.W0), ex = r.reheat.map(q => q.extra), em = Math.max(...ex.filter(v => v !== null), 0.1), two = r.reheat.find(q => q.hours === 2), K = fmt(r.setback, r.setback % 1 ? 1 : 0);
+    const save = (t, s0, s, p) => `<tr><td>${t}</td><td>${kwh(s0)}</td><td>${kwh(s)}</td><td>${p >= 0 ? "−" : "+"}${fmt(Math.abs(p), 1)} %</td></tr>`;
+    out("cold", `<p class="verdict">${o.hours16 === null ? `Ohne Heizung bleibt das Haus bei ${fmt(r.theta_e)} °C draußen zehn Tage über 16 °C.` : `Ohne Heizung fühlt es sich bei ${fmt(r.theta_e)} °C draußen <b>nach rund ${hrs(o.hours16)}</b> nur noch wie 16 °C an${o.hours12 === null ? "" : `, nach ${hrs(o.hours12)} wie 12 °C`}.`} ${frost.length ? `Nach drei Tagen droht Frost${frost.length === o.after.length ? " im ganzen Haus" : `: ${esc(list(frost))}`}. Dort zuerst das Wasser ablassen.` : `Auch der kälteste Raum (${esc(o.room_cold)}) hat nach drei Tagen noch ${fmt(cold.h72)} °C.`}
+      Nachts ${K} K abzusenken spart im Jahr ${fmt(sQ)} % Wärme, mit einer Wärmepumpe ${sW > 0.5 ? `aber nur ${fmt(sW)} % Strom` : "aber keinen Strom"}, weil sie morgens heißeres Wasser machen muss.</p>
+      <div class="ws-res"><div><h4>Heizung fällt aus: gefühlte Temperatur</h4><svg id="co-out" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Auskühlen nach einem Heizungsausfall">${a.g}${limit}${curve(a, xs, o.warmest, "#d99a3d", 2)}${curve(a, xs, o.coldest, "var(--cold)", 2)}${curve(a, xs, o.mean, "var(--brick)", 3)}</svg>
+      <p class="legend">${key("#d99a3d", esc(o.room_warm))}${key("var(--brick)", "Mittel des Hauses")}${key("var(--cold)", esc(o.room_cold))}</p>
+      <p class="note">Zeitkonstante rund ${fmt(o.tau)} Stunden. Je größer sie ist, desto träger kühlt das Haus aus. Die Wärme von Personen und Geräten läuft weiter.</p></div>
+      <div><h4>Nachtabsenkung bei ${fmt(r.theta_e)} °C: Heizleistung</h4><svg id="co-night" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Heizleistung mit und ohne Nachtabsenkung">${c.g}${curve(c, [12, 36], [n.power0, n.power0], "var(--mute)", 2)}${curve(c, hx, step(n.power), "var(--brick)")}</svg>
+      <p class="legend">${key("var(--brick)", `${K} K Absenkung von ${r.start} bis ${r.end} Uhr`)}${key("var(--mute)", "ohne Absenkung")}</p>
+      <p class="note">Die Raumluft fällt im Mittel auf ${fmt(n.lowest, 1)} °C. An diesem Tag spart das ${fmt(100 * n.saving, 1)} % Wärme. Die Spitze am Morgen gilt für eine Heizung, die in einer Stunde beliebig viel leisten kann.</p></div></div>
+      <div class="ws-res"><div><h4>Zusätzliche Leistung, damit es morgens wieder warm ist</h4>${r.reheat.map(q => `<div class="bar"><span>nach ${q.hours} ${q.hours === 1 ? "Stunde" : "Stunden"}</span><i style="width:${q.extra === null ? 100 : 100 * q.extra / em}%"></i><em>${q.extra === null ? "zu viel" : `+${fmt(q.extra, 1)} kW`}</em></div>`).join("")}
+      <p class="note">Zum Vergleich: Ohne Absenkung genügen bei ${fmt(r.theta_e)} °C ${fmt(n.power0, 1)} kW.${two.factor ? ` In zwei Stunden aufzuheizen braucht das ${fmt(two.factor, 1)}-Fache.` : ""}</p></div>
+      <div><h4>Absenkung im ganzen Jahr</h4><div class="tbl"><table class="var plain"><thead><tr><th></th><th>ohne</th><th>mit</th><th>Unterschied</th></tr></thead><tbody>${save("Heizwärme", y.Q0, y.Q, sQ)}${save("Strom der Wärmepumpe", y.W0, y.W, sW)}<tr><td>Jahresarbeitszahl</td><td>${fmt(y.spf0, 2)}</td><td>${fmt(y.spf, 2)}</td><td></td></tr></tbody></table></div>
+      <p class="note">Mit einem Gas- oder Ölkessel zählt die erste Zeile. Bei einer Wärmepumpe lohnt es sich, weniger Kelvin zu versuchen und die Zeilen zu vergleichen.</p></div></div>
+      <p class="note">${stateText()}. Im Jahr bekommt jeder Raum morgens höchstens das ${fmt(y.boost, 1)}-Fache der Leistung, die er an diesem Tag im Mittel braucht. Wärmepumpe mit ${fmt(y.hp, 1)} kW, Vorlauf am kältesten Tag ${fmt(y.theta_v)} °C, gleitend nach der Leistung jeder Stunde. „Gefühlt“ ist das Mittel aus Luft und Innenbauteilen. Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme, dann kühlt das Haus in Wirklichkeit langsamer aus.</p>`);
+    readout($("co-out"), a, xs, [{t: o.room_warm, v: o.warmest, c: "#d99a3d"}, {t: "Mittel", v: o.mean, c: "var(--brick)"}, {t: o.room_cold, v: o.coldest, c: "var(--cold)"}], k => `nach ${k} Stunden`, "°C");
+    readout($("co-night"), c, n.hour.map(h => h + 0.5), [{t: "mit Absenkung", v: n.power, c: "var(--brick)"}, {t: "ohne", v: n.power.map(() => n.power0), c: "var(--mute)"}], k => `${n.hour[k] % 24} bis ${(n.hour[k] + 1) % 24} Uhr`, "kW");
+  }};
+
+// time shift and damping in the assembly workshop; before: the same component as it is in the house
+window.HL.drawDynamic = (r, before) => {
+  const d = r && r.dynamic, box = $("ws-dyn");
+  box.hidden = !d;
+  if (!d) { box.innerHTML = ""; return; }
+  const W = 520, Hh = 260, q = d.day, was = (k, f, u) => before && Math.abs(before[k] - d[k]) > 0.005 * Math.abs(d[k]) ? `Bestand ${f(before[k])}${u}` : "", hot = Math.max(...q.outside);
+  const a = axes(W, Hh, 0, 24, 10, hot + 5, "Uhrzeit", "°C", 40), one = v => fmt(v, 1), f = Math.max(q.heat, 1);
+  const roof = hot > 50, clock = h => `${Math.floor(h)}:${String(Math.floor(h % 1 * 60 / 30) * 30).padStart(2, "0")} Uhr`;
+  box.innerHTML = `<h3>Im Sommer: Phasenverschiebung und Dämpfung</h3><div class="figs">${fig(one(d.shift) + " h", "Phasenverschiebung", was("shift", one, " h"))}${fig(fmt(100 * d.tav, 1) + " %", "der Schwankung außen kommt innen an", was("tav", v => fmt(100 * v, 1), " %"))}${fig(fmt(d.kappa_i) + " kJ/m²K", "Speicher zum Raum hin", was("kappa_i", v => fmt(v), ""))}</div>
+    <div class="ws-res"><div><h4>Heißer Tag: Oberfläche außen und innen</h4><svg id="ws-day" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Oberflächentemperatur außen und innen an einem heißen Tag">${a.g}${curve(a, q.hour, q.outside, "var(--brick)")}${curve(a, q.hour, q.inside, "var(--cold)")}</svg>
+    <p class="legend">${key("var(--brick)", roof ? "Dachfläche außen" : "Oberfläche außen")}${key("var(--cold)", "Oberfläche innen")}</p></div>
+    <div>${d.compare.length ? `<h4>Derselbe Aufbau mit anderer Dämmung, gleiche Dicke</h4><div class="tbl"><table class="var plain"><thead><tr><th>Dämmung</th><th>U-Wert</th><th>Verschiebung</th><th>kommt an</th><th>Spitze, W/m²</th></tr></thead><tbody>${d.compare.map(c => `<tr><td>${esc(c.name)}</td><td>${fmt(c.U, 2)}</td><td>${one(c.shift)} h</td><td>${fmt(100 * c.tav, 1)} %</td><td>${one(c.peak)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    <p class="note">${q.heat > 0 ? `An so einem Tag kommen durch 1 m² dieses Bauteils ${fmt(q.heat)} Wh in den Raum, am meisten gegen ${clock(q.peak_hour)} (${one(q.peak)} W/m²). Durch 1 m² Westfenster ohne Sonnenschutz sind es rund ${fmt(d.window, 0)} Wh, etwa ${fmt(d.window / f)}-mal so viel.` : ""} Die Phasenverschiebung sagt, wann die Hitze ankommt, nicht wie viel. Die Tagesmenge hängt nur am U-Wert. Was das im Zimmer ausmacht, zeigt oben unter „Planen“ das Werkzeug <button type="button" class="mini" id="ws-week">Hitzewoche im Zimmer</button></p></div></div>
+    <p class="note">DIN EN ISO 13786, Tagesgang. Annahme: Außenfläche ${fmt(Math.min(...q.outside))} bis ${fmt(hot)} °C, Raum ${fmt(q.theta_i)} °C. Balken und Dämmung daneben zählen nach ihrer Fläche. Eine Lüftungsebene mit Eindeckung davor macht den Tag milder als hier.</p>`;
+  readout($("ws-day"), a, q.hour, [{t: "außen", v: q.outside, c: "var(--brick)"}, {t: "innen", v: q.inside, c: "var(--cold)"}], k => clock(q.hour[k] % 24), "°C");
+  $("ws-week").addEventListener("click", () => { window.HL.openTool("week"); $("werkzeuge").scrollIntoView({behavior: "smooth"}); });
+};
 
 // ---- thermal bridges -----------------------------------------------------------------------
 function fieldSvg(d) {
@@ -675,6 +785,8 @@ $("re-all").addEventListener("click", async () => {
 const READ = {
   plan: "Welche Maßnahme bringt was, was kostet sie, und in welcher Reihenfolge? Die Maßnahmen bauen aufeinander auf: Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. „Heute“ ist das unveränderte Haus mit Gaskessel.",
   summer: "Wie heiß werden die Räume ohne Klimaanlage? Eine Kelvinstunde heißt: eine Stunde lang ein Grad über der Grenztemperatur. Je länger der Balken, desto mehr Hitze im Jahr. Verglichen werden das Haus, wie es ist, mit Sonnenschutz, mit offenen Fenstern in der Nacht und mit beidem.",
+  week: "Was passiert in einer Hitzewelle? Gerechnet sind drei gewöhnliche Sommerwochen und danach einige heiße, wolkenlose Tage. Die Balken zeigen, wie viel Wärme an einem heißen Tag auf welchem Weg in das Zimmer kommt (rot) oder es verlässt (blau).",
+  cold: "Wie lange bleibt das Haus warm, wenn die Heizung ausfällt? Und was bringt eine Nachtabsenkung? Sie spart Wärme, weil das Haus nachts kühler ist. Dafür muss die Heizung morgens mehr leisten, und eine Wärmepumpe arbeitet mit heißerem Wasser schlechter.",
   mould: "An Ecken und Anschlüssen ist die Wand innen kälter als in der Fläche. Die Bilder zeigen Schnitte durch das Bauteil mit der Temperatur im Inneren, bei 20 °C im Raum und −5 °C draußen. Unter 12,6 °C an der Oberfläche kann bei 50 % Raumfeuchte Schimmel wachsen.",
   range: "U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Dafür wurde sie viele Male mit zufällig veränderten Werten gerechnet. Das erste Bild zeigt, welche Heizlasten dabei wie oft herauskamen, zwischen den blauen Linien liegen 90 von 100. Das zweite zeigt, welches Nachmessen die Unsicherheit am stärksten verkleinert.",
   use: "Passt die Rechnung zum tatsächlichen Verbrauch? Die rote Linie zeigt den gerechneten Verbrauch, wenn alle Räume wärmer oder kühler sind als in der Norm (0 heißt: Normtemperatur). Wo sie die gestrichelte Linie trifft, stimmen Rechnung und Verbrauch überein.",
@@ -682,13 +794,15 @@ const READ = {
   hb: "Passen Heizkörper, Rohre und Ventile zur Wärmepumpe? Sie braucht viel Wasser, abgeglichene Heizkörper nehmen wenig. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Innengerät zu den Heizkörpern kommt und wie viel jeder bekommt.",
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
-const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", mould: "Schimmel an Ecken und Anschlüssen", range: "Sicherheit der Heizlast",
+const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", week: "Hitzewoche", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", range: "Sicherheit der Heizlast",
   use: "Rechnung und Verbrauch", hp: "Wärmepumpe und Photovoltaik", hb: "Wärmepumpe und hydraulischer Abgleich", air: "Lüftung und Feuchte"};
 // one line per tool for the first page
 const SUM = {
   plan(r) { const a = r.steps[0], b = r.steps[r.steps.length - 1], n = Object.values(r.notes), c = n.reduce((s, x) => s + x.cost, 0), g = n.reduce((s, x) => s + x.subsidy, 0);
     return `Mit ${r.steps.slice(1).map(s => esc(s.measure)).join(", ")} sinkt die Heizlast von ${fmt(a.phi_HL / 1000, 1)} auf ${fmt(b.phi_HL / 1000, 1)} kW, die Energiekosten sinken von ${fmt(a.cost)} auf ${fmt(b.cost)} € im Jahr. Die Maßnahmen kosten ${fmt(c)} €${g ? `, nach Förderung ${fmt(c - g)} €` : ""}.`; },
   summer(r) { const n = c => c.Kh.filter(v => v > r.limit).length; return `${n(r.cases[0])} von ${r.rooms.length} Räumen werden im Sommer zu heiß, mit Sonnenschutz und Nachtlüftung ${n(r.cases[3]) || "keiner"}. Am wärmsten: ${esc(r.worst)}.`; },
+  week(r) { const i = r.rooms.indexOf(r.room), c = k => r.cases.find(x => x.key === k); return `In einer Hitzewelle mit ${fmt(r.peak)} °C wird es im Raum ${esc(r.room)} bis ${fmt(c("base").max[i], 1)} °C warm, mit allen Maßnahmen zusammen bis ${fmt(c("all").max[i], 1)} °C.`; },
+  cold(r) { const o = r.outage, y = r.year; return `Fällt die Heizung bei ${fmt(r.theta_e)} °C aus, ist das Haus ${o.hours16 === null ? "nach Tagen noch über 16 °C warm" : `nach rund ${hrs(o.hours16)} auf 16 °C abgekühlt`}. Nachts ${fmt(r.setback, r.setback % 1 ? 1 : 0)} K abzusenken spart ${fmt(100 * (1 - y.Q / y.Q0))} % Wärme, bei einer Wärmepumpe ${fmt(100 * (1 - y.W / y.W0))} % Strom.`; },
   mould(r) { const b = r.details.filter(d => !d.ok); return b.length ? `Zu kalt sind bei −5 °C draußen: ${b.map(d => `${esc(d.name)} (${fmt(d.theta_si, 1)} °C)`).join(", ")}. Nötig sind 12,6 °C.` : "Alle geprüften Anschlüsse bleiben warm genug."; },
   range: r => `Die Heizlast liegt mit 90 % Sicherheit zwischen ${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW.`,
   use: r => `Der gemessene Verbrauch beträgt ${fmt(100 * r.ratio)} % des gerechneten.`,
@@ -711,6 +825,7 @@ const WORDS = [["Arbeitszahl, Jahresarbeitszahl", "Wärme, die eine Wärmepumpe 
   ["Norm-Außentemperatur", "Kältester Tag, für den die Heizung ausgelegt wird, je nach Ort."],
   ["U-Wert", "Wärmeverlust eines Bauteils in Watt je Quadratmeter und Grad Unterschied, W/(m²K). Kleiner ist besser."],
   ["Vorlauftemperatur", "Temperatur des Heizwassers auf dem Weg zu den Heizkörpern. Unter 55 °C arbeitet eine Wärmepumpe gut."],
+  ["Zeitkonstante", "Maß dafür, wie träge ein Haus auskühlt: Nach dieser Zeit sind rund zwei Drittel des Temperaturunterschieds verschwunden."],
   ["WLS 035", "Übliche Dämmstoffgüte, Wärmeleitfähigkeit 0,035 W/(mK)."],
   ["ψ (Psi)", "Zusätzlicher Wärmeverlust eines Anschlusses je Meter Länge, W/(mK). An Außenecken negativ, weil mit Außenmaßen gerechnet wird."]];
 const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
@@ -762,7 +877,7 @@ $("re-print").addEventListener("click", async () => {
 });
 
 // ---- changes of house and climate -----------------------------------------------------------------------------
-for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], mould: ["mo-w", "mo-b"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"],
+for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"],
   hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-p", "hp-fi"], hb: ["hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
 for (const id of ["p-gas", "p-strom", "k-szen"]) $(id).addEventListener("change", () => invalidate(["plan"]));
@@ -776,6 +891,7 @@ window.HL.onRender = () => {
   if (!house) return;
   ms = JSON.parse(JSON.stringify(h.measures || []));
   drawMeasures(); rangeInputs(); floorOptions();
+  $("we-r").innerHTML = `<option value="">das wärmste</option>` + (h.floors || []).flatMap(f => f.rooms.filter(q => q.heated).map(q => `<option value="${esc(q.name)}">${esc(q.name)}</option>`)).join("");
   const walls = (h.constructions || []).filter(c => c.group === "wand" && c.layers);
   $("mo-w").innerHTML = walls.map(c => `<option value="${esc(c.name)}">${esc(c.label || c.name)}</option>`).join("") || `<option value="">kein Schichtaufbau bekannt</option>`;
   $("ai-n").value = h.n50 ?? "";

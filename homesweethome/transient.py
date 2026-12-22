@@ -100,6 +100,27 @@ def assembly_matrix(assembly, period=DAY, rsi=None, rse=None, surfaces=True):
     return M
 
 
+def mean_matrix(assembly, period=DAY, rsi=None, rse=None):
+    """Transfer matrix of any assembly, inside air to outside air.
+
+    For a homogeneous assembly this is `assembly_matrix`. The sections of an
+    inhomogeneous one (rafters and the bays between them) lie side by side between the
+    same two air temperatures, so their admittances add up by area. That neglects the
+    heat flow between wood and insulation, like the upper limit R'_T of DIN EN ISO
+    6946, whose U-value the matrix has for long periods.
+    """
+    if assembly.homogeneous:
+        return assembly_matrix(assembly, period, rsi, rse)
+    Y_ii = Y_ie = Y_ee = 0.0
+    for f, _, s in assembly.sections():
+        M = assembly_matrix(s, period, rsi, rse)
+        Y_ii = Y_ii - f*M[0, 0]/M[0, 1]
+        Y_ie = Y_ie - f/M[0, 1]
+        Y_ee = Y_ee - f*M[1, 1]/M[0, 1]
+    # back from the admittances to a matrix with determinant one
+    return np.array([[Y_ii/Y_ie, -1.0/Y_ie], [Y_ie - Y_ii*Y_ee/Y_ie, Y_ee/Y_ie]])
+
+
 @dataclass
 class DynamicCharacteristics:
     """Dynamic thermal characteristics of a component for one period.
@@ -168,17 +189,18 @@ class DynamicCharacteristics:
 
 
 def dynamic_characteristics(assembly, period=DAY, rsi=None, rse=None):
-    """Dynamic characteristics of a homogeneous assembly (DIN EN ISO 13786).
+    """Dynamic characteristics of an assembly (DIN EN ISO 13786).
 
     For ISO 13786 values use the surface resistances of ISO 6946 (the
-    default). Returns a `DynamicCharacteristics`.
+    default). The sections of an inhomogeneous assembly count by area
+    (`mean_matrix`). Returns a `DynamicCharacteristics`.
     """
-    M = assembly_matrix(assembly, period, rsi, rse)
+    M = mean_matrix(assembly, period, rsi, rse)
     rsi_ = assembly.R_si if rsi is None else rsi
     rse_ = assembly.R_se if rse is None else rse
-    R = sum(layer.resistance(assembly.heat_flow) for layer in assembly.layers)
-    phase = _unwrapped_phase(lambda P: -1.0/assembly_matrix(assembly, P, rsi, rse)[0, 1], period)
-    return DynamicCharacteristics(period=period, M=M, U=1.0/(rsi_ + R + rse_), phase_ie=phase)
+    U = sum(f/(rsi_ + s.layer_resistances().sum() + rse_) for f, _, s in assembly.sections())
+    phase = _unwrapped_phase(lambda P: -1.0/mean_matrix(assembly, P, rsi, rse)[0, 1], period)
+    return DynamicCharacteristics(period=period, M=M, U=float(U), phase_ie=phase)
 
 
 def _unwrapped_phase(fun, period, n=400):
@@ -195,12 +217,12 @@ def temperature_amplitude_ratio(assembly, period=DAY, rsi=None):
     amplitude of the inner surface temperature to that of the outer surface
     temperature, the phase shift the delay of its maximum. These are the
     quantities that online calculators report for summer heat protection.
+    The phase is followed continuously from long periods, so it may exceed a
+    day for very heavy components. Inhomogeneous assemblies: see `mean_matrix`.
     """
     rsi = assembly.R_si if rsi is None else rsi
-    M = assembly_matrix(assembly, period, rsi=rsi, rse=0.0)
-    ratio = -rsi/M[0, 1]             # theta_si / theta_se
-    lag = (-np.angle(ratio) % (2*np.pi))*period/(2*np.pi)
-    return float(abs(ratio)), float(lag)
+    ratio = lambda P: -rsi/mean_matrix(assembly, P, rsi=rsi, rse=0.0)[0, 1]      # theta_si / theta_se
+    return float(abs(ratio(period))), -_unwrapped_phase(ratio, period)*period/(2*np.pi)
 
 
 # --- finite volumes ----------------------------------------------------------------
@@ -301,12 +323,14 @@ class ReducedElement:
 
 
 def reduce(assembly, order=3, periods=(DAY, 3*DAY), rsi=None, rse=None):
-    """Reduce a homogeneous assembly to an RC element with `order` capacities.
+    """Reduce an assembly to an RC element with `order` capacities.
 
     The resistances add up to R_T exactly (the steady heat loss is kept);
     the remaining parameters are fitted so that the admittances Y_ii and
     Y_ee and the periodic transmittance Y_ie of the element match those of
     the matrix method at the given periods (relative error, least squares).
+    An inhomogeneous assembly gets the admittances of its sections by area
+    (`mean_matrix`), scaled to its U-value of DIN EN ISO 6946.
 
     Parameters
     ----------
@@ -323,13 +347,14 @@ def reduce(assembly, order=3, periods=(DAY, 3*DAY), rsi=None, rse=None):
     -------
     ReducedElement
     """
-    if not assembly.homogeneous:
-        raise ValueError("inhomogeneous assembly: use a section")
+    given = rsi is not None or rse is not None
     rsi = assembly.R_si if rsi is None else rsi
     rse = assembly.R_se if rse is None else rse
-    R_T = 1.0/dynamic_characteristics(assembly, periods[0], rsi, rse).U
-    C_total = max(assembly.heat_capacity, 1.0)
     targets = [dynamic_characteristics(assembly, P, rsi, rse) for P in periods]
+    # the parallel sections conduct a little more than the mean of the ISO 6946 limits
+    R_T = 1.0/targets[0].U if assembly.homogeneous or given else assembly.R_T
+    scale = 1.0/(R_T*targets[0].U)
+    C_total = max(assembly.heat_capacity, 1.0)
 
     def unpack(z):
         w = np.exp(np.r_[z[:order], 0.0])
@@ -343,7 +368,7 @@ def reduce(assembly, order=3, periods=(DAY, 3*DAY), rsi=None, rse=None):
         res = []
         for tgt in targets:
             got = el.characteristics(tgt.period, unwrap=False)
-            for a, b in ((got.Y_ii, tgt.Y_ii), (got.Y_ee, tgt.Y_ee), (got.Y_ie, tgt.Y_ie)):
+            for a, b in ((got.Y_ii, tgt.Y_ii), (got.Y_ee, tgt.Y_ee), (got.Y_ie, scale*tgt.Y_ie)):
                 e = np.log(a/b)    # relative error of magnitude and phase
                 res += [e.real, e.imag]
         return np.array(res)

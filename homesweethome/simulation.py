@@ -12,7 +12,8 @@ The building description of `homesweethome.building` is turned into a
 * every opaque element with a homogeneous layer assembly as a **reduced RC
   element** (`homesweethome.transient.reduce`, 3R2C by default) that keeps
   U exactly and matches the dynamic behaviour of DIN EN ISO 13786;
-  elements with only a U-value are plain conductances;
+  elements with only a U-value are plain conductances, and so are those with
+  framed layers (timber roofs) unless ``framed_storage`` is set;
 * outside walls and roofs end at the **sol-air temperature**
   theta_sa = theta_e + alpha I R_se of their orientation and tilt; the
   thermal bridge surcharge Delta U_tb A is a conductance to the outside air;
@@ -106,11 +107,24 @@ class BuildingModel:
         Solar absorptance of opaque outer surfaces.
     delta_U_tb : float, optional
         Thermal bridge surcharge, W/(m^2 K) (default: the building's).
+    framed_storage : bool
+        Give elements with framed layers their heat storage too (rafters and
+        bays by area, `transient.mean_matrix`). It hardly changes the heating
+        demand, but delays and damps the heat of the sun on a timber roof.
+
+    Attributes
+    ----------
+    links : list of (int, Element, str, float)
+        Every conductance between the air of a room and one of its elements: room,
+        element, the node or boundary at its other end, and G in W/K. The sum of
+        G (T_other - T_air) is the heat the element gives to the room.
     """
 
     def __init__(self, building, order=2, air_capacity_factor=3.0, internal_capacity=60e3,
-                 air_change=None, alpha=ALPHA_SOLAR, delta_U_tb=None):
+                 air_change=None, alpha=ALPHA_SOLAR, delta_U_tb=None, framed_storage=False):
         self.building = building
+        self.framed_storage = framed_storage
+        self.links = []
         self.order = order
         self.alpha = alpha
         self.delta_U_tb = building.delta_U_tb if delta_U_tb is None else delta_U_tb
@@ -148,8 +162,9 @@ class BuildingModel:
                 if c.kind == "window" or (e.is_opening and c.assembly is None):
                     G = e.area*(e.U + (self.delta_U_tb if e.to in ("outside", "unheated") else 0.0))
                     if e.to in ("outside", "unheated"):
-                        net.add_conductance(self.air[i], "outside_air", G*(e.b_u or 1.0)
-                                            if e.to == "unheated" else G)
+                        if e.to == "unheated":
+                            G *= e.b_u or 1.0
+                        self._link(i, e, "outside_air", G)
                         if e.to == "outside" and c.kind == "window":
                             self.window_parts.append((i, e.area, G/e.area))
                             gw = c.g_w
@@ -161,16 +176,15 @@ class BuildingModel:
                     continue
                 if e.to == "outside":
                     b = self._surface("sa", e.tilt, _azimuth(e.orientation), c)
-                    self._element(c, self.air[i], b, prefix, e.area)
+                    self._element(i, e, b, prefix)
                     if self.delta_U_tb > 0:
-                        net.add_conductance(self.air[i], "outside_air", self.delta_U_tb*e.area)
+                        self._link(i, e, "outside_air", self.delta_U_tb*e.area)
                 elif e.to == "unheated":
                     if e.b_u is None:
                         raise ValueError(f"{r.name}: element to 'unheated' needs b_u")
                     b = self._surface("u", e.tilt, _azimuth(e.orientation), c, b_u=e.b_u,
                                       theta_ref=r.theta)
-                    self._element(c, self.air[i], b, prefix, e.area,
-                                  extra_U=self.delta_U_tb)
+                    self._element(i, e, b, prefix, extra_U=self.delta_U_tb)
                 elif e.to == "ground":
                     A_g = g.get("area", e.area)
                     P_g = e.perimeter or g.get("perimeter")
@@ -180,7 +194,7 @@ class BuildingModel:
                            else float(sum(c.assembly.layer_resistances())))
                     U_eq = u_ground_slab(A_g, P_g, R_f, g.get("wall_thickness", 0.3))
                     U_eq *= G_W[bool(building.groundwater_shallow)]
-                    self._element(c, self.air[i], "ground", prefix, e.area, U_total=U_eq)
+                    self._element(i, e, "ground", prefix, U_total=U_eq)
                 else:
                     self._partition(i, e, prefix, seen)
         self.C, K, BT, BQ = net.matrices()
@@ -208,34 +222,47 @@ class BuildingModel:
         return name
 
     def reduced(self, construction):
-        """Reduced RC element of a construction (cached), or None for U-only ones."""
+        """Reduced RC element of a construction (cached), or None for a plain conductance."""
         a = construction.assembly
-        if a is None or not a.homogeneous:
+        if a is None or not (a.homogeneous or self.framed_storage):
             return None
         if construction.name not in self._reduced:
             self._reduced[construction.name] = reduce(a, order=self.order)
         return self._reduced[construction.name]
 
-    def _element(self, c, inside, outside, prefix, area, extra_U=0.0, U_total=None):
+    def _link(self, i, e, other, G):
+        """Conductance between the air of room i and `other`, noted for element e (`links`)."""
+        self.net.add_conductance(self.air[i], other, G)
+        self.links.append((i, e, other, G))
+        if other in self.air:           # a partition: the neighbour sees it from the other side
+            self.links.append((self.air.index(other), e, self.air[i], G))
+
+    def _element(self, i, e, outside, prefix, extra_U=0.0, U_total=None):
+        c, area, inside = e.construction, e.area, self.air[i]
         el = self.reduced(c)
         if el is None:
             U = c.U if U_total is None else U_total
-            self.net.add_conductance(inside, outside, area*(U + extra_U))
+            self._link(i, e, outside, area*(U + extra_U))
             return
         if U_total is not None:
             # ground: the remaining resistance of the soil in series
             R_rest = 1.0/U_total - el.R.sum()
             if R_rest > 1e-9:
                 mid = self.net.add_node(prefix + "soil", 0.0)
-                el.add_to(self.net, inside, mid, prefix, area)
+                names = el.add_to(self.net, inside, mid, prefix, area)
                 self.net.add_resistance(mid, outside, R_rest/area)
             else:
-                self.net.add_conductance(inside, outside, area*U_total)
-            return
-        if extra_U > 0:
-            # thermal bridges in parallel to the element
-            self.net.add_conductance(inside, outside, area*extra_U)
-        el.add_to(self.net, inside, outside, prefix, area)
+                self._link(i, e, outside, area*U_total)
+                return
+        else:
+            if extra_U > 0:
+                # thermal bridges in parallel to the element
+                self._link(i, e, outside, area*extra_U)
+            names = el.add_to(self.net, inside, outside, prefix, area)
+        self.links.append((i, e, names[0], area/el.R[0]))
+        if outside in self.air:
+            # a partition: its other face belongs to the neighbour
+            self.links.append((self.air.index(outside), e, names[-1], area/el.R[-1]))
 
     def _partition(self, i, e, prefix, seen):
         r = self.rooms[i]
@@ -246,7 +273,7 @@ class BuildingModel:
             return
         seen.add(key)
         j = self.room_names.index(e.to)
-        self._element(e.construction, self.air[i], self.air[j], prefix, e.area)
+        self._element(i, e, self.air[j], prefix)
 
     # --- boundary conditions -------------------------------------------------------------
     def boundary_temperatures(self, climate):
@@ -455,8 +482,9 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
         Change of the heating set point in K per step, for all rooms (shape
         (n,)) or per room (shape (n, rooms)), added to the set point and to
         a setback, e.g. +1 K at noon while photovoltaics deliver.
-    max_power : float or dict, optional
-        Largest heating power per room in W (default: unlimited).
+    max_power : float, dict or array_like, optional
+        Largest heating power per room in W (default: unlimited): one value, by room name, or per
+        step and room (shape (n, rooms)).
     warmup_days : int
         The last days of the climate are run first to start from a
         realistic state.
@@ -485,11 +513,14 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
     heated = np.array([r.heated for r in m.rooms]) & bool(heating)
     th_h = per_room(theta_heat, lambda r: r.theta)
     th_c = per_room(theta_cool, lambda r: np.inf)
-    p_max = per_room(max_power, lambda r: np.inf)
+    p_series = np.ndim(max_power) == 2
+    p_max = np.asarray(max_power, dtype=float) if p_series else per_room(max_power, lambda r: np.inf)
     cooled = np.isfinite(th_c)
 
     U, irr = m.boundary_temperatures(climate)
     nt = U.shape[1]
+    if p_series and p_max.shape != (nt, nr):
+        raise ValueError(f"max_power needs the shape ({nt}, {nr}), one row per step")
     hour = np.asarray(climate.hour, dtype=float)
     th_e = U[m.boundaries.index("outside_air")] if "outside_air" in m.boundaries else \
         np.asarray(climate.theta_e)
@@ -577,7 +608,7 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
             T_free = y - GN @ np.linalg.solve(M, y[m.ia[N]])
             G = G0 - GN @ np.linalg.solve(M, G0[m.ia[N]])
         Gaa = G[m.ia]
-        P = _control(T_free[m.ia], Gaa, heated, th_h_k[k], cooled, th_c, p_max)
+        P = _control(T_free[m.ia], Gaa, heated, th_h_k[k], cooled, th_c, p_max[k] if p_series else p_max)
         T = T_free + G @ P if np.any(P) else T_free
         if step >= n_warm:
             out_air[k] = T[m.ia]

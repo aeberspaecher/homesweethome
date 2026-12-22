@@ -278,7 +278,8 @@ Räume, Außenluft, Erdreich und unbeheizte Räume sind **Knoten**, Bauteile
 - **Simulation** (`simulation`, `network`): je Raum ein Luftknoten und ein Knoten
   für die innere Masse; jedes Bauteil mit Schichtaufbau wird zu einem 3R2C-Glied,
   das den U-Wert exakt und die Admittanz nach DIN EN ISO 13786 bei der Tagesperiode
-  trifft. Außen wirkt die Sonnenlufttemperatur, Fenster bringen solare Gewinne.
+  trifft. Bauteile mit Balkenlagen sind ohne `framed_storage` reine Leitwerte; damit zählen Balken und
+  Gefach nach ihrer Fläche (`transient.mean_matrix`). Außen wirkt die Sonnenlufttemperatur, Fenster bringen solare Gewinne.
   Integriert wird stündlich implizit; eine ideale Heizung hält den Sollwert über
   die Einflussmatrix ohne Iteration. Stationär reproduziert das Netzwerk die
   Heizlast raumweise (Test).
@@ -322,6 +323,7 @@ homesweethome/
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen
 ├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung, kleine Hebel
+├── thermal_response.py Hitzewoche mit Wärmebilanz, Auskühlen und Nachtabsenkung, Bauteil am heißen Tag
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser
 ├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026), CO₂-Preis, Biotreppe des GModG
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv
@@ -358,7 +360,7 @@ Doku-Bau als Zip mit den Beispielhäusern in ein Skript, `_extra/hauslabor/py/bu
 Die Seite ruft dann `homesweethome.browser` auf: `analyse` rechnet eine Gebäudedatei (YAML
 oder JSON im Format von `building.from_dict`) mit Heizlast, Stundensimulation, Grundrissen,
 Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufbau der
-Aufbau-Werkstatt. So gibt es nur eine Implementierung der Bauphysik, und was im Browser
+Aufbau-Werkstatt, auch Phasenverschiebung und Dämpfung (`thermal_response.component_day`). So gibt es nur eine Implementierung der Bauphysik, und was im Browser
 erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutzers.
 
 Eigene Häuser liegen nur im `localStorage` des Browsers (`hauslabor-eigen`), Varianten, Raumtemperaturen und der
@@ -381,6 +383,8 @@ fragt nur ab und zeichnet:
 | Haus in zwei Minuten | `quick_building` | `typology`, U-Werte nach Baujahr; auf Wunsch mit Anbau (`annex`) |
 | Sanierungsfahrplan | `make_planner`, `plan_result`, `order_result` | `renovation`, `economics` |
 | Sommerhitze | `summer` | `simulation`, Übertemperaturgradstunden nach DIN 4108-2 |
+| Hitzewoche im Zimmer | `thermal_response.heat_week` | `climate.heat_wave`, `simulation` mit Wärmebilanz des Raums (`BuildingModel.links`) |
+| Auskühlen und Aufheizen | `thermal_response.cooling_down` | `simulation`, Heizkurve und Arbeitszahl je Stunde |
 | Schimmel an Ecken | `cold_corners` | `details` (2D-FEM), f_Rsi |
 | Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |

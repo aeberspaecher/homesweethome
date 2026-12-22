@@ -50,7 +50,7 @@ GROUPS = {"aussenwand": "wand", "aussenwand_dg": "wand", "kniestock": "wand", "g
 LABELS = {"aussenwand": "Außenwand", "aussenwand_dg": "Außenwand im Dachgeschoss", "kniestock": "Kniestock",
           "giebelwand": "Giebelwand", "oberste_decke": "Oberste Geschossdecke", "dachschraege": "Dachschräge",
           "kehlbalkendecke": "Kehlbalkendecke", "dach": "Dach", "flachdach": "Flachdach",
-          "bodenplatte": "Bodenplatte", "kellerdecke": "Kellerdecke", "boden": "Boden", "fenster": "Fenster",
+          "bodenplatte": "Bodenplatte", "kellerdecke": "Kellerdecke", "geschossdecke": "Geschossdecke", "boden": "Boden", "fenster": "Fenster",
           "dachfenster": "Dachfenster", "tuer": "Haustür", "anbau_wand": "Außenwand Anbau",
           "anbau_fenster": "Fenster Anbau", "anbau_flachdach": "Dach Anbau",
           "anbau_decke": "Oberste Decke Anbau", "anbau_boden": "Boden Anbau"}

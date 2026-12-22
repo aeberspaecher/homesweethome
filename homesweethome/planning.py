@@ -1032,8 +1032,8 @@ def small_levers(building, climate="mittel", heating="gas", persons=3, cellar_pi
 
     lever("1 Grad weniger in allen Räumen", 0.0, "Thermostat einen Punkt zurück, Pullover an.", theta_shift=-1.0)
     lever("Nachtabsenkung 4 K von 22 bis 6 Uhr", 0.0, "Am meisten bringt sie in schlecht gedämmten Häusern." + (
-          " Eine Wärmepumpe braucht morgens zum Aufheizen mehr Vorlauf, das ist hier nicht gerechnet: "
-          "Höchstens 2 K absenken." if heating == "waermepumpe" else ""),
+          " Eine Wärmepumpe braucht morgens zum Aufheizen mehr Vorlauf, das ist hier nicht gerechnet. "
+          "Das Werkzeug „Auskühlen und Aufheizen“ zeigt, was übrig bleibt." if heating == "waermepumpe" else ""),
           simulation={"setback": (4.0, (22, 6))})
     from .windows import shutter_delta_R
     lever("Rollläden nachts schließen", 0.0, "Wo Rollläden da sind. Tagsüber im Winter offen lassen: Die Sonne heizt mit.",

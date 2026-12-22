@@ -373,11 +373,11 @@ def _wall_element(room, azimuth):
 
 
 def _horizontal(room, covered):
-    """Elements above and below a room (tilt up to 10 degrees)."""
+    """Envelope elements above and below a room (tilt up to 10 degrees)."""
     from .hauslabor import GROUPS
     ups, downs = [], []
     for e in room.elements:
-        if e.tilt > 10 or e.construction.kind == "window":
+        if e.tilt > 10 or e.construction.kind == "window" or e.to not in ("outside", "ground", "unheated"):
             continue
         a, c = e.construction.assembly, e.construction
         way = a.heat_flow if a is not None else {"dach": "up", "boden": "down"}.get(GROUPS.get(c.base or c.name))
