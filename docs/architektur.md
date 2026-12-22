@@ -426,6 +426,9 @@ Eckentemperaturen (`hauslabor.corner_factors`, 2D-FEM) und die Grenzwerte mit Qu
 Eine neue Regel ruft `add(id, level, set, title, why, todo, go)` auf und bekommt einen Fall in `test/test_hauslabor_hinweise.py`.
 Freiwillige Angaben in der Gebäudedatei, die nur hier zählen: `year` (Baujahr).
 
+Ein Haus aus „Wärmepumpe auslegen“ trägt `start: {heat: "wp", vl}`. `pumpForms` stellt danach Abgleich, Warmwasser und kleine
+Hebel auf die Wärmepumpe um, der Fahrplan beginnt mit ihr. Wer danach von Hand Gas wählt, behält diese Wahl.
+
 „Diese Einstellung im Fahrplan rechnen“ übersetzt die Regler in Maßnahmen (`fromSliders`). Ändert sich eine Eingabe, bleibt
 das alte Ergebnis blass stehen (`stale`). Kennt ein Haus keine Heizkörper, rechnet der hydraulische Abgleich mit dem
 Vorschlag aus `heating_form` und sagt das dazu.
