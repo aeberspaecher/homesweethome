@@ -185,6 +185,11 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 .tool h4,#bericht h4{font-size:16px;margin:14px 0 6px}
 .ws-res h4{margin-top:0}
 .tool .figs{max-width:900px}
+.uhr{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;margin:0 0 14px}
+.uhr button{min-height:44px;padding:0;font-size:14px;border-radius:6px}
+@media(max-width:860px){.uhr{grid-template-columns:repeat(12,minmax(0,1fr))}}
+@media(max-width:520px){.uhr{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.ws-top label[hidden]{display:none}
 button:disabled{opacity:.55;cursor:default}
 button.mini{min-height:36px;min-width:36px;padding:2px 8px}
 #m-table td{vertical-align:middle}

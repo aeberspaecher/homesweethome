@@ -412,6 +412,21 @@ DHW_STORAGE_MIN = 60.0
 DHW_RETURN_MIN = 55.0
 DHW_LARGE_STORAGE = 400.0
 DHW_PIPE_VOLUME_LIMIT = 3.0
+#: Longest time per day the circulation pump of a hygienically sound installation
+#: may stand still, h (DVGW W 551), and the largest temperature drop between the
+#: outlet of the storage tank and the circulation return, K.
+DHW_PUMP_OFF_MAX = 8.0
+DHW_LOOP_DROP = 5.0
+#: Lowest storage temperature of a small installation without circulation and with
+#: at most 3 l in the pipe, degC (DVGW, Energiesparen bei der Warmwasserbereitung).
+DHW_STORAGE_MIN_SMALL = 50.0
+#: Range in which Legionella multiply in water, degC (Umweltbundesamt).
+LEGIONELLA_RANGE = (25.0, 45.0)
+#: Upper limit of the standing loss S (W) of a hot water storage tank by energy
+#: class, S = a + b V^0.4 with V in litres (EU regulation 812/2013, Annex II,
+#: Table 2). Class C is the worst that may be sold since 26.09.2017 (814/2013).
+STORAGE_CLASS_LOSS = {"A+": (5.5, 3.16), "A": (8.5, 4.25), "B": (12.0, 5.93), "C": (16.66, 8.33),
+                      "D": (21.0, 10.33), "E": (26.0, 13.66), "F": (31.0, 16.66)}
 
 # --- Subsidies (BEG, Stand der Richtlinien vom 20.07.2026) -------------------
 #: BEG Einzelmaßnahmen (BAFA), envelope, system technology and heating

@@ -21,7 +21,7 @@ Python objects:
 * `tool` answers one of the planning questions of `homesweethome.planning`
   (renovation roadmap, summer, thermal bridges, spread of the heat load,
   consumption, heat pump, ventilation) or of `homesweethome.thermal_response`
-  (heat wave, cooling down and heating up) for a building file.
+  (heat wave, cooling down and heating up) or `homesweethome.dhw` (hot water) for a building file.
 
 Everything runs on the user's device; nothing is sent anywhere.
 
@@ -260,7 +260,7 @@ def tool(name, text, params="{}"):
         "small_levers" (functions of `homesweethome.planning`), "heat_week" or
         "cooling_down" (`homesweethome.thermal_response`), "comfort_year"
         (`homesweethome.comfort_map`), "cellar_year" (`homesweethome.cellar`),
-        or for the roadmap "plan_state" (evaluates one
+        "hot_water" (`homesweethome.dhw`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders".
     text : str
         The building as YAML or JSON.
@@ -276,7 +276,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import cellar, comfort_map, planning, thermal_response
+    from . import cellar, comfort_map, dhw, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -290,7 +290,7 @@ def tool(name, text, params="{}"):
                 r = planning.order_result(planner, **p.get("horizon", {}))
             return json.dumps(_clean(r), ensure_ascii=False)
         module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
-                  "comfort_year": comfort_map,
+                  "comfort_year": comfort_map, "hot_water": dhw,
                   **dict.fromkeys(("summer", "cold_corners", "heat_load_range", "consumption_check", "heat_pump_check",
                                    "heat_pump_circuits", "ventilation_check", "small_levers"), planning)}.get(name)
         if module is None:
