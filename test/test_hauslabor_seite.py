@@ -2,6 +2,8 @@
 
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -59,3 +61,29 @@ def test_sections_that_follow_the_sliders_name_the_configuration():
         assert "data-conf=" in body, section
     # results of the tools: one line put before every result, also in the report
     assert 'insertAdjacentHTML("afterbegin", conf)' in TOOLS
+
+
+def test_every_house_is_a_template_of_the_editor():
+    # the list is filled from the houses in data.js; its keys are the file names of the YAML files in the bundle
+    assert re.search(r'\$\("ed-bsp"\)\.insertAdjacentHTML\("beforeend", Object\.entries\(H\)', INDEX)
+    files = {f.stem for f in (PAGE.parents[2]/"homesweethome"/"data"/"buildings").glob("*.yaml")}
+    assert set(_data()["houses"]) == files
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_colours_of_the_editor():
+    js = """global.window = {}; require(process.argv[1]);
+const t = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.stringify(t.map(window.EDITOR.tokens)));"""
+    folder = PAGE.parents[2]/"homesweethome"/"data"/"buildings"
+    files = [f.read_text(encoding="utf-8") for f in sorted(folder.glob("*.yaml"))]
+    small = ["name: Haus#1 # Rest\n- {U: 3.0, to: Flur EG, ok: true}", '{"a": [1, "x: y"], "b":-2e3}', "a: 'offen\nb: [1, <2", "url: http://x.de:80"]
+    out = subprocess.run(["node", "-e", js, str(PAGE/"editor.js")], input=json.dumps(files + small), capture_output=True, text=True, check=True).stdout
+    found = json.loads(out)
+    # nothing is lost or added, or the colours would shift against the text
+    assert ["".join(t for _, t in f) for f in found] == files + small
+    one, two, three, four = [[(k, t) for k, t in f if k not in ("", "pun")] for f in found[-4:]]
+    assert one == [("key", "name"), ("str", "Haus#1"), ("com", "# Rest"), ("key", "U"), ("num", "3.0"), ("key", "to"),
+                   ("str", "Flur EG"), ("key", "ok"), ("word", "true")]
+    assert two == [("key", '"a"'), ("num", "1"), ("str", '"x: y"'), ("key", '"b"'), ("num", "-2e3")]
+    assert three == [("key", "a"), ("str", "'offen"), ("key", "b"), ("num", "1"), ("str", "<2")]
+    assert four == [("key", "url"), ("str", "http://x.de:80")]

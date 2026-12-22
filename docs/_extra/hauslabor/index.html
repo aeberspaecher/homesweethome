@@ -152,6 +152,15 @@ table.var input[type=number]{width:5.2em;min-height:36px;padding:2px 6px;text-al
 .v3-ctl input[type=range]{width:100%;height:28px;accent-color:var(--brick)}
 #v3-body>[hidden]{display:none}
 textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+/* editor.js: coloured text behind the textarea, same metrics in both */
+.ed{position:relative;background:var(--bg);border-radius:8px}
+.ed textarea{display:block;position:relative;margin:0;resize:vertical;tab-size:2;white-space:pre-wrap;overflow-wrap:break-word}
+.ed pre{display:none;position:absolute;left:1px;top:1px;margin:0;padding:10px;overflow:hidden;pointer-events:none;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:2;white-space:pre-wrap;overflow-wrap:break-word;color:var(--ink)}
+.ed.an pre{display:block}
+.ed.an textarea{color:transparent;caret-color:var(--ink);background:transparent}
+.ed.an textarea::selection{color:transparent;background:color-mix(in srgb,var(--cold) 30%,transparent)}
+.y-key{color:var(--cold)}.y-num{color:var(--brick)}.y-str{color:light-dark(#2f6b3a,#8cc79a)}.y-word{color:light-dark(#7a3e8e,#cf9fe0)}.y-com,.y-pun{color:var(--mute)}
+@media(forced-colors:active){.ed.an pre{display:none}.ed.an textarea{color:CanvasText}}
 .warn{color:var(--brick);font-size:14px;margin:6px 0;white-space:pre-line}
 .warn:empty{margin:0}
 html{scroll-padding-top:58px}
@@ -507,8 +516,8 @@ body.druck{background:#fff}
 
 <section class="band" id="editor"><div class="wrap">
   <h2>Gebäudedatei bearbeiten</h2>
-  <p class="lede">Die ganze Hausbeschreibung im Format der Bibliothek (YAML oder JSON): Räume, Bauteile, Flächen, Standort. Ändern, rechnen, und das Haus erscheint oben mit Heizlast je Raum, Stundensimulation, Aufbauten und Feuchteprüfung. Vorlage: <select id="ed-bsp" aria-label="Beispielhaus als Vorlage" style="min-height:36px"><option value="">Beispiel wählen …</option><option value="einfamilienhaus_1965">Einfamilienhaus 1965</option><option value="siedlungshaus_1928">Siedlungshaus 1928</option></select></p>
-  <textarea id="ed-text" spellcheck="false" aria-label="Gebäudebeschreibung"></textarea>
+  <p class="lede">Die ganze Hausbeschreibung im Format der Bibliothek (YAML oder JSON): Räume, Bauteile, Flächen, Standort. Ändern, rechnen, und das Haus erscheint oben mit Heizlast je Raum, Stundensimulation, Aufbauten und Feuchteprüfung. Vorlage: <select id="ed-bsp" aria-label="Beispielhaus als Vorlage" style="min-height:36px"><option value="">Beispiel wählen …</option></select></p>
+  <div class="ed"><pre id="ed-farben" aria-hidden="true"></pre><textarea id="ed-text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Gebäudebeschreibung"></textarea></div>
   <div class="ws-btns"><button type="button" id="ed-run">Rechnen</button><button type="button" id="ed-dl">YAML herunterladen</button><button type="button" id="ed-json">Ergebnis als JSON speichern</button></div>
   <p class="py-status"></p>
   <p class="warn" id="ed-warn"></p>
@@ -1813,6 +1822,7 @@ $("v-link").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(url); $("v-hint").textContent = "Link kopiert."; }
   catch (e) { $("v-hint").textContent = url; }
 });
+$("ed-bsp").insertAdjacentHTML("beforeend", Object.entries(H).filter(([k, h]) => !h.own).map(([k, h]) => `<option value="${esc(k)}">${esc(h.label)}</option>`).join(""));
 $("ed-bsp").addEventListener("change", async e => {
   if (!e.target.value) return;
   try { $("ed-text").value = (await bundle()).yaml[e.target.value] ?? ""; }
@@ -1835,6 +1845,7 @@ const hot = window.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
 </script>
+<script src="editor.js"></script>
 <script src="hilfe.js"></script>
 <script src="keller.js"></script>
 <script src="werkzeuge.js"></script>

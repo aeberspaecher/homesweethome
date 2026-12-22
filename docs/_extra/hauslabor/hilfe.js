@@ -311,6 +311,7 @@ const TOPICS = [
   <p>Die Gebäudedatei beschreibt das ganze Haus als Text: Standort, Aufbauten, Räume mit Flächen, Heizung.</p>
   <ol><li>Bei „Vorlage“ ein Beispiel laden oder das eigene Haus aus „In zwei Minuten“ weiterschreiben.</li>
   <li>Text ändern. Einrückungen gehören zum Format, bitte Leerzeichen statt Tabulator.</li><li>„Rechnen“ klicken. Fehler und Hinweise stehen rot darunter.</li></ol>
+  <p>Farben helfen beim Lesen: Schlüssel blau, Zahlen rot, Texte grün, Kommentare grau. Sieht der Rest der Datei plötzlich anders aus, fehlt meist eine Klammer oder ein Anführungszeichen.</p>
   <p>„YAML herunterladen“ sichert den Text, „Ergebnis als JSON speichern“ das gerechnete Haus.</p>
   <p class="h-tip">Im Feld steht der zuletzt gerechnete Text. Er wechselt nicht mit, wenn Sie oben ein anderes Haus wählen. Das Format erklärt die <a href="../architektur.html" target="_blank">Seite zur Architektur</a>.</p>`},
 // ---- reference --------------------------------------------------------------------------------------------------

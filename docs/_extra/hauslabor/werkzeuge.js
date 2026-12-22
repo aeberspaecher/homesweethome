@@ -205,7 +205,7 @@ $("quick-form").innerHTML = `<p class="note" style="margin-top:0">Ein Raum je Ge
   ${select("qa-floor", "Boden oder Kellerdecke", [])}
   </div><div id="qa-sketch"></div>
   <p class="note">Wo Anbau und Haus sich berühren, rechnet das Modell eine Wand zwischen zwei beheizten Räumen. Darüber bleibt die Hauswand Außenwand.</p></div>
-  <p class="note">Ein ausgebautes Dachgeschoss mit Schrägen kennt diese Kurzform nicht. Dafür ist das Siedlungshaus 1928 im Editor unten die bessere Vorlage.</p>
+  <p class="note">Ein ausgebautes Dachgeschoss mit Schrägen kennt diese Kurzform nicht. Dafür ist das Siedlungshaus 1928 im Editor unten die bessere Vorlage, für ein Reihenhaus zwischen beheizten Nachbarn das Stadthaus 1905.</p>
   <button type="button" id="q-go">Haus anlegen und rechnen</button><p class="py-status"></p><p class="warn" id="q-err"></p>`;
 quickOptions();
 for (const id of ["q-year", "q-wyear", "q-rkind", "q-fkind"]) $(id).addEventListener("change", quickOptions);
