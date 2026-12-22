@@ -20,7 +20,7 @@ Python objects:
 * `quick_house` turns a dozen numbers into a building file.
 * `tool` answers one of the planning questions of `homesweethome.planning`
   (renovation roadmap, summer, thermal bridges, spread of the heat load,
-  consumption, heat pump, ventilation) or of `homesweethome.thermal_response`
+  consumption, heat pump, ventilation, interior insulation over the years) or of `homesweethome.thermal_response`
   (heat wave, cooling down and heating up) for a building file.
 
 Everything runs on the user's device; nothing is sent anywhere.
@@ -249,6 +249,21 @@ def _planner(text, params):
     return make_planner(_building(text), p.pop("measures"), **p)
 
 
+@lru_cache(maxsize=2)
+def _interior(text, params):
+    """An interior insulation run; it keeps the years computed so far."""
+    from .planning import interior_run
+    p = json.loads(params)
+    renovated = p.pop("renovated", None)
+    return interior_run(_renovated(text, renovated)[0] if renovated else _building(text), **p)
+
+
+def _renovated(text, specs):
+    """Building and radiators after the measures of `planning.make_measures`."""
+    planner, _ = _planner(text, json.dumps({"measures": specs}, sort_keys=True))
+    return planner.state_building(list(planner.measures))[:2]
+
+
 def tool(name, text, params="{}"):
     """Answer a planning question for a building file.
 
@@ -259,7 +274,9 @@ def tool(name, text, params="{}"):
         "heat_pump_check", "heat_pump_circuits", "ventilation_check" or
         "small_levers" (functions of `homesweethome.planning`), "heat_week" or
         "cooling_down" (`homesweethome.thermal_response`), or for the roadmap "plan_state" (evaluates one
-        state, so that the page can show the progress), "plan" and "orders".
+        state, so that the page can show the progress), "plan" and "orders". For interior
+        insulation "interior_year" (computes a "case" up to a "year") and then "interior", both
+        with "run", the keywords of `planning.interior_run`.
     text : str
         The building as YAML or JSON.
     params : str
@@ -287,14 +304,20 @@ def tool(name, text, params="{}"):
             else:
                 r = planning.order_result(planner, **p.get("horizon", {}))
             return json.dumps(_clean(r), ensure_ascii=False)
+        if name in ("interior_year", "interior"):
+            run = _interior(text, json.dumps(p["run"], sort_keys=True))
+            if name == "interior":
+                return json.dumps(_clean(planning.interior_result(run)), ensure_ascii=False)
+            while run.years[p["case"]] < p["year"]:
+                run.advance(p["case"])
+            return json.dumps({"years": run.years, "settled": bool(run.settled)})
         dynamic = name in ("heat_week", "cooling_down")
         if not dynamic and name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
                         "heat_pump_check", "heat_pump_circuits", "ventilation_check", "small_levers"):
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
         if renovated:
-            planner, _ = _planner(text, json.dumps({"measures": renovated}, sort_keys=True))
-            b, radiators, _ = planner.state_building(list(planner.measures))
+            b, radiators = _renovated(text, renovated)
             if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down"):
                 p["radiators"] = radiators
         return json.dumps(_clean(getattr(thermal_response if dynamic else planning, name)(b, **p)), ensure_ascii=False)

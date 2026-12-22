@@ -6,7 +6,7 @@
 window.HILFE = (() => {
 "use strict";
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
-const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
+const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 340: "340_thermische_behaglichkeit",
   401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 420: "420_lueftung_waermerueckgewinnung",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung"};
@@ -142,6 +142,16 @@ const TOPICS = [
   <ul><li><b>Außenwand:</b> welcher Aufbau geprüft wird. Von der Wand müssen die Schichten bekannt sein, nicht nur der U-Wert.</li><li><b>Balkonplatte:</b> ankreuzen, wenn der Beton von innen nach außen durchläuft.</li></ul>
   <p><b>Lesen:</b> Unter 12,6 °C an der Oberfläche droht bei 50 % Raumfeuchte Schimmel. Der Kreis markiert die kälteste Stelle, die schwarze Linie die Grenze.</p>
   <p class="h-tip">Die Anschlüsse sind typische Beispiele, nicht genau Ihre. Mehr in ${NB(201, "Wärmebrücken-Details")}.</p>`},
+{id: "inner", g: "feuchte", t: "Innendämmung über Jahre", tool: "inner", k: "innendämmung schlagregen fassade austrocknen nass calciumsilikat kapillaraktiv dampfbremse holzfaser wufi delphin wta", b: `
+  <p>Trocknet eine von innen gedämmte Wand, oder wird sie von Jahr zu Jahr nasser? Die ${L("werkstatt", "Werkstatt")} prüft nur Tauwasser. Hier zählen auch Regen, Sonne und das Wasser, das im Mauerwerk wandert.</p>
+  <ul><li><b>Außenwand:</b> Von der Wand müssen die Schichten bekannt sein. Sonst eine Beispielwand nehmen, die Ihrer ähnelt.</li>
+  <li><b>Fassade:</b> die wichtigste Angabe. Ein Glas Wasser an die Wand schütten hilft: Perlt es ab, ist der Putz wasserabweisend. Wird die Stelle sofort dunkel, saugt er.</li>
+  <li><b>Lage und Niederschlag:</b> wie viel Schlagregen ankommt. Den Niederschlag Ihres Orts nennt der Deutsche Wetterdienst.</li>
+  <li><b>Jahre nach dem Dämmen:</b> Fünf reichen meist. „Weitere Jahre rechnen“ macht dort weiter, wo die Rechnung aufgehört hat.</li></ul>
+  <p><b>Lesen:</b> Rot ist die gedämmte Wand, Blau dieselbe Wand, wenn kein Regen an die Fassade kommt. Liegen beide weit auseinander, hilft zuerst ein Regenschutz.</p>
+  <ul><li>Unter 80 % Feuchte hinter der Dämmung wächst kein Schimmel.</li><li>Zwischen 80 und 95 % dürfen dort nur mineralische Stoffe sein, kein Holz, Gips oder Tapete.</li><li>Über 95 % ist es zu nass.</li></ul>
+  <p>Die Rechnung dauert am Rechner etwa eine Minute, am Handy mehrere. Bitte die Seite so lange offen lassen.</p>
+  <p class="h-tip">Das ersetzt keine Fachplanung, vor allem nicht bei Holzbalken in der Außenwand. Mehr in ${NB(111, "Feuchte über die Jahre")}.</p>`},
 {id: "range", g: "messen", t: "Wie sicher ist die Heizlast?", tool: "range", k: "unsicherheit monte carlo blower door messen", b: `
   <p>U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Das Werkzeug rechnet sie 300-mal mit zufällig veränderten Werten.</p>
   <ul><li><b>Je Bauteil:</b> „geschätzt“, „Aufbau bekannt“ oder „gemessen“.</li><li><b>Luftdichtheit n<sub>50</sub>:</b> „gemessen“ heißt, es gab einen Blower-Door-Test.</li></ul>

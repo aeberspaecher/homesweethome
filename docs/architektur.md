@@ -302,6 +302,7 @@ homesweethome/
 ├── measurement.py     U-Wert messen (ISO 9869-1, Thermometer-Methode), Logger-CSV lesen
 ├── glaser.py           Glaser (DIN 4108-3:2018/2001), Feuchteprofil, Trocknungsreserve
 ├── hygrothermal.py     Wärme und Feuchte instationär (Künzel, DIN EN 15026), Innenklima Anhang C
+├── interior_insulation.py Innendämmung über Jahre: Wand heute, gedämmt, gedämmt ohne Schlagregen; Bewertung 80/95 %
 ├── plotting.py         Schnittbild, Temperatur, Glaser, Feuchte, report(), R- und s_d-Anteile,
 │                       Fensteransicht, 2D-Geometrie, Raumschema je Geschoss          
 ├── network.py         Lineares RC-Netzwerk: Knoten, Leitwerte, Kapazitäten, Zustandsraum
@@ -360,7 +361,9 @@ Doku-Bau als Zip mit den Beispielhäusern in ein Skript, `_extra/hauslabor/py/bu
 Die Seite ruft dann `homesweethome.browser` auf: `analyse` rechnet eine Gebäudedatei (YAML
 oder JSON im Format von `building.from_dict`) mit Heizlast, Stundensimulation, Grundrissen,
 Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufbau der
-Aufbau-Werkstatt, auch Phasenverschiebung und Dämpfung (`thermal_response.component_day`). So gibt es nur eine Implementierung der Bauphysik, und was im Browser
+Aufbau-Werkstatt, auch Phasenverschiebung und Dämpfung (`thermal_response.component_day`). Das Werkzeug
+„Innendämmung über Jahre“ (`interior_insulation.LongRun`) rechnet jahrweise, damit die Seite den Fortschritt zeigt
+und später weiterrechnen kann. So gibt es nur eine Implementierung der Bauphysik, und was im Browser
 erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutzers.
 
 Eigene Häuser liegen nur im `localStorage` des Browsers (`hauslabor-eigen`), Varianten, Raumtemperaturen und der

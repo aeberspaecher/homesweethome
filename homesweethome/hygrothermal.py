@@ -302,8 +302,9 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
         value at `phi0`.
     phi0 : float
         Initial relative humidity of all cells when `w0` is not given.
-    theta0 : float, optional
-        Initial temperature of all cells; default the mean of the first
+    theta0 : float or array_like, optional
+        Initial temperature of all cells or of each cell (with `w0`, to go on
+        from the last state of an earlier run); default the mean of the first
         inside and outside temperature.
     rsi, rse : float
         Surface heat transfer resistances, m^2 K/W.
@@ -361,7 +362,7 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
     Dv_i = 1.0/((sd_si + 1e-4)/DELTA_AIR + h[0]/(2*delta[0]))
     Dv_e = 1.0/((sd_se + 1e-4)/DELTA_AIR + h[-1]/(2*delta[-1]))
 
-    theta = np.full(n, 0.5*(ti[0] + te[0]) if theta0 is None else float(theta0))
+    theta = np.full(n, 0.5*(ti[0] + te[0]) if theta0 is None else theta0, dtype=float)
     w = (np.array([m.w(phi0) for m in hy], float) if w0 is None
          else np.asarray(w0, float).copy())
     # material functions as arrays over the cells (vectorised Hygric methods)

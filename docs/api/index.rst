@@ -25,6 +25,7 @@ Bauteile (1D)
    homesweethome.measurement
    homesweethome.glaser
    homesweethome.hygrothermal
+   homesweethome.interior_insulation
    homesweethome.transient
    homesweethome.windows
 
