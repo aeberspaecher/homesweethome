@@ -302,6 +302,7 @@ homesweethome/
 ├── measurement.py     U-Wert messen (ISO 9869-1, Thermometer-Methode), Logger-CSV lesen
 ├── glaser.py           Glaser (DIN 4108-3:2018/2001), Feuchteprofil, Trocknungsreserve
 ├── hygrothermal.py     Wärme und Feuchte instationär (Künzel, DIN EN 15026), Innenklima Anhang C
+├── interior_insulation.py Innendämmung über Jahre: Wand heute, gedämmt, gedämmt ohne Schlagregen; Bewertung 80/95 %
 ├── plotting.py         Schnittbild, Temperatur, Glaser, Feuchte, report(), R- und s_d-Anteile,
 │                       Fensteransicht, 2D-Geometrie, Raumschema je Geschoss          
 ├── network.py         Lineares RC-Netzwerk: Knoten, Leitwerte, Kapazitäten, Zustandsraum
@@ -320,14 +321,18 @@ homesweethome/
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370)
 ├── uncertainty.py     Monte-Carlo-Unsicherheit der Heizlast, Rangkorrelation (JCGM 101)
 ├── identification.py  2R2C-Grey-Box-Modell des Hauses aus Messdaten (Madsen, Bacher)
+├── logger.py          Messdateien unbekannter Bauart lesen (Logger, Home Assistant, DWD), Stundenmittel
+├── field_data.py      Eigene Messungen auswerten: U-Wert einer Wand, Wärmeverlust des Hauses
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen
 ├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung, kleine Hebel
+├── heating_comparison.py Gaskessel, Wärmepumpe, Hybrid, Pellets und Fernwärme über die Jahre: Kosten, Förderung, CO₂
 ├── thermal_response.py Hitzewoche mit Wärmebilanz, Auskühlen und Nachtabsenkung, Bauteil am heißen Tag
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser
 ├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026), CO₂-Preis, Biotreppe des GModG
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv
 ├── comfort_map.py     Behaglichkeit je Raum und Stunde: Oberflächen, Feuchtebilanz, PMV mit passender Kleidung
+├── cellar.py          Keller lüften: Taupunktvergleich, Kellerjahr mit speichernden Wänden
 ├── ventilation.py     Lüftung: DIN 1946-6, Feuchte, CO₂, WRG, Ventilatorstrom        
 ├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551)
 ├── heating_form.py    Heizkörper und Stränge als Formular: lesen, vorschlagen, schreiben
@@ -361,7 +366,9 @@ Doku-Bau als Zip mit den Beispielhäusern in ein Skript, `_extra/hauslabor/py/bu
 Die Seite ruft dann `homesweethome.browser` auf: `analyse` rechnet eine Gebäudedatei (YAML
 oder JSON im Format von `building.from_dict`) mit Heizlast, Stundensimulation, Grundrissen,
 Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufbau der
-Aufbau-Werkstatt, auch Phasenverschiebung und Dämpfung (`thermal_response.component_day`). So gibt es nur eine Implementierung der Bauphysik, und was im Browser
+Aufbau-Werkstatt, auch Phasenverschiebung und Dämpfung (`thermal_response.component_day`). Das Werkzeug
+„Innendämmung über Jahre“ (`interior_insulation.LongRun`) rechnet jahrweise, damit die Seite den Fortschritt zeigt
+und später weiterrechnen kann. So gibt es nur eine Implementierung der Bauphysik (Ausnahme: `keller.js`, damit die Antwort im Keller ohne Python da ist; ein Test vergleicht beide), und was im Browser
 erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutzers.
 
 Eigene Häuser liegen nur im `localStorage` des Browsers (`hauslabor-eigen`), Varianten, Raumtemperaturen und der
@@ -377,7 +384,10 @@ Außenkanten ohne Bauteil und Bauteile ohne Außenkante, meist eine falsche Himm
 
 Der Abschnitt „Planen“ (`werkzeuge.js`) stellt der Gebäudedatei Planungsfragen. Er ruft
 `browser.tool` auf, das die Funktionen von `homesweethome.planning` anbietet; die Datei selbst
-fragt nur ab und zeichnet:
+fragt nur ab und zeichnet. Die Werkzeuge sind nach Fragen gruppiert (Sanieren, Heizen, Sommer und
+Behaglichkeit, Feuchte und Lüften, Prüfen und Messen, Bericht). Ein neues Werkzeug bekommt eine Zeile in `LIST`
+(`werkzeuge.js`) und ein Hilfethema mit demselben Schlüssel in `hilfe.js`; dessen Feld `g` nennt die Gruppe für beide.
+Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 
 | Werkzeug | Funktion | Grundlage |
 |---|---|---|
@@ -388,18 +398,28 @@ fragt nur ab und zeichnet:
 | Behaglichkeit | `comfort_map.comfort_year` | `simulation`, `comfort` (PMV nach DIN EN ISO 7730) mit Oberflächentemperaturen und Feuchtebilanz je Raum |
 | Auskühlen und Aufheizen | `thermal_response.cooling_down` | `simulation`, Heizkurve und Arbeitszahl je Stunde |
 | Schimmel an Ecken | `cold_corners` | `details` (2D-FEM), f_Rsi |
+| Innendämmung über Jahre | `interior_run`, `interior_result` | `interior_insulation`, `hygrothermal`, `climate` |
 | Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
+| Eigene Messdaten | `field_data.wall_from_data`, `field_data.house_from_data` | `logger` liest die Dateien; `measurement` (ISO 9869-1), `identification` (RC-Modell) |
+| Heizungen im Vergleich | `heating_comparison.compare_heating` | `simulation`, `hvac.heat_pump`, `economics` (KfW 458, CO₂-Preis, Biotreppe); Rechnung aus Notebook 440 (Heizungen im Vergleich) |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
-| Wärmepumpe und Abgleich | `heat_pump_circuits` | `hvac.placement`, `hvac.system`; braucht `heating`, das Formular darüber trägt es ein |
+| Hydraulischer Abgleich | `heat_pump_circuits`, mit `source="gas"` für einen Brennwertkessel | `hvac.placement`, `hvac.system`, `hvac.boiler`; braucht `heating`, das Formular darüber trägt es ein |
+| Warmwasser und Zirkulation | `dhw.hot_water` | `dhw` (Speicher, Rohr über den Tag), `hvac.heat_pump`, DVGW W 551; hängt nicht an der Hülle |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
-| Kleine Hebel (aufklappbar unter den Werkzeugen, nicht im Bericht) | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
+| Keller lüften | `cellar.cellar_year`; die Sofortantwort `cellar.airing_now` steht auch in `keller.js` | `moisture`, Wasserbilanz mit speichernden Wänden |
+| Kleine Hebel (aufklappbar in der Gruppe Sanieren, nicht im Bericht) | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
 
 Das Formular „Heizkörper und Stränge“ (`heizform.js`, Rechnung in `heating_form.py`) füllt den Block `heating` ohne YAML.
 Es folgt dem Rohr: Jede Heizfläche steht einmal, an ihrem Platz im Strang, mit Raum, Bauart, Größe, Rohrlänge und
 Innendurchmesser; die Skizze der Stränge wächst beim Eintragen mit. Für ein Haus ohne Heizkreise schlägt `suggest`
 Plattenheizkörper nach der Heizlast (Typ 22, 70/55 °C) und Rohre mit höchstens 100 Pa/m vor. Hahnblock und Weiche lassen sich auswählen. `reroute` teilt die Stränge für ein
 Gerät in einem anderen Geschoss auf, `write_form` schreibt sie in die Gebäudedatei, wobei deren Kommentare verloren gehen.
+
+Eigene Messdaten (`messdaten.js`) bleiben im Speicher der Seite. `logger.read_series` liest Dateien von Loggern, Home
+Assistant und Wetterdienst und rät, was jede Spalte misst, `field_data.hourly` bringt sie auf gemeinsame Stundenmittel und
+nimmt das längste Stück ohne Lücke. Beim ganzen Haus trennt eine Erwartung für die inneren Gewinne (3 ± 1,5 W/m²) den
+Wärmeverlust von den Gewinnen, sonst passen in gleichmäßigem Wetter beide zugleich größer ebenso gut.
 
 Die **Hilfe** steht nur einmal, in `hilfe.js`: je Thema Titel, Suchwörter, Text und die Stelle der Seite, zu der es gehört.
 `hilfefenster.js` zeigt sie neben den Formularen (am Handy als Blatt am unteren Rand) und setzt die ?-Knöpfe, `hilfe.html` zeigt alle
@@ -415,6 +435,10 @@ für den Druck. Er soll ohne die Seite lesbar sein: Zu jedem Teil stehen Frage, 
 Eingaben, die Maßnahmen mit Kosten und Förderung, am Ende die Begriffe. Das Hydraulikschema der Wärmepumpe zeichnet `scripts/make_hauslabor_schema.py`:
 
 ![Hydraulikschema der Wärmepumpe mit Heizkörpern und Fußbodenheizung](_extra/hauslabor/schema_wp.svg)
+
+Der Heizungsvergleich zeigt daneben die Gas-Hybridheizung, bei der die Wärmepumpe den Rücklauf vorwärmt:
+
+![Hydraulikschema der Gas-Hybridheizung mit Wärmepumpe, Gaskessel und Heizkörpern](_extra/hauslabor/schema_hybrid.svg)
 
 Jeder Modul-Docstring nennt Norm, Literatur und Vereinfachungen; normative
 Konstanten stehen mit Quelle in `constants.py`. Abhängigkeiten sind nur NumPy und

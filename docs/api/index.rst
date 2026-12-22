@@ -25,6 +25,7 @@ Bauteile (1D)
    homesweethome.measurement
    homesweethome.glaser
    homesweethome.hygrothermal
+   homesweethome.interior_insulation
    homesweethome.transient
    homesweethome.windows
 
@@ -54,11 +55,14 @@ Gebäude
    homesweethome.browser
    homesweethome.simulation
    homesweethome.identification
+   homesweethome.logger
+   homesweethome.field_data
    homesweethome.airtightness
    homesweethome.comfort
    homesweethome.comfort_map
    homesweethome.renovation
    homesweethome.planning
+   homesweethome.heating_comparison
    homesweethome.thermal_response
    homesweethome.economics
 
@@ -76,6 +80,7 @@ Anlagentechnik
    homesweethome.hvac.boiler
    homesweethome.hvac.schematic
    homesweethome.ventilation
+   homesweethome.cellar
    homesweethome.pv
    homesweethome.dhw
    homesweethome.hvac.examples

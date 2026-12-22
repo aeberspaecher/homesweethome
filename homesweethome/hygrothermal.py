@@ -75,7 +75,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from scipy.linalg import solve_banded
+from scipy.linalg.lapack import dgtsv
 
 from .constants import (DELTA_AIR, EN15026_PHI_HIGH_LOAD, EN15026_PHI_I, EN15026_THETA_I,
                         R_SE_MOISTURE, R_SI_MOISTURE)
@@ -255,11 +255,11 @@ def _grid(assembly, hygric, dx_max):
 
 
 def _tridiag(lower, diag, upper, rhs):
-    ab = np.zeros((3, len(diag)))
-    ab[0, 1:] = upper
-    ab[1] = diag
-    ab[2, :-1] = lower
-    return solve_banded((1, 1), ab, rhs)
+    """Solve a tridiagonal system (LAPACK directly: `solve_banded` spends most of its time on checks)."""
+    x, info = dgtsv(lower, diag, upper, rhs)[-2:]
+    if info:
+        raise np.linalg.LinAlgError("singular matrix")
+    return x
 
 
 def _series(values, steps):
@@ -277,7 +277,7 @@ def _series(values, steps):
 def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, dx=0.005,
              w0=None, phi0=0.5, theta0=None, rsi=R_SI_MOISTURE, rse=R_SE_MOISTURE,
              sd_si=0.0, sd_se=0.0, rain=0.0, rain_absorption=0.7, contact=False,
-             liquid="auto", steps=None, store_every=1, iterations=8):
+             liquid="auto", steps=None, store_every=1, iterations=8, tolerance=1e-6):
     """Transient heat and moisture transport through an assembly.
 
     Parameters
@@ -302,8 +302,9 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
         value at `phi0`.
     phi0 : float
         Initial relative humidity of all cells when `w0` is not given.
-    theta0 : float, optional
-        Initial temperature of all cells; default the mean of the first
+    theta0 : float or array_like, optional
+        Initial temperature of all cells or of each cell (with `w0`, to go on
+        from the last state of an earlier run); default the mean of the first
         inside and outside temperature.
     rsi, rse : float
         Surface heat transfer resistances, m^2 K/W.
@@ -328,6 +329,10 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
     iterations : int
         Largest number of Picard iterations per step for the nonlinear
         moisture functions.
+    tolerance : float
+        Change of the moisture content between two iterations, relative to the
+        wettest cell, at which a step counts as converged. The water balance
+        closes for any value.
 
     Returns
     -------
@@ -357,7 +362,7 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
     Dv_i = 1.0/((sd_si + 1e-4)/DELTA_AIR + h[0]/(2*delta[0]))
     Dv_e = 1.0/((sd_se + 1e-4)/DELTA_AIR + h[-1]/(2*delta[-1]))
 
-    theta = np.full(n, 0.5*(ti[0] + te[0]) if theta0 is None else float(theta0))
+    theta = np.full(n, 0.5*(ti[0] + te[0]) if theta0 is None else theta0, dtype=float)
     w = (np.array([m.w(phi0) for m in hy], float) if w0 is None
          else np.asarray(w0, float).copy())
     # material functions as arrays over the cells (vectorised Hygric methods)
@@ -451,7 +456,7 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
                 rhs[:-1] += upper*w_it[1:]
                 rhs[1:] += lower*w_it[:-1]
                 w_new = np.maximum(_tridiag(lower, diag, upper, rhs), 0.0)
-                done = np.max(np.abs(w_new - w_it)) < 1e-6*max(1.0, np.max(w_new))
+                done = np.max(np.abs(w_new - w_it)) < tolerance*max(1.0, np.max(w_new))
                 uptake = Ke*(1.0 - phi_it[-1] - f[-1]*(w_new[-1] - w_it[-1])) + g_rain
                 w_it = w_new
                 if done:

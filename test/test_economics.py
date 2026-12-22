@@ -39,9 +39,14 @@ def test_kfw458_rates_and_schedule():
     assert ec.kfw458_rate(date="2026-12-20") == pytest.approx(0.46)
     assert ec.kfw458_rate(replaces_fossil=False) == pytest.approx(0.30)
     assert ec.kfw458_rate(owner_occupier=False) == pytest.approx(0.30)
-    assert ec.kfw458_rate(taxable_income=35000) == pytest.approx(0.76)        # 30 + 16 + 30
+    assert ec.kfw458_rate(taxable_income=35000) == pytest.approx(0.70)        # 30 + 16 + 30, capped
     assert ec.kfw458_rate(taxable_income=25000) == pytest.approx(0.80)        # capped
-    assert ec.kfw458_rate(taxable_income=48000, children=True) == pytest.approx(0.76)
+    assert ec.kfw458_rate(taxable_income=48000, children=True) == pytest.approx(0.70)
+    assert ec.kfw458_rate(taxable_income=38000, children=True) == pytest.approx(0.80)
+    assert ec.kfw458_rate(taxable_income=45000) == pytest.approx(0.56)        # 30 + 16 + 10
+    # a heat pump from outside the EU loses half the base rate from July 2027
+    assert ec.kfw458_rate(date="2027-06-30", non_eu_heat_pump=True) == pytest.approx(0.42)
+    assert ec.kfw458_rate(date="2027-07-01", non_eu_heat_pump=True) == pytest.approx(0.27)
     # half-yearly steps from 01.02.2027: bonus 16, 12, 8, 4, 0 points; cost cap 28000 - 750 k
     assert ec.kfw458_rate(date="2027-01-31") == pytest.approx(0.46)
     assert ec.kfw458_rate(date="2027-02-01") == pytest.approx(0.42)

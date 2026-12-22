@@ -20,10 +20,13 @@ numbers and curves a page can draw. The Hauslabor page
 * `heat_pump_check`: size, back-up heater, seasonal performance, electricity
   with photovoltaics, and sound at the neighbour's window (TA Lärm).
 * `heat_pump_circuits`: supply temperature, flows, valve settings and pump of the
-  heating circuits fed by a heat pump, with its indoor unit in any storey
-  (`homesweethome.hvac.placement`).
+  heating circuits fed by a heat pump or a gas boiler standing in any storey
+  (`homesweethome.hvac.placement`), and when the boiler condenses.
 * `ventilation_check`: need for a ventilation measure (DIN 1946-6, simplified)
   and the indoor humidity month by month against the limit for mould.
+* `interior_run`, `interior_result`: moisture of a wall with interior
+  insulation over several years, with driving rain
+  (`homesweethome.interior_insulation`).
 * `small_levers`: the cheap measures of "Kleiner Aufwand, guter Hebel" (one
   degree less, setback, shutters, pump, top and cellar ceiling, shower head,
   circulation, pipes, attic hatch) for one house, ranked by the cost of a
@@ -772,9 +775,31 @@ def heat_pump_check(building, radiators=None, climate="mittel", power=None, L_W=
 
 
 # --- heat pump and hydraulic balancing ------------------------------------------------------------------
+def _condensing(result, building, climate):
+    """Condensing of a gas boiler on balanced circuits (`placement.HeatPumpBalance`), see `heat_pump_circuits`."""
+    from .constants import BOILER_APPROACH
+    from .hvac.boiler import boiler_efficiency, flue_dew_point
+    from .hvac.heating_curve import HeatingCurve
+    dew = flue_dew_point() - BOILER_APPROACH
+    curve = HeatingCurve(result.theta_v, result.theta_r_hp, building.location.theta_e, 20.0)
+    te = np.asarray(_year(climate).theta_e)
+    te = te[te < curve.heating_limit]
+    load, back = curve.load(te), curve.supply_return(te)[1]
+    grid = np.arange(building.location.theta_e, curve.heating_limit, 0.5)
+    cold = curve.supply_return(grid)[1] <= dew
+    return {"dew": _r(dew), "eta": _r(float(boiler_efficiency(result.theta_r_hp, BOILER_APPROACH)), 3),
+            "eta_year": _r(float(load.sum()/(load/boiler_efficiency(back, BOILER_APPROACH)).sum()), 3),
+            "condensing": _r(float(load[back <= dew].sum()/load.sum()), 2),
+            "theta_e": _r(float(grid[np.argmax(cold)])) if cold.any() else None}
+
+
 def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, power=None, spread=7.0,
-                       theta_v=None, flow_min=None, head=None, line_length=None):
-    """Supply temperature, water flows, valve settings and pump of the circuits fed by a heat pump.
+                       theta_v=None, flow_min=None, head=None, line_length=None, source="waermepumpe"):
+    """Supply temperature, water flows, valve settings and pump of the circuits fed by a heat pump or a gas boiler.
+
+    The balancing is the same for both. A heat pump wants much water at a low supply temperature; a condensing
+    boiler wants a cold return, stands inside (no line to an outdoor unit) and has an overflow valve instead
+    of a least flow, but its pump passes only so much water (`constants.BOILER_MAX_FLOW`).
 
     Parameters
     ----------
@@ -785,37 +810,46 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
     floor : str, optional
         Storey of the indoor unit; default the one of the file.
     power : float, optional
-        Size of the heat pump in kW; default the proposal of `heat_pump_check`.
+        Size of the generator in kW; default the proposal of `heat_pump_check`, for a boiler the heat load.
     spread : float
         Wanted spread in K.
     theta_v : float, optional
         Supply temperature in degC; default what the critical room needs.
     flow_min : float, optional
-        Least flow of the heat pump in l/h; default from its size.
+        Least flow of the generator in l/h; default from its size, none for a boiler.
     head : float, optional
-        Lift of the heat pump's own pump in m of water; default `constants.HP_HEAD`.
+        Lift of the generator's own pump in m of water; default `constants.HP_HEAD` or `constants.BOILER_HEAD`.
     line_length : float, optional
-        Line between outdoor and indoor unit, one way, m.
+        Line between outdoor and indoor unit, one way, m (heat pump only).
+    source : str
+        "waermepumpe" or "gas" (condensing boiler).
 
     Returns
     -------
     dict
         phi_HL (W), power (kW), theta_v, theta_need (degC), room, floor, floor_file, spread; flows in
         l/h: flow_circuits, flow_design, flow_min, flow_line; separator (bool), separator_file (bool: the house has
-        one), theta_mixed (degC behind it if the generator gives only flow_min), spread_circuits (K),
+        one), theta_mixed (degC behind it if the generator gives only flow_unit), flow_unit (least flow of a heat
+        pump, for a boiler that at `constants.BOILER_SPREAD`), flow_max (None for a heat pump), spread_circuits (K),
         theta_r, theta_r_hp, dp_line, dp_needed, dp_available (kPa), line_length (m), line_d (mm);
         pressure (`placement.fill_pressure`), tight, loud (names of emitters), pipes (segments with too
         much friction), short (names), cold_rooms (heated rooms without emitter and their heat load); circuits (name, theta_v, mixed, head in m, flow, strands
         of rows with emitter, floor, phi, phi_out (W it gives), onepipe (share, 0 without block), theta_v, theta_r, flow, dp_valve in kPa, kv, buoyancy in Pa, d in mm, length);
         floors (the same house with the unit in every storey: head of the circuits without mixer in m,
         dp_needed in kPa, highest friction R in Pa/m and where, pre-charge, line_length and number of loud valves), levels (storey -> m) and curve (theta_v, flow, dp_needed
-        over the supply temperature).
+        over the supply temperature, and the return theta_r). source and boiler (None for a heat pump): dew
+        (return below which the flue gas condenses, degC), eta (efficiency at design, H_i), eta_year and
+        condensing (over the heating season, weighted with the load, with the balanced flows all winter), theta_e
+        (outside temperature above which it condenses, degC; None if never).
     """
-    from .constants import HP_HEAD, RHO_WATER
+    from .constants import BOILER_HEAD, BOILER_MAX_FLOW, BOILER_SPREAD, CP_WATER, HP_HEAD, RHO_WATER
     from .hvac.heating_curve import HeatingCurve
-    from .hvac.hydraulics import G
+    from .hvac.hydraulics import G, separator_mixing
     from .hvac.system import circuit_problems, rooms_without_emitter
     from .hvac.placement import buoyancy, floor_levels, generator_floor, heat_pump_balance, segments
+    if source not in ("waermepumpe", "gas"):
+        raise ValueError(f"Unbekannter Wärmeerzeuger {source!r}.")
+    gas = source == "gas"
     if building.heating is None:
         raise ValueError("Das Haus nennt noch keine Heizkreise. Bitte oben unter „Heizkörper und Stränge eintragen“ "
                          "ausfüllen; ein Vorschlag steht dort schon.")
@@ -825,14 +859,19 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
     given = lambda v: None if v in (None, "") else float(v)
     power, theta_v, flow_min, head, line_length = map(given, (power, theta_v, flow_min, head, line_length))
     spread = float(spread)
-    if not 2.0 <= spread <= 20.0:
-        raise ValueError("Die Spreizung muss zwischen 2 und 20 K liegen.")
+    most = 30.0 if gas else 20.0
+    if not 2.0 <= spread <= most:
+        raise ValueError(f"Die Spreizung muss zwischen 2 und {most:.0f} K liegen.")
     if any(v is not None and not v > 0 for v in (power, flow_min, head, line_length)):
         raise ValueError("Leistung, Volumenstrom, Förderhöhe und Leitungslänge müssen größer als null sein.")
     if theta_v is not None and not theta_v >= 25.0 + spread:
         raise ValueError("Der Vorlauf ist zu niedrig für diese Spreizung.")
     hl = heat_load(building)
-    kw = {"spread": spread, "radiators": radiators, "heat_load": hl, "line_length": line_length}
+    kw = {"spread": spread, "radiators": radiators, "heat_load": hl, "line_length": 0.0 if gas else line_length}
+    if gas:
+        power = hl.phi_HL/1000 if power is None else power
+        flow_min = flow_min or 0.0
+        kw["flow_min"] = flow_min/1000
     need = heat_pump_balance(building, floor, **kw)
     if power is None:
         curve = HeatingCurve(need.theta_v, need.theta_v - spread, building.location.theta_e, 20.0)
@@ -872,14 +911,20 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
                        "precharge": _r(x.pressure()["precharge"]), "loud": len(x.loud_valves)})
     temps = np.unique(np.round(np.linspace(need.theta_v, need.theta_v + 14.0, 8), 1))
     curve = [run(floor, float(max(t, need.theta_v))) for t in temps]
-    return {"phi_HL": _r(hl.phi_HL, 0), "power": _r(power), "theta_v": _r(o.theta_v), "theta_need": _r(need.theta_v),
+    q_unit = o.flow_min
+    if gas and not q_unit:
+        q_unit = 1000*power/(RHO_WATER*CP_WATER*BOILER_SPREAD)*3600
+    head_unit = BOILER_HEAD if gas else HP_HEAD
+    return {"source": source, "boiler": _condensing(o, building, climate) if gas else None, "flow_unit": lph(q_unit),
+            "flow_max": lph(next(q for p, q in BOILER_MAX_FLOW if power <= p)) if gas else None,
+            "phi_HL": _r(hl.phi_HL, 0), "power": _r(power), "theta_v": _r(o.theta_v), "theta_need": _r(need.theta_v),
             "room": need.room, "floor": o.floor, "floor_file": generator_floor(building), "spread": spread,
             "flow_circuits": lph(o.flow_circuits), "flow_design": lph(o.flow_design), "flow_min": lph(o.flow_min),
             "flow_line": lph(o.flow_line), "separator": bool(o.separator),
-            "separator_file": building.heating.separator, "theta_mixed": _r(o.theta_mixed),
+            "separator_file": building.heating.separator, "theta_mixed": _r(separator_mixing(o.theta_v, o.theta_r, q_unit, o.flow_circuits) if o.separator else o.theta_v),
             "spread_circuits": _r(o.theta_v - o.theta_r), "theta_r": _r(o.theta_r),
             "theta_r_hp": _r(o.theta_r_hp), "dp_line": _r(o.dp_line/1000), "dp_needed": _r(o.dp_needed/1000),
-            "dp_available": _r((HP_HEAD if head is None else head*RHO_WATER*G)/1000),
+            "dp_available": _r((head_unit if head is None else head*RHO_WATER*G)/1000),
             "line_length": _r(o.line_length), "line_d": _r(1000*o.line_d, 0),
             "pressure": {k: v if isinstance(v, bool) else _r(v) for k, v in o.pressure().items()},
             "tight": o.tight_valves, "loud": o.loud_valves, "short": [r.emitter.name for r in o.balance.rows if r.short],
@@ -889,6 +934,7 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
                       for s in o.narrow_pipes],
             "circuits": circuits, "floors": floors, "levels": {k: _r(v) for k, v in floor_levels(building).items()},
             "curve": {"theta_v": _r(temps), "flow": [lph(x.flow_circuits) for x in curve],
+                      "theta_r": [_r(x.theta_r) for x in curve],
                       "dp_needed": [_r(x.dp_needed/1000) for x in curve]}}
 
 
@@ -1111,3 +1157,72 @@ def small_levers(building, climate="mittel", heating="gas", persons=3, cellar_pi
                          "euro": _r(s0.energy_cost - together.energy_cost + tot["euro"], 0),
                          "co2": _r(s0.co2 - together.co2 + tot["co2"], 0),
                          "cost": _r(sum(m.cost for m in measures) + tot["cost"], 0)}}
+
+
+# --- interior insulation over the years ------------------------------------------------------------
+def interior_run(building, wall=None, orientation=None, **kw):
+    """A `homesweethome.interior_insulation.LongRun` for a wall of the building.
+
+    Parameters
+    ----------
+    building : Building
+    wall : str, optional
+        Construction name or a key of `interior_insulation.EXAMPLES`; default
+        the layered outside wall with the largest area.
+    orientation : str, optional
+        Default: the side of this wall that gets the most driving rain, west
+        for the examples.
+    **kw
+        Further parameters of `LongRun`.
+
+    Returns
+    -------
+    run : LongRun
+        With the additional attributes label and orientation.
+    """
+    from . import interior_insulation as ii
+    if wall in ii.EXAMPLES:
+        a, label = ii.example_wall(wall), ii.EXAMPLES[wall][0]
+    else:
+        env = _envelope(building)
+        walls = {k: v for k, v in env.items() if v[2] == "wand" and v[0].assembly is not None}
+        if wall is None and walls:
+            wall = max(walls, key=lambda k: walls[k][1])
+        if wall not in walls:
+            raise ValueError("Von dieser Außenwand sind die Schichten nicht bekannt. Wählen Sie eine Beispielwand, oder "
+                             "tragen Sie den Aufbau in der Gebäudedatei ein.")
+        a, label = walls[wall][0].assembly, _label(wall)
+    if not orientation:
+        sides = {e.orientation for _, e in building.envelope() if _key(e.construction) == wall} & set(ii.AZIMUTH)
+        c = _year("mittel")
+        orientation = max(sorted(sides), key=lambda s: c.driving_rain(ii.AZIMUTH[s]).sum(), default="W")
+    run = ii.LongRun(a, orientation=orientation, **kw)
+    run.label, run.orientation = label, orientation
+    return run
+
+
+def interior_result(run):
+    """The numbers and curves of an interior insulation run for a page.
+
+    Returns
+    -------
+    dict
+        label, orientation, facade (label), driving_rain (kg/(m^2 a)), years, verdict,
+        notes, limits (`PHI_SAFE`, `PHI_LIMIT`) and cases: per case U, phi and water (weekly means, for "heute" of the last
+        year only), the figures of `LongRun.summary`, and profile for "heute" and "innen".
+    """
+    from . import interior_insulation as ii
+    cases = {}
+    for k in ii.CASES:
+        s = run.series(k)
+        if k == "heute":            # repeats itself: one year is enough
+            s = {q: v[-365:] for q, v in s.items()}
+        n = len(s["phi"])//7
+        week = {q: s[q][:7*n].reshape(n, 7).mean(axis=1) for q in ("phi", "water")}
+        cases[k] = {"U": _r(run.walls[k].U, 2), "phi": _r(week["phi"], 4), "water": _r(week["water"], 2), **run.summary(k)}
+        if k != "trocken":
+            p = run.profile(k)
+            cases[k]["profile"] = {**p, "x": _r(p["x"], 4), "lo": _r(p["lo"], 3), "hi": _r(p["hi"], 3)}
+    return {"label": run.label, "orientation": run.orientation, "facade": ii.FACADES[run.facade][0],
+            "driving_rain": _r(run.driving_rain), "years": run.years["innen"], "verdict": run.verdict(),
+            "notes": run.notes, "limits": [ii.PHI_SAFE, ii.PHI_LIMIT], "cases": cases}

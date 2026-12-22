@@ -2,17 +2,25 @@
 // (hilfefenster.js), hilfe.html shows all of them for reading in a tab of its own. A topic has an id, a
 // group, a title, search words that are not in the text, the place on the page it belongs to
 // (at: id of an element, tool: a tool under "Planen", open: ids of <details> to unfold) and its text.
+// The group of a tool topic is also its group under "Planen": this is the only place that names it.
 window.HILFE = (() => {
 "use strict";
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
-const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
-  300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 340: "340_thermische_behaglichkeit",
-  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 420: "420_lueftung_waermerueckgewinnung",
-  600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung"};
+const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
+  300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
+  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
+  600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 621: "621_keller_und_sockel"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
 
-const GROUPS = [["wie", "Wie geht das?"], ["oben", "Oben: Haus und Regler"], ["planen", "Planen"], ["haus", "Grundrisse, Bauteile, Heizkörper"], ["selbst", "Selbst eingeben"], ["rest", "Nachschlagen"]];
+// groups of the planning tools: key, name, the question they answer
+const TOOL_GROUPS = [["sanieren", "Sanieren", "Was lohnt sich am Haus, und in welcher Reihenfolge?"],
+  ["heizen", "Heizen", "Welche Heizung passt, und wie läuft sie gut?"],
+  ["sommer", "Sommer und Behaglichkeit", "Wo und wann ist es behaglich, und was hilft bei Hitze?"],
+  ["feuchte", "Feuchte und Lüften", "Bleibt es trocken, oder droht Schimmel?"],
+  ["messen", "Prüfen und Messen", "Wie gut passt die Rechnung zu Ihrem Haus?"],
+  ["bericht", "Bericht", "Alles Gerechnete zum Ausdrucken."]];
+const GROUPS = [["wie", "Wie geht das?"], ["oben", "Oben: Haus und Regler"], ["planen", "Planen"], ...TOOL_GROUPS.map(([k, t]) => [k, "Planen: " + t]), ["haus", "Grundrisse, Bauteile, Heizkörper"], ["selbst", "Selbst eingeben"], ["rest", "Nachschlagen"]];
 const TOPICS = [
 // ---- how to ----------------------------------------------------------------------------------------------
 {id: "start", g: "wie", t: "Erste Schritte", at: "haus-wahl", k: "anfangen einführung überblick", b: `
@@ -34,7 +42,7 @@ const TOPICS = [
   <p><b>Das Wichtigste:</b> Im Formular ist die Reihenfolge das Rohr. Alles, was im selben Strang <em>nach</em> dem Hahnblock steht, hängt an seinem Bypass. In der Skizze kann man nichts anklicken oder ziehen, sie zeichnet nur mit.</p>
   <img class="h-schema" src="schema_hahnblock.svg" alt="Hydraulikschema: Im 1. Obergeschoss sitzt ein Heizkörper am Hahnblock, der Bypass speist zwei Heizkörper im 2. Obergeschoss">
   <p>Beispiel: Ein Heizkörper im 1. Obergeschoss sitzt am Hahnblock, der Bypass speist das 2. Obergeschoss.</p>
-  <ol><li>Unter „Planen“ das Werkzeug „Wärmepumpe und Abgleich“ wählen und „Heizkörper und Stränge eintragen“ aufklappen.</li>
+  <ol><li>Unter „Planen“ bei „Heizen“ das Werkzeug „Hydraulischer Abgleich“ wählen und „Heizkörper und Stränge eintragen“ aufklappen.</li>
   <li>Stehen die Heizkörper schon in einem anderen Strang, dort mit ✕ löschen. Sonst zählen sie doppelt.</li>
   <li>Im Heizkreis der Heizkörper auf „Weiteren Strang anlegen“ klicken und ihm einen Namen geben, etwa „Hahnblock und 2. OG“.</li>
   <li>In der ersten Zeile den Raum im 1. OG wählen und „Anschluss“ auf „Hahnblock“ stellen. „Anteil Heizkörper“ und „kvs Hahnblock“ stehen im Datenblatt, voreingestellt sind übliche Werte.</li>
@@ -100,12 +108,11 @@ const TOPICS = [
   <p>„Laden“ stellt die Regler zurück, ✕ löscht die Variante. Varianten gehören zu dem Haus, das gerade gewählt ist. „Link kopieren“ verpackt die aktuelle Einstellung in einen Link, bei eigenen Häusern geht das nicht.</p>`},
 // ---- planning tools ------------------------------------------------------------------------------------------
 {id: "planen", g: "planen", t: "So funktioniert „Planen“", at: "werkzeuge", k: "werkzeuge python laden saniert heute", b: `
-  <p>Jeder Reiter beantwortet eine Frage. Angaben prüfen, dann den Knopf darunter drücken. Beim ersten Mal lädt die Seite Python, etwa 30 MB. Am Handy also besser im WLAN.</p>
+  <p>Oben wählen Sie, worum es geht, darunter das Werkzeug. Angaben prüfen, dann den Knopf darunter drücken. Beim ersten Mal lädt die Seite Python, etwa 30 MB. Am Handy also besser im WLAN.</p>
   <ul><li><b>Gerechnet wird:</b> „das Haus heute“ oder „nach den Maßnahmen“. Damit sind die Häkchen im ${L("plan", "Sanierungsfahrplan")} gemeint. So sehen Sie etwa, welche Wärmepumpe nach der Sanierung passt.</li>
   <li>Ändern Sie eine Angabe, verschwindet das alte Ergebnis. Dann neu rechnen.</li>
-  <li>Regler und Aufbau-Werkstatt wirken hier nicht. Es zählt die Gebäudedatei.</li></ul>
-  <p class="h-tip">Welches Werkzeug? Sanieren: ${L("plan", "Fahrplan")}. Zu heiß: ${L("summer", "Sommerhitze")} und ${L("week", "Hitzewoche")}. Wann und wo es sich gut anfühlt: ${L("comfort", "Behaglichkeit")}. Schimmel: ${L("mould", "Ecken")} und ${L("air", "Lüftung")}. Neue Heizung: ${L("range", "Heizlast")}, ${L("hp", "Wärmepumpe")} und ${L("hb", "Abgleich")}.</p>`},
-{id: "plan", g: "planen", t: "Sanierungsfahrplan", tool: "plan", k: "maßnahmen reihenfolge förderung isfp beg kfw kosten", b: `
+  <li>Regler und Aufbau-Werkstatt wirken hier nicht. Es zählt die Gebäudedatei.</li></ul>`},
+{id: "plan", g: "sanieren", t: "Sanierungsfahrplan", tool: "plan", k: "maßnahmen reihenfolge förderung isfp beg kfw kosten", b: `
   <p>Welche Maßnahme bringt was, was kostet sie, und in welcher Reihenfolge?</p>
   <ol><li>Maßnahmen anhaken, Zielwerte und Kosten prüfen. Die Kosten sind grobe Annahmen, Angebote sind besser.</li>
   <li>Mit ↑ und ↓ sortieren und auf „Fahrplan rechnen“ klicken.</li>
@@ -113,18 +120,18 @@ const TOPICS = [
   <p><b>Lesen:</b> Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. Die farbige Tabelle nennt den Vorlauf, den jeder Raum braucht. Der höchste Wert einer Spalte bestimmt ihn für das ganze Haus.</p>
   <p>Gas- und Strompreis kommen von oben, der CO₂-Preis aus „Kosten über die Jahre“. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
   <p class="h-tip">Mehr in ${NB(600, "Sanierungsfahrplan")} und ${NB(610, "Wirtschaftlichkeit und Förderung")}.</p>`},
-{id: "summer", g: "planen", t: "Sommerhitze", tool: "summer", k: "überhitzung sonnenschutz rollladen nachtlüftung kelvinstunden", b: `
+{id: "summer", g: "sommer", t: "Sommerhitze", tool: "summer", k: "überhitzung sonnenschutz rollladen nachtlüftung kelvinstunden", b: `
   <p>Wie heiß werden die Zimmer im ganzen Jahr, und was bringen Sonnenschutz und offene Fenster in der Nacht?</p>
   <ul><li><b>Sonnenschutz:</b> Je kleiner F<sub>c</sub>, desto weniger Sonne kommt durch. Außen hilft viel mehr als innen.</li>
   <li><b>Luftwechsel nachts:</b> gekippt etwa 1 bis 2, quer gelüftet bis 5 je Stunde.</li></ul>
   <p><b>Lesen:</b> Vier Balken je Raum: wie es ist, mit Sonnenschutz, mit Nachtlüftung, mit beidem. Die Länge ist die Hitze im Jahr in Kelvinstunden. Reicht ein Balken über die senkrechte Linie, ist es nach DIN 4108-2 zu viel.</p>
   <p class="h-tip">Hintergrund in ${NB(311, "Sommerlicher Wärmeschutz")}.</p>`},
-{id: "week", g: "planen", t: "Hitzewoche im Zimmer", tool: "week", k: "hitzewelle wärmebilanz holzfaser lehm speichermasse", b: `
+{id: "week", g: "sommer", t: "Hitzewoche im Zimmer", tool: "week", k: "hitzewelle wärmebilanz holzfaser lehm speichermasse", b: `
   <p>Ein paar heiße, klare Tage hintereinander: Wie warm wird ein Zimmer, woher kommt die Hitze, und was hilft?</p>
   <ul><li><b>Zimmer:</b> für Verlauf und Wärmebilanz. „Das wärmste“ sucht die Rechnung selbst.</li>
   <li><b>Höchste und tiefste Temperatur, heiße Tage:</b> das Wetter der Hitzewelle.</li><li><b>Sonnenschutz und Luftwechsel nachts:</b> wie bei der ${L("summer", "Sommerhitze")}.</li></ul>
   <p><b>Lesen:</b> Rote Balken bringen Wärme ins Zimmer, blaue tragen sie hinaus. „Was hilft wie viel“ zeigt, um wie viel Grad jede Maßnahme das Maximum senkt. Die Tabelle nennt auch die Temperatur um 23 Uhr, wenn man schlafen will.</p>`},
-{id: "comfort", g: "planen", t: "Behaglichkeit nach Raum und Zeit", tool: "comfort", k: "pmv ppd wohlfühlen gefühlte temperatur feuchte lüften luftwechsel karte teppich grundriss", b: `
+{id: "comfort", g: "sommer", t: "Behaglichkeit nach Raum und Zeit", tool: "comfort", k: "pmv ppd wohlfühlen gefühlte temperatur feuchte lüften luftwechsel karte teppich grundriss", b: `
   <p>Wann und wo ist es wie behaglich? Bewertet wird jede Stunde des Jahres in jedem beheizten Raum.</p>
   <ul><li><b>Streifen je Raum:</b> von links nach rechts das Jahr, von unten nach oben die Uhrzeit. Blau ist zu kühl, Rot zu warm, Grau behaglich.</li>
   <li><b>Grundrisse:</b> das ganze Haus zu einem Zeitpunkt. Tag und Uhrzeit mit den Reglern wählen oder in einen Streifen tippen. „Tag abspielen“ läuft einmal durch 24 Stunden.</li>
@@ -132,23 +139,33 @@ const TOPICS = [
   <p><b>Bewertung:</b> der Behaglichkeitswert PMV nach DIN EN ISO 7730 für jemanden, der still sitzt und sich zwischen T-Shirt und Pullover passend anzieht. Bis 0,5 ist es behaglich, bis 0,7 noch behaglich. Kalte Wände und Fenster zählen mit: Bei 20 °C Luft und 17 °C Wänden fühlt es sich wie 18,5 °C an. Fürs Schlafen unter der Decke gilt das nicht.</p>
   <p><b>Lüften:</b> Jeder Raum tauscht seine Luft gleichmäßig mit draußen, Tag und Nacht, das ganze Jahr. Stoßlüften, Luft von Raum zu Raum und Abluft in Bad und Küche fehlen. Offene Fenster in Sommernächten gibt es nur, wenn Sie sie eintragen.</p>
   <p class="h-tip">Hintergrund in ${NB(340, "Thermische Behaglichkeit")}. Ob das Lüften gegen Schimmel reicht, sagt ${L("air", "Lüftung")}.</p>`},
-{id: "cold", g: "planen", t: "Auskühlen und Aufheizen", tool: "cold", k: "heizungsausfall frost nachtabsenkung zeitkonstante", b: `
+{id: "cold", g: "heizen", t: "Auskühlen und Aufheizen", tool: "cold", k: "heizungsausfall frost nachtabsenkung zeitkonstante", b: `
   <p>Wie lange bleibt es warm, wenn die Heizung ausfällt? Und lohnt sich die Nachtabsenkung?</p>
   <ul><li><b>Draußen:</b> Temperatur Tag und Nacht, ohne Sonne.</li><li><b>Nachts absenken um, von, bis:</b> Ihre Nachtabsenkung.</li></ul>
   <p><b>Lesen:</b> Links steht, wann es sich nur noch wie 16 °C anfühlt und wo nach drei Tagen Frost droht. Rechts steht, wie viel mehr Leistung die Heizung morgens braucht.</p>
   <p>Für einen Kessel zählt in der Jahrestabelle die Zeile „Heizwärme“, für eine Wärmepumpe „Strom der Wärmepumpe“. Dort bleibt von der Ersparnis oft wenig übrig.</p>
   <p class="h-tip">Hintergrund in ${NB(120, "Speichern und Dämpfen")}.</p>`},
-{id: "mould", g: "planen", t: "Schimmel an Ecken", tool: "mould", k: "wärmebrücke laibung balkon frsi 12,6", b: `
+{id: "mould", g: "feuchte", t: "Schimmel an Ecken", tool: "mould", k: "wärmebrücke laibung balkon frsi 12,6", b: `
   <p>An Ecken, Fensterlaibungen und Decken ist die Wand innen kälter als in der Fläche. Das Werkzeug rechnet dort die Temperatur bei 20 °C drinnen und −5 °C draußen.</p>
   <ul><li><b>Außenwand:</b> welcher Aufbau geprüft wird. Von der Wand müssen die Schichten bekannt sein, nicht nur der U-Wert.</li><li><b>Balkonplatte:</b> ankreuzen, wenn der Beton von innen nach außen durchläuft.</li></ul>
   <p><b>Lesen:</b> Unter 12,6 °C an der Oberfläche droht bei 50 % Raumfeuchte Schimmel. Der Kreis markiert die kälteste Stelle, die schwarze Linie die Grenze.</p>
   <p class="h-tip">Die Anschlüsse sind typische Beispiele, nicht genau Ihre. Mehr in ${NB(201, "Wärmebrücken-Details")}.</p>`},
-{id: "range", g: "planen", t: "Wie sicher ist die Heizlast?", tool: "range", k: "unsicherheit monte carlo blower door messen", b: `
+{id: "inner", g: "feuchte", t: "Innendämmung über Jahre", tool: "inner", k: "innendämmung schlagregen fassade austrocknen nass calciumsilikat kapillaraktiv dampfbremse holzfaser wufi delphin wta", b: `
+  <p>Trocknet eine von innen gedämmte Wand, oder wird sie von Jahr zu Jahr nasser? Die ${L("werkstatt", "Werkstatt")} prüft nur Tauwasser. Hier zählen auch Regen, Sonne und das Wasser, das im Mauerwerk wandert.</p>
+  <ul><li><b>Außenwand:</b> Von der Wand müssen die Schichten bekannt sein. Sonst eine Beispielwand nehmen, die Ihrer ähnelt.</li>
+  <li><b>Fassade:</b> die wichtigste Angabe. Ein Glas Wasser an die Wand schütten hilft: Perlt es ab, ist der Putz wasserabweisend. Wird die Stelle sofort dunkel, saugt er.</li>
+  <li><b>Lage und Niederschlag:</b> wie viel Schlagregen ankommt. Den Niederschlag Ihres Orts nennt der Deutsche Wetterdienst.</li>
+  <li><b>Jahre nach dem Dämmen:</b> Fünf reichen meist. „Weitere Jahre rechnen“ macht dort weiter, wo die Rechnung aufgehört hat.</li></ul>
+  <p><b>Lesen:</b> Rot ist die gedämmte Wand, Blau dieselbe Wand, wenn kein Regen an die Fassade kommt. Liegen beide weit auseinander, hilft zuerst ein Regenschutz.</p>
+  <ul><li>Unter 80 % Feuchte hinter der Dämmung wächst kein Schimmel.</li><li>Zwischen 80 und 95 % dürfen dort nur mineralische Stoffe sein, kein Holz, Gips oder Tapete.</li><li>Über 95 % ist es zu nass.</li></ul>
+  <p>Die Rechnung dauert am Rechner etwa eine Minute, am Handy mehrere. Bitte die Seite so lange offen lassen.</p>
+  <p class="h-tip">Das ersetzt keine Fachplanung, vor allem nicht bei Holzbalken in der Außenwand. Mehr in ${NB(111, "Feuchte über die Jahre")}.</p>`},
+{id: "range", g: "messen", t: "Wie sicher ist die Heizlast?", tool: "range", k: "unsicherheit monte carlo blower door messen", b: `
   <p>U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Das Werkzeug rechnet sie 300-mal mit zufällig veränderten Werten.</p>
   <ul><li><b>Je Bauteil:</b> „geschätzt“, „Aufbau bekannt“ oder „gemessen“.</li><li><b>Luftdichtheit n<sub>50</sub>:</b> „gemessen“ heißt, es gab einen Blower-Door-Test.</li></ul>
   <p><b>Lesen:</b> Zwischen den blauen Linien liegen 90 von 100 Rechnungen. Die Balken daneben zeigen, welches Nachmessen die Spanne am stärksten verkleinert.</p>
   <p class="h-tip">Selbst messen: ${NB(101, "U-Wert messen")}. Hintergrund: ${NB(301, "Unsicherheit der Heizlast")}.</p>`},
-{id: "use", g: "planen", t: "Verbrauch abgleichen", tool: "use", k: "gasrechnung heizöl kalibrieren anpassen zurücknehmen faktor", b: `
+{id: "use", g: "messen", t: "Verbrauch abgleichen", tool: "use", k: "gasrechnung heizöl kalibrieren anpassen zurücknehmen faktor", b: `
   <p>Passt die Rechnung zu Ihrer Gasrechnung?</p>
   <ol><li>Verbrauch eines Jahres eintragen, am besten das Mittel aus drei Jahren, und die Einheit wählen.</li>
   <li>Ankreuzen, ob Warmwasser darin steckt, und „Rechnen“ klicken.</li>
@@ -156,35 +173,91 @@ const TOPICS = [
   <p><b>Lesen:</b> Wo die rote Linie die gestrichelte trifft, stimmen Rechnung und Verbrauch überein. Darunter steht, um wie viel Grad die Räume dafür kühler oder wärmer sein müssten als in der Norm.</p>
   <p>Die Anpassung gilt nur für die Zahlen oben. Zurück geht es mit „Zurücknehmen“ unter den Kennzahlen. Der Fahrplan rechnet weiter ohne sie.</p>
   <p class="h-tip">Mehr in ${NB(330, "Energiesignatur aus dem Verbrauch")}.</p>`},
-{id: "hp", g: "planen", t: "Wärmepumpe und PV", tool: "hp", k: "photovoltaik batterie schall nachbar heizstab bivalenzpunkt jahresarbeitszahl eigenverbrauch autarkie", b: `
+{id: "data", g: "messen", t: "Eigene Messdaten auswerten", tool: "data", k: "logger csv sensor thermometer wärmeflussplatte home assistant dwd wetterdienst wärmezähler u-wert messen zeitkonstante spalten", b: `
+  <p>Aus eigenen Messwerten folgt, wie gut eine Wand oder das ganze Haus wirklich ist. Zum Ausprobieren simuliert „Beispiel“ eine Messung in Ihrem Haus.</p>
+  <ol><li>Wählen, was Sie wissen möchten.</li>
+  <li>„Messdateien öffnen“: eine oder mehrere CSV-Dateien, zum Beispiel eine je Fühler. Die Zeiten bringt das Werkzeug zusammen.</li>
+  <li>In der Tabelle prüfen, was jede Spalte misst. Die Seite rät nach dem Namen. Bei der Heizung auch die Einheit prüfen.</li>
+  <li>Zeitraum eingrenzen, wenn etwas gestört hat, und „Auswerten“ klicken.</li></ol>
+  <h4>U-Wert einer Wand</h4>
+  <ul><li><b>Mit Wärmeflussplatte:</b> dazu ein Fühler auf jeder Seite der Wand. Das ist genau, die Platte gibt es auch zu leihen.</li>
+  <li><b>Mit drei Thermometern:</b> Raumluft, Wandoberfläche innen, Außenluft. Das reicht für ungedämmte Wände, für gedämmte nicht.</li>
+  <li>Am besten an einer Nordwand, nicht hinter Möbeln, Heizkörpern oder in Ecken. Die Fühler vorher nebeneinander legen und vergleichen.</li></ul>
+  <h4>Das ganze Haus</h4>
+  <ul><li><b>Raumtemperatur</b> aus einem oder mehreren Räumen und <b>Außentemperatur</b>.</li>
+  <li><b>Heizleistung</b> vom Wärmezähler oder der Wärmepumpe. Gemeint ist die Wärme, nicht der Strom. Ein Gaszähler geht auch, gerechnet wird mit 90 % Nutzungsgrad.</li>
+  <li><b>Sonnenstrahlung</b> macht es genauer. Stündliche Werte für Stationen in ganz Deutschland gibt es kostenlos beim <a href="https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/" target="_blank">Deutschen Wetterdienst</a>, auch die Außentemperatur. Die Zip-Datei entpacken und die Datei „produkt_…“ öffnen.</li>
+  <li>Eine Nachtabsenkung während der Messung hilft, weil sie zeigt, wie viel das Haus speichert.</li></ul>
+  <p><b>Lesen:</b> Rote Marken heißen, dass die Messung noch zu kurz oder zu unruhig ist. Neben jedem Ergebnis steht, was die Gebäudedatei annimmt.</p>
+  <p class="h-tip">Die Dateien werden nicht gespeichert. „Oben mit diesem U-Wert rechnen“ stellt nur den Regler oben. Hintergrund in ${NB(101, "U-Wert messen")} und ${NB(331, "Hausmodell aus Messdaten")}.</p>`},
+{id: "heat", g: "heizen", t: "Heizungen im Vergleich", tool: "heat", k: "gaskessel wärmepumpe hybrid pellets fernwärme heizungstausch kfw 458 förderung biotreppe co2-preis amortisation lohnt", b: `
+  <p>Der alte Kessel muss raus. Was kostet welche neue Heizung in Ihrem Haus über die Jahre, und wie viel CO₂ verursacht sie?</p>
+  <ol><li>Heizungen ankreuzen, die infrage kommen. Fernwärme nur, wenn es ein Netz gibt.</li>
+  <li>Anschaffung, Wartung und Preise prüfen. Voreingestellt sind grobe Richtwerte für ein Einfamilienhaus, Angebote sind besser. Größere Heizkörper für die Wärmepumpe rechnet das Werkzeug selbst dazu.</li>
+  <li>Angaben zur Förderung wählen und auf „Heizungen vergleichen“ klicken.</li></ol>
+  <p><b>Lesen:</b> Im Balken ist hell die Anschaffung nach Förderung, kräftig der Betrieb. Im Liniendiagramm hat sich die teurere Heizung bezahlt gemacht, sobald ihre Linie die andere kreuzt. „Summe je nach CO₂-Preis“ zeigt die Spanne vom niedrigen bis zum hohen Szenario.</p>
+  <ul><li><b>Gaskessel:</b> bekommt keine Förderung und muss ab 2029 einen wachsenden Anteil Biogas verbrennen.</li>
+  <li><b>Gas-Hybrid:</b> Eine kleine Wärmepumpe heizt fast immer, der Kessel hilft bei Kälte. Die Heizkörper bleiben, wie sie sind.</li>
+  <li><b>Antrag:</b> Klimabonus und Kostengrenze sinken ab Februar 2027 jedes halbe Jahr. Erst den Antrag stellen, dann den Auftrag fest erteilen.</li>
+  <li><b>Wärmepumpe aus der EU:</b> Für andere soll die Förderung 2027 um 15 Punkte sinken. Gerechnet wird mit dem 1. Juli 2027, das ist erst ein Entwurf.</li></ul>
+  <p>Mit „nach den Maßnahmen“ sehen Sie den Vergleich im sanierten Haus. Die Sanierung selbst ist in den Summen nicht enthalten.</p>
+  <img class="h-schema" src="schema_hybrid.svg" alt="Hydraulikschema der Gas-Hybridheizung: Die Wärmepumpe wärmt den Rücklauf vor, der Gaskessel heizt nach">
+  <p class="h-tip">Größe, Schall und Strom der Wärmepumpe: ${L("hp", "Wärmepumpe und PV")}. Hintergrund in ${NB(440, "Heizungen im Vergleich")}.</p>`},
+{id: "hp", g: "heizen", t: "Wärmepumpe und PV", tool: "hp", k: "photovoltaik batterie schall nachbar heizstab bivalenzpunkt jahresarbeitszahl eigenverbrauch autarkie", b: `
   <p>Welche Größe passt, was hört der Nachbar, und wie viel Strom kommt vom Dach?</p>
   <ul><li><b>Leistung bei A2/W35:</b> leer lassen, dann schlägt die Rechnung eine vor.</li>
   <li><b>Schallleistung nachts:</b> steht im Datenblatt. Mit Abstand, Aufstellung und Gebiet wird daraus der Pegel am Nachbarfenster.</li>
   <li><b>Photovoltaik, Batterie, Haushaltsstrom:</b> 0 eintragen, was es nicht gibt.</li><li><b>Preise:</b> gelten nur für dieses Werkzeug.</li></ul>
   <p><b>Lesen:</b> Unter dem Bivalenzpunkt reicht die Wärmepumpe nicht mehr allein, dann hilft der Heizstab. Ist der Vorlauf höher als 55 °C, lohnt sich ein Blick auf den Raum, der ihn bestimmt.</p>
-  <p class="h-tip">Ob auch Rohre und Heizkörper passen, zeigt ${L("hb", "Wärmepumpe und Abgleich")}. Mehr in ${NB(410, "Wärmepumpe im Bestand")} und ${NB(411, "Wärmepumpe und PV")}.</p>`},
-{id: "hb", g: "planen", t: "Wärmepumpe und Abgleich", tool: "hb", k: "hydraulischer abgleich volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät", b: `
-  <p>Passt das Wasser der Heizkreise zur Wärmepumpe? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen.</p>
+  <p class="h-tip">Ob auch Rohre und Heizkörper passen, zeigt ${L("hb", "Hydraulischer Abgleich")}. Mehr in ${NB(410, "Wärmepumpe im Bestand")} und ${NB(411, "Wärmepumpe und PV")}.</p>`},
+{id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät", b: `
+  <p>Bekommt jeder Heizkörper das Wasser, das er braucht? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel.</p>
   <ol><li>Zuerst ${L("heizkoerper", "Heizkörper und Stränge eintragen")}, falls das Haus noch keine hat.</li>
-  <li>Wählen, wo das Innengerät steht. So lassen sich Geschosse vergleichen, ohne das Haus zu ändern.</li>
+  <li>Wärmeerzeuger wählen: Wärmepumpe oder Gas-Brennwertkessel. Spreizung und Restförderhöhe springen auf übliche Werte.</li>
+  <li>Wählen, wo das Gerät steht. So lassen sich Geschosse vergleichen, ohne das Haus zu ändern.</li>
   <li>Den Rest dürfen Sie leer lassen. Mindestvolumenstrom und Restförderhöhe stehen im Datenblatt.</li></ol>
   <h4>Lesen</h4>
-  <ul><li><b>Vier Marken oben:</b> Rot heißt, daran scheitert es. Die Liste darunter sagt, was hilft.</li>
+  <ul><li><b>Marken oben:</b> Rot heißt, daran scheitert es. Die Liste darunter sagt, was hilft.</li>
   <li><b>Strangschema:</b> Unter jedem Heizkörper stehen Volumenstrom und Ventilwert k<sub>v</sub>. Dicke Linien sind dicke Rohre. Gelb heißt enges Rohr oder kritisches Ventil.</li>
-  <li><b>„Einstellwerte aller Ventile“</b> aufklappen: Mit dem k<sub>v</sub>-Wert findet man in der Tabelle des Herstellers die Voreinstellung.</li></ul>
+  <li><b>„Einstellwerte aller Ventile“</b> aufklappen: Mit dem k<sub>v</sub>-Wert findet man in der Tabelle des Herstellers die Voreinstellung.</li>
+  <li><b>Gaskessel:</b> Unter etwa 49 °C Rücklauf kondensiert Wasserdampf aus dem Abgas, das ist der Brennwert. Der Wirkungsgrad bezieht sich auf den Heizwert und darf deshalb über 100 % liegen.</li></ul>
   <p class="h-tip">Ein Heizkörper am Hahnblock: ${L("bypass", "so geht es")}. Hintergrund in ${NB(412, "Wärmepumpe und hydraulischer Abgleich")}.</p>`},
-{id: "air", g: "planen", t: "Lüftung", tool: "air", k: "fenstertausch lüftungskonzept din 1946-6 feuchte schimmel personen", b: `
+{id: "dhw", g: "heizen", t: "Warmwasser und Zirkulation", tool: "dhw", k: "zirkulationspumpe legionellen speicher boiler zeitschaltuhr taster warmhalteverlust trinkwasser hygiene dusche rohre dämmen w 551", b: `
+  <p>Wie viel Wärme verlieren Speicher und Rohre, wie lange muss die Pumpe laufen, und ist das Wasser heiß genug?</p>
+  <ul><li><b>Speicher:</b> Die Klasse steht auf dem Energielabel. Genauer ist der Warmhalteverlust aus dem Datenblatt. Aus kWh je 24 Stunden werden Watt, wenn man mit 42 malnimmt.</li>
+  <li><b>Leitung bis zum fernsten Hahn:</b> der einfache Weg, meist bis zur Dusche ganz oben. Den Rückweg der Zirkulation ergänzt die Rechnung.</li>
+  <li><b>Zirkulationspumpe:</b> Eine kleine Pumpe am Speicher, die warmes Wasser im Kreis führt. Kommt an jedem Hahn sofort warmes Wasser, haben Sie wahrscheinlich eine.</li>
+  <li><b>Zeitschaltuhr:</b> Stunden antippen, in denen die Pumpe läuft.</li></ul>
+  <h4>Lesen</h4>
+  <ul><li><b>Wohin die Wärme geht:</b> Blau kommt am Hahn an, Rot geht unterwegs verloren.</li>
+  <li><b>Die Leitung über den Tag:</b> Steht die Pumpe, kühlt das Wasser im Rohr aus. Im grauen Band zwischen 25 und 45 °C vermehren sich Legionellen.</li>
+  <li><b>Hygiene:</b> Rot heißt, eine Regel ist verletzt. Sparen Sie an Laufzeit und Dämmung, nicht an den 60 °C im Speicher.</li>
+  <li><b>Was spart wie viel:</b> Jede Maßnahme allein gegen heute, der blaue Balken alle zusammen, die sich in 30 Jahren bezahlt machen.</li></ul>
+  <p>Gas- und Strompreis kommen von oben. Verluste in beheizten Räumen zählen im Winter als Heizwärme.</p>
+  <p class="h-tip">Hintergrund in ${NB(430, "Trinkwarmwasser")}. Einen Sparduschkopf rechnen die ${L("hebel", "Kleinen Hebel")}.</p>`},
+{id: "air", g: "feuchte", t: "Lüftung", tool: "air", k: "fenstertausch lüftungskonzept din 1946-6 feuchte schimmel personen", b: `
   <p>Neue Fenster machen das Haus dicht. Reicht die Luft durch die Fugen noch gegen Schimmel?</p>
   <ul><li><b>Personen, Feuchte am Tag:</b> Leer gelassen rechnet das Werkzeug mit 2 kg je Person.</li>
   <li><b>Luftdichtheit n<sub>50</sub>:</b> steht aus der Gebäudedatei da. Nach einem Fenstertausch einen kleineren Wert probieren.</li></ul>
   <p><b>Lesen:</b> Liegt im ersten Bild eine farbige Linie über der gestrichelten, ist in diesem Monat Schimmel möglich. Rechts steht, wie viel Luft die Fugen bringen und wie viel nötig ist.</p>
   <p class="h-tip">Mehr in ${NB(420, "Lüftung und Wärmerückgewinnung")}.</p>`},
-{id: "report", g: "planen", t: "Bericht drucken", tool: "report", k: "pdf drucken energieberater export", b: `
+{id: "cellar", g: "feuchte", t: "Keller lüften, ja oder nein?", tool: "cellar", k: "kellerlüftung taupunkt sommer kondenswasser tauwasser muffig entfeuchter hygrometer", b: `
+  <p>Trocknet Lüften den Keller gerade, oder macht es ihn nasser? Die Antwort erscheint sofort beim Eintippen, auch am Handy im Keller.</p>
+  <ol><li>Temperatur und Feuchte im Keller und draußen im Schatten messen. Ein Thermometer mit Feuchteanzeige für etwa 15 € genügt.</li>
+  <li>Alle vier Werte unter „Jetzt“ eintragen. Wer die kälteste Wand messen kann, trägt sie mit ein.</li>
+  <li>Für den Überblick übers Jahr die Angaben darunter prüfen und „Kellerjahr rechnen“ klicken.</li></ol>
+  <p><b>Warum nicht einfach die Feuchte vergleichen?</b> Warme Luft enthält bei gleicher Prozentzahl viel mehr Wasser. 27 °C und 50 % draußen sind im 16 °C kühlen Keller fast 100 %. Entscheidend ist der Taupunkt: Lüften trocknet, wenn er draußen tiefer liegt als im Keller.</p>
+  <h4>Lesen</h4>
+  <ul><li><b>Tabelle nach Monat und Uhrzeit:</b> gelb trocknet, blau macht feucht. Nachts ist es etwas besser als mittags, der Monat zählt aber mehr.</li>
+  <li><b>Bild:</b> Über der gestrichelten Linie kann an der kältesten Wand Schimmel wachsen.</li>
+  <li><b>Wasser aus Wänden und Boden</b> kennt niemand genau. Probieren Sie einen kleinen und einen großen Wert. Bleibt die Reihenfolge der Gewohnheiten gleich, ist sie verlässlich.</li></ul>
+  <p class="h-tip">Stehen Pfützen im Keller oder blüht Salz aus der Wand, hilft Lüften nicht. Dann muss die Abdichtung geprüft werden. Mehr in ${NB(621, "Keller und Sockel")}.</p>`},
+{id: "report", g: "bericht", t: "Bericht drucken", tool: "report", k: "pdf drucken energieberater export", b: `
   <ol><li>Titel, Bearbeiter und Anmerkungen eintragen, wenn Sie mögen.</li>
   <li>„Fehlendes rechnen“ rechnet alle Werkzeuge mit den Angaben, die gerade dort stehen. Das dauert eine Weile. Den Verbrauch müssen Sie selbst eintragen.</li>
   <li>„Bericht drucken“ öffnet den Druckdialog. Dort lässt sich der Bericht als PDF speichern.</li></ol>
   <p>Der Bericht enthält Grundrisse, Bauteile, Heizlast je Raum und jedes gerechnete Werkzeug mit Erklärung. „Kleine Hebel“ und die Regler oben sind nicht dabei.</p>`},
-{id: "hebel", g: "planen", t: "Kleine Hebel", at: "lv-box", open: ["lv-box"], k: "sparen ohne sanierung duschkopf rohre dämmen nachtabsenkung", b: `
+{id: "hebel", g: "sanieren", t: "Kleine Hebel", at: "lv-box", open: ["lv-box"], k: "sparen ohne sanierung duschkopf rohre dämmen nachtabsenkung", b: `
   <p>Was bringt es, ohne große Sanierung: ein Grad weniger, Rohre dämmen, neue Pumpe, Duschkopf? Heizung, Personen, Rohrlängen und Preise eintragen, dann „Kleine Hebel rechnen“.</p>
   <p><b>Lesen:</b> Oben steht, was eine eingesparte Kilowattstunde am wenigsten kostet. Jeder Hebel ist allein gerechnet, der erste Satz nennt die Ersparnis aller zusammen.</p>`},
 // ---- plans, parts, radiators ---------------------------------------------------------------------------------
@@ -245,6 +318,7 @@ const WORDS = [["Arbeitszahl, Jahresarbeitszahl", "Wärme, die eine Wärmepumpe 
   ["BEG, KfW 458, iSFP", "Bundesförderung für effiziente Gebäude, ihr Zuschuss für neue Heizungen und der geförderte individuelle Sanierungsfahrplan."],
   ["Bivalenzpunkt", "Außentemperatur, unter der die Wärmepumpe allein nicht mehr reicht."],
   ["Endenergie, Klasse", "Gekaufte Energie (Gas, Strom) je Jahr und Quadratmeter Wohnfläche. A+ ist die beste Klasse, H die schlechteste."],
+  ["Gas-Hybrid", "Kleine Wärmepumpe und Gaskessel in einer Heizung. Die Wärmepumpe läuft fast immer, der Kessel hilft bei Kälte."],
   ["f<sub>Rsi</sub>", "Temperaturfaktor der kältesten Stelle: 1 heißt so warm wie der Raum, 0 so kalt wie draußen. Gefordert sind mindestens 0,70."],
   ["Heizlast", "Leistung, die das Haus am kältesten Tag der Norm braucht, um warm zu bleiben, in Kilowatt (kW)."],
   ["Heizstab", "Elektrische Zusatzheizung der Wärmepumpe."],
@@ -270,6 +344,10 @@ const plain = t => t.replace(/<[^>]*>/g, "");
 const ALL = [...WORDS, ...MORE].sort((a, b) => plain(a[0]).localeCompare(plain(b[0]), "de"));
 TOPICS.find(t => t.id === "begriffe").b = `<dl>${ALL.map(([w, t]) => `<dt>${w}</dt><dd>${t}</dd>`).join("")}</dl>`;
 
+// which tool for which question, from the groups
+const topicsOf = g => TOPICS.filter(t => t.g === g);
+TOPICS.find(t => t.id === "planen").b += `<h4>Welches Werkzeug?</h4><ul>${TOOL_GROUPS.map(([g, t, q]) => `<li><b>${t}:</b> ${q}<br>${topicsOf(g).map(x => L(x.id, x.t)).join(", ")}</li>`).join("")}</ul>`;
+
 // topics that contain every word of the query, hits in the title first
 const fold = t => t.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
 for (const t of TOPICS) { t.head = fold(plain(t.t)); t.all = fold(`${plain(t.t)} ${t.k || ""} ${plain(t.b)}`); t.near = fold(`${plain(t.t)} ${t.k || ""}`); }
@@ -281,7 +359,7 @@ const link = t => `<li>${L(t.id, t.t)}</li>`;
 // table of contents, or the hits of a search
 function list(q = "") {
   if (q.trim()) { const r = search(q); return r.length ? `<ul class="h-list">${r.map(link).join("")}</ul>` : `<p>Nichts gefunden. Versuchen Sie ein kürzeres Wort.</p>`; }
-  return GROUPS.map(([g, t]) => `<h3>${t}</h3><ul class="h-list">${TOPICS.filter(x => x.g === g).map(link).join("")}</ul>`).join("");
+  return GROUPS.map(([g, t]) => `<h3>${t}</h3><ul class="h-list">${topicsOf(g).map(link).join("")}</ul>`).join("");
 }
-return {GROUPS, TOPICS, WORDS, list, get: id => TOPICS.find(t => t.id === id)};
+return {GROUPS, TOOL_GROUPS, TOPICS, WORDS, list, get: id => TOPICS.find(t => t.id === id)};
 })();

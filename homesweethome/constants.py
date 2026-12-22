@@ -264,6 +264,16 @@ HP_MIN_FLOW = 0.08
 #: 56 kPa at the highest flow), and the usual horizontal way from the outdoor to the indoor unit, m.
 HP_HEAD = 45e3
 HP_LINE = 5.0
+#: Wall-hung condensing gas boilers: pressure the built-in pump has left for the circuits, Pa (Vaillant
+#: ecoTEC plus 250 mbar at the nominal flow, newer data sheets 150 to 220 mbar at 21 and 26 kW), spread at
+#: the nominal flow, K, and the largest flow without a hydraulic separator, m^3/h, by power in kW
+#: (Viessmann Vitodens 200-W, planning guide). An overflow valve inside replaces a least flow.
+BOILER_HEAD = 25e3
+BOILER_SPREAD = 20.0
+BOILER_MAX_FLOW = ((19.0, 1.2), (26.0, 1.4), (float("inf"), 1.6))
+#: Flue gas of a condensing boiler above its return, K, and highest usual supply temperature of radiators, degC.
+BOILER_APPROACH = 5.0
+BOILER_THETA_MAX = 75.0
 
 # --- Renovation planning: energy, primary energy, emissions -----------------
 #: Non-renewable primary energy factors (GEG, now GModG, Anlage 4).
@@ -272,6 +282,10 @@ PRIMARY_ENERGY_FACTOR = {"gas": 1.1, "oel": 1.1, "strom": 1.8, "holz": 0.2}
 #: energy (GEG/GModG Anlage 9: gas 240, oil 310, grid electricity 560,
 #: wood 20 g/kWh).
 CO2_FACTOR = {"gas": 0.240, "oel": 0.310, "strom": 0.560, "holz": 0.020}
+#: Assumed emission factors of coming years in kg/kWh, linear between (year, value) and constant
+#: outside: electricity from today's factor to 0.05 in 2045; district heating from 0.20 (assumed mean
+#: today) to 0.05 as the Wärmeplanungsgesetz asks for 30 % renewable heat from 2030, 80 % from 2040.
+CO2_PATH = {"strom": [(2025, 0.560), (2045, 0.05)], "fernwaerme": [(2025, 0.20), (2045, 0.05)]}
 #: Upper limits of the energy efficiency classes of residential buildings,
 #: final energy in kWh/(m^2 a) (GEG/GModG Anlage 10); above the last: H.
 EFFICIENCY_CLASSES = [("A+", 30.0), ("A", 50.0), ("B", 75.0), ("C", 100.0), ("D", 130.0),
@@ -412,6 +426,21 @@ DHW_STORAGE_MIN = 60.0
 DHW_RETURN_MIN = 55.0
 DHW_LARGE_STORAGE = 400.0
 DHW_PIPE_VOLUME_LIMIT = 3.0
+#: Longest time per day the circulation pump of a hygienically sound installation
+#: may stand still, h (DVGW W 551), and the largest temperature drop between the
+#: outlet of the storage tank and the circulation return, K.
+DHW_PUMP_OFF_MAX = 8.0
+DHW_LOOP_DROP = 5.0
+#: Lowest storage temperature of a small installation without circulation and with
+#: at most 3 l in the pipe, degC (DVGW, Energiesparen bei der Warmwasserbereitung).
+DHW_STORAGE_MIN_SMALL = 50.0
+#: Range in which Legionella multiply in water, degC (Umweltbundesamt).
+LEGIONELLA_RANGE = (25.0, 45.0)
+#: Upper limit of the standing loss S (W) of a hot water storage tank by energy
+#: class, S = a + b V^0.4 with V in litres (EU regulation 812/2013, Annex II,
+#: Table 2). Class C is the worst that may be sold since 26.09.2017 (814/2013).
+STORAGE_CLASS_LOSS = {"A+": (5.5, 3.16), "A": (8.5, 4.25), "B": (12.0, 5.93), "C": (16.66, 8.33),
+                      "D": (21.0, 10.33), "E": (26.0, 13.66), "F": (31.0, 16.66)}
 
 # --- Subsidies (BEG, Stand der Richtlinien vom 20.07.2026) -------------------
 #: BEG Einzelmaßnahmen (BAFA), envelope, system technology and heating
@@ -429,17 +458,24 @@ BEG_EM_MIN_INVEST = 300.0
 #: occupiers replacing an old fossil heating; minus 4 points every half year
 #: from 01.02.2027, gone for applications from 01.08.2028), income bonus by
 #: taxable household income (EUR; one child under 18 lowers the income by
-#: 10000 EUR once), largest total rate and eligible cost of the first dwelling
-#: (minus 750 EUR every half year from 01.02.2027).
+#: 10000 EUR once), largest total rate (income up to the limit; everyone else) and
+#: eligible cost of the first dwelling (minus 750 EUR every half year from 01.02.2027).
+#: The two largest rates: KfW, Merkblatt 458, Stand 09/2026.
 KFW458_BASE = 0.30
 KFW458_CLIMATE_BONUS = 0.16
 KFW458_INCOME_BONUS = [(30000.0, 0.40), (40000.0, 0.30), (50000.0, 0.10)]
 KFW458_CHILD_INCOME_REDUCTION = 10000.0
-KFW458_MAX_RATE = 0.80
+KFW458_MAX_RATE = [(30000.0, 0.80), (float("inf"), 0.70)]
 KFW458_COST_CAP = (28000.0, 15000.0, 8000.0)
 KFW458_STEP_START = "2027-02-01"
 KFW458_CLIMATE_BONUS_STEP = 0.04
 KFW458_COST_CAP_STEP = 750.0
+#: Base rate for heat pumps not made in the EU or an associated country, from this date:
+#: BEG EM vom 17.08.2026, Nr. 8.4.1 c and 8.4.6, halves the base rate of heat pumps in 2027 and
+#: gives 15 points back for an EU origin. The date is that of the draft of 18.11.2026 and
+#: not final (state of December 2026).
+KFW458_BASE_HP_NON_EU = 0.15
+KFW458_HP_ORIGIN_START = "2027-07-01"
 
 # --- Ventilation of dwellings (DIN 1946-6:2019-12, UBA) -----------------------
 #: Total outside air flow of a dwelling for nominal ventilation in m^3/h,
@@ -544,6 +580,10 @@ B_U_GUIDE = {"dachraum": 0.9, "keller": 0.5, "keller_fenster": 0.8}
 #: average method (final value vs. 24 h earlier, first vs. last part).
 ISO9869_MIN_DURATION = 72*3600.0
 ISO9869_TOLERANCE = 0.05
+#: Total error of the heat flow meter method (ISO 9869-1:2014, 9): calibration 5 %, contact
+#: 5 %, isotherms 3 %, changing temperatures and heat flow 10 %, temperature
+#: difference 5 %, as root of the sum of squares.
+ISO9869_UNCERTAINTY = 0.14
 
 # --- Second round of the small levers ------------------------------------------
 #: Sum of the minor loss coefficients of a crack, entry 0.5 and exit 1.0, in

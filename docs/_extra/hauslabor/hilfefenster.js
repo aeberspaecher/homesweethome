@@ -53,7 +53,7 @@ function close() {
 function go() {
   const t = get(now), el = $(t.at || "t-" + t.tool), sec = el.closest("section.band");
   if (sec && sec._open) sec._open();
-  if (t.tool) window.HL.openTool(t.tool);
+  if (t.tool) window.HL.openTool(t.tool); else window.HL.showGroup(t.g);
   for (const id of t.open || []) $(id).open = true;
   if (matchMedia("(max-width:859px)").matches) size(true);        // the sheet would hide the place
   const seen = el.getClientRects().length ? el : $("tools-missing").getClientRects().length && t.tool ? $("tools-missing") : sec;
