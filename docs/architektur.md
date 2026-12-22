@@ -378,6 +378,12 @@ nach Änderungen an den Beispielhäusern neu laufen lassen.
 Die Abschnitte stehen nach Häufigkeit der Nutzung: Regler, Planen, Heizkörper, Grundrisse und Bauteile,
 Aufbau-Werkstatt, Jahr, Varianten, Kosten über die Jahre, Gebäudedatei. Die Leiste oben bleibt beim Rollen stehen,
 am Rechner auch das Bild des Hauses mit den Kennzahlen. „Haus“ und „Mehr“ klappen in der Leiste die selteneren Abschnitte auf.
+Jedes Thema mit eigener Überschrift ist ein eigener Abschnitt (`section.band`) auf dunklerem Grund, der als Streifen
+dazwischen steht. Alle Abschnitte unter den Reglern lassen sich einklappen; unter der Überschrift steht dann die wichtigste
+Zahl (`brief` in `index.html`, Absatz `kz-…`). Bis 860 px Breite starten nur Regler, Hinweise und „Planen“ offen, am Rechner
+alles außer Werkstatt, Kosten und Editor. Was man selbst auf- oder zuklappt, merkt sich der Browser; Sprünge aus Leiste,
+Hinweisen, Hilfe und Adresse öffnen ihren Abschnitt nur für diesen Besuch. Farben stehen als `light-dark()` in `:root`:
+Neue Zeichnungen nehmen diese Variablen, damit sie auch im dunklen Theme lesbar sind.
 Ein Knopf oder Link mit `data-go="hb"` öffnet von überall das Werkzeug mit diesem Schlüssel, die Adresse `#t-hb` tut dasselbe.
 
 Schieberegler, Kosten über die Jahre und Variantenvergleich rechnet die Seite selbst in

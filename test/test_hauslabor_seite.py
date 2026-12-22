@@ -63,6 +63,20 @@ def test_sections_that_follow_the_sliders_name_the_configuration():
     assert 'insertAdjacentHTML("afterbegin", conf)' in TOOLS
 
 
+def test_every_section_can_be_folded_to_its_heading_and_key_figure():
+    main = INDEX[INDEX.index("<main>"):INDEX.index("</main>")]
+    sections = re.findall(r'<section class="band" id="([\w-]+)"(.*?)</section>', main, re.S)
+    assert len(sections) == main.count("<section") > 10
+    for name, body in sections:
+        if name == "regler":
+            continue
+        # one topic, one section: a second heading would be hidden with the first
+        assert body.count("<h2") == 1, name
+        line = re.search(rf'</h2>\s*<p class="kurz" id="kz-{name}">(.*?)</p>', body)
+        assert line, name
+        assert line.group(1) or f'brief("{name}"' in INDEX, name
+
+
 def test_every_house_is_a_template_of_the_editor():
     # the list is filled from the houses in data.js; its keys are the file names of the YAML files in the bundle
     assert re.search(r'\$\("ed-bsp"\)\.insertAdjacentHTML\("beforeend", Object\.entries\(H\)', INDEX)

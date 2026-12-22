@@ -328,7 +328,7 @@ const TOPICS = [
   <li><b>„Zu diesem Haus fehlt die Gebäudedatei“:</b> Das Haus stammt aus einer älteren Fassung oder aus <code>save_house</code>. YAML-Datei neu öffnen oder im Editor rechnen.</li>
   <li><b>Das Ergebnis ist weg:</b> Eine Angabe, das Haus oder das Klimajahr hat sich geändert. Neu rechnen.</li>
   <li><b>Regler ändern, aber „Planen“ bleibt gleich:</b> Das ist Absicht, siehe ${L("planen", "So funktioniert „Planen“")}.</li>
-  <li><b>Ein Abschnitt zeigt nur die Überschrift:</b> Er ist eingeklappt, rechts steht „Aufklappen“.</li>
+  <li><b>Ein Abschnitt zeigt nur die Überschrift:</b> Er ist eingeklappt. Ein Tipp auf die Überschrift klappt ihn auf. Am Handy starten alle Abschnitte so, außer Reglern, Hinweisen und „Planen“; unter der Überschrift steht die wichtigste Zahl.</li>
   <li><b>Das eigene Haus fehlt:</b> Es liegt nur in dem Browser, in dem Sie es angelegt haben, siehe ${L("speichern", "Speichern")}.</li></ul>`},
 {id: "begriffe", g: "rest", t: "Begriffe", k: "glossar abkürzung wörterbuch", b: ""},
 ];

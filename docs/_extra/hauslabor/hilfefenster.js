@@ -86,12 +86,12 @@ function button(id) {
   return b;
 }
 const heading = text => [...document.querySelectorAll("main h2")].find(h => h.textContent.trim() === text);
-// headings the page rewrites or folds: beside them, the others: inside
+// beside the headings of the sections, which the page folds, and inside those of the tools
 for (const [h, id] of [[$("j-title"), "jahr"], [heading("Kosten über die Jahre"), "kosten"], [heading("Planen"), "planen"], [heading("Grundrisse"), "grundrisse"],
-  [heading("Heizkörper und Heizkreise"), "heizflaechen"], [heading("Aufbau-Werkstatt"), "werkstatt"], [heading("Varianten vergleichen"), "varianten"], [heading("Gebäudedatei bearbeiten"), "editor"]]) if (h) {
+  [heading("Heizkörper und Heizkreise"), "heizflaechen"], [heading("Aufbau-Werkstatt"), "werkstatt"], [heading("Varianten vergleichen"), "varianten"], [heading("Gebäudedatei bearbeiten"), "editor"],
+  [heading("Bauteile und Materialien"), "bauteile"], [heading("Heizwärme je Monat"), "verluste"]]) if (h) {
   h.style.flex = "0 1 auto"; h.after(button(id));
 }
-for (const [h, id] of [[heading("Bauteile und Materialien"), "bauteile"], [heading("Heizwärme je Monat"), "verluste"]]) if (h) h.append(button(id));
 for (const p of document.querySelectorAll("#panels > .tool")) { const id = p.id.slice(2); if (get(id)) p.querySelector("h3").append(button(id)); }
 // at the top of forms that unfold
 const line = (el, ids) => {
