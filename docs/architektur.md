@@ -393,6 +393,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
 | Wärmepumpe und Abgleich | `heat_pump_circuits` | `hvac.placement`, `hvac.system`; braucht `heating`, das Formular darüber trägt es ein |
+| Warmwasser und Zirkulation | `dhw.hot_water` | `dhw` (Speicher, Rohr über den Tag), `hvac.heat_pump`, DVGW W 551; hängt nicht an der Hülle |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
 | Kleine Hebel (nicht im Bericht) | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
 

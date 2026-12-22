@@ -21,7 +21,7 @@ Python objects:
 * `tool` answers one of the planning questions of `homesweethome.planning`
   (renovation roadmap, summer, thermal bridges, spread of the heat load,
   consumption, heat pump, ventilation) or of `homesweethome.thermal_response`
-  (heat wave, cooling down and heating up) for a building file.
+  (heat wave, cooling down and heating up) or `homesweethome.dhw` (hot water) for a building file.
 
 Everything runs on the user's device; nothing is sent anywhere.
 
@@ -258,7 +258,8 @@ def tool(name, text, params="{}"):
         "summer", "cold_corners", "heat_load_range", "consumption_check",
         "heat_pump_check", "heat_pump_circuits", "ventilation_check" or
         "small_levers" (functions of `homesweethome.planning`), "heat_week" or
-        "cooling_down" (`homesweethome.thermal_response`), or for the roadmap "plan_state" (evaluates one
+        "cooling_down" (`homesweethome.thermal_response`), "hot_water"
+        (`homesweethome.dhw`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders".
     text : str
         The building as YAML or JSON.
@@ -274,7 +275,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import planning, thermal_response
+    from . import dhw, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -287,6 +288,8 @@ def tool(name, text, params="{}"):
             else:
                 r = planning.order_result(planner, **p.get("horizon", {}))
             return json.dumps(_clean(r), ensure_ascii=False)
+        if name == "hot_water":                         # the measures on the envelope do not change it
+            return json.dumps(_clean(dhw.hot_water(_building(text), **p)), ensure_ascii=False)
         dynamic = name in ("heat_week", "cooling_down")
         if not dynamic and name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
                         "heat_pump_check", "heat_pump_circuits", "ventilation_check", "small_levers"):
