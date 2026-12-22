@@ -142,6 +142,17 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
 input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
 .ws-top .chk{display:flex;align-items:center;align-self:end;font-size:15px}
 .ws-top .chk input{width:22px;margin:0;flex:none}
+.hf-c{border:1px solid var(--line);border-radius:10px;padding:4px 14px 14px;margin:0 0 14px;min-width:0}
+.hf-c legend{font-weight:700;padding:0 6px}
+.hf-s{border-top:1px solid var(--line);padding:10px 0 12px}
+.hf-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:end;padding:6px 0}
+.hf-row label{font-size:13px;font-weight:600;max-width:100%}
+.hf-row input,.hf-row select{width:100%;min-height:40px;margin-top:2px}
+.hf-row .chk{display:flex;align-items:center;gap:6px;min-height:40px}
+.hf-row .chk input{width:20px;margin:0}
+.hf-n{width:1.4em;align-self:end;line-height:40px;color:var(--mute)}
+.hf-b{display:inline-flex;gap:4px;margin-left:auto}
+@media(max-width:700px){.hf-s .hf-row[data-at]{border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0}.hf-row label{width:calc(50% - 5px)!important}}
 #quick-box{margin:0 0 12px}
 #quick-box .ws-top{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 #tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
@@ -334,6 +345,7 @@ body.druck{background:#fff}
   <div class="tbl"><table class="var" id="hz-table"></table></div>
   <p class="verdict" id="hz-text"></p>
   <div id="hz-kreise"></div>
+  <p><button type="button" id="hz-edit">Heizkörper und Stränge ändern</button></p>
   <p class="note">Leistung nach DIN EN 442: Φ = Φ<sub>n</sub> (Δθ/49,8 K)<sup>n</sup> mit der logarithmischen Übertemperatur, hier bei 7 K Spreizung. Die Heizlast der Räume folgt den Schiebereglern im Verhältnis des ganzen Hauses; welcher Raum von welcher Maßnahme am meisten hat, rechnet nur die Bibliothek. Heizflächen an einem gemischten Heizkreis behalten dessen Vorlauf. Volumenströme und Ventile gelten für den Bestand (<code>homesweethome.hvac.system</code>).</p>
 </div></section>
 <section class="band sec-alt" id="werkstatt"><div class="wrap">
@@ -1509,6 +1521,7 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
 </script>
 <script src="werkzeuge.js"></script>
+<script src="heizform.js"></script>
 <script>
 // small results bar at the bottom of narrow screens: shown while the controls are
 // in view and the results above them are not, so a slider shows its effect at once

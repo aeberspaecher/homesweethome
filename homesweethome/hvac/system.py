@@ -231,14 +231,23 @@ def system_from_dict(data):
     return HeatingSystem(circuits, str(data.get("generator") or ""))
 
 
+def rooms_without_emitter(building):
+    """Heated rooms without emitter, by name, in a building that lists emitters at all."""
+    if not any(r.emitters for r in building.rooms):
+        return []
+    return [r.name for r in building.rooms if r.heated and not r.emitters]
+
+
 def check_system(building):
     """Problems of the emitters and circuits of a building, as text (for `Building.check`)."""
+    return [f"{n}: heated room without emitter" for n in rooms_without_emitter(building)] + circuit_problems(building)
+
+
+def circuit_problems(building):
+    """Problems that keep `balance` from working: names used twice, emitters on no strand or on two."""
     issues, names = [], []
-    with_emitters = [r for r in building.rooms if r.emitters]
     for r in building.rooms:
         names += [e.name for e in r.emitters]
-        if with_emitters and r.heated and not r.emitters:
-            issues.append(f"{r.name}: heated room without emitter")
     for n in sorted({n for n in names if names.count(n) > 1}):
         issues.append(f"emitter name {n!r} is used more than once")
     if building.heating is not None:
@@ -489,7 +498,8 @@ def balance(building, heat_load=None, theta_v=None, dp_valve=VALVE_DP_MIN):
     Parameters
     ----------
     building : homesweethome.building.Building
-        With emitters in the rooms and a ``heating`` entry.
+        With emitters in the rooms and a ``heating`` entry. Rooms without emitter are left
+        out: their heat has to come from the neighbours.
     heat_load : homesweethome.heatload.HeatLoad, optional
         Computed if not given; pass the one of a renovated state to balance
         the old radiators for the new load.
@@ -509,7 +519,7 @@ def balance(building, heat_load=None, theta_v=None, dp_valve=VALVE_DP_MIN):
     from ..heatload import heat_load as _heat_load
     if building.heating is None:
         raise ValueError("the building has no heating circuits (key 'heating')")
-    issues = check_system(building)
+    issues = circuit_problems(building)
     if issues:
         raise ValueError("; ".join(issues))
     if theta_v:

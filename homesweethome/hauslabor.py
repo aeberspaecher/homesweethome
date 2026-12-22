@@ -155,11 +155,11 @@ def heating_data(building, hl=None):
         emitters (name, label, phi_n in W, n, mixed). circuits: name, theta_v,
         theta_r, mixed, head (m), flow (m^3/h) and rows in the order of the
         strands (emitter, strand, theta_r, flow in l/h, dp_valve in Pa, kv,
-        short); empty without circuits or if `Building.check` finds problems. levels: the
+        short); empty without circuits or if `system.circuit_problems` finds any. levels: the
         storeys from bottom to top; generator: the storey of the heat generator, "" if unknown.
     """
     from .hvac.placement import floor_levels
-    from .hvac.system import balance, check_system, split_by_circuit
+    from .hvac.system import balance, circuit_problems, split_by_circuit
     if not any(r.emitters for r in building.rooms):
         return None
     hl = hl or heat_load(building)
@@ -174,7 +174,7 @@ def heating_data(building, hl=None):
                                     "n": round(e.n, 3), "mixed": all(e is not d for d in direct)}
                                    for e in r.emitters]})
     circuits = []
-    if building.heating is not None and not check_system(building):
+    if building.heating is not None and not circuit_problems(building):
         b = balance(building, hl)
         for c in building.heating.circuits:
             circuits.append({

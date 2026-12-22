@@ -54,7 +54,7 @@ _RANKS = ((r"(KG|UG|Keller|Unter)", -1), (r"(EG|Erd)", 0), (r"(DG|Dach)", 50), (
 
 
 def _rank(name):
-    m = re.match(r"(\d+)\.?\s*OG", name)
+    m = re.match(r"(\d+)(\.?\s*OG.*)?$", name)          # "2. OG", or plain numbers from 0
     if m:
         return int(m.group(1))
     return next((k for pattern, k in _RANKS if re.match(pattern, name, re.IGNORECASE)), None)
