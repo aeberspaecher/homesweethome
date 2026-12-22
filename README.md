@@ -81,6 +81,7 @@ print(glaser(wand).summary())
 | 410 | [Wärmepumpe im Bestand](notebooks/410_waermepumpe_im_bestand.ipynb) |
 | 411 | [Wärmepumpe und PV](notebooks/411_waermepumpe_und_pv.ipynb) |
 | 412 | [Wärmepumpe und hydraulischer Abgleich](notebooks/412_waermepumpe_abgleich.ipynb) |
+| 413 | [Wärmepumpe mit wenig Aufwand](notebooks/413_waermepumpe_wenig_aufwand.ipynb) |
 | 420 | [Lüftung und Wärmerückgewinnung](notebooks/420_lueftung_waermerueckgewinnung.ipynb) |
 | 430 | [Trinkwarmwasser](notebooks/430_trinkwarmwasser.ipynb) |
 | 440 | [Heizungen im Vergleich](notebooks/440_heizungen_im_vergleich.ipynb) |

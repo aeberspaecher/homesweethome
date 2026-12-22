@@ -22,9 +22,11 @@ Python objects:
   (renovation roadmap, summer, thermal bridges, spread of the heat load,
   consumption, heat pump, ventilation), of `homesweethome.thermal_response`
   (heat wave, cooling down and heating up), of `homesweethome.dhw` (hot water)
-  or of `homesweethome.heating_comparison`
-  (gas, heat pump, hybrid, pellets, district heating) for a building file,
+  of `homesweethome.heating_comparison`
+  (gas, heat pump, hybrid, pellets, district heating) or of `homesweethome.heat_pump_design`
+  (a heat pump with little work) for a building file,
   or evaluates the user's own measurements with `homesweethome.field_data`.
+* `design_file` writes a design of the heat pump tool into the building file.
 * `logger_columns` lists the columns of logger files with a guess of what they measure.
 
 Everything runs on the user's device; nothing is sent anywhere.
@@ -280,7 +282,8 @@ def tool(name, text, params="{}"):
         "cooling_down" (`homesweethome.thermal_response`), "comfort_year"
         (`homesweethome.comfort_map`), "cellar_year" (`homesweethome.cellar`),
         "hot_water" (`homesweethome.dhw`), "compare_heating"
-        (`homesweethome.heating_comparison`), "wall_from_data", "house_from_data" or
+        (`homesweethome.heating_comparison`), "heat_pump_design"
+        (`homesweethome.heat_pump_design`), "wall_from_data", "house_from_data" or
         "example_files" (`homesweethome.field_data`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders". For interior
         insulation "interior_year" (computes a "case" up to a "year") and then "interior", both
@@ -299,7 +302,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import cellar, comfort_map, dhw, field_data, heating_comparison, planning, thermal_response
+    from . import cellar, comfort_map, dhw, field_data, heat_pump_design, heating_comparison, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -321,18 +324,45 @@ def tool(name, text, params="{}"):
             return json.dumps({"years": run.years, "settled": bool(run.settled)})
         module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
                   "comfort_year": comfort_map, "hot_water": dhw,
-                  "compare_heating": heating_comparison,
+                  "compare_heating": heating_comparison, "heat_pump_design": heat_pump_design,
                   **dict.fromkeys(("wall_from_data", "house_from_data", "example_files"), field_data),
                   **dict.fromkeys(("summer", "cold_corners", "heat_load_range", "consumption_check", "heat_pump_check",
                                    "heat_pump_circuits", "ventilation_check", "small_levers"), planning)}.get(name)
         if module is None:
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
+        if name == "heat_pump_design" and renovated:         # it chooses the radiators itself
+            renovated = [m for m in renovated if m["key"] != "heizkoerper"]
         if renovated:
             b, radiators = _renovated(text, renovated)
             if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down", "compare_heating"):
                 p["radiators"] = radiators
         return json.dumps(_clean(getattr(module, name)(b, **p)), ensure_ascii=False)
+    except KeyError as err:
+        return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
+    except (ValueError, TypeError) as err:
+        return json.dumps({"error": str(err)}, ensure_ascii=False)
+
+
+def design_file(text, change):
+    """The building file with a design of "heat_pump_design" carried out (`heat_pump_design.apply_design`).
+
+    Parameters
+    ----------
+    text : str
+        The building as YAML or JSON.
+    change : str
+        JSON of the entry "change" of the design.
+
+    Returns
+    -------
+    str
+        JSON with "yaml", or with "error".
+    """
+    from .heat_pump_design import apply_design
+    from .heating_form import to_yaml
+    try:
+        return json.dumps({"yaml": to_yaml(apply_design(_parse(text), json.loads(change)))}, ensure_ascii=False)
     except KeyError as err:
         return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
     except (ValueError, TypeError) as err:

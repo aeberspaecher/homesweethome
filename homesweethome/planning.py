@@ -909,6 +909,31 @@ def _pump_control(o, building, climate, gas, run, spread, available, pump_head, 
             "spreads": rows, "separator": mixing, "today": today, "keep_open": keep}
 
 
+def _circuit_rows(o):
+    """The circuits of a `placement.HeatPumpBalance` with strands and rows for the page, see `heat_pump_circuits`."""
+    from .hvac.placement import buoyancy
+    lph = lambda q: _r(1000*q, 0)
+    names = {e.name: r.floor for r in o.building.rooms for e in r.emitters}
+    rows = {r.emitter.name: r for r in o.balance.rows}
+    circuits = []
+    for c in o.building.heating.circuits:
+        strands = []
+        for s in c.strands:
+            taps = []
+            for t in s.taps:
+                r = rows[t.emitter]
+                taps.append({"emitter": t.emitter, "label": r.emitter.description, "floor": names[t.emitter],
+                             "phi": _r(r.phi, 0), "theta_r": _r(r.theta_r), "flow": lph(r.flow),
+                             "dp_valve": _r(r.dp_valve/1000), "kv": _r(r.kv, 3), "d": _r(1000*t.d, 0),
+                             "length": _r(t.length), "underfloor": bool(r.emitter.area),
+                             "theta_v": _r(r.theta_v), "phi_out": _r(r.phi_out, 0), "onepipe": _r(t.onepipe, 2),
+                             "buoyancy": _r(buoyancy(c.theta_v, r.theta_r, o.heights[t.emitter]), 0)})
+            strands.append({"name": s.name, "layout": s.layout, "rows": taps})
+        circuits.append({"name": c.name, "theta_v": _r(c.theta_v), "mixed": c.mixed,
+                         "head": _r(o.balance.head[c.name], 2), "flow": lph(o.balance.flow[c.name]), "strands": strands})
+    return circuits
+
+
 def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, power=None, spread=7.0,
                        theta_v=None, flow_min=None, head=None, line_length=None, source="waermepumpe",
                        pump_head=None, pump_power=None):
@@ -973,7 +998,7 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
     from .hvac.heating_curve import HeatingCurve
     from .hvac.hydraulics import G, separator_mixing
     from .hvac.system import circuit_problems, rooms_without_emitter
-    from .hvac.placement import buoyancy, floor_levels, generator_floor, heat_pump_balance, segments
+    from .hvac.placement import floor_levels, generator_floor, heat_pump_balance, segments
     if source not in ("waermepumpe", "gas"):
         raise ValueError(f"Unbekannter Wärmeerzeuger {source!r}.")
     gas = source == "gas"
@@ -1011,24 +1036,7 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
 
     o = run(floor, theta_v)
     lph = lambda q: _r(1000*q, 0)
-    names = {e.name: r.floor for r in o.building.rooms for e in r.emitters}
-    rows = {r.emitter.name: r for r in o.balance.rows}
-    circuits = []
-    for c in o.building.heating.circuits:
-        strands = []
-        for s in c.strands:
-            taps = []
-            for t in s.taps:
-                r = rows[t.emitter]
-                taps.append({"emitter": t.emitter, "label": r.emitter.description, "floor": names[t.emitter],
-                             "phi": _r(r.phi, 0), "theta_r": _r(r.theta_r), "flow": lph(r.flow),
-                             "dp_valve": _r(r.dp_valve/1000), "kv": _r(r.kv, 3), "d": _r(1000*t.d, 0),
-                             "length": _r(t.length), "underfloor": bool(r.emitter.area),
-                             "theta_v": _r(r.theta_v), "phi_out": _r(r.phi_out, 0), "onepipe": _r(t.onepipe, 2),
-                             "buoyancy": _r(buoyancy(c.theta_v, r.theta_r, o.heights[t.emitter]), 0)})
-            strands.append({"name": s.name, "layout": s.layout, "rows": taps})
-        circuits.append({"name": c.name, "theta_v": _r(c.theta_v), "mixed": c.mixed,
-                         "head": _r(o.balance.head[c.name], 2), "flow": lph(o.balance.flow[c.name]), "strands": strands})
+    circuits = _circuit_rows(o)
     floors = []
     for f in floor_levels(building):
         x = o if f == o.floor else run(f, theta_v)

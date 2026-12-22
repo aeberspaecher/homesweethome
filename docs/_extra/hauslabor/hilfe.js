@@ -8,7 +8,7 @@ window.HILFE = (() => {
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 304: "304_stadthaus_1905", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
-  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
+  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 621: "621_keller_und_sockel"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
@@ -145,6 +145,22 @@ const TOPICS = [
   <p>Mit „nach den Maßnahmen“ sehen Sie den Vergleich im sanierten Haus. Die Sanierung selbst ist in den Summen nicht enthalten.</p>
   <img class="h-schema" src="schema_hybrid.svg" alt="Hydraulikschema der Gas-Hybridheizung: Die Wärmepumpe wärmt den Rücklauf vor, der Gaskessel heizt nach">
   <p class="h-tip">Größe, Schall und Strom der Wärmepumpe: ${L("hp", "Wärmepumpe und PV")}. Hintergrund in ${NB(440, "Heizungen im Vergleich")}.</p>`},
+{id: "wpa", g: "heizen", t: "Wärmepumpe auslegen", tool: "wpa", k: "altbau bestand heizkörper tauschen größere vorlauftemperatur 55 grad senken niedertemperatur rohre trennspeicher pufferspeicher weiche mischer gerätegröße minimal förderung jaz r290 propan", b: `
+  <p>Welche Eingriffe an der alten Heizung sind für eine Wärmepumpe wirklich nötig, und welche lohnen sich?</p>
+  <ol><li>Zuerst die ${L("heizkoerper", "Heizkörper und Stränge eintragen")}. Ohne sie rechnet das Werkzeug mit einem Vorschlag, und dann sagt die Liste wenig über Ihr Haus.</li>
+  <li>„Auslegung suchen“ klicken. Die Felder dürfen bleiben, wie sie sind.</li>
+  <li>In der Liste einen Umbau ansehen. Darunter steht, was zu tun ist, Raum für Raum.</li>
+  <li>„Als eigenes Haus übernehmen“ schreibt ihn in die Gebäudedatei. Danach zeigt ${L("hb", "Hydraulischer Abgleich")} Ventile und Pumpe dazu.</li></ol>
+  <h4>So wird gesucht</h4>
+  <ul><li><b>Heizkörper:</b> Für jeden Vorlauf bekommt jeder Raum den billigsten Eingriff, mit dem er warm wird: nichts, Verkleidung ab, Typ 22 oder 33 am selben Platz, breiterer Heizkörper.</li>
+  <li><b>Rohre und Pumpe:</b> Jede Lösung wird abgeglichen. Zu enge Rohre werden ersetzt. Ein Trennspeicher kommt nur dazu, wenn das Wasser oder der Druck sonst nicht reicht.</li>
+  <li><b>Auswahl:</b> Übrig bleibt, was keine andere Lösung in Kosten und Strom zugleich schlägt.</li></ul>
+  <h4>Lesen</h4>
+  <ul><li><b>Kleinster Eingriff:</b> der billigste Umbau, mit dem der gewünschte Vorlauf reicht.</li>
+  <li><b>Auf Dauer am günstigsten:</b> Umbau und Heizstrom zusammen über die betrachteten Jahre, bei jedem Vorlauf, den das Gerät schafft. Oft ist das nur der Heizkörper im Raum, der alle anderen aufhält.</li>
+  <li><b>Bad:</b> Es braucht 24 °C und hat wenig Platz für Heizkörper. Darum steht dort auch, wie viel ein elektrischer Zusatz leisten müsste.</li>
+  <li><b>Förderung:</b> Die Kosten sind ohne Zuschuss gerechnet. Der Umbau zählt bei der KfW zusammen mit der Wärmepumpe, bis zur Kostengrenze.</li></ul>
+  <p class="h-tip">Mit „nach den Maßnahmen“ sehen Sie, wie viele Heizkörper nach dem Dämmen bleiben dürfen. Hintergrund in ${NB(413, "Wärmepumpe mit wenig Aufwand")}.</p>`},
 {id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät heizungspumpe betriebsart proportionaldruck konstantdruck weiche überströmventil", b: `
   <p>Bekommt jeder Heizkörper das Wasser, das er braucht? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel.</p>
   <ol><li>Hat das Haus noch keine Heizkörper, rechnet das Werkzeug mit einem Vorschlag. Für echte Einstellwerte ${L("heizkoerper", "Heizkörper und Stränge eintragen")}.</li>
@@ -170,7 +186,7 @@ const TOPICS = [
   <li><b>Schallleistung nachts:</b> steht im Datenblatt. Mit Abstand, Aufstellung und Gebiet wird daraus der Pegel am Nachbarfenster.</li>
   <li><b>Photovoltaik, Batterie, Haushaltsstrom:</b> 0 eintragen, was es nicht gibt.</li><li><b>Haushaltsstrom:</b> der Preis gilt auch bei den kleinen Hebeln. Den Tarif für die Wärmepumpe allein stellen Sie oben ein.</li></ul>
   <p><b>Lesen:</b> Unter dem Bivalenzpunkt reicht die Wärmepumpe nicht mehr allein, dann hilft der Heizstab. Ist der Vorlauf höher als 55 °C, lohnt sich ein Blick auf den Raum, der ihn bestimmt.</p>
-  <p class="h-tip">Ob auch Rohre und Heizkörper passen, zeigt ${L("hb", "Hydraulischer Abgleich")}. Mehr in ${NB(410, "Wärmepumpe im Bestand")} und ${NB(411, "Wärmepumpe und PV")}.</p>`},
+  <p class="h-tip">Was sich an Heizkörpern und Rohren ändern muss, zeigt ${L("wpa", "Wärmepumpe auslegen")}. Mehr in ${NB(410, "Wärmepumpe im Bestand")} und ${NB(411, "Wärmepumpe und PV")}.</p>`},
 {id: "dhw", g: "heizen", t: "Warmwasser und Zirkulation", tool: "dhw", k: "zirkulationspumpe legionellen speicher boiler zeitschaltuhr taster warmhalteverlust trinkwasser hygiene dusche rohre dämmen w 551", b: `
   <p>Wie viel Wärme verlieren Speicher und Rohre, wie lange muss die Pumpe laufen, und ist das Wasser heiß genug?</p>
   <ul><li><b>Speicher:</b> Die Klasse steht auf dem Energielabel. Genauer ist der Warmhalteverlust aus dem Datenblatt. Aus kWh je 24 Stunden werden Watt, wenn man mit 42 malnimmt.</li>

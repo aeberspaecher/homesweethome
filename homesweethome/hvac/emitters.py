@@ -42,7 +42,7 @@ Recknagel, Taschenbuch für Heizung und Klimatechnik, chapter on emitters.
 """
 
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from importlib import resources
 
@@ -50,7 +50,7 @@ import numpy as np
 from scipy.optimize import brentq
 
 from ..constants import (CP_WATER, EMITTER_INSTALLATION, EN442_RATING, FLOOR_EXCESS_MAX, FLOOR_OUTPUT,
-                         RADIATOR_EXPONENT, RHO_WATER)
+                         RADIATOR_EXPONENT, RHO_WATER, SECTION_LENGTH)
 
 #: German display names of the emitter kinds.
 KIND_LABELS = {"plattenheizkoerper": "Plattenheizkörper", "gliederheizkoerper": "Gliederheizkörper",
@@ -149,6 +149,12 @@ class Emitter:
         Heated floor area in m^2 (underfloor heating).
     spacing : float
         Pipe spacing in m (underfloor heating), for the length of the loops.
+    height, length : float, optional
+        Size in m, where it is known (panel and sectional radiators).
+    situation : str
+        Key of `EMITTER_INSTALLATION` if the output is reduced by the installation.
+    factor : float
+        Factor of the installation contained in phi_n.
     """
 
     phi_n: float
@@ -159,6 +165,10 @@ class Emitter:
     label: str = ""
     area: float = None
     spacing: float = 0.15
+    height: float = None
+    length: float = None
+    situation: str = ""
+    factor: float = 1.0
 
     @classmethod
     def radiator(cls, phi_n, kind="plattenheizkoerper", name="", n=None, rating=EN442_RATING, label=""):
@@ -190,7 +200,7 @@ class Emitter:
             raise ValueError(f"unknown panel radiator type {type!r}; known: {', '.join(types)}")
         phi, n = _at_height(rows, height, f"Typ {type}")
         return cls(phi*length, n, DT_N, name, "plattenheizkoerper",
-                   f"Typ {type}, {1000*height:.0f} × {1000*length:.0f} mm")
+                   f"Typ {type}, {1000*height:.0f} × {1000*length:.0f} mm", height=height, length=length)
 
     @classmethod
     def sections(cls, height, depth, count, name=""):
@@ -202,7 +212,7 @@ class Emitter:
             raise ValueError(f"no sectional radiator of depth {depth!r} m; known: {depths}")
         phi, n = _at_height(rows, height, f"Gliederheizkörper {1000*depth:.0f} mm")
         return cls(phi*count, n, DT_N, name, "gliederheizkoerper",
-                   f"{count} Glieder {1000*height:.0f} × {1000*depth:.0f} mm")
+                   f"{count} Glieder {1000*height:.0f} × {1000*depth:.0f} mm", height=height, length=SECTION_LENGTH*count)
 
     @classmethod
     def from_design(cls, phi, theta_v, theta_r, theta_i=20.0, n=1.3, name=""):
@@ -241,7 +251,8 @@ class Emitter:
                 raise ValueError("installation factor must be in (0, 1]")
         note = INSTALLATION_LABELS.get(situation, "" if f == 1 else f"nur {100*f:.0f} % Leistung")
         label = f"{self.description}, {note}" if note else self.label
-        return Emitter(self.phi_n*f, self.n, self.dt_n, self.name, self.kind, label, self.area, self.spacing)
+        return replace(self, phi_n=self.phi_n*f, label=label, factor=self.factor*f,
+                       situation=situation if isinstance(situation, str) else "")
 
     @property
     def description(self):
