@@ -115,3 +115,11 @@ def test_taking_over_a_house_says_what_comes_next():
     keys = {k for k, _ in json.loads(re.search(r"^const LIST = (\[\s*\[.*?\]\s*\]);", tools, re.M | re.S).group(1))}
     assert {"plan", "hb"} <= keys
     assert set(re.findall(r'\{go: "(\w+)"', page + tools)) <= keys
+
+
+def test_tools_follow_an_adopted_heat_pump():
+    forms = re.search(r"^function pumpForms.*?^}", TOOLS, re.M | re.S).group(0)
+    assert '$("hb-src").value = $("wa-h").value = $("lv-h").value = "waermepumpe"' in forms
+    # set when the design is taken over, and for houses taken over before
+    assert "pumpForms(unit); keep();" in TOOLS and "if (hasPump() && !old?.pump) { pumpForms(); keep(); }" in TOOLS
+    assert 'heating: hasPump() ? "waermepumpe" : "gas"' in TOOLS

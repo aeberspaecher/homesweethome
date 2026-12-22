@@ -438,14 +438,15 @@ const goalText = m => esc(m.label) + (m.glazing ? ` (${GLASS[m.glazing]})` : m.U
 const NO_CLIMATE = ["week", "mould", "range", "data"];
 function configText(id) {
   const all = measureSpecs().map(goalText).join(", ");
-  const state = id === "plan" ? (all ? `heute mit Gaskessel, dann Schritt für Schritt: ${all}` : "heute, im Fahrplan ist keine Maßnahme angehakt")
+  const state = id === "plan" ? (all ? `heute mit ${hasPump() ? "Wärmepumpe" : "Gaskessel"}, dann Schritt für Schritt: ${all}` : "heute, im Fahrplan ist keine Maßnahme angehakt")
     : id === "dhw" ? "Maßnahmen am Haus spielen für das Warmwasser keine Rolle"
     : id === "cellar" ? "Keller mit den Angaben hier, Maßnahmen am Haus zählen nicht"
     : id === "data" ? "Ihre Messdaten, verglichen mit dem Haus heute"
     : AS_IS.includes(id) || val("zu") !== "saniert" ? "heute, ohne Maßnahmen"
     : all ? `nach den Maßnahmen ${all}` : "heute, denn im Fahrplan ist keine Maßnahme angehakt";
   const kl = window.HL.state().klima || "mittel";
-  return `<b>${esc(window.HL.houseName(window.HL.house()))}</b>, ${state}${NO_CLIMATE.includes(id) ? "" : `. Klimajahr ${window.HL.CLIMATE[kl]}`}.`;
+  const unit = id === "hb" ? `. Wärmeerzeuger: ${val("hb-src") === "gas" ? "Gas-Brennwertkessel" : "Wärmepumpe"}` : "";
+  return `<b>${esc(window.HL.houseName(window.HL.house()))}</b>, ${state}${unit}${NO_CLIMATE.includes(id) ? "" : `. Klimajahr ${window.HL.CLIMATE[kl]}`}.`;
 }
 // the line above the form: follows every input, and says what does not count here
 function drawConfig() {
@@ -453,10 +454,13 @@ function drawConfig() {
   box.hidden = id === "report";
   if (id === "report" || !id) return;
   const not = [window.HL.adjusted() && "die Regler oben", window.HL.ownTemps() && "die geänderten Raumtemperaturen aus „Heizlast Raum für Raum“"].filter(Boolean);
-  const html = `Gerechnet wird: ${configText(id)}${not.length ? `<small>Hier zählen nicht mit: ${not.join(" und ")}.</small>` : ""}${!AS_IS.includes(id) && val("zu") === "saniert" ? ` <button type="button" data-go="plan">Maßnahmen ändern</button>` : ""}`;
+  let html = `Gerechnet wird: ${configText(id)}${not.length ? `<small>Hier zählen nicht mit: ${not.join(" und ")}.</small>` : ""}${!AS_IS.includes(id) && val("zu") === "saniert" ? ` <button type="button" data-go="plan">Maßnahmen ändern</button>` : ""}`;
+  const odd = id === "hb" && val("hb-src") === "gas" && (hasPump() || pumpPlanned()) ? `<small>Gewählt ist ein Gaskessel, zu diesem Haus gehört aber eine Wärmepumpe.</small><button type="button" data-pump>Mit Wärmepumpe rechnen</button>` : "";
+  html += odd;
   if (html !== drawnConfig) box.innerHTML = drawnConfig = html;
 }
 let drawnConfig = "";
+$("rechnet").addEventListener("click", e => { if (e.target.closest("[data-pump]")) { $("hb-src").value = "waermepumpe"; $("hb-src").dispatchEvent(new Event("change", {bubbles: true})); } });
 window.HL.onTemps = () => drawConfig();
 // away: the house is another one, its results go; otherwise they stay, marked as outdated
 function invalidate(ids = LIST.map(([k]) => k), away = false) {
@@ -470,6 +474,7 @@ function invalidate(ids = LIST.map(([k]) => k), away = false) {
   if (ids.includes("hb")) window.HL.drawHints();
   drawConfig();
 }
+$("zu").addEventListener("change", () => pumpFollows());
 $("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "wpa", "hb", "air"]));
 
 // ---- roadmap ---------------------------------------------------------------------------
@@ -491,7 +496,7 @@ function drawMeasures() {
 $("m-table").addEventListener("change", e => {
   const k = e.target.dataset.m, m = ms[+e.target.dataset.i];
   if (!k || !m) return;
-  if (k === "on") m.on = e.target.checked;
+  if (k === "on") { m.on = e.target.checked; if (m.key === "waermepumpe") pumpFollows(); }
   else if (k === "glazing") m.glazing = e.target.value;
   else if (isFinite(e.target.valueAsNumber) && e.target.checkValidity()) m[k] = e.target.valueAsNumber;
   $("m-from").hidden = true;
@@ -514,7 +519,7 @@ const plannerParams = () => {
   // sorted by key: the planner and its results are kept for every order of the same measures
   const measures = [...measureSpecs()].sort((a, b) => a.key < b.key ? -1 : 1);
   return {measures, climate: window.HL.state().klima || "mittel", gas: window.HL.price("gas"), electricity: window.HL.price("wp"),
-          subsidy: $("m-sub").checked, isfp: $("m-isfp").checked};
+          subsidy: $("m-sub").checked, isfp: $("m-isfp").checked, heating: hasPump() ? "waermepumpe" : "gas"};
 };
 const horizon = () => ({years_between: numOf("m-gap") || 2, horizon: numOf("m-hor") || 20, scenario: val("k-szen")});
 async function evaluateStates(planner, states) {
@@ -560,7 +565,7 @@ TOOLS.plan = {title: "Sanierungsfahrplan",
       <p class="note">Die Kosten sind die Eingaben aus der Maßnahmenliste, voreingestellt sind grobe Annahmen für die Vollkosten. Was ein Schritt spart, hängt von der Reihenfolge ab.</p>
       <div class="ws-res"><div><h4>Heizlast nach jedem Schritt</h4>${bars("phi_HL", "kW", 1000, 1)}</div>
       <div><h4>Investition und Energie über die Jahre aufsummiert</h4><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Kumulierte Kosten mit und ohne Fahrplan">${a.g}${line(r.cost0, "var(--mute)")}${line(r.cost, "var(--brick)")}
-        <text x="60" y="26" font-size="13" fill="var(--mute)">ohne Maßnahmen, Gas: ${fmt(r.cost0[N] / 1000)} Tsd. €</text><text x="60" y="44" font-size="13" font-weight="600" fill="var(--brick)">Fahrplan mit Investition: ${fmt(r.cost[N] / 1000)} Tsd. €</text></svg></div></div>
+        <text x="60" y="26" font-size="13" fill="var(--mute)">ohne Maßnahmen, ${hasPump() ? "Wärmepumpe" : "Gas"}: ${fmt(r.cost0[N] / 1000)} Tsd. €</text><text x="60" y="44" font-size="13" font-weight="600" fill="var(--brick)">Fahrplan mit Investition: ${fmt(r.cost[N] / 1000)} Tsd. €</text></svg></div></div>
       <p class="verdict">${cross ? `Nach ${cross} Jahren ist der Fahrplan günstiger als nichts zu tun.` : `Investition und Energie zusammen kosten in ${N} Jahren ${fmt(-diff)} € mehr, als nichts zu tun.`} Die Maßnahmen kosten ${fmt(invest)} €${grant ? `, davon trägt die Förderung ${fmt(grant)} €` : ""}. Über ${N} Jahre entstehen ${fmt(r.co20[N] - r.co2[N])} t CO₂ weniger.</p>
       <h4>Welche Vorlauftemperatur jeder Raum braucht, in °C, heute und nach jedem Schritt</h4><div class="tbl"><table class="var heat"><tr><th>Raum</th>${st.map((s, i) => `<th class="up"><span>${i ? `${i}. ${esc(s.measure)}` : "heute"}</span></th>`).join("")}</tr>
       ${rooms.map(q => `<tr><td>${esc(q.name)}</td>${st.map(s => { const v = (s.rooms.find(x => x.name === q.name) || {}).theta_v; return v === null || v === undefined ? "<td></td>" : `<td style="${heat(v)}">${fmt(v)}</td>`; }).join("")}</tr>`).join("")}</table></div>
@@ -1166,6 +1171,19 @@ function hbSource() {
   $("hb-l").parentElement.style.display = gas ? "none" : "";
 }
 $("hb-src").addEventListener("change", hbSource);
+// a house whose heat pump was designed and taken over here ("Wärmepumpe auslegen")
+const hasPump = () => window.HL.house().start?.heat === "wp";
+const pumpPlanned = () => val("zu") === "saniert" && ms.some(m => m.on && m.key === "waermepumpe");
+// The forms follow the heat pump of the house: generator, hot water and small levers. The flow
+// temperature stays empty (what the rooms need). unit: the unit of the design (power, spread, least flow, head), empty fields are the usual values.
+function pumpForms(unit = {}) {
+  $("hb-src").value = $("wa-h").value = $("lv-h").value = "waermepumpe";
+  hbSource();
+  for (const [id, v] of [["hb-tv"], ["hb-kw", unit.power], ["hb-q", unit.flow_min], ["hb-ph"], ["hb-pw"]]) $(id).value = v ?? "";
+  $("hb-dt").value = unit.spread ?? HB.waermepumpe.dt; $("hb-h").value = unit.head ?? HB.waermepumpe.h;
+}
+// the roadmap or the user turned to a heat pump: the balancing goes with it
+function pumpFollows() { if (pumpPlanned() && val("hb-src") === "gas") { $("hb-src").value = "waermepumpe"; hbSource(); } }
 // what the supply temperature does to the return: less water, colder return
 function returnCurve(r) {
   const c = r.curve, W = 640, Hh = 250, n = c.theta_v.length - 1, lo = Math.min(...c.theta_r, r.boiler.dew) - 4, hi = Math.max(...c.theta_r, r.boiler.dew) + 4;
@@ -1375,8 +1393,9 @@ $("t-wpa").addEventListener("click", async e => {
     if (r.error) throw new Error(r.error);
     $("ed-text").value = r.yaml;
     const d = wpaNow.designs[+b.dataset.i], bare = window.HL.houseName(window.HL.house()).replace(/, WP \d+ °C( \(\d+\))?$/, ""), end = `, WP ${fmt(d.theta_v)} °C`;
-    const weak = val("zu") === "saniert";
+    const weak = val("zu") === "saniert", unit = {power: wpaNow.power, spread: d.spread, flow_min: numOf("wpa-q"), head: numOf("wpa-h")};
     if (!await window.HL.analyseText(r.yaml, {fresh: true, rebuilt: true, name: bare.slice(0, 56 - end.length).trim() + end, start: {heat: "wp", vl: d.theta_v}})) throw new Error($("ed-warn").textContent || "Das Haus ließ sich nicht rechnen.");
+    pumpForms(unit); keep(); drawConfig();
     window.HL.guideHouse({go: "hb", run: true, label: "Hydraulischen Abgleich rechnen", why: "Der hydraulische Abgleich rechnet die Ventilwerte und die Pumpeneinstellung für den Umbau. Für die Förderung ist er Pflicht."},
       `Eingetragen sind die neuen Heizkörper und Rohre, ${fmt(d.theta_v)} °C Vorlauf und die Wärmepumpe als Heizung.${weak ? " Die Dämmmaßnahmen stehen nicht in der Datei, ohne sie sind die Heizkörper zu klein." : ""}`);
   } catch (err) { if ($("wpa-err")) $("wpa-err").textContent = err.message; }
@@ -1554,7 +1573,7 @@ $("re-all").addEventListener("click", async () => {
 });
 // what each part of the report asks and how to read it: the reader has not seen this page
 const READ = {
-  plan: "Welche Maßnahme bringt was, was kostet sie, und in welcher Reihenfolge? Die Maßnahmen bauen aufeinander auf: Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. „Heute“ ist das unveränderte Haus mit Gaskessel.",
+  plan: "Welche Maßnahme bringt was, was kostet sie, und in welcher Reihenfolge? Die Maßnahmen bauen aufeinander auf: Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. „Heute“ ist das unveränderte Haus.",
   hebel: "Was spart Energie, ohne das Haus zu sanieren? Jede Zeile ist eine Kleinigkeit, allein gegen das Haus heute gerechnet. Oben steht, was eine eingesparte Kilowattstunde am wenigsten kostet. Alle zusammen sparen etwas weniger als die Summe.",
   summer: "Wie heiß werden die Räume ohne Klimaanlage? Eine Kelvinstunde heißt: eine Stunde lang ein Grad über der Grenztemperatur. Je länger der Balken, desto mehr Hitze im Jahr. Verglichen werden das Haus, wie es ist, mit Sonnenschutz, mit offenen Fenstern in der Nacht und mit beidem.",
   week: "Was passiert in einer Hitzewelle? Gerechnet sind drei gewöhnliche Sommerwochen und danach einige heiße, wolkenlose Tage. Die Balken zeigen, wie viel Wärme an einem heißen Tag auf welchem Weg in das Zimmer kommt (rot) oder es verlässt (blau).",
@@ -1674,13 +1693,15 @@ const KEEP = "hauslabor-werkzeuge", stored = () => { try { return JSON.parse(loc
 const kept = () => [$("zu"), ...$("panels").querySelectorAll("input[id], select[id], textarea[id]")].filter(el => !el.dataset.price && el.type !== "file" && !/^(hf|md|cm-(view|room|day|hour))/.test(el.id) && !el.closest("[id$='-out']"));
 function keep() {
   const all = stored();
-  all[window.HL.state().house] = {f: Object.fromEntries(kept().map(el => [el.id, el.type === "checkbox" ? el.checked : el.value])), clock: pumpHours(),
+  all[window.HL.state().house] = {f: Object.fromEntries(kept().map(el => [el.id, el.type === "checkbox" ? el.checked : el.value])), clock: pumpHours(), pump: hasPump(),
     ms: ms.map(({key, on, cost, U_new, glazing, n50_new, theta_v}) => ({key, on, cost, U_new, glazing, n50_new, theta_v}))};
   try { localStorage.setItem(KEEP, JSON.stringify(all)); } catch (e) {}
 }
 function recall() {
   const old = stored()[window.HL.state().house];
-  if (!old || !old.f) return;
+  // forms that still show another house, or were stored before they followed the heat pump
+  const follow = () => { if (hasPump() && !old?.pump) { pumpForms(); keep(); } };
+  if (!old || !old.f) return follow();
   for (const el of kept()) {
     const v = old.f[el.id];
     if (v === undefined) continue;
@@ -1696,6 +1717,7 @@ function recall() {
     for (const m of ms) for (const [q, v] of Object.entries(old.ms[at(m)] || {})) if (q in m && typeof v === typeof m[q]) m[q] = v;
     drawMeasures();
   }
+  follow();
 }
 for (const e of ["change", "click"]) $("tools-body").addEventListener(e, ev => { if (e === "change" || ev.target.closest("[data-h], #in-more")) keep(); });
 
@@ -1708,7 +1730,7 @@ function fromSliders() {
   return ms.map(m => {
     const q = {...m, on: false}, better = U => U < m.U - 0.006;
     if (m.key === "waermepumpe") q.on = st.heat === "wp";
-    else if (m.key === "heizkoerper") { q.on = st.heat === "wp" && st.vl < 70; if (q.on) q.theta_v = Math.max(35, st.vl); }
+    else if (m.key === "heizkoerper") { q.on = st.heat === "wp" && st.vl < (hasPump() ? h.start.vl : 70); if (q.on) q.theta_v = Math.max(35, st.vl); }
     else if (m.key === "fenster") {
       const U = mean("fenster");
       q.on = better(U);
@@ -1726,6 +1748,7 @@ function offerSliders() { $("to-plan-box").hidden = !window.HL.hasSource() || !f
 $("to-plan").addEventListener("click", () => {
   const c = window.HL.changed(), left = [c.ti && "die Raumtemperatur", c.n && "der Luftwechsel", c.wrg && "die Lüftungsanlage", c.nb && "leere Nachbarhäuser"].filter(Boolean);
   ms = fromSliders();
+  pumpFollows();
   drawMeasures(); measuresChanged(); keep();
   const win = ms.find(m => m.key === "fenster" && m.on);
   $("m-from").textContent = `Von den Reglern übernommen: ${ms.filter(m => m.on).map(m => m.label).join(", ")}.${win && win.glazing in window.HL.data.glazings ? ` Für die Fenster ist das Glas gewählt, das dem Regler am nächsten kommt (U ${fmt(window.HL.data.glazings[win.glazing], 2)}).` : ""}${left.length ? ` Nicht übernommen: ${left.join(", ")}.${c.n ? " Dichtere Fugen wählen Sie in der Zeile „Luftdichtheit“." : ""}` : ""}`;
@@ -1737,7 +1760,7 @@ $("to-plan").addEventListener("click", () => {
 let seen = null, seenClimate = null;
 window.HL.onRender = () => {
   const st = window.HL.state(), h = window.HL.house();
-  if (seen !== h) ms = JSON.parse(JSON.stringify(h.measures || []));
+  if (seen !== h) ms = JSON.parse(JSON.stringify(h.measures || [])).filter(m => m.key !== "waermepumpe" || !hasPump());
   offerSliders();
   drawConfig();
   if (seen === h && seenClimate === st.klima) return;
@@ -1757,6 +1780,9 @@ window.HL.onRender = () => {
   $("hf-hint").textContent = hasCircuits() ? "(aus der Gebäudedatei)" : "(noch nicht eingetragen, gerechnet wird mit einem Vorschlag)";
   window.HL.onHeatingHouse?.();
   window.HL.onMeasureHouse?.();
+  // what belongs to one house never carries over to the next
+  for (const id of ["hb-tv", "hb-kw", "hb-q", "hb-ph", "hb-pw"]) $(id).value = "";
+  $("wa-h").value = $("lv-h").value = st.heat === "wp" ? "waermepumpe" : "gas";
   recall();
   drawConfig();
   const ok = window.HL.hasSource();

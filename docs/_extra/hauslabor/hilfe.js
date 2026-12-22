@@ -164,7 +164,7 @@ const TOPICS = [
 {id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät heizungspumpe betriebsart proportionaldruck konstantdruck weiche überströmventil", b: `
   <p>Bekommt jeder Heizkörper das Wasser, das er braucht? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel.</p>
   <ol><li>Hat das Haus noch keine Heizkörper, rechnet das Werkzeug mit einem Vorschlag. Für echte Einstellwerte ${L("heizkoerper", "Heizkörper und Stränge eintragen")}.</li>
-  <li>Wärmeerzeuger wählen: Wärmepumpe oder Gas-Brennwertkessel. Spreizung und Restförderhöhe springen auf übliche Werte.</li>
+  <li>Wärmeerzeuger wählen: Wärmepumpe oder Gas-Brennwertkessel. Nach „Wärmepumpe auslegen“ und „Als eigenes Haus übernehmen“ ist die ausgelegte Wärmepumpe schon eingetragen. Spreizung und Restförderhöhe springen auf übliche Werte.</li>
   <li>Wählen, wo das Gerät steht. So lassen sich Geschosse vergleichen, ohne das Haus zu ändern.</li>
   <li>Den Rest dürfen Sie leer lassen. Mindestvolumenstrom und Restförderhöhe stehen im Datenblatt.</li></ol>
   <h4>Lesen</h4>
