@@ -542,15 +542,18 @@ function riserDiagram(r) {
     else { x = start; for (const f of fl) taken.add(f); }        // up and down share their columns
     let px = start - 26, py = yu, prev = r.floor;
     trunk = Math.max(trunk, px);
+    // Tichelmann: the return begins at the first radiator and comes home from the last one in a third pipe
+    const tich = s.layout === "tichelmann" && s.rows.length > 1;
+    let home = `M${px + 8} ${yu + 1}`;
     // from the main pipe down to the feed of this storey, or straight into the riser
     if (s.rows.length && s.rows[0].floor === r.floor) body += pipe(`M${px} ${yu - 5}V${yu + 12}`, "var(--brick)", 3) + pipe(`M${px + 8} ${yu + 1}V${yu + 22}`, "var(--cold)", 3);
     s.rows.forEach((t, i) => {
       const y = yOf(t.floor), w = Math.max(1.5, t.d / 5), col = bad.has(t.emitter) ? "#c98a00" : "var(--brick)";
       if (i) x += dx;
       // supply on top, return below, both along the ceiling line of the storey
-      const cx = x + 30;
-      if (t.floor !== prev) { const rx = i ? cx - dx / 2 - 6 : px; body += pipe(`M${px} ${i ? py + 12 : yu - 5}H${rx}V${y + 12}H${cx - 8}`, col, w) + pipe(`M${px + (i ? 16 : 8)} ${i ? py + 22 : yu + 1}H${rx + 8}V${y + 22}H${cx + 8}`, "var(--cold)", w); }
-      else body += pipe(`M${px} ${y + 12}H${cx - 8}`, col, w) + pipe(`M${px + (i ? 16 : 8)} ${y + 22}H${cx + 8}`, "var(--cold)", w);
+      const cx = x + 30, wr = tich && i ? Math.max(1.5, s.rows[s.rows.length - i].d / 5) : w;     // the Tichelmann return grows
+      if (t.floor !== prev) { const rx = i ? cx - dx / 2 - 6 : px; body += pipe(`M${px} ${i ? py + 12 : yu - 5}H${rx}V${y + 12}H${cx - 8}`, col, w) + (tich && !i ? "" : pipe(`M${px + (i ? 16 : 8)} ${i ? py + 22 : yu + 1}H${rx + 8}V${y + 22}H${cx + 8}`, "var(--cold)", wr)); if (tich) home += `${i ? `H${rx + 16}` : ""}V${y + 30}`; }
+      else { body += pipe(`M${px} ${y + 12}H${cx - 8}`, col, w) + (tich && !i ? "" : pipe(`M${px + (i ? 16 : 8)} ${y + 22}H${cx + 8}`, "var(--cold)", wr)); if (tich && !i) home += `V${y + 30}`; }
       // the radiator on a one-pipe block gives its water back to the supply, which goes on behind it
       body += t.onepipe ? pipe(`M${cx - 8} ${y + 36}V${y + 12}H${cx + 8}V${y + 36}`, "var(--brick)", 2.5) + `<circle cx="${cx}" cy="${y + 12}" r="4.5" fill="var(--panel)" stroke="var(--brick)" stroke-width="2"/>`
         : pipe(`M${cx - 8} ${y + 12}V${y + 36}`, "var(--brick)", 2) + pipe(`M${cx + 8} ${y + 22}V${y + 36}`, "var(--cold)", 2);
@@ -559,6 +562,7 @@ function riserDiagram(r) {
         : `<rect x="${cx - 24}" y="${y + 36}" width="48" height="18" fill="var(--panel)" stroke="${st}" stroke-width="1.6"/>` + [-12, 0, 12].map(k => `<path d="M${cx + k} ${y + 36}v18" stroke="${st}"/>`).join("");
       body += `<text x="${cx}" y="${y + 68}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">${esc(t.emitter.replace(/^Zimmer /, "").replace(/ Heizkörper$/, " HK"))}</text>
         ${t.sub ? t.sub.map((z, q) => `<text x="${cx}" y="${y + 82 + 14 * q}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${esc(z)}</text>`).join("") : `<text x="${cx}" y="${y + 82}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${fmt(t.flow)} l/h</text>${t.onepipe ? `<text x="${cx}" y="${y + 96}" text-anchor="middle" font-size="11.5" fill="var(--mute)">Hahnblock ${fmt(100 * t.onepipe)} %</text>` : `<text x="${cx}" y="${y + 96}" text-anchor="middle" font-size="11.5" fill="var(--mute)">k<tspan font-size="8.5" dy="2">v</tspan><tspan dy="-2"> ${t.flow ? fmt(t.kv, 2) : "zu"}</tspan></text>`}`}`;
+      if (tich && i === s.rows.length - 1) body = pipe(`${home}H${cx + 8}V${y + 22}`, "var(--cold)", Math.max(1.5, s.rows[0].d / 5)) + body;
       px = cx - 8; py = y; prev = t.floor; wide = Math.max(wide, x + dx);
     });
   }

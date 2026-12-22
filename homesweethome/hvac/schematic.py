@@ -39,7 +39,7 @@ from matplotlib import patches
 from matplotlib.collections import LineCollection
 from matplotlib.transforms import Affine2D
 
-from .hydraulics import Valve
+from .hydraulics import Pipe, Valve
 
 SUPPLY = "#C0392B"
 RETURN = "#2E5C8A"
@@ -174,7 +174,8 @@ def _arrow(ax, pts, color, s):
 
 # --- main --------------------------------------------------------------------------------
 def draw_network(ax, network, layout, result=None, labels="auto", cmap="coolwarm", tlim=None,
-                 size=0.5, lw=2.2, title=None, node_labels=False, fontsize=7):
+                 size=0.5, lw=2.2, title=None, node_labels=False, fontsize=7,
+                 by_diameter=False):
     """Draw a hydraulic network as a schematic.
 
     Parameters
@@ -197,6 +198,11 @@ def draw_network(ax, network, layout, result=None, labels="auto", cmap="coolwarm
         Temperature range of the colour map (default: from the result).
     size : float
         Symbol size in data units.
+    lw : float
+        Line width of the pipes in points.
+    by_diameter : bool
+        Draw every pipe as wide as its inner diameter asks for: `lw` is the width of the widest
+        pipe, branches without pipe get it too.
     fontsize : float
         Size of the labels in points (smaller for crowded schematics).
 
@@ -214,6 +220,9 @@ def draw_network(ax, network, layout, result=None, labels="auto", cmap="coolwarm
         norm = mcolors.Normalize(lo, hi)
         cm = matplotlib_cmap(cmap)
         col = lambda t: cm(norm(t))
+    bore = {br.name: max((e.diameter for e in br.elements if isinstance(e, Pipe)), default=None)
+            for br in network.branches} if by_diameter else {}
+    widest = max((d for d in bore.values() if d), default=1.0)
     mixers = {m.name: m for m in network.mixers}
     mixer_drawn = set()
     for br in network.branches:
@@ -231,13 +240,14 @@ def draw_network(ax, network, layout, result=None, labels="auto", cmap="coolwarm
                 c_in, c_out = col(t_in), col(t_out)
         else:
             c_in = c_out = "#555555"
+        width = lw*(bore.get(br.name) or widest)/widest
         frac = at.get(br.name, _default_frac(pts))
         first, second = _split(pts, frac)
         if not forward:
             first, second = second, first
-        ax.add_collection(LineCollection([first], colors=[c_in if forward else c_out], lw=lw, zorder=2,
+        ax.add_collection(LineCollection([first], colors=[c_in if forward else c_out], lw=width, zorder=2,
                                          capstyle="round"))
-        ax.add_collection(LineCollection([second], colors=[c_out if forward else c_in], lw=lw, zorder=2,
+        ax.add_collection(LineCollection([second], colors=[c_out if forward else c_in], lw=width, zorder=2,
                                          capstyle="round"))
         p, d = _point_at(pts, frac)
         if not forward:

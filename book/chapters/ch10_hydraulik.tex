@@ -110,10 +110,8 @@ Teil der Wärme liefert. Im Dachgeschoss
 hängen vier gleiche Heizkörper mit gleichem Bedarf; am kurzen Strang bekommen sie
 $k_v = 0{,}31$ und $0{,}32$, am langen $0{,}41$ und $0{,}44$. Ohne Abgleich, mit
 gleich weit offenen Ventilen ($k_v = 0{,}6$) und der Pumpe auf \SI{2}{\metre}, liefe doppelt so viel Wasser
-um, und der Rücklauf käme mit \SI{60}{\celsius} statt \SI{52}{\celsius} zurück. Führt man den
-Rücklauf in derselben Richtung weiter wie den Vorlauf\index{vorlauftemperatur@Vorlauftemperatur}, statt ihn umkehren zu lassen
-(\emph{Tichelmann}), werden alle Wege etwa gleich lang, und der Einfluss der
-Reihenfolge verschwindet fast.
+um, und der Rücklauf käme mit \SI{60}{\celsius} statt \SI{52}{\celsius} zurück. Wie stark die
+Reihenfolge wirkt, hängt auch davon ab, wie der Rücklauf geführt ist (\cref{sec:tichelmann}).
 
 \begin{figure}[t]
   \centering
@@ -153,6 +151,110 @@ gespart sind \SI{1500}{\kWh} Wärme oder 180~Euro Gas im Jahr, für Material um
 kleiner. Das GModG verlangt die Dämmung\index{daemmung@Dämmung} zugänglicher Rohre in unbeheizten Räumen ohnehin
 (\notebook{430}, \notebook{621}).
 \end{hebelbox}
+
+\section{Rücklauf nach Tichelmann}\label{sec:tichelmann}
+
+Beim üblichen Zweirohrstrang kehrt der Rücklauf am letzten Heizkörper um: Der erste
+Heizkörper hat den kürzesten Weg, der letzte den längsten. Führt man den Rücklauf
+stattdessen in derselben Richtung weiter wie den Vorlauf\index{vorlauftemperatur@Vorlauftemperatur} (\emph{Tichelmann\index{tichelmann-rohrfuehrung@Tichelmann-Rohrführung}}), hat der
+Heizkörper mit dem kürzesten Vorlauf den längsten Rücklauf und umgekehrt
+\parencite{Boehnke2002}. Alle Wege werden etwa gleich lang.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch10_tichelmann}
+  \caption{Fünf gleiche Heizkörper (je \SI{970}{\watt}, \SI{99}{\litre\per\hour}) im Abstand von
+    \SI{6}{\metre}, oben mit umkehrendem, darunter mit weiterlaufendem Rücklauf. Zahlen an den
+    Rohren: Innendurchmesser in Millimetern. Unten links der Druck entlang des Zweirohrstrangs, rechts mit
+    Tichelmann, gezählt ab dem Rücklauf am Anfang des Strangs. Die Pfeile zeigen den Druck, den
+    Heizkörper, Anschluss und Ventil abbauen müssen.}
+  \label{fig:ch10_tichelmann}
+\end{figure}
+
+\Cref{fig:ch10_tichelmann} zeigt, was das für den Druck heißt. Im Zweirohrstrang laufen
+die Linien von Vor- und Rücklauf aufeinander zu: Am ersten Heizkörper liegen
+\SI{10.1}{\kilo\pascal} an, am letzten \SI{5.3}{\kilo\pascal}. Mit Tichelmann fallen beide Linien
+in dieselbe Richtung, und es sind überall \num{5.3} bis \SI{6.0}{\kilo\pascal}. Mit gleich weit
+offenen Ventilen ($k_v = 0{,}6$) und der Pumpe aus der jeweiligen Auslegung bekommt der
+erste Heizkörper des Zweirohrstrangs \SI{172}{\percent} seines Bedarfs und der letzte
+\SI{100}{\percent}; mit Tichelmann sind es \num{105} bis \SI{116}{\percent}.
+
+Ganz gleich sind die Drücke trotzdem nicht. Gleich \emph{lang} heißt nicht gleicher
+\emph{Druckverlust}: Am wenigsten bleibt dem mittleren Heizkörper. Sein Wasser fließt im Vorlauf und
+im Rücklauf durch Stücke, die viel Wasser führen, während der erste und der letzte jeweils
+auch schwach durchströmte Stücke auf ihrem Weg haben.
+
+\paragraph{Warum Tichelmann den Abgleich nicht immer ersetzt.}
+Tichelmann gleicht die Wege aus, nicht den Bedarf. Sind alle Verbraucher gleich, etwa
+Kollektoren, Speicher oder gleich lange Heizschleifen, genügt das oft; dort wird die
+Verlegung heute auch vor allem genutzt \parencite{BaunetzTichelmann}. In einem Wohnhaus
+braucht das Bad aber mehr Wasser als der Flur. Am Strang Ost des Siedlungshauses
+(\cref{fig:ch10_haus}) reichen die Ventilwerte auch mit Tichelmann von $k_v = 0{,}08$ bis
+$0{,}46$, weil die Räume verschieden viel Wärme brauchen. Ohne Voreinstellung
+($k_v = 0{,}6$, Pumpe auf \SI{2}{\metre}) bekäme der kleine Heizkörper im Flur des Obergeschosses fast das
+Fünffache seines Bedarfs, das Esszimmer nur \SI{86}{\percent}.
+
+\paragraph{Was es kostet und wann es lohnt.}
+Der Strang in \cref{fig:ch10_tichelmann} braucht \SI{84}{\metre} Rohr statt \SI{60}{\metre}. Den
+Unterschied macht das dritte Rohr, das den ganzen Rücklauf vom letzten Heizkörper zurückträgt. Es ist
+so dick wie das erste Stück, kostet Förderhöhe (\SI{1.36}{\metre} statt \SI{1.21}{\metre}) und gibt
+unterwegs Wärme ab. Läuft die Leitung dagegen als \emph{Ring} einmal um das Haus und endet wieder am
+Kessel, fällt das dritte Rohr fast weg. Tichelmann lohnt sich also,
+\begin{itemize}
+  \item wenn die Leitung ohnehin einen Ring bildet,
+  \item wenn die Verbraucher ungefähr gleich sind und
+  \item wenn der Druck vor allem in den Rohren verloren geht und nicht in den Ventilen.
+\end{itemize}
+Der dritte Punkt spricht im Wohnhaus meist dagegen. Mit eng eingestellten Ventilen ($k_v = 0{,}2$)
+bekommen auch die Heizkörper des Zweirohrstrangs aus \cref{fig:ch10_tichelmann} alle zwischen \num{60} und
+\SI{66}{\litre\per\hour}: Der Ventilwiderstand überdeckt die Rohre. Voreinstellbare Ventile leisten
+dasselbe wie das dritte Rohr und berücksichtigen außerdem den Bedarf.
+
+\subsection*{Tichelmann im Bestand erkennen}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch10_ringe}
+  \caption{Drei Rohrnetze, die an der Kellerdecke ähnlich aussehen, von oben gesehen.
+    Die Strichstärke zeigt den Rohrdurchmesser, die Farbe die Wassertemperatur (rot warm, blau
+    kühl), die Nummern die Reihenfolge im Vorlauf. Links werden beide Rohre gemeinsam dünner. In der Mitte
+    wird der Vorlauf dünner und der Rücklauf dicker. Rechts hängen beide Anschlüsse jedes Heizkörpers am selben
+    Rohr.}
+  \label{fig:ch10_ringe}
+\end{figure}
+
+Ein Ring an der Kellerdecke allein beweist noch nichts, denn auch ein Zweirohrstrang und eine
+Einrohrheizung können ringsum laufen (\cref{fig:ch10_ringe}). Am sichersten verfolgt man die Rohre
+dort, wo sie offen liegen, also im Keller oder im Schacht:
+\begin{enumerate}
+  \item \emph{Reihenfolge der Abzweige.} Der Heizkörper oder Steigstrang, den der Vorlauf zuerst
+    erreicht, ist bei Tichelmann der, an dem der Rücklauf \emph{beginnt}. Am letzten endet der Vorlauf,
+    der Rücklauf geht weiter. Beim üblichen Strang enden beide am letzten Heizkörper. Das ist
+    das eindeutige Merkmal.
+  \item \emph{Rohrdurchmesser.} Man misst Vor- und Rücklauf an derselben Stelle, einmal vorn und einmal
+    hinten am Strang. Sind beide jeweils gleich dick, ist es ein gewöhnlicher Zweirohrstrang.
+    Laufen die Durchmesser gegenläufig, vorn dicker Vorlauf und dünner Rücklauf, hinten umgekehrt,
+    spricht das für Tichelmann. Ist alles aus einer Rohrgröße gebaut, hilft das Merkmal nicht.
+  \item \emph{Drittes Rohr.} Neben Vor- und Rücklauf läuft ein dickes Heizungsrohr ohne jeden Abzweig
+    mit. Vorher ausschließen, dass es Trinkwasser, Zirkulation\index{zirkulation@Zirkulation} oder die Zuleitung eines anderen Strangs
+    ist. In einem Ring fehlt dieses Rohr.
+  \item \emph{Probe mit dem Ventil}, wenn nur ein Teil der Rohre zu sehen ist. Im Heizbetrieb
+    sind alle Ventile offen, dann schließt man das am \emph{letzten} Heizkörper und wartet, bis die Rohre
+    dort abkühlen. Beim üblichen Strang werden auf dem letzten Stück Vor- und Rücklauf kühl, denn dort
+    fließt nichts mehr. Bei Tichelmann wird nur der Vorlauf kühl; der Rücklauf bleibt warm, weil er das
+    Wasser aller anderen Heizkörper führt. Entsprechend wird beim Schließen des
+    \emph{ersten} Heizkörpers das Rücklaufstück bis zum zweiten kühl.
+\end{enumerate}
+Die Einrohrheizung schließt man zuerst aus: Dort gehen beide Anschlüsse eines Heizkörpers an
+dasselbe Rohr, und die Heizkörper werden der Reihe nach kühler. Kein Beweis ist es dagegen, wenn alle
+Heizkörper gleich warm werden, denn das schafft auch ein guter Abgleich. Oft ist nur ein
+Teil der Anlage so gebaut, zum Beispiel die Verteilung im Keller nach Tichelmann und die Steigstränge
+gewöhnlich.
+
+Wer eine solche Anlage hat, sollte beim Umbau die Reihenfolge erhalten. Ein
+Heizkörper, der falsch herum angeschlossen oder nur mit einem Stich angehängt wird, und ein gekürzter
+Rücklauf ändern die Verhältnisse auch bei den anderen \parencite{Boehnke2002}. Den Abgleich
+macht man wie sonst auch, nur liegen die Ventilwerte näher beieinander.
 
 \section{Hydraulische Trennung}\label{sec:weiche}
 
@@ -248,7 +350,7 @@ Kessel oder der Verzicht auf die Weiche.
 \Notebook{401} rechnet Druckverluste, Pumpen und Betriebspunkte, den
 hydraulischen Abgleich, die Weiche und die Bestandsanlage dieses Abschnitts mit
 allen Pumpenstufen, jeweils mit ihrem Schema. \Notebook{402} gleicht ein ganzes Haus ab
-und gibt für jedes Ventil den $k_v$-Wert aus.
+und gibt für jedes Ventil den $k_v$-Wert aus, auch für einen Strang nach Tichelmann mit seinem Druckverlauf.
 \end{computebox}
 
 \begin{problems}
@@ -263,4 +365,8 @@ und gibt für jedes Ventil den $k_v$-Wert aus.
 \item Eine Pumpe fördert \SI{0.6}{\cubic\metre\per\hour} bei \SI{3}{\metre} mit
   $\eta = 0{,}25$. Wie viel Strom spart sie in 5000 Stunden, wenn der Abgleich den
   Volumenstrom halbiert und die Förderhöhe auf \SI{1.5}{\metre} senkt?
+\item An einem Strang mit drei gleichen Heizkörpern im gleichen Abstand haben alle Rohrstücke denselben
+  Durchmesser, und der Druckverlust eines Stücks ist proportional zu $\dot V^2$. Vergleichen Sie für die
+  drei Heizkörper den Druckverlust in Vor- und Rücklauf mit Tichelmann (ohne das gemeinsame dritte Rohr)
+  und mit umkehrendem Rücklauf. Wer bekommt jeweils am wenigsten Druck?
 \end{problems}

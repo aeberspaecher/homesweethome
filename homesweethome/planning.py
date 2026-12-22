@@ -859,7 +859,7 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
                              "length": _r(t.length), "underfloor": bool(r.emitter.area),
                              "theta_v": _r(r.theta_v), "phi_out": _r(r.phi_out, 0), "onepipe": _r(t.onepipe, 2),
                              "buoyancy": _r(buoyancy(c.theta_v, r.theta_r, o.heights[t.emitter]), 0)})
-            strands.append({"name": s.name, "rows": taps})
+            strands.append({"name": s.name, "layout": s.layout, "rows": taps})
         circuits.append({"name": c.name, "theta_v": _r(c.theta_v), "mixed": c.mixed,
                          "head": _r(o.balance.head[c.name], 2), "flow": lph(o.balance.flow[c.name]), "strands": strands})
     floors = []
