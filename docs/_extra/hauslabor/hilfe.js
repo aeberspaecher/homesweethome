@@ -91,6 +91,13 @@ const TOPICS = [
   <li><b>Heizwärme:</b> was die Räume in einem Jahr brauchen, ohne Warmwasser.</li>
   <li><b>Energiekosten und CO₂:</b> mit Warmwasser. Darunter steht der Unterschied zum Bestand.</li></ul>
   <p class="h-tip">Die Regler ändern nichts an den Werkzeugen unter „Planen“. Dort zählt die Gebäudedatei.</p>`},
+{id: "hinweise", g: "oben", t: "Warnungen und Hinweise", at: "hw-title", k: "warnung schimmel asbest förderung gesetz pflicht denkmal balkenkopf fehler achtung problem", b: `
+  <p>Das Hauslabor prüft das Haus und Ihre Einstellung auf typische Fallen beim Sanieren. Die Liste ändert sich mit jedem Regler. Ein Klick auf eine Zeile zeigt, was das Problem ist und was Sie tun können.</p>
+  <ul><li><b>Achtung:</b> Es droht ein Schaden, oder ein Raum wird nicht warm.</li>
+  <li><b>Vorher klären:</b> Das sollte geklärt sein, bevor Sie etwas beauftragen.</li>
+  <li><b>Tipp:</b> spart Geld oder Ärger.</li></ul>
+  <p>„Schon im Bestand“ heißt: Das gilt auch, wenn Sie nichts ändern. Einen neuen Aufbau aus der ${L("werkstatt", "Werkstatt")} prüft die Liste, sobald Sie ihn ins Haus übernehmen. Dämmen Sie dort innen, folgen die Hinweise zur Innendämmung.</p>
+  <p class="h-tip">Mit <code>year: 1965</code> in der ${L("editor", "Gebäudedatei")} kennt die Prüfung das Baujahr und kann vor Asbest warnen. „Eigenes Haus anlegen“ trägt es selbst ein. Keine Liste ist vollständig, sie ersetzt keine Fachplanung.</p>`},
 {id: "verluste", g: "oben", t: "Wohin die Wärme geht, Heizwärme je Monat", at: "t-bars", k: "balken transmission lüftung monat", b: `
   <p>Links steht für jedes Bauteil, wie viel Wärme es am kältesten Tag verliert, das größte zuerst. Dort lohnt sich der erste Blick. Rechts steht die Heizwärme je Monat in MWh.</p>
   <p>Beides folgt den Reglern oben. Mit der Wärmepumpe steht unter den Monaten auch die Jahresarbeitszahl und ab welcher Arbeitszahl Strom so teuer ist wie Gas.</p>`},
@@ -259,7 +266,7 @@ const TOPICS = [
   <ol><li>Titel, Bearbeiter und Anmerkungen eintragen, wenn Sie mögen.</li>
   <li>„Fehlendes rechnen“ rechnet alle Werkzeuge mit den Angaben, die gerade dort stehen. Das dauert eine Weile. Den Verbrauch müssen Sie selbst eintragen.</li>
   <li>„Bericht drucken“ öffnet den Druckdialog. Dort lässt sich der Bericht als PDF speichern.</li></ol>
-  <p>Der Bericht enthält Grundrisse, Bauteile, Heizlast je Raum und jedes gerechnete Werkzeug mit Erklärung. Die Regler oben sind nicht dabei.</p>`},
+  <p>Der Bericht enthält Grundrisse, Bauteile, Heizlast je Raum und jedes gerechnete Werkzeug mit Erklärung. Die Regler oben wirken nur auf den Teil „Worauf zu achten ist“.</p>`},
 {id: "hebel", g: "sanieren", t: "Kleine Hebel", tool: "hebel", k: "sparen ohne sanierung duschkopf rohre dämmen nachtabsenkung", b: `
   <p>Was bringt es, ohne große Sanierung: ein Grad weniger, Rohre dämmen, neue Pumpe, Duschkopf? Heizung, Personen, Rohrlängen und Preise eintragen, dann „Kleine Hebel rechnen“.</p>
   <p><b>Lesen:</b> Oben steht, was eine eingesparte Kilowattstunde am wenigsten kostet. Jeder Hebel ist allein gerechnet, der erste Satz nennt die Ersparnis aller zusammen.</p>`},

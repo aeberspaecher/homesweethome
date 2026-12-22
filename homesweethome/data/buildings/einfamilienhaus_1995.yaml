@@ -13,6 +13,7 @@
 # des Haupthauses außen. Hüllflächen in Außenmaßen, geteilt in der Mitte der Innenwände.
 # Geschossdecke: Fläche, auf der sich die Umrisse zweier Räume decken; sie speichert im Sommer Wärme.
 name: Einfamilienhaus 1995 mit Anbau (Bestand)
+year: 1995
 location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
 n50: 4.0
 shielding: moderate

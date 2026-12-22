@@ -58,7 +58,7 @@ from scipy.optimize import brentq
 from .building import Construction
 from .climate import STANDARD_YEARS, standard_year
 from .constants import (CO2_FACTOR, CO2_GUIDE, DHW_DEMAND, DHW_TEMPERATURE, GAS_HS_HI, OVERHEATING_LIMIT,
-                        TA_LAERM, THETA_SUMMER, WATER_HEAT_CAPACITY)
+                        TA_LAERM, THETA_SUMMER, U_MAX_BEG_EM, WATER_HEAT_CAPACITY)
 from .economics import beg_em_subsidy, co2_surcharge, kfw458_subsidy
 from .hauslabor import LABELS, _group
 from .heatload import heat_load
@@ -73,7 +73,7 @@ COSTS = {"fenster": 900.0, "wand": 220.0, "dachschraege": 280.0, "decke": 60.0, 
 #: Target U-values offered for opaque components, W/(m^2 K): the technical
 #: minimum requirements of BEG EM (wall 0.20, roof and top ceiling 0.14,
 #: cellar ceiling and slab 0.25, door 1.3).
-TARGET_U = {"wand": 0.20, "dach": 0.14, "boden": 0.25, "tuer": 1.3}
+TARGET_U = {k: U_MAX_BEG_EM[k] for k in ("wand", "dach", "boden", "tuer")}
 
 
 @lru_cache(maxsize=4)

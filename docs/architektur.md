@@ -396,6 +396,12 @@ Was gerechnet wird, steht überall dabei: `configText` (`werkzeuge.js`) beschrei
 Formular, über jedem Ergebnis (Stand beim Rechnen) und damit im Bericht. Abschnitte, die den Reglern folgen, bekommen ein
 Element mit `data-conf` (`drawConfig` in `index.html`).
 
+**Warnungen und Hinweise** (`hinweise.js`): eine reine Funktion aus Haus (`house_data`), Reglerstand und Grenzwerten, damit die
+Liste jedem Regler sofort folgt. Neue Bauphysik gehört nicht hinein: Feuchte, Heizlast und Sommer kommen mit dem Haus, die
+Eckentemperaturen (`hauslabor.corner_factors`, 2D-FEM) und die Grenzwerte mit Quelle aus `constants.py` über `DATA.limits`.
+Eine neue Regel ruft `add(id, level, set, title, why, todo, go)` auf und bekommt einen Fall in `test/test_hauslabor_hinweise.py`.
+Freiwillige Angaben in der Gebäudedatei, die nur hier zählen: `year` (Baujahr).
+
 „Diese Einstellung im Fahrplan rechnen“ übersetzt die Regler in Maßnahmen (`fromSliders`). Ändert sich eine Eingabe, bleibt
 das alte Ergebnis blass stehen (`stale`). Kennt ein Haus keine Heizkörper, rechnet der hydraulische Abgleich mit dem
 Vorschlag aus `heating_form` und sagt das dazu.

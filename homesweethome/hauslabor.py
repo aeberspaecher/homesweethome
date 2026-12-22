@@ -81,7 +81,7 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
     Returns
     -------
     dict
-        label, area, volume, theta_e, phi_HL, n50, groups (area, mean U and
+        label, area, volume, theta_e, phi_HL, n50, year (of construction, or None), groups (area, mean U and
         heat transfer coefficient H in W/K per group), windows (area per
         orientation), H_V (W/K), n (1/h), Q_ref (kWh/a), years (`year_results`
         per standard year), floors (plan per floor, see `floor_plans`),
@@ -125,6 +125,7 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         "theta_e": b.location.theta_e,
         "phi_HL": hl.phi_HL,
         "n50": b.n50,
+        "year": b.year,
         "groups": {g: {"area": round(v["area"], 2), "U": round(v["UA"]/v["area"], 3) if v["area"] else 0.0,
                        "H": round(float(v["H"]), 2)} for g, v in groups.items()},
         "windows": {k: round(v, 2) for k, v in windows.items()},
@@ -522,7 +523,8 @@ def constructions(building):
     list of dict
         One entry per construction that borders outside, ground or an
         unheated space (partitions are left out): name, group (wand, dach,
-        fenster, boden, tuer), label (display name), U (W/(m^2 K)), area (m^2) and either layers
+        fenster, boden, tuer), label (display name), U (W/(m^2 K)), area (m^2), orientations
+        (area to the outside per orientation, m^2) and either layers
         (inside to outside, each with name, thickness d in m, air, R of an
         air layer, grid and parts with material key, name, area share,
         lambda and drawing colour) with heat_flow, R_si, R_se and the Glaser
@@ -541,7 +543,7 @@ def constructions(building):
                 continue
             key = c.base or c.name
             if key not in out:
-                d = {"name": key, "label": LABELS.get(key, key.replace("_", " ").capitalize()), "group": g, "U": round(c.U, 3), "area": 0.0}
+                d = {"name": key, "label": LABELS.get(key, key.replace("_", " ").capitalize()), "group": g, "U": round(c.U, 3), "area": 0.0, "orientations": {}}
                 if c.assembly is not None:
                     a = c.assembly
                     d["layers"] = [_layer(l, a.heat_flow) for l in a.layers]
@@ -557,11 +559,41 @@ def constructions(building):
                 d["spec"] = _spec(c)
                 out[key] = d
             out[key]["area"] += e.area
+            if e.orientation and e.to == "outside":
+                o = out[key]["orientations"]
+                o[e.orientation] = round(o.get(e.orientation, 0.0) + e.area, 2)
     order = ["wand", "dach", "boden", "fenster", "tuer"]
     res = sorted(out.values(), key=lambda d: (order.index(d["group"]), -d["area"]))
     for d in res:
         d["area"] = round(d["area"], 2)
     return res
+
+
+def corner_factors():
+    """Temperature factor f_Rsi of an outside corner over the U-value of the wall.
+
+    Brick walls, thin ones plastered and thicker ones insulated outside, with the 2D heat
+    conduction of `details.outside_corner` (R_si = 0.25 m^2 K/W, DIN 4108-2). For
+    solid walls the factor depends on little but U, so that the page can tell the
+    corner temperature for every position of its slider.
+
+    Returns
+    -------
+    list of [U, f_Rsi], rising U
+    """
+    from .assembly import Assembly, Layer
+    from .building import Construction
+    from .details import outside_corner
+    from .materials import default_db
+    from .planning import insulate
+    db = default_db()
+    out = []
+    for d, U in ((0.365, 0.15), (0.365, 0.24), (0.365, 0.35), (0.365, 0.5), (0.365, 0.7), (0.365, 0.9), (0.365, 1.2),
+                 (0.365, 9.0), (0.24, 9.0), (0.115, 9.0)):
+        wall = Assembly([Layer(db["kalkputz"], 0.015), Layer(db["vollziegel"], d), Layer(db["kalkzementputz"], 0.02)])
+        a = insulate(Construction("Wand", wall.U, assembly=wall), U).assembly
+        out.append([round(float(a.U), 3), round(float(outside_corner(a, L=max(1.5, a.thickness + 1.0)).f_rsi), 3)])
+    return out
 
 
 def save_house(building, path, label=None, climate=None):
