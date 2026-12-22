@@ -356,6 +356,10 @@ kühl, mittel, mild) als Kalibrierung und für das Jahresdiagramm, dazu die sche
 Heizlast je Raum, die Schichtaufbauten der Hüllbauteile, die Heizkörper und der Abgleich der Heizkreise) schreibt `scripts/make_hauslabor_data.py`;
 nach Änderungen an den Beispielhäusern neu laufen lassen.
 
+Die Abschnitte stehen nach Häufigkeit der Nutzung: Regler, Planen, Heizkörper, Grundrisse und Bauteile,
+Aufbau-Werkstatt, Jahr, Varianten, Kosten über die Jahre, Gebäudedatei. Die Leiste oben bleibt beim Rollen stehen.
+Ein Knopf oder Link mit `data-go="hb"` öffnet von überall das Werkzeug mit diesem Schlüssel.
+
 Schieberegler, Kosten über die Jahre und Variantenvergleich rechnet die Seite selbst in
 JavaScript, sofort und ohne Python. Für alles, was die Bibliothek braucht, lädt sie bei Bedarf
 [Pyodide](https://pyodide.org) (CPython für WebAssembly mit NumPy, SciPy und PyYAML, etwa

@@ -199,8 +199,8 @@ const HEAT = [["gas", "Gaskessel", 13000, 280], ["waermepumpe", "Wärmepumpe", 3
 const LIST = [
   ["plan", "Sanierungsfahrplan"],
   ["heat", "Heizungen im Vergleich"],
-  ["hp", "Wärmepumpe und PV"],
   ["hb", "Hydraulischer Abgleich"],
+  ["hp", "Wärmepumpe und PV"],
   ["dhw", "Warmwasser und Zirkulation"],
   ["cold", "Auskühlen und Aufheizen"],
   ["summer", "Sommerhitze"],
@@ -219,7 +219,7 @@ const {TOOL_GROUPS, WORDS, get: topic} = window.HILFE;          // groups and te
 const groupOf = k => topic(k).g, toolsIn = g => LIST.filter(([k]) => groupOf(k) === g).map(([k]) => k);
 const AS_IS = ["plan", "use", "data", "dhw", "cellar"];          // tools that do not ask for the house after the measures
 const lastIn = {};           // group -> the tool last shown in it
-$("groups").innerHTML = TOOL_GROUPS.map(([g, t, q]) => `<button type="button" data-group="${g}"><b>${t}</b><small>${q}</small></button>`).join("");
+$("groups").innerHTML = TOOL_GROUPS.map(([g, t, q]) => `<button type="button" data-group="${g}" title="${q}"><b>${t}</b><small>${g !== "bericht" ? LIST.filter(([k]) => groupOf(k) === g).map(x => x[1]).join(" · ") : q}</small></button>`).join("");
 $("tabs").innerHTML = LIST.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="t-${k}" data-tab="${k}">${t}</button>`).join("");
 $("panels").innerHTML =
   panel("plan", "Sanierungsfahrplan", "Maßnahmen anhaken, Kosten eintragen, in die Reihenfolge bringen. Jeder Schritt wird Raum für Raum gerechnet: Heizlast, nötiger Vorlauf, Verbrauch, Kosten und CO₂.",
@@ -1408,5 +1408,13 @@ show("plan");
 window.HL.onRender();
 // for tools with a file of their own (messdaten.js)
 const kit = {TOOLS, ask, out, invalidate, axes, field, number, select, fig, badge, curve, key, readout, hrs};
+// buttons elsewhere on the page that lead to a tool
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-go]");
+  if (!b) return;
+  e.preventDefault();
+  window.HL.openTool(b.dataset.go);
+  ([$("tabs"), $("t-" + b.dataset.go)].find(x => x.getClientRects().length) || $("werkzeuge")).scrollIntoView({behavior: "smooth"});
+});
 Object.assign(window.HL, {kit, showGroup, floorName, byLevel, riserDiagram, openTool(id, go) { $("werkzeuge")._open?.(); show(id); if (go) run(id); }});
 })();

@@ -83,7 +83,8 @@ const TOPICS = [
   <li><b>Knöpfe</b> wie „Dach gedämmt“ stellen mehrere Regler auf einmal. „Bestand“ führt zurück.</li>
   <li><b>U-Werte:</b> kleiner heißt besser gedämmt. Wie viele Zentimeter Dämmung das sind, steht bei den ${L("bauteile", "Bauteilen")}.</li>
   <li><b>Luftwechsel:</b> wie oft je Stunde frische Luft das Haus füllt. Mit dem Häkchen für die Lüftungsanlage holt sie 80 % der Wärme zurück.</li>
-  <li><b>Vorlauf bei Normkälte:</b> zählt nur für die Wärmepumpe. Je kühler das Heizwasser, desto weniger Strom.</li></ul>
+  <li><b>Vorlauf bei Normkälte:</b> zählt nur für die Wärmepumpe. Je kühler das Heizwasser, desto weniger Strom.</li>
+  <li><b>Preise:</b> Gas, Strom und CO₂-Preis gelten auch im Sanierungsfahrplan.</li></ul>
   <h4>Ablesen</h4>
   <ul><li><b>Heizlast:</b> Leistung am kältesten Tag, danach richtet sich die Größe der Heizung.</li>
   <li><b>Heizwärme:</b> was die Räume in einem Jahr brauchen, ohne Warmwasser.</li>
@@ -99,13 +100,13 @@ const TOPICS = [
   <li><b>Tabelle:</b> dasselbe Haus im kühlen, mittleren und milden Klimajahr.</li>
   <li><b>„Behaglichkeit aus Temperatur und Feuchte“</b> aufklappen: Je dunkler ein Kästchen, desto mehr Stunden. Im grünen Feld fühlen sich die meisten wohl. Hintergrund in ${NB(340, "Thermische Behaglichkeit")}.</li></ul>
   <p class="h-tip">Was Sonnenschutz und Nachtlüftung bringen, rechnet ${L("summer", "Sommerhitze")}. Jeden Raum einzeln zeigt ${L("comfort", "Behaglichkeit nach Raum und Zeit")}.</p>`},
-{id: "kosten", g: "oben", t: "Kosten über die Jahre", at: "k-inv", k: "amortisation investition förderung co2-preis teuerung", b: `
-  <p>Lohnt sich Ihre Einstellung? Grau ist der Bestand mit Gaskessel, rot Ihre Einstellung samt Investition. Wo Rot unter Grau fällt, hat sie sich bezahlt gemacht.</p>
-  <ol><li>Oben Regler und Heizung einstellen, auch die Preise für Gas und Strom.</li><li>Investition und Förderung eintragen.</li><li>CO₂-Preis, Preissteigerung und Zahl der Jahre wählen.</li></ol>
-  <p>Die Investition müssen Sie selbst eintragen, sie folgt nicht aus den Reglern. Kosten je Maßnahme schätzt der ${L("plan", "Sanierungsfahrplan")}.</p>`},
 {id: "varianten", g: "oben", t: "Varianten vergleichen", at: "v-name", k: "speichern laden link teilen", b: `
   <ol><li>Oben die Regler einstellen.</li><li>Einen Namen eintippen und auf „Einstellung speichern“ klicken.</li><li>Nächste Einstellung wählen und wieder speichern. Die Tabelle stellt alle nebeneinander.</li></ol>
   <p>„Laden“ stellt die Regler zurück, ✕ löscht die Variante. Varianten gehören zu dem Haus, das gerade gewählt ist. „Link kopieren“ verpackt die aktuelle Einstellung in einen Link, bei eigenen Häusern geht das nicht.</p>`},
+{id: "kosten", g: "oben", t: "Kosten über die Jahre", at: "k-inv", k: "amortisation investition förderung co2-preis teuerung", b: `
+  <p>Lohnt sich Ihre Einstellung? Grau ist der Bestand mit Gaskessel, rot Ihre Einstellung samt Investition. Wo Rot unter Grau fällt, hat sie sich bezahlt gemacht.</p>
+  <ol><li>Oben Regler und Heizung einstellen, auch die Preise für Gas, Strom und CO₂.</li><li>Investition und Förderung eintragen.</li><li>Preissteigerung und Zahl der Jahre wählen.</li></ol>
+  <p>Die Investition müssen Sie selbst eintragen, sie folgt nicht aus den Reglern. Kosten je Maßnahme schätzt der ${L("plan", "Sanierungsfahrplan")}.</p>`},
 // ---- planning tools ------------------------------------------------------------------------------------------
 {id: "planen", g: "planen", t: "So funktioniert „Planen“", at: "werkzeuge", k: "werkzeuge python laden saniert heute", b: `
   <p>Oben wählen Sie, worum es geht, darunter das Werkzeug. Angaben prüfen, dann den Knopf darunter drücken. Beim ersten Mal lädt die Seite Python, etwa 30 MB. Am Handy also besser im WLAN.</p>
@@ -118,8 +119,59 @@ const TOPICS = [
   <li>Mit ↑ und ↓ sortieren und auf „Fahrplan rechnen“ klicken.</li>
   <li>Oder „Beste Reihenfolge suchen“: Das geht mit zwei bis sechs Maßnahmen und sortiert die Tabelle um.</li></ol>
   <p><b>Lesen:</b> Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. Die farbige Tabelle nennt den Vorlauf, den jeder Raum braucht. Der höchste Wert einer Spalte bestimmt ihn für das ganze Haus.</p>
-  <p>Gas- und Strompreis kommen von oben, der CO₂-Preis aus „Kosten über die Jahre“. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
+  <p>Gas- und Strompreis kommen von oben, der CO₂-Preis auch. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
   <p class="h-tip">Mehr in ${NB(600, "Sanierungsfahrplan")} und ${NB(610, "Wirtschaftlichkeit und Förderung")}.</p>`},
+{id: "heat", g: "heizen", t: "Heizungen im Vergleich", tool: "heat", k: "gaskessel wärmepumpe hybrid pellets fernwärme heizungstausch kfw 458 förderung biotreppe co2-preis amortisation lohnt", b: `
+  <p>Der alte Kessel muss raus. Was kostet welche neue Heizung in Ihrem Haus über die Jahre, und wie viel CO₂ verursacht sie?</p>
+  <ol><li>Heizungen ankreuzen, die infrage kommen. Fernwärme nur, wenn es ein Netz gibt.</li>
+  <li>Anschaffung, Wartung und Preise prüfen. Voreingestellt sind grobe Richtwerte für ein Einfamilienhaus, Angebote sind besser. Größere Heizkörper für die Wärmepumpe rechnet das Werkzeug selbst dazu.</li>
+  <li>Angaben zur Förderung wählen und auf „Heizungen vergleichen“ klicken.</li></ol>
+  <p><b>Lesen:</b> Im Balken ist hell die Anschaffung nach Förderung, kräftig der Betrieb. Im Liniendiagramm hat sich die teurere Heizung bezahlt gemacht, sobald ihre Linie die andere kreuzt. „Summe je nach CO₂-Preis“ zeigt die Spanne vom niedrigen bis zum hohen Szenario.</p>
+  <ul><li><b>Gaskessel:</b> bekommt keine Förderung und muss ab 2029 einen wachsenden Anteil Biogas verbrennen.</li>
+  <li><b>Gas-Hybrid:</b> Eine kleine Wärmepumpe heizt fast immer, der Kessel hilft bei Kälte. Die Heizkörper bleiben, wie sie sind.</li>
+  <li><b>Antrag:</b> Klimabonus und Kostengrenze sinken ab Februar 2027 jedes halbe Jahr. Erst den Antrag stellen, dann den Auftrag fest erteilen.</li>
+  <li><b>Wärmepumpe aus der EU:</b> Für andere soll die Förderung 2027 um 15 Punkte sinken. Gerechnet wird mit dem 1. Juli 2027, das ist erst ein Entwurf.</li></ul>
+  <p>Mit „nach den Maßnahmen“ sehen Sie den Vergleich im sanierten Haus. Die Sanierung selbst ist in den Summen nicht enthalten.</p>
+  <img class="h-schema" src="schema_hybrid.svg" alt="Hydraulikschema der Gas-Hybridheizung: Die Wärmepumpe wärmt den Rücklauf vor, der Gaskessel heizt nach">
+  <p class="h-tip">Größe, Schall und Strom der Wärmepumpe: ${L("hp", "Wärmepumpe und PV")}. Hintergrund in ${NB(440, "Heizungen im Vergleich")}.</p>`},
+{id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät", b: `
+  <p>Bekommt jeder Heizkörper das Wasser, das er braucht? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel.</p>
+  <ol><li>Zuerst ${L("heizkoerper", "Heizkörper und Stränge eintragen")}, falls das Haus noch keine hat.</li>
+  <li>Wärmeerzeuger wählen: Wärmepumpe oder Gas-Brennwertkessel. Spreizung und Restförderhöhe springen auf übliche Werte.</li>
+  <li>Wählen, wo das Gerät steht. So lassen sich Geschosse vergleichen, ohne das Haus zu ändern.</li>
+  <li>Den Rest dürfen Sie leer lassen. Mindestvolumenstrom und Restförderhöhe stehen im Datenblatt.</li></ol>
+  <h4>Lesen</h4>
+  <ul><li><b>Marken oben:</b> Rot heißt, daran scheitert es. Die Liste darunter sagt, was hilft.</li>
+  <li><b>Strangschema:</b> Unter jedem Heizkörper stehen Volumenstrom und Ventilwert k<sub>v</sub>. Dicke Linien sind dicke Rohre. Gelb heißt enges Rohr oder kritisches Ventil.</li>
+  <li><b>„Einstellwerte aller Ventile“</b> aufklappen: Mit dem k<sub>v</sub>-Wert findet man in der Tabelle des Herstellers die Voreinstellung.</li>
+  <li><b>Gaskessel:</b> Unter etwa 49 °C Rücklauf kondensiert Wasserdampf aus dem Abgas, das ist der Brennwert. Der Wirkungsgrad bezieht sich auf den Heizwert und darf deshalb über 100 % liegen.</li></ul>
+  <p class="h-tip">Ein Heizkörper am Hahnblock: ${L("bypass", "so geht es")}. Hintergrund in ${NB(412, "Wärmepumpe und hydraulischer Abgleich")}.</p>`},
+{id: "hp", g: "heizen", t: "Wärmepumpe und PV", tool: "hp", k: "photovoltaik batterie schall nachbar heizstab bivalenzpunkt jahresarbeitszahl eigenverbrauch autarkie", b: `
+  <p>Welche Größe passt, was hört der Nachbar, und wie viel Strom kommt vom Dach?</p>
+  <ul><li><b>Leistung bei A2/W35:</b> leer lassen, dann schlägt die Rechnung eine vor.</li>
+  <li><b>Schallleistung nachts:</b> steht im Datenblatt. Mit Abstand, Aufstellung und Gebiet wird daraus der Pegel am Nachbarfenster.</li>
+  <li><b>Photovoltaik, Batterie, Haushaltsstrom:</b> 0 eintragen, was es nicht gibt.</li><li><b>Preise:</b> gelten nur für dieses Werkzeug.</li></ul>
+  <p><b>Lesen:</b> Unter dem Bivalenzpunkt reicht die Wärmepumpe nicht mehr allein, dann hilft der Heizstab. Ist der Vorlauf höher als 55 °C, lohnt sich ein Blick auf den Raum, der ihn bestimmt.</p>
+  <p class="h-tip">Ob auch Rohre und Heizkörper passen, zeigt ${L("hb", "Hydraulischer Abgleich")}. Mehr in ${NB(410, "Wärmepumpe im Bestand")} und ${NB(411, "Wärmepumpe und PV")}.</p>`},
+{id: "dhw", g: "heizen", t: "Warmwasser und Zirkulation", tool: "dhw", k: "zirkulationspumpe legionellen speicher boiler zeitschaltuhr taster warmhalteverlust trinkwasser hygiene dusche rohre dämmen w 551", b: `
+  <p>Wie viel Wärme verlieren Speicher und Rohre, wie lange muss die Pumpe laufen, und ist das Wasser heiß genug?</p>
+  <ul><li><b>Speicher:</b> Die Klasse steht auf dem Energielabel. Genauer ist der Warmhalteverlust aus dem Datenblatt. Aus kWh je 24 Stunden werden Watt, wenn man mit 42 malnimmt.</li>
+  <li><b>Leitung bis zum fernsten Hahn:</b> der einfache Weg, meist bis zur Dusche ganz oben. Den Rückweg der Zirkulation ergänzt die Rechnung.</li>
+  <li><b>Zirkulationspumpe:</b> Eine kleine Pumpe am Speicher, die warmes Wasser im Kreis führt. Kommt an jedem Hahn sofort warmes Wasser, haben Sie wahrscheinlich eine.</li>
+  <li><b>Zeitschaltuhr:</b> Stunden antippen, in denen die Pumpe läuft.</li></ul>
+  <h4>Lesen</h4>
+  <ul><li><b>Wohin die Wärme geht:</b> Blau kommt am Hahn an, Rot geht unterwegs verloren.</li>
+  <li><b>Die Leitung über den Tag:</b> Steht die Pumpe, kühlt das Wasser im Rohr aus. Im grauen Band zwischen 25 und 45 °C vermehren sich Legionellen.</li>
+  <li><b>Hygiene:</b> Rot heißt, eine Regel ist verletzt. Sparen Sie an Laufzeit und Dämmung, nicht an den 60 °C im Speicher.</li>
+  <li><b>Was spart wie viel:</b> Jede Maßnahme allein gegen heute, der blaue Balken alle zusammen, die sich in 30 Jahren bezahlt machen.</li></ul>
+  <p>Gas- und Strompreis kommen von oben. Verluste in beheizten Räumen zählen im Winter als Heizwärme.</p>
+  <p class="h-tip">Hintergrund in ${NB(430, "Trinkwarmwasser")}. Einen Sparduschkopf rechnen die ${L("hebel", "Kleinen Hebel")}.</p>`},
+{id: "cold", g: "heizen", t: "Auskühlen und Aufheizen", tool: "cold", k: "heizungsausfall frost nachtabsenkung zeitkonstante", b: `
+  <p>Wie lange bleibt es warm, wenn die Heizung ausfällt? Und lohnt sich die Nachtabsenkung?</p>
+  <ul><li><b>Draußen:</b> Temperatur Tag und Nacht, ohne Sonne.</li><li><b>Nachts absenken um, von, bis:</b> Ihre Nachtabsenkung.</li></ul>
+  <p><b>Lesen:</b> Links steht, wann es sich nur noch wie 16 °C anfühlt und wo nach drei Tagen Frost droht. Rechts steht, wie viel mehr Leistung die Heizung morgens braucht.</p>
+  <p>Für einen Kessel zählt in der Jahrestabelle die Zeile „Heizwärme“, für eine Wärmepumpe „Strom der Wärmepumpe“. Dort bleibt von der Ersparnis oft wenig übrig.</p>
+  <p class="h-tip">Hintergrund in ${NB(120, "Speichern und Dämpfen")}.</p>`},
 {id: "summer", g: "sommer", t: "Sommerhitze", tool: "summer", k: "überhitzung sonnenschutz rollladen nachtlüftung kelvinstunden", b: `
   <p>Wie heiß werden die Zimmer im ganzen Jahr, und was bringen Sonnenschutz und offene Fenster in der Nacht?</p>
   <ul><li><b>Sonnenschutz:</b> Je kleiner F<sub>c</sub>, desto weniger Sonne kommt durch. Außen hilft viel mehr als innen.</li>
@@ -139,12 +191,6 @@ const TOPICS = [
   <p><b>Bewertung:</b> der Behaglichkeitswert PMV nach DIN EN ISO 7730 für jemanden, der still sitzt und sich zwischen T-Shirt und Pullover passend anzieht. Bis 0,5 ist es behaglich, bis 0,7 noch behaglich. Kalte Wände und Fenster zählen mit: Bei 20 °C Luft und 17 °C Wänden fühlt es sich wie 18,5 °C an. Fürs Schlafen unter der Decke gilt das nicht.</p>
   <p><b>Lüften:</b> Jeder Raum tauscht seine Luft gleichmäßig mit draußen, Tag und Nacht, das ganze Jahr. Stoßlüften, Luft von Raum zu Raum und Abluft in Bad und Küche fehlen. Offene Fenster in Sommernächten gibt es nur, wenn Sie sie eintragen.</p>
   <p class="h-tip">Hintergrund in ${NB(340, "Thermische Behaglichkeit")}. Ob das Lüften gegen Schimmel reicht, sagt ${L("air", "Lüftung")}.</p>`},
-{id: "cold", g: "heizen", t: "Auskühlen und Aufheizen", tool: "cold", k: "heizungsausfall frost nachtabsenkung zeitkonstante", b: `
-  <p>Wie lange bleibt es warm, wenn die Heizung ausfällt? Und lohnt sich die Nachtabsenkung?</p>
-  <ul><li><b>Draußen:</b> Temperatur Tag und Nacht, ohne Sonne.</li><li><b>Nachts absenken um, von, bis:</b> Ihre Nachtabsenkung.</li></ul>
-  <p><b>Lesen:</b> Links steht, wann es sich nur noch wie 16 °C anfühlt und wo nach drei Tagen Frost droht. Rechts steht, wie viel mehr Leistung die Heizung morgens braucht.</p>
-  <p>Für einen Kessel zählt in der Jahrestabelle die Zeile „Heizwärme“, für eine Wärmepumpe „Strom der Wärmepumpe“. Dort bleibt von der Ersparnis oft wenig übrig.</p>
-  <p class="h-tip">Hintergrund in ${NB(120, "Speichern und Dämpfen")}.</p>`},
 {id: "mould", g: "feuchte", t: "Schimmel an Ecken", tool: "mould", k: "wärmebrücke laibung balkon frsi 12,6", b: `
   <p>An Ecken, Fensterlaibungen und Decken ist die Wand innen kälter als in der Fläche. Das Werkzeug rechnet dort die Temperatur bei 20 °C drinnen und −5 °C draußen.</p>
   <ul><li><b>Außenwand:</b> welcher Aufbau geprüft wird. Von der Wand müssen die Schichten bekannt sein, nicht nur der U-Wert.</li><li><b>Balkonplatte:</b> ankreuzen, wenn der Beton von innen nach außen durchläuft.</li></ul>
@@ -160,6 +206,23 @@ const TOPICS = [
   <ul><li>Unter 80 % Feuchte hinter der Dämmung wächst kein Schimmel.</li><li>Zwischen 80 und 95 % dürfen dort nur mineralische Stoffe sein, kein Holz, Gips oder Tapete.</li><li>Über 95 % ist es zu nass.</li></ul>
   <p>Die Rechnung dauert am Rechner etwa eine Minute, am Handy mehrere. Bitte die Seite so lange offen lassen.</p>
   <p class="h-tip">Das ersetzt keine Fachplanung, vor allem nicht bei Holzbalken in der Außenwand. Mehr in ${NB(111, "Feuchte über die Jahre")}.</p>`},
+{id: "air", g: "feuchte", t: "Lüftung", tool: "air", k: "fenstertausch lüftungskonzept din 1946-6 feuchte schimmel personen", b: `
+  <p>Neue Fenster machen das Haus dicht. Reicht die Luft durch die Fugen noch gegen Schimmel?</p>
+  <ul><li><b>Personen, Feuchte am Tag:</b> Leer gelassen rechnet das Werkzeug mit 2 kg je Person.</li>
+  <li><b>Luftdichtheit n<sub>50</sub>:</b> steht aus der Gebäudedatei da. Nach einem Fenstertausch einen kleineren Wert probieren.</li></ul>
+  <p><b>Lesen:</b> Liegt im ersten Bild eine farbige Linie über der gestrichelten, ist in diesem Monat Schimmel möglich. Rechts steht, wie viel Luft die Fugen bringen und wie viel nötig ist.</p>
+  <p class="h-tip">Mehr in ${NB(420, "Lüftung und Wärmerückgewinnung")}.</p>`},
+{id: "cellar", g: "feuchte", t: "Keller lüften, ja oder nein?", tool: "cellar", k: "kellerlüftung taupunkt sommer kondenswasser tauwasser muffig entfeuchter hygrometer", b: `
+  <p>Trocknet Lüften den Keller gerade, oder macht es ihn nasser? Die Antwort erscheint sofort beim Eintippen, auch am Handy im Keller.</p>
+  <ol><li>Temperatur und Feuchte im Keller und draußen im Schatten messen. Ein Thermometer mit Feuchteanzeige für etwa 15 € genügt.</li>
+  <li>Alle vier Werte unter „Jetzt“ eintragen. Wer die kälteste Wand messen kann, trägt sie mit ein.</li>
+  <li>Für den Überblick übers Jahr die Angaben darunter prüfen und „Kellerjahr rechnen“ klicken.</li></ol>
+  <p><b>Warum nicht einfach die Feuchte vergleichen?</b> Warme Luft enthält bei gleicher Prozentzahl viel mehr Wasser. 27 °C und 50 % draußen sind im 16 °C kühlen Keller fast 100 %. Entscheidend ist der Taupunkt: Lüften trocknet, wenn er draußen tiefer liegt als im Keller.</p>
+  <h4>Lesen</h4>
+  <ul><li><b>Tabelle nach Monat und Uhrzeit:</b> gelb trocknet, blau macht feucht. Nachts ist es etwas besser als mittags, der Monat zählt aber mehr.</li>
+  <li><b>Bild:</b> Über der gestrichelten Linie kann an der kältesten Wand Schimmel wachsen.</li>
+  <li><b>Wasser aus Wänden und Boden</b> kennt niemand genau. Probieren Sie einen kleinen und einen großen Wert. Bleibt die Reihenfolge der Gewohnheiten gleich, ist sie verlässlich.</li></ul>
+  <p class="h-tip">Stehen Pfützen im Keller oder blüht Salz aus der Wand, hilft Lüften nicht. Dann muss die Abdichtung geprüft werden. Mehr in ${NB(621, "Keller und Sockel")}.</p>`},
 {id: "range", g: "messen", t: "Wie sicher ist die Heizlast?", tool: "range", k: "unsicherheit monte carlo blower door messen", b: `
   <p>U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Das Werkzeug rechnet sie 300-mal mit zufällig veränderten Werten.</p>
   <ul><li><b>Je Bauteil:</b> „geschätzt“, „Aufbau bekannt“ oder „gemessen“.</li><li><b>Luftdichtheit n<sub>50</sub>:</b> „gemessen“ heißt, es gab einen Blower-Door-Test.</li></ul>
@@ -190,68 +253,6 @@ const TOPICS = [
   <li>Eine Nachtabsenkung während der Messung hilft, weil sie zeigt, wie viel das Haus speichert.</li></ul>
   <p><b>Lesen:</b> Rote Marken heißen, dass die Messung noch zu kurz oder zu unruhig ist. Neben jedem Ergebnis steht, was die Gebäudedatei annimmt.</p>
   <p class="h-tip">Die Dateien werden nicht gespeichert. „Oben mit diesem U-Wert rechnen“ stellt nur den Regler oben. Hintergrund in ${NB(101, "U-Wert messen")} und ${NB(331, "Hausmodell aus Messdaten")}.</p>`},
-{id: "heat", g: "heizen", t: "Heizungen im Vergleich", tool: "heat", k: "gaskessel wärmepumpe hybrid pellets fernwärme heizungstausch kfw 458 förderung biotreppe co2-preis amortisation lohnt", b: `
-  <p>Der alte Kessel muss raus. Was kostet welche neue Heizung in Ihrem Haus über die Jahre, und wie viel CO₂ verursacht sie?</p>
-  <ol><li>Heizungen ankreuzen, die infrage kommen. Fernwärme nur, wenn es ein Netz gibt.</li>
-  <li>Anschaffung, Wartung und Preise prüfen. Voreingestellt sind grobe Richtwerte für ein Einfamilienhaus, Angebote sind besser. Größere Heizkörper für die Wärmepumpe rechnet das Werkzeug selbst dazu.</li>
-  <li>Angaben zur Förderung wählen und auf „Heizungen vergleichen“ klicken.</li></ol>
-  <p><b>Lesen:</b> Im Balken ist hell die Anschaffung nach Förderung, kräftig der Betrieb. Im Liniendiagramm hat sich die teurere Heizung bezahlt gemacht, sobald ihre Linie die andere kreuzt. „Summe je nach CO₂-Preis“ zeigt die Spanne vom niedrigen bis zum hohen Szenario.</p>
-  <ul><li><b>Gaskessel:</b> bekommt keine Förderung und muss ab 2029 einen wachsenden Anteil Biogas verbrennen.</li>
-  <li><b>Gas-Hybrid:</b> Eine kleine Wärmepumpe heizt fast immer, der Kessel hilft bei Kälte. Die Heizkörper bleiben, wie sie sind.</li>
-  <li><b>Antrag:</b> Klimabonus und Kostengrenze sinken ab Februar 2027 jedes halbe Jahr. Erst den Antrag stellen, dann den Auftrag fest erteilen.</li>
-  <li><b>Wärmepumpe aus der EU:</b> Für andere soll die Förderung 2027 um 15 Punkte sinken. Gerechnet wird mit dem 1. Juli 2027, das ist erst ein Entwurf.</li></ul>
-  <p>Mit „nach den Maßnahmen“ sehen Sie den Vergleich im sanierten Haus. Die Sanierung selbst ist in den Summen nicht enthalten.</p>
-  <img class="h-schema" src="schema_hybrid.svg" alt="Hydraulikschema der Gas-Hybridheizung: Die Wärmepumpe wärmt den Rücklauf vor, der Gaskessel heizt nach">
-  <p class="h-tip">Größe, Schall und Strom der Wärmepumpe: ${L("hp", "Wärmepumpe und PV")}. Hintergrund in ${NB(440, "Heizungen im Vergleich")}.</p>`},
-{id: "hp", g: "heizen", t: "Wärmepumpe und PV", tool: "hp", k: "photovoltaik batterie schall nachbar heizstab bivalenzpunkt jahresarbeitszahl eigenverbrauch autarkie", b: `
-  <p>Welche Größe passt, was hört der Nachbar, und wie viel Strom kommt vom Dach?</p>
-  <ul><li><b>Leistung bei A2/W35:</b> leer lassen, dann schlägt die Rechnung eine vor.</li>
-  <li><b>Schallleistung nachts:</b> steht im Datenblatt. Mit Abstand, Aufstellung und Gebiet wird daraus der Pegel am Nachbarfenster.</li>
-  <li><b>Photovoltaik, Batterie, Haushaltsstrom:</b> 0 eintragen, was es nicht gibt.</li><li><b>Preise:</b> gelten nur für dieses Werkzeug.</li></ul>
-  <p><b>Lesen:</b> Unter dem Bivalenzpunkt reicht die Wärmepumpe nicht mehr allein, dann hilft der Heizstab. Ist der Vorlauf höher als 55 °C, lohnt sich ein Blick auf den Raum, der ihn bestimmt.</p>
-  <p class="h-tip">Ob auch Rohre und Heizkörper passen, zeigt ${L("hb", "Hydraulischer Abgleich")}. Mehr in ${NB(410, "Wärmepumpe im Bestand")} und ${NB(411, "Wärmepumpe und PV")}.</p>`},
-{id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät", b: `
-  <p>Bekommt jeder Heizkörper das Wasser, das er braucht? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel.</p>
-  <ol><li>Zuerst ${L("heizkoerper", "Heizkörper und Stränge eintragen")}, falls das Haus noch keine hat.</li>
-  <li>Wärmeerzeuger wählen: Wärmepumpe oder Gas-Brennwertkessel. Spreizung und Restförderhöhe springen auf übliche Werte.</li>
-  <li>Wählen, wo das Gerät steht. So lassen sich Geschosse vergleichen, ohne das Haus zu ändern.</li>
-  <li>Den Rest dürfen Sie leer lassen. Mindestvolumenstrom und Restförderhöhe stehen im Datenblatt.</li></ol>
-  <h4>Lesen</h4>
-  <ul><li><b>Marken oben:</b> Rot heißt, daran scheitert es. Die Liste darunter sagt, was hilft.</li>
-  <li><b>Strangschema:</b> Unter jedem Heizkörper stehen Volumenstrom und Ventilwert k<sub>v</sub>. Dicke Linien sind dicke Rohre. Gelb heißt enges Rohr oder kritisches Ventil.</li>
-  <li><b>„Einstellwerte aller Ventile“</b> aufklappen: Mit dem k<sub>v</sub>-Wert findet man in der Tabelle des Herstellers die Voreinstellung.</li>
-  <li><b>Gaskessel:</b> Unter etwa 49 °C Rücklauf kondensiert Wasserdampf aus dem Abgas, das ist der Brennwert. Der Wirkungsgrad bezieht sich auf den Heizwert und darf deshalb über 100 % liegen.</li></ul>
-  <p class="h-tip">Ein Heizkörper am Hahnblock: ${L("bypass", "so geht es")}. Hintergrund in ${NB(412, "Wärmepumpe und hydraulischer Abgleich")}.</p>`},
-{id: "dhw", g: "heizen", t: "Warmwasser und Zirkulation", tool: "dhw", k: "zirkulationspumpe legionellen speicher boiler zeitschaltuhr taster warmhalteverlust trinkwasser hygiene dusche rohre dämmen w 551", b: `
-  <p>Wie viel Wärme verlieren Speicher und Rohre, wie lange muss die Pumpe laufen, und ist das Wasser heiß genug?</p>
-  <ul><li><b>Speicher:</b> Die Klasse steht auf dem Energielabel. Genauer ist der Warmhalteverlust aus dem Datenblatt. Aus kWh je 24 Stunden werden Watt, wenn man mit 42 malnimmt.</li>
-  <li><b>Leitung bis zum fernsten Hahn:</b> der einfache Weg, meist bis zur Dusche ganz oben. Den Rückweg der Zirkulation ergänzt die Rechnung.</li>
-  <li><b>Zirkulationspumpe:</b> Eine kleine Pumpe am Speicher, die warmes Wasser im Kreis führt. Kommt an jedem Hahn sofort warmes Wasser, haben Sie wahrscheinlich eine.</li>
-  <li><b>Zeitschaltuhr:</b> Stunden antippen, in denen die Pumpe läuft.</li></ul>
-  <h4>Lesen</h4>
-  <ul><li><b>Wohin die Wärme geht:</b> Blau kommt am Hahn an, Rot geht unterwegs verloren.</li>
-  <li><b>Die Leitung über den Tag:</b> Steht die Pumpe, kühlt das Wasser im Rohr aus. Im grauen Band zwischen 25 und 45 °C vermehren sich Legionellen.</li>
-  <li><b>Hygiene:</b> Rot heißt, eine Regel ist verletzt. Sparen Sie an Laufzeit und Dämmung, nicht an den 60 °C im Speicher.</li>
-  <li><b>Was spart wie viel:</b> Jede Maßnahme allein gegen heute, der blaue Balken alle zusammen, die sich in 30 Jahren bezahlt machen.</li></ul>
-  <p>Gas- und Strompreis kommen von oben. Verluste in beheizten Räumen zählen im Winter als Heizwärme.</p>
-  <p class="h-tip">Hintergrund in ${NB(430, "Trinkwarmwasser")}. Einen Sparduschkopf rechnen die ${L("hebel", "Kleinen Hebel")}.</p>`},
-{id: "air", g: "feuchte", t: "Lüftung", tool: "air", k: "fenstertausch lüftungskonzept din 1946-6 feuchte schimmel personen", b: `
-  <p>Neue Fenster machen das Haus dicht. Reicht die Luft durch die Fugen noch gegen Schimmel?</p>
-  <ul><li><b>Personen, Feuchte am Tag:</b> Leer gelassen rechnet das Werkzeug mit 2 kg je Person.</li>
-  <li><b>Luftdichtheit n<sub>50</sub>:</b> steht aus der Gebäudedatei da. Nach einem Fenstertausch einen kleineren Wert probieren.</li></ul>
-  <p><b>Lesen:</b> Liegt im ersten Bild eine farbige Linie über der gestrichelten, ist in diesem Monat Schimmel möglich. Rechts steht, wie viel Luft die Fugen bringen und wie viel nötig ist.</p>
-  <p class="h-tip">Mehr in ${NB(420, "Lüftung und Wärmerückgewinnung")}.</p>`},
-{id: "cellar", g: "feuchte", t: "Keller lüften, ja oder nein?", tool: "cellar", k: "kellerlüftung taupunkt sommer kondenswasser tauwasser muffig entfeuchter hygrometer", b: `
-  <p>Trocknet Lüften den Keller gerade, oder macht es ihn nasser? Die Antwort erscheint sofort beim Eintippen, auch am Handy im Keller.</p>
-  <ol><li>Temperatur und Feuchte im Keller und draußen im Schatten messen. Ein Thermometer mit Feuchteanzeige für etwa 15 € genügt.</li>
-  <li>Alle vier Werte unter „Jetzt“ eintragen. Wer die kälteste Wand messen kann, trägt sie mit ein.</li>
-  <li>Für den Überblick übers Jahr die Angaben darunter prüfen und „Kellerjahr rechnen“ klicken.</li></ol>
-  <p><b>Warum nicht einfach die Feuchte vergleichen?</b> Warme Luft enthält bei gleicher Prozentzahl viel mehr Wasser. 27 °C und 50 % draußen sind im 16 °C kühlen Keller fast 100 %. Entscheidend ist der Taupunkt: Lüften trocknet, wenn er draußen tiefer liegt als im Keller.</p>
-  <h4>Lesen</h4>
-  <ul><li><b>Tabelle nach Monat und Uhrzeit:</b> gelb trocknet, blau macht feucht. Nachts ist es etwas besser als mittags, der Monat zählt aber mehr.</li>
-  <li><b>Bild:</b> Über der gestrichelten Linie kann an der kältesten Wand Schimmel wachsen.</li>
-  <li><b>Wasser aus Wänden und Boden</b> kennt niemand genau. Probieren Sie einen kleinen und einen großen Wert. Bleibt die Reihenfolge der Gewohnheiten gleich, ist sie verlässlich.</li></ul>
-  <p class="h-tip">Stehen Pfützen im Keller oder blüht Salz aus der Wand, hilft Lüften nicht. Dann muss die Abdichtung geprüft werden. Mehr in ${NB(621, "Keller und Sockel")}.</p>`},
 {id: "report", g: "bericht", t: "Bericht drucken", tool: "report", k: "pdf drucken energieberater export", b: `
   <ol><li>Titel, Bearbeiter und Anmerkungen eintragen, wenn Sie mögen.</li>
   <li>„Fehlendes rechnen“ rechnet alle Werkzeuge mit den Angaben, die gerade dort stehen. Das dauert eine Weile. Den Verbrauch müssen Sie selbst eintragen.</li>
@@ -284,7 +285,7 @@ const TOPICS = [
   <ul><li><b>Fett</b> steht der kritische Raum. Er bestimmt den Vorlauf für das ganze Haus, dort hilft ein größerer Heizkörper zuerst.</li>
   <li><b>„reicht“ oder Prozent:</b> 80 % heißt, der Raum bekommt nur vier Fünftel seiner Wärme.</li>
   <li><b>Schema:</b> Wasser je Heizkörper und Ventilwert k<sub>v</sub>, gerechnet für das Haus heute.</li></ul>
-  <p>Der Abschnitt fehlt, solange das Haus keine Heizkörper hat. ${L("heizkoerper", "So tragen Sie welche ein")}.</p>`},
+  <p>Die Tabelle fehlt, solange das Haus keine Heizkörper hat. „Hydraulischen Abgleich rechnen“ führt zum Werkzeug mit Volumenströmen, Ventilen und Pumpe. ${L("heizkoerper", "So tragen Sie welche ein")}.</p>`},
 // ---- own input ------------------------------------------------------------------------------------------------
 {id: "werkstatt", g: "selbst", t: "Aufbau-Werkstatt", at: "werkstatt", k: "schicht dampfbremse glaser u-wert dämmung lattung ziegel phasenverschiebung sd-wert", b: `
   <p>Hier bauen Sie eine Wand oder ein Dach um und sehen sofort U-Wert, Tauwasser, Schimmelgefahr und Hitzeschutz.</p>

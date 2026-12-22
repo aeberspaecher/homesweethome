@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hauslabor</title>
+<meta name="description" content="Das eigene Haus im Browser durchrechnen: Sanierung, Heizung, hydraulischer Abgleich, Sommerhitze, Feuchte und eigene Messdaten.">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="claude:search" content="Interaktiver Wärmebedarfsrechner für drei Beispielhäuser: Schieberegler für U-Werte von Wand, Dach, Fenster und Boden, Luftwechsel, Raumtemperatur und Heizung. Ein Hausschnitt zeigt, wo die Wärme verloren geht; dazu Heizlast, Heizwärme, Kosten, CO2 und Monatsbalken. Auch Sanierungsrechner oder Heizlast-Spielzeug genannt.">
@@ -152,8 +153,17 @@ table.var input[type=number]{width:5.2em;min-height:36px;padding:2px 6px;text-al
 textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
 .warn{color:var(--brick);font-size:14px;margin:6px 0;white-space:pre-line}
 .warn:empty{margin:0}
-.jump{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;font-size:15px;font-weight:600}
-.jump a{display:inline-block;padding:8px 0}
+html{scroll-padding-top:58px}
+.jump{position:sticky;top:0;z-index:15;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(4vw,16px);font-size:15px;font-weight:600}
+.jump .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px 0}
+.jump .wrap::-webkit-scrollbar{display:none}
+.jump a{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+.jump a:hover{text-decoration:underline}
+.jump a[aria-current]{color:var(--brick);box-shadow:inset 0 -3px 0 var(--brick);border-radius:0}
+.start{margin:0 0 12px;font-weight:600}
+.weiter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 18px;font-size:15px;color:var(--mute)}
+.haupt{background:var(--brick);color:#fff;border-color:var(--brick)}
+@media print{.jump{display:none}}
 .ws-top>[hidden]{display:none}
 .ws-top label small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
@@ -178,7 +188,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 #groups small{display:block;font-weight:400;color:var(--mute);font-size:14px;margin-top:2px}
 #groups [aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--brick);box-shadow:inset 0 0 0 2px var(--brick)}
 #groups [aria-pressed=true] b{color:var(--brick)}
-@media(max-width:820px){#groups{grid-template-columns:repeat(2,minmax(0,1fr))}#groups button{padding:8px 10px}#groups small{font-size:13px}}
+@media(max-width:820px){#groups{grid-template-columns:repeat(2,minmax(0,1fr))}#groups button{padding:8px 10px}#groups small{font-size:13px}#tabs{gap:6px}#tabs button{font-size:14px;min-height:42px;padding:4px 9px}}
 #tabs[hidden],#tabs [hidden],#zu-box[hidden]{display:none}
 #tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 #tabs [aria-selected=true]{background:var(--brick);color:#fff;border-color:var(--brick)}
@@ -277,12 +287,13 @@ body.druck{background:#fff}
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
 <h1><img class="logo" src="icon.svg" alt="">Hauslabor</h1>
-<p class="lede">Drehen Sie an Wand, Dach, Fenstern, Lüftung und Heizung eines der Beispielhäuser oder Ihres eigenen Hauses und sehen Sie sofort, wo die Wärme hinausgeht, was das im Jahr kostet und was eine Wärmepumpe daraus macht.</p>
-<nav class="jump" aria-label="Abschnitte"><a class="h-nav" href="hilfe.html" data-hilfe="">? Hilfe</a><a href="#quick-box" id="jump-quick">Eigenes Haus anlegen</a><a href="#werkzeuge">Planen: Sanieren, Heizen, Sommer, Feuchte</a><a href="#haus-info">Grundrisse und Bauteile</a><a href="#v3-box" id="jump-3d">Haus in 3D</a><a href="#werkstatt">Aufbau-Werkstatt</a><a href="#editor">Gebäudedatei</a></nav>
+<p class="lede">Ihr Haus durchrechnen, bevor Sie Geld ausgeben: Was bringt eine Sanierung, welche Heizung passt, wird es im Sommer zu heiß, und bleibt die Wand trocken? Mit einem Beispielhaus oder Ihrem eigenen.</p>
+<p class="start"><a href="#quick-box" id="jump-quick">Eigenes Haus anlegen</a></p>
 </div></header>
+<nav class="jump" aria-label="Abschnitte"><div class="wrap"><a class="h-nav" href="hilfe.html" data-hilfe="">? Hilfe</a><a href="#regler">Regler</a><a href="#werkzeuge">Planen</a><a href="#t-hb" data-go="hb">Abgleich</a><a href="#heizflaechen">Heizkörper</a><a href="#haus-info">Grundrisse</a><a href="#v3-box" id="jump-3d">3D</a><a href="#bauteile">Bauteile</a><a href="#werkstatt">Werkstatt</a><a href="#jahr">Jahr</a><a href="#varianten">Varianten</a><a href="#kosten-jahre">Kosten</a><a href="#editor">Datei</a></div></nav>
 
 <main>
-<section class="band" style="padding-top:8px"><div class="wrap top">
+<section class="band" id="regler" style="padding-top:20px"><div class="wrap top">
 <div>
   <svg id="haus" viewBox="0 0 640 420" role="img" aria-label="Hausschnitt mit Wärmeverlusten je Bauteil"></svg>
   <div class="figs">
@@ -297,14 +308,14 @@ body.druck{background:#fff}
   <div class="two" style="margin-bottom:12px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
     <div><label for="haus-wahl">Haus</label><select id="haus-wahl"></select></div>
     <div><label for="heizung">Heizung</label><select id="heizung"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
-    <div style="grid-column:1/-1"><label for="klima">Klimajahr</label><select id="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select><small class="sub-hint" id="klima-hint">Die Notebooks und das Büchlein rechnen mit dem Jahr <code>synthetic_year()</code> (9,5 °C, anderes Wetter); ihre Heizwärme liegt deshalb einige Prozent neben der Zahl hier, beim Einfamilienhaus 1965 etwa 36,7 statt 35,5 MWh.</small></div>
+    <div style="grid-column:1/-1"><label for="klima">Klimajahr</label><select id="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select></div>
   </div>
   <div class="load" id="weg-box" hidden><button type="button" id="weg">Dieses Haus löschen</button></div>
   <div class="load" id="weg-frage" role="group" aria-labelledby="weg-text" hidden><span id="weg-text" style="flex:1 1 100%"></span>
     <button type="button" id="weg-ja">Endgültig löschen</button><button type="button" id="weg-nein">Abbrechen</button></div>
   <div class="load"><input type="file" id="eigen-datei" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
     <button type="button" id="eigen-laden">Gebäudedatei öffnen</button>
-    <span class="hint" id="eigen-hint">YAML oder JSON im Gebäudeformat der Bibliothek (wie die Beispielhäuser, siehe <a href="#editor">unten</a>) oder die Datei von <code>save_house</code>. Gerechnet wird in Ihrem Browser; die Datei verlässt Ihr Gerät nicht.</span></div>
+    <span class="hint" id="eigen-hint">YAML oder JSON, siehe <a href="#editor">Gebäudedatei</a>. Sie verlässt Ihr Gerät nicht.</span></div>
   <details class="hl" id="quick-box"><summary>Eigenes Haus in zwei Minuten anlegen</summary><div class="hl-body" id="quick-form"></div></details>
   <div class="pre" id="presets"></div>
   <div id="sliders"></div>
@@ -312,11 +323,12 @@ body.druck{background:#fff}
   <div class="two" style="margin-top:8px">
     <div><label for="p-gas">Gas, ct/kWh</label><input type="number" id="p-gas" value="11" min="1" max="60" step="0.5" inputmode="decimal"></div>
     <div><label for="p-strom">WP-Strom, ct/kWh</label><input type="number" id="p-strom" value="27" min="1" max="80" step="0.5" inputmode="decimal"></div>
+    <div style="grid-column:1/-1"><label for="k-szen">CO₂-Preis ab 2028</label><select id="k-szen"><option value="niedrig">niedrig</option><option value="mittel" selected>mittel</option><option value="hoch">hoch</option></select></div>
   </div>
 </div>
 </div></section>
 
-<section class="band" style="background:var(--panel);border-top:1px solid var(--line)"><div class="wrap low">
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap low">
 <div>
   <h2 id="t-bars">Wohin die Wärme geht</h2>
   <div id="bars"></div>
@@ -327,46 +339,13 @@ body.druck{background:#fff}
   <p class="note" id="wp-note"></p>
 </div>
 </div>
-<div class="wrap" style="margin-top:22px"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über das gewählte Klimajahr mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand im selben Jahr. Die drei Klimajahre sind synthetisch (climate.standard_year), keine Testreferenzjahre des DWD. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Kosten: Gaspreis plus die Änderung des CO₂-Preises gegenüber 2026 (BEHG, ab 2028 Szenario für den EU-ETS2), Strom ohne CO₂-Preis; Effizienzklasse nach GEG Anlage 10 auf die Wohnfläche bezogen. Gebäudedateien, Bauteilprüfung und Aufbau-Werkstatt rechnet die Bibliothek selbst, in Ihrem Browser mit <a href="https://pyodide.org">Pyodide</a>. Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p></div>
+<div class="wrap" style="margin-top:14px">
+  <details class="hl" style="margin:0"><summary>So rechnen Regler und Balken</summary><div class="hl-body"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über das gewählte Klimajahr mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand im selben Jahr. Die drei Klimajahre sind synthetisch (climate.standard_year), keine Testreferenzjahre des DWD. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Kosten: Gaspreis plus die Änderung des CO₂-Preises gegenüber 2026 (BEHG, ab 2028 Szenario für den EU-ETS2), Strom ohne CO₂-Preis; Effizienzklasse nach GEG Anlage 10 auf die Wohnfläche bezogen. Gebäudedateien, Bauteilprüfung und Aufbau-Werkstatt rechnet die Bibliothek selbst, in Ihrem Browser mit <a href="https://pyodide.org">Pyodide</a>. Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p><p class="note">Die Notebooks und das Büchlein rechnen mit dem Jahr <code>synthetic_year()</code> (9,5 °C, anderes Wetter); ihre Heizwärme liegt deshalb einige Prozent neben der Zahl hier, beim Einfamilienhaus 1965 etwa 36,7 statt 35,5 MWh.</p></div></details></div>
 </section>
-
-<section class="band"><div class="wrap">
-  <h2 id="j-title">Das Jahr in Stunden</h2>
-  <p class="lede">Die Stundensimulation der Bibliothek für das Haus im Bestand: Heizwärme je Tag (grau), dazu die eingestellte Variante aus der Tagesbilanz (rot). Darunter die Temperaturen: außen der Bereich von Tagesminimum bis -maximum, innen das Mittel der beheizten Räume und der wärmste Raum.</p>
-  <svg id="j-heat" viewBox="0 0 960 230" role="img" aria-label="Heizwärme je Tag über das Jahr"></svg>
-  <p class="note" style="margin:14px 0 0;max-width:none"><b style="color:var(--brick)">—</b> wärmster Raum, Tageshöchstwert &nbsp; <b>—</b> Mittel der beheizten Räume &nbsp; <b style="color:var(--cold)">▬</b> außen, Tagesminimum bis -maximum</p>
-  <svg id="j-temp" viewBox="0 0 960 250" role="img" aria-label="Temperaturen über das Jahr"></svg>
-  <p class="note" id="j-text"></p>
-  <div class="tbl"><table class="var" id="j-table"></table></div>
-  <details class="hl" id="cf-box" style="margin-top:22px"><summary>Behaglichkeit aus Temperatur und Feuchte <span id="cf-sum"></span></summary>
-  <div class="hl-body"><div class="hl-grid">
-    <svg id="cf-svg" viewBox="0 0 520 340" role="img" aria-label="Behaglichkeitsfeld mit den Stunden des Jahres"></svg>
-    <div><p class="lede" id="cf-text"></p>
-      <p class="note">Das Feld nach Leusden und Freymark (1951) ist eine Faustregel für ruhige Luft, leichte Kleidung und Sitzen, keine Norm; die Ecken sind aus der Abbildung abgelesen. Die Raumfeuchte ist nicht simuliert, sondern aus der Außenluft geschätzt: Der Feuchteüberschuss der Klasse 2 von DIN EN ISO 13788 (Wohnungen mit normaler Belegung) ist für Feuchtenachweise gedacht und liegt eher auf der feuchten Seite. Temperatur: Luft, Mittel der beheizten Räume, im Bestand.</p></div>
-  </div></div></details>
-</div></section>
-
-<section class="band"><div class="wrap">
-  <h2>Kosten über die Jahre</h2>
-  <p class="lede">Bestand mit Gaskessel gegen die eingestellte Variante: Investition abzüglich Förderung, dann jedes Jahr die Energiekosten mit dem CO₂-Preis auf Gas nach BEHG und EU-ETS2-Szenario.</p>
-  <div class="cost">
-    <div><label for="k-inv">Investition, €</label><input type="number" id="k-inv" value="0" min="0" step="1000" inputmode="decimal"></div>
-    <div><label for="k-foe">Förderung, %</label><input type="number" id="k-foe" value="30" min="0" max="70" step="5" inputmode="decimal"></div>
-    <div><label for="k-szen">CO₂-Preis ab 2028</label><select id="k-szen"><option value="niedrig">niedrig</option><option value="mittel" selected>mittel</option><option value="hoch">hoch</option></select></div>
-    <div><label for="k-esc">Preissteigerung, %/a</label><input type="number" id="k-esc" value="2" min="-5" max="10" step="0.5" inputmode="decimal"></div>
-    <div><label for="k-jahre">Jahre</label><input type="number" id="k-jahre" value="20" min="5" max="30" step="1" inputmode="numeric"></div>
-  </div>
-  <svg id="kosten" style="max-width:820px" viewBox="0 0 640 260" role="img" aria-label="Kumulierte Kosten Bestand und Variante"></svg>
-  <p class="note" id="kosten-text"></p>
-  <h2 style="margin-top:28px">Varianten vergleichen</h2>
-  <div class="load"><input type="text" id="v-name" aria-label="Name der Variante" placeholder="Name der Variante" style="font:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink);flex:1 1 14em">
-    <button type="button" id="v-save">Einstellung speichern</button><button type="button" id="v-link">Link kopieren</button><span class="hint" id="v-hint"></span></div>
-  <div class="tbl"><table class="var" id="v-table"></table></div>
-</div></section>
 
 <section class="band sec-alt" id="werkzeuge"><div class="wrap">
   <h2>Planen</h2>
-  <p class="lede">Hier rechnet die Bibliothek selbst mit der ganzen Gebäudedatei, Raum für Raum. Die Schieberegler und die Aufbau-Werkstatt ändern daran nichts. Beim ersten Mal lädt die Seite Python (einmalig etwa 30 MB). Alles bleibt auf Ihrem Gerät.</p>
+  <p class="lede">Gerechnet wird Raum für Raum mit der Gebäudedatei, nicht mit den Reglern. Beim ersten Mal lädt die Seite Python (etwa 30 MB).</p>
   <p class="warn" id="tools-missing" hidden>Zu diesem Haus fehlt die Gebäudedatei. Bitte öffnen Sie die YAML-Datei neu oder rechnen Sie das Haus im Editor unten noch einmal, dann stehen die Werkzeuge bereit.</p>
   <div id="tools-body">
   <div id="groups" role="group" aria-label="Worum geht es?"></div>
@@ -378,7 +357,18 @@ body.druck{background:#fff}
   <p class="py-status" aria-live="polite"></p>
   </div>
 </div></section>
-<section class="band" id="haus-info"><div class="wrap">
+<section class="band" id="heizflaechen"><div class="wrap">
+  <h2>Heizkörper und Heizkreise</h2>
+  <p class="lede" id="hz-lede"></p>
+  <div class="ws-btns"><button type="button" class="haupt" data-go="hb">Hydraulischen Abgleich rechnen</button><button type="button" id="hz-edit">Heizkörper und Stränge eintragen</button></div>
+  <div id="hz-body">
+  <div class="tbl"><table class="var" id="hz-table"></table></div>
+  <p class="verdict" id="hz-text"></p>
+  <div id="hz-kreise"></div>
+  <p class="note">Leistung nach DIN EN 442: Φ = Φ<sub>n</sub> (Δθ/49,8 K)<sup>n</sup> mit der logarithmischen Übertemperatur, hier bei 7 K Spreizung. Die Heizlast der Räume folgt den Schiebereglern im Verhältnis des ganzen Hauses; welcher Raum von welcher Maßnahme am meisten hat, rechnet nur die Bibliothek. Heizflächen an einem gemischten Heizkreis behalten dessen Vorlauf. Volumenströme und Ventile gelten für den Bestand (<code>homesweethome.hvac.system</code>).</p>
+  </div>
+</div></section>
+<section class="band sec-alt" id="haus-info"><div class="wrap">
   <h2>Grundrisse</h2>
   <p class="lede" id="plan-lede">Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster.</p>
   <div class="plans" id="plans"></div>
@@ -391,25 +381,19 @@ body.druck{background:#fff}
     <div class="hl-grid" id="hl-grid">
       <div><div class="tbl"><table class="var" id="hl-table"></table></div>
         <p class="note" id="hl-foot"></p>
-        <button type="button" id="hl-reset">Normtemperaturen</button></div>
+        <button type="button" id="hl-reset">Normtemperaturen</button>
+  <p class="weiter"><button type="button" data-go="range">Wie sicher ist die Heizlast?</button></p>
+</div>
       <div class="hl-card" id="hl-card"></div>
     </div>
   </div></details>
-  <h2>Bauteile und Materialien</h2>
+  <h2 id="bauteile">Bauteile und Materialien</h2>
   <p class="lede">Die Schichten von innen (links) nach außen (rechts), maßstäblich. Wer oben einen U-Wert senkt, sieht hier, wie viel Dämmung (WLS 035) das rechnerisch braucht.</p>
   <div class="parts" id="parts"></div>
+  <p class="weiter"><span>Feuchte genauer:</span><button type="button" data-go="mould">Schimmel an Ecken</button><button type="button" data-go="inner">Innendämmung über Jahre</button></p>
   <p class="note">Grundrisse ohne Raumumrisse (outline) sind ein Schema: Raumgrößen nach Fläche, Lage nach den Himmelsrichtungen der Außenwände. Die nötige Dämmdicke ist d = λ (1/U<sub>neu</sub> − 1/U<sub>alt</sub>) ohne Wärmebrücken und Befestigung.</p>
 </div></section>
-<section class="band sec-alt" id="heizflaechen" hidden><div class="wrap">
-  <h2>Heizkörper und Heizkreise</h2>
-  <p class="lede" id="hz-lede"></p>
-  <div class="tbl"><table class="var" id="hz-table"></table></div>
-  <p class="verdict" id="hz-text"></p>
-  <div id="hz-kreise"></div>
-  <p><button type="button" id="hz-edit">Heizkörper und Stränge ändern</button></p>
-  <p class="note">Leistung nach DIN EN 442: Φ = Φ<sub>n</sub> (Δθ/49,8 K)<sup>n</sup> mit der logarithmischen Übertemperatur, hier bei 7 K Spreizung. Die Heizlast der Räume folgt den Schiebereglern im Verhältnis des ganzen Hauses; welcher Raum von welcher Maßnahme am meisten hat, rechnet nur die Bibliothek. Heizflächen an einem gemischten Heizkreis behalten dessen Vorlauf. Volumenströme und Ventile gelten für den Bestand (<code>homesweethome.hvac.system</code>).</p>
-</div></section>
-<section class="band sec-alt" id="werkstatt"><div class="wrap">
+<section class="band" id="werkstatt"><div class="wrap">
   <h2>Aufbau-Werkstatt</h2>
   <p class="lede">Schichten tauschen, dicker machen, Dampfbremse einziehen: Die Bibliothek rechnet U-Wert (DIN EN ISO 6946), Tauwasser nach Glaser (DIN 4108-3) und Schimmelgefahr (DIN 4108-2) hier im Browser, dazu für den Sommer Phasenverschiebung und Dämpfung (DIN EN ISO 13786). Beim ersten Mal lädt die Seite dafür Python (einmalig etwa 30 MB).</p>
   <div class="ws-top">
@@ -430,6 +414,46 @@ body.druck{background:#fff}
   </div>
   <p class="verdict" id="ws-verdict"></p>
   <div class="tool" id="ws-dyn" hidden></div>
+  <p class="weiter"><span>Mit Schlagregen über Jahre:</span><button type="button" data-go="inner">Innendämmung über Jahre</button></p>
+</div></section>
+
+<section class="band sec-alt" id="jahr"><div class="wrap">
+  <h2 id="j-title">Das Jahr in Stunden</h2>
+  <p class="lede">Die Stundensimulation der Bibliothek für das Haus im Bestand: Heizwärme je Tag (grau), dazu die eingestellte Variante aus der Tagesbilanz (rot). Darunter die Temperaturen: außen der Bereich von Tagesminimum bis -maximum, innen das Mittel der beheizten Räume und der wärmste Raum.</p>
+  <svg id="j-heat" viewBox="0 0 960 230" role="img" aria-label="Heizwärme je Tag über das Jahr"></svg>
+  <p class="note" style="margin:14px 0 0;max-width:none"><b style="color:var(--brick)">—</b> wärmster Raum, Tageshöchstwert &nbsp; <b>—</b> Mittel der beheizten Räume &nbsp; <b style="color:var(--cold)">▬</b> außen, Tagesminimum bis -maximum</p>
+  <svg id="j-temp" viewBox="0 0 960 250" role="img" aria-label="Temperaturen über das Jahr"></svg>
+  <p class="note" id="j-text"></p>
+  <div class="tbl"><table class="var" id="j-table"></table></div>
+  <p class="weiter"><span>Genauer:</span><button type="button" data-go="summer">Sommerhitze</button><button type="button" data-go="week">Hitzewoche im Zimmer</button><button type="button" data-go="comfort">Behaglichkeit je Raum</button></p>
+  <details class="hl" id="cf-box" style="margin-top:22px"><summary>Behaglichkeit aus Temperatur und Feuchte <span id="cf-sum"></span></summary>
+  <div class="hl-body"><div class="hl-grid">
+    <svg id="cf-svg" viewBox="0 0 520 340" role="img" aria-label="Behaglichkeitsfeld mit den Stunden des Jahres"></svg>
+    <div><p class="lede" id="cf-text"></p>
+      <p class="note">Das Feld nach Leusden und Freymark (1951) ist eine Faustregel für ruhige Luft, leichte Kleidung und Sitzen, keine Norm; die Ecken sind aus der Abbildung abgelesen. Die Raumfeuchte ist nicht simuliert, sondern aus der Außenluft geschätzt: Der Feuchteüberschuss der Klasse 2 von DIN EN ISO 13788 (Wohnungen mit normaler Belegung) ist für Feuchtenachweise gedacht und liegt eher auf der feuchten Seite. Temperatur: Luft, Mittel der beheizten Räume, im Bestand.</p></div>
+  </div></div></details>
+</div></section>
+
+<section class="band" id="varianten"><div class="wrap">
+  <h2>Varianten vergleichen</h2>
+  <p class="lede">Die Einstellung der Regler unter einem Namen speichern und mit anderen vergleichen.</p>
+  <div class="load"><input type="text" id="v-name" aria-label="Name der Variante" placeholder="Name der Variante" style="font:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink);flex:1 1 14em">
+    <button type="button" id="v-save">Einstellung speichern</button><button type="button" id="v-link">Link kopieren</button><span class="hint" id="v-hint"></span></div>
+  <div class="tbl"><table class="var" id="v-table"></table></div>
+</div></section>
+
+<section class="band sec-alt" id="kosten-jahre"><div class="wrap">
+  <h2>Kosten über die Jahre</h2>
+  <p class="lede">Bestand mit Gaskessel gegen die eingestellte Variante: Investition abzüglich Förderung, dann jedes Jahr die Energiekosten mit dem CO₂-Preis auf Gas nach BEHG und EU-ETS2-Szenario.</p>
+  <div class="cost">
+    <div><label for="k-inv">Investition, €</label><input type="number" id="k-inv" value="0" min="0" step="1000" inputmode="decimal"></div>
+    <div><label for="k-foe">Förderung, %</label><input type="number" id="k-foe" value="30" min="0" max="70" step="5" inputmode="decimal"></div>
+    <div><label for="k-esc">Preissteigerung, %/a</label><input type="number" id="k-esc" value="2" min="-5" max="10" step="0.5" inputmode="decimal"></div>
+    <div><label for="k-jahre">Jahre</label><input type="number" id="k-jahre" value="20" min="5" max="30" step="1" inputmode="numeric"></div>
+  </div>
+  <svg id="kosten" style="max-width:820px" viewBox="0 0 640 260" role="img" aria-label="Kumulierte Kosten Bestand und Variante"></svg>
+  <p class="note" id="kosten-text"></p>
+  <p class="weiter"><span>Raum für Raum gerechnet:</span><button type="button" data-go="heat">Heizungen im Vergleich</button><button type="button" data-go="plan">Sanierungsfahrplan</button></p>
 </div></section>
 
 <section class="band" id="editor"><div class="wrap">
@@ -1438,8 +1462,9 @@ function roomSupply(r, phi) {         // supply temperature that gives phi; null
 }
 function drawHeating(h, m) {
   const z = h.heating;
-  $("heizflaechen").hidden = !z;
-  if (!z) return;
+  $("hz-body").hidden = !z;
+  $("hz-edit").textContent = `Heizkörper und Stränge ${z ? "ändern" : "eintragen"}`;
+  if (!z) { $("hz-lede").textContent = "Für dieses Haus sind noch keine Heizkörper eingetragen. Ein Vorschlag steht im Formular bereit, danach rechnet der Abgleich Vorlauf, Wassermengen und Ventile."; return; }
   const f = m.phi / ref.phi, dt = s.ti - base.ti;
   // room temperatures set in the heat load box: its temperatures and loads per room
   const own = typeof hlCompute === "function" && h.heatload ? hlCompute(h.heatload, hlTemps(s.house)).rooms : [];
@@ -1689,6 +1714,29 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 })();
 </script>
 <script>
+// the bar of sections marks where the reader is; on phones it scrolls that link into view
+(() => {
+  const bar = document.querySelector(".jump .wrap"), links = [...bar.querySelectorAll("a[href^='#']:not([data-go])")];
+  const at = links.map(a => ({a, el: document.getElementById(a.hash.slice(1))})).filter(x => x.el);
+  let now = null, due = false, want = null;             // want: the link clicked last
+  const mark = () => {
+    due = false;
+    const seen = at.filter(x => x.el.getClientRects().length && x.el.getBoundingClientRect().top < 120).pop();
+    // the last sections cannot reach the top of the screen
+    const end = innerHeight + scrollY > document.documentElement.scrollHeight - 4, a = end && want ? want : seen && seen.a;
+    if (a === now) return;
+    if (now) now.removeAttribute("aria-current");
+    now = a;
+    if (!a) return;
+    a.setAttribute("aria-current", "true");
+    bar.scrollTo({left: a.offsetLeft - bar.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2, behavior: "smooth"});
+  };
+  addEventListener("scroll", () => { if (!due) { due = true; requestAnimationFrame(mark); } }, {passive: true});
+  bar.addEventListener("click", e => { want = links.find(a => a === e.target) || null; });
+  mark();
+})();
+</script>
+<script>
 // on narrow screens the wide charts keep a readable text size (at least 11 px)
 // and scroll sideways instead of shrinking their labels to a few pixels
 (() => {
@@ -1715,12 +1763,14 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 <script>
 // long page: every section below the results can be folded; the state is kept per
 // section, and a jump link or a hash opens its section. The two workshop sections
-// start folded on the first visit.
+// and the costs start folded.
 (() => {
-  const KEY = "hauslabor-zu", FIRST = ["werkstatt", "editor"];
+  const KEY = "hauslabor-zu", FIRST = ["werkstatt", "kosten-jahre", "editor"];
   let st;
   try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { st = null; }
-  if (!st) st = Object.fromEntries(FIRST.map(k => [k, true]));
+  st = {...Object.fromEntries(FIRST.map(k => [k, true])), ...st};
+  if ("s0" in st) { st.jahr ??= st.s0; delete st.s0; }        // its key before the section had an id
+  delete st.s1;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
   const secs = [...document.querySelectorAll("main > section.band")].slice(2);
   secs.forEach((sec, i) => {

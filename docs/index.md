@@ -13,14 +13,11 @@
 - {doc}`conventions`: Einheiten, Vorzeichen und Normbezüge.
 - {doc}`architektur`: wie die Bibliothek aufgebaut ist, Gebäudeformat und Module.
 - {doc}`api/index`: alle Module, Klassen und Funktionen.
-- [Hauslabor](https://aeberspaecher.github.io/homesweethome/hauslabor/): die Beispielhäuser im Browser, mit Schiebereglern für
-  U-Werte, Lüftung, Raumtemperatur und Heizung in drei Klimajahren (kühl, mittel, mild) mit der
-  Stundensimulation über das Jahr, dazu Grundrisse mit der Heizlast je Raum, eine drehbare 3D-Ansicht, die
-  Bauteilaufbauten mit Tauwasser- und Schimmelprüfung, eine Aufbau-Werkstatt, Kosten über die
-  Jahre und ein Variantenvergleich. Ein eigenes Haus lässt sich aus einem Dutzend Angaben anlegen
-  oder als Gebäudedatei (YAML oder JSON) laden und unter der Hausauswahl wieder löschen. Die Bibliothek rechnet dafür im Browser auch
-  Sanierungsfahrplan, Sommerhitze, Schimmel an Ecken, die Spanne der Heizlast, den Abgleich mit dem
-  Verbrauch, Wärmepumpe mit Photovoltaik und Schall sowie die Lüftung, und druckt daraus einen Bericht.
+- [Hauslabor](https://aeberspaecher.github.io/homesweethome/hauslabor/): ein Haus im Browser durchrechnen, ein Beispielhaus oder
+  das eigene. Schieberegler zeigen sofort, was Dämmung, Lüftung und Heizung bewirken. Unter „Planen“ rechnet die Bibliothek
+  Sanierungsfahrplan, Heizungsvergleich, hydraulischen Abgleich, Wärmepumpe mit Photovoltaik, Warmwasser, Sommerhitze,
+  Behaglichkeit, Schimmel, Innendämmung, Lüftung und Keller, wertet eigene Messdaten aus und druckt einen Bericht. Dazu
+  gibt es Grundrisse mit Heizlast, eine 3D-Ansicht und eine Aufbau-Werkstatt für Wände und Dächer.
   Eine [Hilfe](https://aeberspaecher.github.io/homesweethome/hauslabor/hilfe.html) erklärt jede Funktion.
 
 Das Begleitbüchlein *Ein Rundgang durch die Bauphysik* liegt als
