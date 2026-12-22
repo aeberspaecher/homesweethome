@@ -24,6 +24,9 @@ numbers and curves a page can draw. The Hauslabor page
   (`homesweethome.hvac.placement`), and when the boiler condenses.
 * `ventilation_check`: need for a ventilation measure (DIN 1946-6, simplified)
   and the indoor humidity month by month against the limit for mould.
+* `interior_run`, `interior_result`: moisture of a wall with interior
+  insulation over several years, with driving rain
+  (`homesweethome.interior_insulation`).
 * `small_levers`: the cheap measures of "Kleiner Aufwand, guter Hebel" (one
   degree less, setback, shutters, pump, top and cellar ceiling, shower head,
   circulation, pipes, attic hatch) for one house, ranked by the cost of a
@@ -1154,3 +1157,72 @@ def small_levers(building, climate="mittel", heating="gas", persons=3, cellar_pi
                          "euro": _r(s0.energy_cost - together.energy_cost + tot["euro"], 0),
                          "co2": _r(s0.co2 - together.co2 + tot["co2"], 0),
                          "cost": _r(sum(m.cost for m in measures) + tot["cost"], 0)}}
+
+
+# --- interior insulation over the years ------------------------------------------------------------
+def interior_run(building, wall=None, orientation=None, **kw):
+    """A `homesweethome.interior_insulation.LongRun` for a wall of the building.
+
+    Parameters
+    ----------
+    building : Building
+    wall : str, optional
+        Construction name or a key of `interior_insulation.EXAMPLES`; default
+        the layered outside wall with the largest area.
+    orientation : str, optional
+        Default: the side of this wall that gets the most driving rain, west
+        for the examples.
+    **kw
+        Further parameters of `LongRun`.
+
+    Returns
+    -------
+    run : LongRun
+        With the additional attributes label and orientation.
+    """
+    from . import interior_insulation as ii
+    if wall in ii.EXAMPLES:
+        a, label = ii.example_wall(wall), ii.EXAMPLES[wall][0]
+    else:
+        env = _envelope(building)
+        walls = {k: v for k, v in env.items() if v[2] == "wand" and v[0].assembly is not None}
+        if wall is None and walls:
+            wall = max(walls, key=lambda k: walls[k][1])
+        if wall not in walls:
+            raise ValueError("Von dieser Außenwand sind die Schichten nicht bekannt. Wählen Sie eine Beispielwand, oder "
+                             "tragen Sie den Aufbau in der Gebäudedatei ein.")
+        a, label = walls[wall][0].assembly, _label(wall)
+    if not orientation:
+        sides = {e.orientation for _, e in building.envelope() if _key(e.construction) == wall} & set(ii.AZIMUTH)
+        c = _year("mittel")
+        orientation = max(sorted(sides), key=lambda s: c.driving_rain(ii.AZIMUTH[s]).sum(), default="W")
+    run = ii.LongRun(a, orientation=orientation, **kw)
+    run.label, run.orientation = label, orientation
+    return run
+
+
+def interior_result(run):
+    """The numbers and curves of an interior insulation run for a page.
+
+    Returns
+    -------
+    dict
+        label, orientation, facade (label), driving_rain (kg/(m^2 a)), years, verdict,
+        notes, limits (`PHI_SAFE`, `PHI_LIMIT`) and cases: per case U, phi and water (weekly means, for "heute" of the last
+        year only), the figures of `LongRun.summary`, and profile for "heute" and "innen".
+    """
+    from . import interior_insulation as ii
+    cases = {}
+    for k in ii.CASES:
+        s = run.series(k)
+        if k == "heute":            # repeats itself: one year is enough
+            s = {q: v[-365:] for q, v in s.items()}
+        n = len(s["phi"])//7
+        week = {q: s[q][:7*n].reshape(n, 7).mean(axis=1) for q in ("phi", "water")}
+        cases[k] = {"U": _r(run.walls[k].U, 2), "phi": _r(week["phi"], 4), "water": _r(week["water"], 2), **run.summary(k)}
+        if k != "trocken":
+            p = run.profile(k)
+            cases[k]["profile"] = {**p, "x": _r(p["x"], 4), "lo": _r(p["lo"], 3), "hi": _r(p["hi"], 3)}
+    return {"label": run.label, "orientation": run.orientation, "facade": ii.FACADES[run.facade][0],
+            "driving_rain": _r(run.driving_rain), "years": run.years["innen"], "verdict": run.verdict(),
+            "notes": run.notes, "limits": [ii.PHI_SAFE, ii.PHI_LIMIT], "cases": cases}

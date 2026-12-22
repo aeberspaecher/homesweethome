@@ -207,6 +207,7 @@ const LIST = [
   ["week", "Hitzewoche im Zimmer"],
   ["comfort", "Behaglichkeit"],
   ["mould", "Schimmel an Ecken"],
+  ["inner", "Innendämmung über Jahre"],
   ["air", "Lüftung"],
   ["cellar", "Keller lüften"],
   ["range", "Wie sicher ist die Heizlast?"],
@@ -242,6 +243,16 @@ $("panels").innerHTML =
      ${number("co-a", "von, Uhr", 22, 12, 23, 1)}${number("co-b", "bis, Uhr", 6, 1, 11, 1)}</div>`) +
   panel("mould", "Schimmel an Ecke, Laibung und Decke", "Die Werkstatt prüft die ungestörte Wand. Kälter ist es an Ecken und Anschlüssen. Hier rechnet die Bibliothek sie als zweidimensionales Temperaturfeld bei 20 °C innen und −5 °C außen.",
     `<div class="ws-top"><label for="mo-w">Außenwand<select id="mo-w"></select></label>${check("mo-b", "mit durchlaufender Balkonplatte", false)}</div>`) +
+  panel("inner", "Innendämmung über mehrere Jahre", "Trocknet die Wand hinter einer Innendämmung, oder wird sie von Jahr zu Jahr nasser? Gerechnet wird Stunde für Stunde mit Schlagregen, Sonne und Raumluft. Das dauert am Rechner etwa eine Minute, am Handy mehrere.",
+    `<div class="ws-top"><label for="in-w">Außenwand<select id="in-w"></select></label>
+     ${select("in-s", "Dämmung innen", [["calciumsilikat", "Calciumsilikat, verputzt"], ["holzfaser", "Holzfaserplatte, verputzt"], ["mw_bremse", "Mineralwolle mit Dampfbremse"], ["mw_offen", "Mineralwolle ohne Dampfbremse"], ["eps", "Styropor mit Gipskarton"]])}
+     ${number("in-d", "Dicke der Dämmung, cm", 6, 1, 30, 1, "üblich sind 4 bis 8")}
+     ${select("in-f", "Fassade", [["", "wie in der Datei"], ["putz_dicht", "Putz, intakt und wasserabweisend"], ["putz_alt", "alter, saugender Putz"], ["sicht", "unverputztes Mauerwerk"]])}
+     ${select("in-o", "Wand zeigt nach", [["", "Seite mit dem meisten Regen"], ["N", "Norden"], ["NE", "Nordosten"], ["E", "Osten"], ["SE", "Südosten"], ["S", "Süden"], ["SW", "Südwesten"], ["W", "Westen"], ["NW", "Nordwesten"]])}
+     ${select("in-e", "Lage", [["geschuetzt", "geschützt, enge Bebauung"], ["normal", "üblich"], ["frei", "frei, dem Wind ausgesetzt"]], "normal", "halber, einfacher, doppelter Schlagregen")}
+     ${number("in-r", "Niederschlag im Jahr, mm", 790, 0, 3000, 10, "Deutschland im Mittel 790")}
+     ${select("in-l", "Feuchte im Raum", [["normal", "normal"], ["high", "hoch, viele Personen"]])}
+     ${number("in-y", "Jahre nach dem Dämmen", 5, 2, 20, 1)}</div>`) +
   panel("range", "Wie sicher ist die Heizlast?", "Alte Bauteile kennt niemand genau. Wählen Sie, wie gut Sie jedes kennen: Die Rechnung würfelt 300-mal und zeigt die Spanne und welches Nachmessen sich lohnt.",
     `<div class="ws-top" id="ra-in"></div>`) +
   panel("use", "Verbrauch abgleichen", "Passt das Modell zu Ihrer Rechnung? Alte Häuser brauchen meist deutlich weniger als berechnet, weil nicht jeder Raum 20 °C hat.",
@@ -349,7 +360,7 @@ function invalidate(ids = [...LIST.map(([k]) => k), "levers"]) {
   token++;
   for (const k of ids) if (TOOLS[k]) { results[k] = false; out(k, ""); $("t-" + k + "-err").textContent = ""; }
 }
-$("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "range", "heat", "hp", "hb", "air"]));
+$("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "hb", "air"]));
 
 // ---- roadmap ---------------------------------------------------------------------------
 let ms = [];
@@ -383,7 +394,7 @@ $("m-table").addEventListener("click", e => {
   [ms[i], ms[j]] = [ms[j], ms[i]];
   drawMeasures(); invalidate(["plan"]);
 });
-function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "comfort", "cold", "mould", "range", "heat", "hp", "hb", "air"] : ["plan"]); }
+function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "hb", "air"] : ["plan"]); }
 for (const id of ["m-gap", "m-hor", "m-sub", "m-isfp"]) $(id).addEventListener("change", () => invalidate(["plan"]));
 
 const plannerParams = () => {
@@ -746,6 +757,75 @@ window.HL.drawDynamic = (r, before) => {
   readout($("ws-day"), a, q.hour, [{t: "außen", v: q.outside, c: "var(--brick)"}, {t: "innen", v: q.inside, c: "var(--cold)"}], k => clock(q.hour[k] % 24), "°C");
   $("ws-week").addEventListener("click", () => { window.HL.openTool("week"); $("werkzeuge").scrollIntoView({behavior: "smooth"}); });
 };
+
+// ---- interior insulation over the years ------------------------------------------------------------
+const WAY = {N: "Norden", NE: "Nordosten", E: "Osten", SE: "Südosten", S: "Süden", SW: "Südwesten", W: "Westen", NW: "Nordwesten"};
+// relative humidity through the wall: layers to scale, range of the last year, the highest values as a line
+function humidityProfile(p, lim) {
+  const W = 640, Hh = 300, D = p.layers.reduce((s, l) => s + l.d, 0), a = axes(W, Hh, 0, 100 * D, 0, 100, "cm von innen", "%", 40), up = p.hi.map(v => 100 * v), lo = p.lo.map(v => 100 * v), xs = p.x.map(v => 100 * v);
+  let x = 0, bands = "", tags = "";
+  for (const l of p.layers) {
+    const X = a.X(100 * x), w = a.X(100 * (x + l.d)) - X, name = l.name.split(" (")[0];
+    bands += `<rect x="${X}" y="${a.Y(100)}" width="${w}" height="${a.Y(0) - a.Y(100)}" fill="${l.colour}" fill-opacity="0.35" stroke="var(--mute)" stroke-width="0.7"><title>${esc(l.name)}, ${fmt(1000 * l.d)} mm</title></rect>`;
+    if (w > 34) tags += `<text x="${X + w / 2}" y="${a.Y(6)}" text-anchor="${w > 8 * name.length ? "middle" : "start"}" ${w > 8 * name.length ? "" : `transform="rotate(-90 ${X + w / 2} ${a.Y(6)})"`} font-size="13" font-weight="600" fill="var(--ink)">${esc(name)}</text>`;
+    x += l.d;
+  }
+  const area = path(xs, up, a.X, a.Y) + "L" + path([...xs].reverse(), [...lo].reverse(), a.X, a.Y).slice(1) + "Z";
+  const n = p.layers.filter(l => l.new).reduce((s, l) => s + l.d, 0), cut = a.X(100 * n);
+  return `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Relative Feuchte in der Wand im letzten Jahr, innen links">${bands}${a.g}<path d="${area}" fill="var(--cold)" fill-opacity="0.3"/>${curve(a, xs, up, "var(--cold)", 3)}
+    <line x1="${a.X(0)}" x2="${a.X(100 * D)}" y1="${a.Y(100 * lim)}" y2="${a.Y(100 * lim)}" stroke="var(--ink)" stroke-dasharray="6 4"/><line x1="${cut}" x2="${cut}" y1="${a.Y(100)}" y2="${a.Y(0)}" stroke="var(--brick)" stroke-width="3"/>${tags}</svg>`;
+}
+TOOLS.inner = {title: "Innendämmung über Jahre",
+  async run() {
+    const years = numOf("in-y") ?? 5, p = {wall: val("in-w") || null, system: val("in-s"), thickness: (numOf("in-d") ?? 6) / 100, facade: val("in-f") || null, orientation: val("in-o") || null,
+      exposure: val("in-e"), rain: numOf("in-r") ?? 790, load: val("in-l"), ...climate(), ...renovated()};
+    if (!(years >= 2 && years <= 20)) throw new Error("Bitte 2 bis 20 Jahre wählen.");
+    const mine = token, step = async (kind, year, t) => {
+      pyStatus(t);
+      const r = await ask("interior_year", {run: p, case: kind, year});
+      if (mine !== token) throw new Error("");          // an input changed: the result would be dropped anyway
+      return r;
+    };
+    // the wall as it is until a year repeats itself, then both cases with insulation; computed years are kept
+    let r = {settled: false};
+    for (let n = 1; !r.settled; n++) r = await step("heute", n, `Wand ohne Dämmung, Jahr ${n}: Wie feucht ist sie heute? …`);
+    for (let n = 1; n <= years; n++) for (const [i, k] of ["innen", "trocken"].entries())
+      if (r.years[k] < n) r = await step(k, n, `Mit Innendämmung: Rechnung ${2 * (n - 1) + i + 1} von ${2 * years} …`);
+    return ask("interior", {run: p});
+  },
+  draw(r) {
+    const c = r.cases, q = c.innen, dry = c.trocken, N = r.years, pc = v => fmt(100 * v), W = 640, Hh = 280, xs = q.phi.map((_, i) => (7 * i + 3.5) / 365), x0 = c.heute.phi.map((_, i) => (7 * i + 3.5) / 365 - 1);
+    const col = {heute: "var(--mute)", innen: "var(--brick)", trocken: "var(--cold)"};
+    const chart = (id, key, y0, y1, unit, k, extra, label) => {
+      const a = axes(W, Hh, -1, N, y0, y1, "Jahre nach dem Dämmen", unit, 40), v = z => z.map(t => k * t), again = [...Array(N).keys()].map(n => curve(a, x0.map(t => t + 1 + n), v(c.heute[key]), col.heute, 1.5, 'stroke-dasharray="3 4"')).join("");
+      const html = `<svg id="${id}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${label}">${a.g}${extra(a)}<line x1="${a.X(0)}" x2="${a.X(0)}" y1="${a.Y(y1)}" y2="${a.Y(y0)}" stroke="var(--ink)" stroke-width="1"/>${again}${curve(a, x0, v(c.heute[key]), col.heute, 2.5)}${curve(a, xs, v(dry[key]), col.trocken)}${curve(a, xs, v(q[key]), col.innen)}</svg>`;
+      return [html, () => readout($(id), a, xs, [{t: "gedämmt", v: v(q[key]), c: col.innen}, {t: "gedämmt, Fassade trocken", v: v(dry[key]), c: col.trocken}], i => `Jahr ${Math.floor(xs[i]) + 1}, ${MON[Math.min(11, Math.floor(xs[i] % 1 * 12))]}`, unit)];
+    };
+    const line = (a, y, t) => `<line x1="${a.X(-1)}" x2="${a.X(N)}" y1="${a.Y(y)}" y2="${a.Y(y)}" stroke="var(--ink)" stroke-dasharray="6 4"/><text x="${a.X(-1) + 4}" y="${a.Y(y) - 4}" font-size="12" fill="var(--ink)">${t}</text>`;
+    const low = Math.floor(10 * Math.min(...q.phi, ...dry.phi, ...c.heute.phi)) * 10, top = 1.1 * Math.max(...q.water, ...dry.water, ...c.heute.water);
+    const [f1, r1] = chart("in-phi", "phi", Math.min(low, 70), 100, "%", 100, a => line(a, 100 * r.limits[0], "80 %") + line(a, 100 * r.limits[1], "95 %"), "Relative Feuchte hinter der Dämmung über die Jahre");
+    const [f2, r2] = chart("in-wat", "water", 0, top, "kg/m²", 1, () => "", "Wasser in der Wand über die Jahre");
+    const word = {kritisch: "Zu nass", offen: "Noch nicht entschieden", bedingt: "Geht nur mit dem richtigen Material", gut: "Bleibt trocken genug"}[r.verdict];
+    const trend = {nasser: `Die Wand wird noch nasser: Im letzten Jahr kamen im Mittel ${fmt(q.change, 1)} kg Wasser je m² dazu.`, gleich: "Der Wassergehalt hat sich eingependelt, ein Jahr gleicht dem anderen.", trockener: `Die Wand trocknet noch: Im letzten Jahr nahm das Wasser im Mittel um ${fmt(-q.change, 1)} kg je m² ab.`}[q.trend] || "";
+    const what = {kritisch: `Hinter der Dämmung steigt die Feuchte im letzten Jahr bis auf ${pc(q.phi_max)} %, üblich ist eine Grenze von 95 %.`, offen: `Hinter der Dämmung sind es im letzten Jahr bis zu ${pc(q.phi_max)} %. Rechnen Sie weitere Jahre, bis sich die Kurve einpendelt.`,
+      bedingt: `Hinter der Dämmung liegt die Feuchte an ${fmt(q.days_safe)} Tagen im Jahr über 80 %, höchstens bei ${pc(q.phi_max)} %. Rein mineralische Schichten halten das aus. Holz, Gips, Tapete und organische Kleber müssen dort weg.`, gut: `Hinter der Dämmung bleibt die Feuchte mit höchstens ${pc(q.phi_max)} % unter 80 %.`}[r.verdict];
+    const rain = q.phi_max - dry.phi_max, cause = r.driving_rain < 1 ? "" : q.level === 2 && dry.level < 2 || rain > 0.05 || q.trend === "nasser" && dry.trend !== "nasser"
+      ? `<b>Der Regen ist die Hauptsache:</b> Käme keiner an die Wand, wären es höchstens ${pc(dry.phi_max)} %${dry.level < 2 && q.level === 2 ? ", und die Dämmung ginge" : ""}. Zuerst also die Fassade schützen, dann dämmen.`
+      : rain > 0.02 ? `Der Regen trägt dazu bei: Käme keiner an die Wand, wären es höchstens ${pc(dry.phi_max)} %, und die Wand enthielte im Mittel ${fmt(dry.water_mean)} statt ${fmt(q.water_mean)} kg Wasser je m².`
+      : dry.level === 2 ? "Auch ohne Regen wäre es zu nass: Das Wasser kommt aus der Raumluft. Eine Dampfbremse oder eine saugende Dämmplatte hilft." : "Der Regen spielt an dieser Wand kaum eine Rolle, die Feuchte kommt vor allem aus der Raumluft.";
+    const row = (t, k) => `<tr><td>${t}</td><td>${fmt(c[k].U, 2)}</td><td>${pc(c[k].phi_max)} %</td><td>${fmt(c[k].days_safe)}</td><td>${fmt(c[k].days_limit)}</td><td>${fmt(c[k].water_mean, 1)}</td></tr>`;
+    const legend = `<p class="legend">${key(col.innen, "gedämmt")}${key(col.trocken, "gedämmt, Fassade trocken")}${key(col.heute, "ohne Dämmung")}</p>`;
+    out("inner", `<p class="verdict"><b>${word}.</b> ${what} ${trend}</p><p class="verdict">${cause}</p>
+      <div class="ws-res"><div><h4>Feuchte an der alten Wand, hinter der Dämmung</h4>${f1}${legend}</div><div><h4>Wasser in der ganzen Wand, kg je m²</h4>${f2}${legend}</div></div>
+      <div class="ws-res"><div><h4>Feuchte in der gedämmten Wand im letzten Jahr</h4>${humidityProfile(q.profile, r.limits[1])}<p class="legend">${key("var(--cold)", "höchster Wert, Fläche: übers Jahr")}${key("var(--brick)", "hier beginnt die alte Wand")}</p></div>
+      <div><h4>Das letzte Jahr in Zahlen</h4><div class="tbl"><table class="var plain"><thead><tr><th></th><th>U-Wert</th><th>höchste Feuchte</th><th>Tage über 80 %</th><th>Tage über 95 %</th><th>Wasser, kg/m²</th></tr></thead><tbody>${row("ohne Dämmung", "heute")}${row("gedämmt", "innen")}${row("gedämmt, Fassade trocken", "trocken")}</tbody></table></div>
+      ${q.days_frost ? `<p class="note">An ${fmt(q.days_frost)} Tagen ist die alte Wand hinter der Dämmung nass und kälter als 0 °C. Dort droht Frostschaden.</p>` : ""}
+      ${N < 20 ? `<div class="ws-btns"><button type="button" class="go" id="in-more">Weitere ${Math.min(5, 20 - N)} Jahre rechnen</button></div>` : ""}</div></div>
+      <p class="note">${stateText()}. ${esc(r.label)}, Fassade: ${esc(r.facade)}, nach ${WAY[r.orientation]}, ${fmt(r.driving_rain)} kg Schlagregen je m² und Jahr. Die ungedämmte Wand ist zuerst so lange gerechnet, bis sich ihr Jahr wiederholt, dann kommt die Dämmung darauf. ${r.notes.length ? `Annahme: ${r.notes.map(esc).join("; ")}. ` : ""}Die Saugfähigkeit des Putzes ist angenommen, Mauerwerk streut stark.</p>
+      <p class="note">Modell nach DIN EN 15026 mit einem durchschnittlichen Jahr, das sich wiederholt. Nicht dabei: Risse, undichte Fugen, Balkenköpfe, einbindende Wände, Luft hinter der Dämmung und Frost. Liegen Holzbalken in der Wand oder ist das Ergebnis nicht klar gut, gehört eine Fachplanung nach WTA-Merkblatt 6-5 dazu.</p>`);
+    r1(); r2();
+    $("in-more")?.addEventListener("click", () => { $("in-y").value = Math.min(20, N + 5); run("inner"); });
+  }};
 
 // ---- thermal bridges -----------------------------------------------------------------------
 function fieldSvg(d) {
@@ -1211,6 +1291,7 @@ const READ = {
   comfort: "Wann und wo fühlt man sich im Haus wohl? In den Streifen steht jede Spalte für einen Tag und jede Zeile für eine Stunde, unten Mitternacht, oben der späte Abend. Blau heißt zu kühl, rot zu warm, grau behaglich. Die Grundrisse zeigen denselben Maßstab für einen einzelnen Zeitpunkt.",
   cold: "Wie lange bleibt das Haus warm, wenn die Heizung ausfällt? Und was bringt eine Nachtabsenkung? Sie spart Wärme, weil das Haus nachts kühler ist. Dafür muss die Heizung morgens mehr leisten, und eine Wärmepumpe arbeitet mit heißerem Wasser schlechter.",
   mould: "An Ecken und Anschlüssen ist die Wand innen kälter als in der Fläche. Die Bilder zeigen Schnitte durch das Bauteil mit der Temperatur im Inneren, bei 20 °C im Raum und −5 °C draußen. Unter 12,6 °C an der Oberfläche kann bei 50 % Raumfeuchte Schimmel wachsen.",
+  inner: "Eine Innendämmung macht die alte Wand kälter, sie trocknet dann schlechter. Gerechnet ist, wie viel Wasser über die Jahre in der Wand steckt und wie feucht es hinter der Dämmung wird, mit Regen auf der Fassade und zum Vergleich ohne. Bis 80 % wächst kein Schimmel, über 95 % ist es zu nass.",
   range: "U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Dafür wurde sie viele Male mit zufällig veränderten Werten gerechnet. Das erste Bild zeigt, welche Heizlasten dabei wie oft herauskamen, zwischen den blauen Linien liegen 90 von 100. Das zweite zeigt, welches Nachmessen die Unsicherheit am stärksten verkleinert.",
   use: "Passt die Rechnung zum tatsächlichen Verbrauch? Die rote Linie zeigt den gerechneten Verbrauch, wenn alle Räume wärmer oder kühler sind als in der Norm (0 heißt: Normtemperatur). Wo sie die gestrichelte Linie trifft, stimmen Rechnung und Verbrauch überein.",
   data: "Was sagen eigene Messungen über das Haus? Aus Temperaturen und Wärmestrom oder Heizleistung folgt, wie viel Wärme eine Wand oder das ganze Haus wirklich verliert. Daneben steht der Wert, mit dem die übrigen Teile des Berichts rechnen.",
@@ -1221,7 +1302,7 @@ const READ = {
   cellar: "Wann trocknet Lüften den Keller, und wann holt es Wasser hinein? Die erste Tabelle zeigt, wie feucht die Außenluft wäre, wenn sie im Keller abgekühlt oder erwärmt ist. Blau heißt feucht. Das Bild zeigt die Feuchte an der kältesten Kellerwand je nach Lüftungsgewohnheit. Über 80 % kann Schimmel wachsen.",
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
-const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", week: "Hitzewoche", comfort: "Behaglichkeit nach Raum und Zeit", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", range: "Sicherheit der Heizlast",
+const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", week: "Hitzewoche", comfort: "Behaglichkeit nach Raum und Zeit", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", inner: "Innendämmung über mehrere Jahre", range: "Sicherheit der Heizlast",
   use: "Rechnung und Verbrauch", data: "Eigene Messungen", heat: "Heizungen im Vergleich", hp: "Wärmepumpe und Photovoltaik", hb: "Hydraulischer Abgleich", dhw: "Warmwasser und Zirkulation", air: "Lüftung und Feuchte", cellar: "Keller lüften"};
 // one line per tool for the first page
 const SUM = {
@@ -1232,6 +1313,7 @@ const SUM = {
   comfort: r => comfortText(r),
   cold(r) { const o = r.outage, y = r.year; return `Fällt die Heizung bei ${fmt(r.theta_e)} °C aus, ist das Haus ${o.hours16 === null ? "nach Tagen noch über 16 °C warm" : `nach rund ${hrs(o.hours16)} auf 16 °C abgekühlt`}. Nachts ${fmt(r.setback, r.setback % 1 ? 1 : 0)} K abzusenken spart ${fmt(100 * (1 - y.Q / y.Q0))} % Wärme, bei einer Wärmepumpe ${fmt(100 * (1 - y.W / y.W0))} % Strom.`; },
   mould(r) { const b = r.details.filter(d => !d.ok); return b.length ? `Zu kalt sind bei −5 °C draußen: ${b.map(d => `${esc(d.name)} (${fmt(d.theta_si, 1)} °C)`).join(", ")}. Nötig sind 12,6 °C.` : "Alle geprüften Anschlüsse bleiben warm genug."; },
+  inner: r => `${{kritisch: "Mit dieser Innendämmung wird die Wand zu nass", offen: "Mit dieser Innendämmung wird die Wand nach den gerechneten Jahren noch nasser", bedingt: "Diese Innendämmung geht nur mit mineralischen Schichten dahinter", gut: "Hinter dieser Innendämmung bleibt die Wand trocken genug"}[r.verdict]}: bis ${fmt(100 * r.cases.innen.phi_max)} % Feuchte an der alten Wand, ohne Regen auf der Fassade bis ${fmt(100 * r.cases.trocken.phi_max)} %.`,
   range: r => `Die Heizlast liegt mit 90 % Sicherheit zwischen ${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW.`,
   use: r => `Der gemessene Verbrauch beträgt ${fmt(100 * r.ratio)} % des gerechneten.`,
   data: r => (r.example ? "Simuliertes Beispiel, keine echte Messung: " : "") + (r.kind === "wall" ? `Der gemessene U-Wert ${r.label ? `des Bauteils ${esc(r.label)} ` : ""}beträgt ${fmt(r.U, 2)} W/(m²K)${r.U_file ? `, angenommen sind ${fmt(r.U_file, 2)}` : ""}.` : `Das Haus verliert gemessen ${fmt(r.H)} W je Grad Temperaturunterschied, angenommen sind ${fmt(r.H_file)}.`),
@@ -1292,7 +1374,7 @@ $("re-print").addEventListener("click", async () => {
 });
 
 // ---- changes of house and climate -----------------------------------------------------------------------------
-for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"], cellar: ["ce-w", "ce-s", "ce-a", "ce-g", "ce-n"],
+for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], inner: ["in-w", "in-s", "in-d", "in-f", "in-o", "in-e", "in-r", "in-l", "in-y"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"], cellar: ["ce-w", "ce-s", "ce-a", "ce-g", "ce-n"],
   heat: [...HEAT.flatMap(([k]) => ["ht-on-" + k, "ht-inv-" + k, "ht-m-" + k]), "ht-gas", "ht-strom", "ht-pellets", "ht-fern", "ht-esc", "ht-y", "ht-date", "ht-inc", "ht-own", "ht-old", "ht-eu", "ht-tv", "ht-rad"],
   hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-p", "hp-fi"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
@@ -1311,6 +1393,7 @@ window.HL.onRender = () => {
   $("we-r").innerHTML = `<option value="">das wärmste</option>` + (h.floors || []).flatMap(f => f.rooms.filter(q => q.heated).map(q => `<option value="${esc(q.name)}">${esc(q.name)}</option>`)).join("");
   const walls = (h.constructions || []).filter(c => c.group === "wand" && c.layers);
   $("mo-w").innerHTML = walls.map(c => `<option value="${esc(c.name)}">${esc(c.label || c.name)}</option>`).join("") || `<option value="">kein Schichtaufbau bekannt</option>`;
+  $("in-w").innerHTML = walls.map(c => `<option value="${esc(c.name)}">${esc(c.label || c.name)}</option>`).join("") + [["ziegel_24", "Vollziegel 24 cm"], ["ziegel_36", "Vollziegel 36,5 cm"], ["ks_24", "Kalksandstein 24 cm"]].map(([k, t]) => `<option value="beispiel_${k}">Beispiel: ${t}</option>`).join("");
   $("ai-n").value = h.n50 ?? "";
   $("cm-n").placeholder = fmt(Math.max(0.5, (h.n50 || 0) / 20), 1);
   $("zu").value = "heute";

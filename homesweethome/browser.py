@@ -253,6 +253,21 @@ def _planner(text, params):
     return make_planner(_building(text), p.pop("measures"), **p)
 
 
+@lru_cache(maxsize=2)
+def _interior(text, params):
+    """An interior insulation run; it keeps the years computed so far."""
+    from .planning import interior_run
+    p = json.loads(params)
+    renovated = p.pop("renovated", None)
+    return interior_run(_renovated(text, renovated)[0] if renovated else _building(text), **p)
+
+
+def _renovated(text, specs):
+    """Building and radiators after the measures of `planning.make_measures`."""
+    planner, _ = _planner(text, json.dumps({"measures": specs}, sort_keys=True))
+    return planner.state_building(list(planner.measures))[:2]
+
+
 def tool(name, text, params="{}"):
     """Answer a planning question for a building file.
 
@@ -267,7 +282,9 @@ def tool(name, text, params="{}"):
         "hot_water" (`homesweethome.dhw`), "compare_heating"
         (`homesweethome.heating_comparison`), "wall_from_data", "house_from_data" or
         "example_files" (`homesweethome.field_data`), or for the roadmap "plan_state" (evaluates one
-        state, so that the page can show the progress), "plan" and "orders".
+        state, so that the page can show the progress), "plan" and "orders". For interior
+        insulation "interior_year" (computes a "case" up to a "year") and then "interior", both
+        with "run", the keywords of `planning.interior_run`.
     text : str
         The building as YAML or JSON.
     params : str
@@ -295,6 +312,13 @@ def tool(name, text, params="{}"):
             else:
                 r = planning.order_result(planner, **p.get("horizon", {}))
             return json.dumps(_clean(r), ensure_ascii=False)
+        if name in ("interior_year", "interior"):
+            run = _interior(text, json.dumps(p["run"], sort_keys=True))
+            if name == "interior":
+                return json.dumps(_clean(planning.interior_result(run)), ensure_ascii=False)
+            while run.years[p["case"]] < p["year"]:
+                run.advance(p["case"])
+            return json.dumps({"years": run.years, "settled": bool(run.settled)})
         module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
                   "comfort_year": comfort_map, "hot_water": dhw,
                   "compare_heating": heating_comparison,
@@ -305,8 +329,7 @@ def tool(name, text, params="{}"):
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
         if renovated:
-            planner, _ = _planner(text, json.dumps({"measures": renovated}, sort_keys=True))
-            b, radiators, _ = planner.state_building(list(planner.measures))
+            b, radiators = _renovated(text, renovated)
             if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down", "compare_heating"):
                 p["radiators"] = radiators
         return json.dumps(_clean(getattr(module, name)(b, **p)), ensure_ascii=False)
