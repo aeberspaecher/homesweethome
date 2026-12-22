@@ -33,7 +33,7 @@ def test_every_planning_tool_has_a_topic():
 
 
 def test_places_exist_on_the_page():
-    page = "".join((PAGE/n).read_text(encoding="utf-8") for n in ("index.html", "werkzeuge.js", "heizform.js", "ansicht3d.js"))
+    page = "".join((PAGE/n).read_text(encoding="utf-8") for n in ("index.html", "werkzeuge.js", "heizform.js", "messdaten.js", "ansicht3d.js"))
     for topic, _, rest in TOPICS:
         for place in re.findall(r'at: "([\w-]+)"', rest) + re.findall(r'"([\w-]+)"', "".join(re.findall(r"open: \[(.*?)\]", rest))):
             assert f'id="{place}"' in page, (topic, place)

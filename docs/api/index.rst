@@ -54,6 +54,8 @@ Gebäude
    homesweethome.browser
    homesweethome.simulation
    homesweethome.identification
+   homesweethome.logger
+   homesweethome.field_data
    homesweethome.airtightness
    homesweethome.comfort
    homesweethome.comfort_map

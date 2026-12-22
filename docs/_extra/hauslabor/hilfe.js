@@ -7,7 +7,7 @@ window.HILFE = (() => {
 "use strict";
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
-  300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 340: "340_thermische_behaglichkeit",
+  300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
   401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 621: "621_keller_und_sockel"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
@@ -163,6 +163,23 @@ const TOPICS = [
   <p><b>Lesen:</b> Wo die rote Linie die gestrichelte trifft, stimmen Rechnung und Verbrauch überein. Darunter steht, um wie viel Grad die Räume dafür kühler oder wärmer sein müssten als in der Norm.</p>
   <p>Die Anpassung gilt nur für die Zahlen oben. Zurück geht es mit „Zurücknehmen“ unter den Kennzahlen. Der Fahrplan rechnet weiter ohne sie.</p>
   <p class="h-tip">Mehr in ${NB(330, "Energiesignatur aus dem Verbrauch")}.</p>`},
+{id: "data", g: "messen", t: "Eigene Messdaten auswerten", tool: "data", k: "logger csv sensor thermometer wärmeflussplatte home assistant dwd wetterdienst wärmezähler u-wert messen zeitkonstante spalten", b: `
+  <p>Aus eigenen Messwerten folgt, wie gut eine Wand oder das ganze Haus wirklich ist. Zum Ausprobieren simuliert „Beispiel“ eine Messung in Ihrem Haus.</p>
+  <ol><li>Wählen, was Sie wissen möchten.</li>
+  <li>„Messdateien öffnen“: eine oder mehrere CSV-Dateien, zum Beispiel eine je Fühler. Die Zeiten bringt das Werkzeug zusammen.</li>
+  <li>In der Tabelle prüfen, was jede Spalte misst. Die Seite rät nach dem Namen. Bei der Heizung auch die Einheit prüfen.</li>
+  <li>Zeitraum eingrenzen, wenn etwas gestört hat, und „Auswerten“ klicken.</li></ol>
+  <h4>U-Wert einer Wand</h4>
+  <ul><li><b>Mit Wärmeflussplatte:</b> dazu ein Fühler auf jeder Seite der Wand. Das ist genau, die Platte gibt es auch zu leihen.</li>
+  <li><b>Mit drei Thermometern:</b> Raumluft, Wandoberfläche innen, Außenluft. Das reicht für ungedämmte Wände, für gedämmte nicht.</li>
+  <li>Am besten an einer Nordwand, nicht hinter Möbeln, Heizkörpern oder in Ecken. Die Fühler vorher nebeneinander legen und vergleichen.</li></ul>
+  <h4>Das ganze Haus</h4>
+  <ul><li><b>Raumtemperatur</b> aus einem oder mehreren Räumen und <b>Außentemperatur</b>.</li>
+  <li><b>Heizleistung</b> vom Wärmezähler oder der Wärmepumpe. Gemeint ist die Wärme, nicht der Strom. Ein Gaszähler geht auch, gerechnet wird mit 90 % Nutzungsgrad.</li>
+  <li><b>Sonnenstrahlung</b> macht es genauer. Stündliche Werte für Stationen in ganz Deutschland gibt es kostenlos beim <a href="https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/" target="_blank">Deutschen Wetterdienst</a>, auch die Außentemperatur. Die Zip-Datei entpacken und die Datei „produkt_…“ öffnen.</li>
+  <li>Eine Nachtabsenkung während der Messung hilft, weil sie zeigt, wie viel das Haus speichert.</li></ul>
+  <p><b>Lesen:</b> Rote Marken heißen, dass die Messung noch zu kurz oder zu unruhig ist. Neben jedem Ergebnis steht, was die Gebäudedatei annimmt.</p>
+  <p class="h-tip">Die Dateien werden nicht gespeichert. „Oben mit diesem U-Wert rechnen“ stellt nur den Regler oben. Hintergrund in ${NB(101, "U-Wert messen")} und ${NB(331, "Hausmodell aus Messdaten")}.</p>`},
 {id: "heat", g: "heizen", t: "Heizungen im Vergleich", tool: "heat", k: "gaskessel wärmepumpe hybrid pellets fernwärme heizungstausch kfw 458 förderung biotreppe co2-preis amortisation lohnt", b: `
   <p>Der alte Kessel muss raus. Was kostet welche neue Heizung in Ihrem Haus über die Jahre, und wie viel CO₂ verursacht sie?</p>
   <ol><li>Heizungen ankreuzen, die infrage kommen. Fernwärme nur, wenn es ein Netz gibt.</li>

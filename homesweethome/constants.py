@@ -570,6 +570,10 @@ B_U_GUIDE = {"dachraum": 0.9, "keller": 0.5, "keller_fenster": 0.8}
 #: average method (final value vs. 24 h earlier, first vs. last part).
 ISO9869_MIN_DURATION = 72*3600.0
 ISO9869_TOLERANCE = 0.05
+#: Total error of the heat flow meter method (ISO 9869-1:2014, 9): calibration 5 %, contact
+#: 5 %, isotherms 3 %, changing temperatures and heat flow 10 %, temperature
+#: difference 5 %, as root of the sum of squares.
+ISO9869_UNCERTAINTY = 0.14
 
 # --- Second round of the small levers ------------------------------------------
 #: Sum of the minor loss coefficients of a crack, entry 0.5 and exit 1.0, in

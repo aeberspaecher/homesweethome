@@ -211,11 +211,12 @@ const LIST = [
   ["cellar", "Keller lüften"],
   ["range", "Wie sicher ist die Heizlast?"],
   ["use", "Verbrauch abgleichen"],
+  ["data", "Eigene Messdaten"],
   ["report", "Bericht"]
 ];
 const {TOOL_GROUPS, WORDS, get: topic} = window.HILFE;          // groups and terms are in hilfe.js
 const groupOf = k => topic(k).g, toolsIn = g => LIST.filter(([k]) => groupOf(k) === g).map(([k]) => k);
-const AS_IS = ["plan", "use", "dhw", "cellar"];          // tools that do not ask for the house after the measures
+const AS_IS = ["plan", "use", "data", "dhw", "cellar"];          // tools that do not ask for the house after the measures
 const lastIn = {};           // group -> the tool last shown in it
 $("groups").innerHTML = TOOL_GROUPS.map(([g, t, q]) => `<button type="button" data-group="${g}"><b>${t}</b><small>${q}</small></button>`).join("");
 $("tabs").innerHTML = LIST.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="t-${k}" data-tab="${k}">${t}</button>`).join("");
@@ -246,6 +247,7 @@ $("panels").innerHTML =
   panel("use", "Verbrauch abgleichen", "Passt das Modell zu Ihrer Rechnung? Alte Häuser brauchen meist deutlich weniger als berechnet, weil nicht jeder Raum 20 °C hat.",
     `<div class="ws-top">${number("us-q", "Verbrauch im Jahr", 30000, 1, 1000000, 1, "am besten das Mittel aus drei Jahren")}
      ${select("us-u", "Einheit", [["gas_kwh", "kWh Gas laut Rechnung"], ["gas_m3", "m³ Gas"], ["oel_l", "Liter Heizöl"]])}${check("us-w", "Warmwasser ist dabei", true)}</div>`) +
+  panel("data", "Eigene Messdaten auswerten", "Alle anderen Werkzeuge rechnen mit angenommenen Werten. Mit eigenen Messungen sehen Sie, wie gut Wand oder Haus wirklich sind.", `<div id="md-form"></div>`, "Auswerten") +
   panel("heat", "Heizungen im Vergleich", "Der Kessel muss raus, was kommt hinein? Jede Heizung mit Anschaffung, Förderung, Energie, Wartung und CO₂ für dieses Haus.",
     `<div class="tbl"><table class="var" id="ht-table"><thead><tr><th>Heizung</th><th>Anschaffung, €</th><th>Wartung, €/Jahr</th></tr></thead><tbody>${HEAT.map(([k, t, inv, m]) => `<tr><td>${check("ht-on-" + k, t, true)}</td>
       <td><input type="number" id="ht-inv-${k}" value="${inv}" min="0" step="500" style="width:7em" aria-label="Anschaffung ${t}"></td><td><input type="number" id="ht-m-${k}" value="${m}" min="0" step="10" aria-label="Wartung ${t}"></td></tr>`).join("")}</tbody></table></div>
@@ -346,7 +348,7 @@ function invalidate(ids = [...LIST.map(([k]) => k), "levers"]) {
   token++;
   for (const k of ids) if (TOOLS[k]) { results[k] = false; out(k, ""); $("t-" + k + "-err").textContent = ""; }
 }
-$("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "range", "heat", "hp", "hb", "air", "levers"]));
+$("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "range", "heat", "hp", "hb", "air"]));
 
 // ---- roadmap ---------------------------------------------------------------------------
 let ms = [];
@@ -380,7 +382,7 @@ $("m-table").addEventListener("click", e => {
   [ms[i], ms[j]] = [ms[j], ms[i]];
   drawMeasures(); invalidate(["plan"]);
 });
-function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "comfort", "cold", "mould", "range", "heat", "hp", "hb", "air", "levers"] : ["plan"]); }
+function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "comfort", "cold", "mould", "range", "heat", "hp", "hb", "air"] : ["plan"]); }
 for (const id of ["m-gap", "m-hor", "m-sub", "m-isfp"]) $(id).addEventListener("change", () => invalidate(["plan"]));
 
 const plannerParams = () => {
@@ -1139,7 +1141,7 @@ $("lv-body").innerHTML = `<p class="lede" style="margin-top:0">Was bringt es, oh
   <div class="ws-btns"><button type="button" class="go" id="lv-go">Kleine Hebel rechnen</button></div>
   <p class="warn" id="t-levers-err" role="alert"></p><div id="t-levers-out"></div>`;
 TOOLS.levers = {title: "Kleine Hebel",
-  run: () => ask("small_levers", {...climate(), ...renovated(), heating: val("lv-h"), persons: numOf("lv-p") ?? 3, cellar_pipes: numOf("lv-r") || 0,
+  run: () => ask("small_levers", {...climate(), heating: val("lv-h"), persons: numOf("lv-p") ?? 3, cellar_pipes: numOf("lv-r") || 0,
     circulation: numOf("lv-z") || 0, gas: (numOf("lv-g") ?? 11) / 100, electricity: (numOf("lv-s") ?? 32) / 100}),
   draw(r) {
     const L = r.levers, m = Math.max(...L.map(x => x.final), 1), t = r.together, share = 100 * t.final / r.state.final;
@@ -1147,7 +1149,7 @@ TOOLS.levers = {title: "Kleine Hebel",
       <div class="tbl"><table class="var"><thead><tr><th>Hebel</th><th>Kosten</th><th>spart im Jahr</th><th>€ im Jahr</th><th>ct je kWh</th><th>Amortisation</th></tr></thead><tbody>
       ${L.map(x => `<tr><td>${esc(x.label)}<br><small>${esc(x.note)}</small></td><td>${x.cost ? fmt(x.cost) + " €" : "nichts"}</td><td>${kwh(x.final)}</td><td>${fmt(x.euro)}</td><td>${x.ct === null ? "–" : fmt(x.ct, 1)}</td><td>${x.payback === null ? "–" : x.payback < 0.1 ? "sofort" : fmt(x.payback, 1) + " Jahre"}</td></tr>`).join("")}</tbody></table></div>
       <h4>Eingesparte Endenergie je Hebel</h4>${L.map(x => `<div class="bar"><span>${esc(x.label)}</span><i style="width:${100 * Math.max(x.final, 0) / m}%"></i><em>${fmt(x.final)} kWh</em></div>`).join("")}
-      <p class="note">${stateText()}. Jeder Hebel ist allein gerechnet, zusammen wirken sie etwas weniger als die Summe: Die erste Zeile oben rechnet sie gemeinsam. Kosten sind grobe Annahmen mit Eigenleistung; die Kosten je Kilowattstunde verteilen sie auf 15 Jahre bei 3 % Zins. Lüfter gegen Schimmel kosten Energie und stehen deshalb nicht in der Liste. Hergeleitet sind alle Hebel in den Exkursen „Kleiner Aufwand, guter Hebel“ der Notebooks, etwa <a href="../notebooks/600_sanierungsfahrplan.html">Notebook 600 (Sanierungsfahrplan)</a>.</p>`);
+      <p class="note">Haus heute, ohne Maßnahmen. Jeder Hebel ist allein gerechnet, zusammen wirken sie etwas weniger als die Summe: Die erste Zeile oben rechnet sie gemeinsam. Kosten sind grobe Annahmen mit Eigenleistung; die Kosten je Kilowattstunde verteilen sie auf 15 Jahre bei 3 % Zins. Lüfter gegen Schimmel kosten Energie und stehen deshalb nicht in der Liste. Hergeleitet sind alle Hebel in den Exkursen „Kleiner Aufwand, guter Hebel“ der Notebooks, etwa <a href="../notebooks/600_sanierungsfahrplan.html">Notebook 600 (Sanierungsfahrplan)</a>.</p>`);
     $("lv-sum").textContent = `· zusammen ${fmt(t.final)} kWh im Jahr`;
   }};
 $("lv-go").addEventListener("click", () => run("levers"));
@@ -1158,14 +1160,14 @@ const hasCircuits = () => { const z = window.HL.house().heating; return !!z && A
 const reportable = LIST.map(([k]) => k).filter(k => k !== "report");
 const title = k => LIST.find(([x]) => x === k)[1];
 function reportList() {
-  const done = reportable.filter(k => results[k]), open = reportable.filter(k => !results[k] && (k !== "hb" || hasCircuits()));
+  const done = reportable.filter(k => results[k]), open = reportable.filter(k => !results[k] && k !== "data" && (k !== "hb" || hasCircuits()));
   $("re-list").textContent = (done.length ? "Im Bericht: " + done.map(title).join(", ") + ". " : "Noch ist kein Werkzeug gerechnet, der Bericht enthält dann nur das Haus. ") + (open.length ? "Noch nicht gerechnet: " + open.map(title).join(", ") + "." : "");
 }
 $("re-all").addEventListener("click", async () => {
   $("t-report-err").textContent = "";
   const failed = [];
-  // the consumption needs a number from the bill: never computed with the placeholder
-  for (const k of reportable) if (!results[k] && k !== "use" && (k !== "hb" || hasCircuits()) && !(await run(k))) failed.push(title(k));
+  // the consumption needs a number from the bill, the measurements need files: never computed with placeholders
+  for (const k of reportable) if (!results[k] && !["use", "data"].includes(k) && (k !== "hb" || hasCircuits()) && !(await run(k))) failed.push(title(k));
   reportList();
   const t = [];
   if (failed.length) t.push("Nicht gerechnet: " + failed.join(", ") + ". Der Grund steht beim Werkzeug.");
@@ -1182,6 +1184,7 @@ const READ = {
   mould: "An Ecken und Anschlüssen ist die Wand innen kälter als in der Fläche. Die Bilder zeigen Schnitte durch das Bauteil mit der Temperatur im Inneren, bei 20 °C im Raum und −5 °C draußen. Unter 12,6 °C an der Oberfläche kann bei 50 % Raumfeuchte Schimmel wachsen.",
   range: "U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Dafür wurde sie viele Male mit zufällig veränderten Werten gerechnet. Das erste Bild zeigt, welche Heizlasten dabei wie oft herauskamen, zwischen den blauen Linien liegen 90 von 100. Das zweite zeigt, welches Nachmessen die Unsicherheit am stärksten verkleinert.",
   use: "Passt die Rechnung zum tatsächlichen Verbrauch? Die rote Linie zeigt den gerechneten Verbrauch, wenn alle Räume wärmer oder kühler sind als in der Norm (0 heißt: Normtemperatur). Wo sie die gestrichelte Linie trifft, stimmen Rechnung und Verbrauch überein.",
+  data: "Was sagen eigene Messungen über das Haus? Aus Temperaturen und Wärmestrom oder Heizleistung folgt, wie viel Wärme eine Wand oder das ganze Haus wirklich verliert. Daneben steht der Wert, mit dem die übrigen Teile des Berichts rechnen.",
   heat: "Welche neue Heizung kostet über die Jahre am wenigsten, und wie viel CO₂ verursacht sie? Der helle Teil der Balken ist die Anschaffung nach Förderung, der kräftige Teil Energie und Wartung. Im Liniendiagramm beginnt jede Heizung bei ihrer Anschaffung. Je flacher die Linie steigt, desto billiger ist der Betrieb.",
   hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
   hb: "Passen Heizkörper, Rohre und Ventile zur Wärmepumpe? Sie braucht viel Wasser, abgeglichene Heizkörper nehmen wenig. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Innengerät zu den Heizkörpern kommt und wie viel jeder bekommt.",
@@ -1190,7 +1193,7 @@ const READ = {
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
 const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", week: "Hitzewoche", comfort: "Behaglichkeit nach Raum und Zeit", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", range: "Sicherheit der Heizlast",
-  use: "Rechnung und Verbrauch", heat: "Heizungen im Vergleich", hp: "Wärmepumpe und Photovoltaik", hb: "Wärmepumpe und hydraulischer Abgleich", dhw: "Warmwasser und Zirkulation", air: "Lüftung und Feuchte", cellar: "Keller lüften"};
+  use: "Rechnung und Verbrauch", data: "Eigene Messungen", heat: "Heizungen im Vergleich", hp: "Wärmepumpe und Photovoltaik", hb: "Wärmepumpe und hydraulischer Abgleich", dhw: "Warmwasser und Zirkulation", air: "Lüftung und Feuchte", cellar: "Keller lüften"};
 // one line per tool for the first page
 const SUM = {
   plan(r) { const a = r.steps[0], b = r.steps[r.steps.length - 1], n = Object.values(r.notes), c = n.reduce((s, x) => s + x.cost, 0), g = n.reduce((s, x) => s + x.subsidy, 0);
@@ -1202,6 +1205,7 @@ const SUM = {
   mould(r) { const b = r.details.filter(d => !d.ok); return b.length ? `Zu kalt sind bei −5 °C draußen: ${b.map(d => `${esc(d.name)} (${fmt(d.theta_si, 1)} °C)`).join(", ")}. Nötig sind 12,6 °C.` : "Alle geprüften Anschlüsse bleiben warm genug."; },
   range: r => `Die Heizlast liegt mit 90 % Sicherheit zwischen ${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW.`,
   use: r => `Der gemessene Verbrauch beträgt ${fmt(100 * r.ratio)} % des gerechneten.`,
+  data: r => (r.example ? "Simuliertes Beispiel, keine echte Messung: " : "") + (r.kind === "wall" ? `Der gemessene U-Wert ${r.label ? `des Bauteils ${esc(r.label)} ` : ""}beträgt ${fmt(r.U, 2)} W/(m²K)${r.U_file ? `, angenommen sind ${fmt(r.U_file, 2)}` : ""}.` : `Das Haus verliert gemessen ${fmt(r.H)} W je Grad Temperaturunterschied, angenommen sind ${fmt(r.H_file)}.`),
   heat(r) { const S = [...r.systems].sort((a, b) => a.total - b.total); return `Über ${r.years.length} Jahre kostet mit Anschaffung, Förderung, Energie und Wartung: ${S.map(s => `${s.label} ${fmt(s.total / 1000)} Tsd. €`).join(", ")}.`; },
   hp: r => `Eine Wärmepumpe mit ${fmt(r.power, 1)} kW erreicht die Jahresarbeitszahl ${fmt(r.spf_total, 1)} bei ${fmt(r.theta_v)} °C Vorlauf am kältesten Tag.`,
   hb: r => `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator && !r.separator_file ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`,
@@ -1283,11 +1287,14 @@ window.HL.onRender = () => {
   $("zu").value = "heute";
   $("hf-hint").textContent = hasCircuits() ? "(aus der Gebäudedatei)" : "(noch nicht eingetragen)";
   window.HL.onHeatingHouse?.();
+  window.HL.onMeasureHouse?.();
   const ok = window.HL.hasSource();
   $("tools-missing").hidden = ok;
   $("tools-body").hidden = !ok;
 };
 show("plan");
 window.HL.onRender();
-Object.assign(window.HL, {showGroup, floorName, byLevel, riserDiagram, openTool(id, go) { $("werkzeuge")._open?.(); show(id); if (go) run(id); }});
+// for tools with a file of their own (messdaten.js)
+const kit = {TOOLS, ask, out, invalidate, axes, field, number, select, fig, badge, curve, key, readout, hrs};
+Object.assign(window.HL, {kit, showGroup, floorName, byLevel, riserDiagram, openTool(id, go) { $("werkzeuge")._open?.(); show(id); if (go) run(id); }});
 })();

@@ -23,7 +23,9 @@ Python objects:
   consumption, heat pump, ventilation), of `homesweethome.thermal_response`
   (heat wave, cooling down and heating up), of `homesweethome.dhw` (hot water)
   or of `homesweethome.heating_comparison`
-  (gas, heat pump, hybrid, pellets, district heating) for a building file.
+  (gas, heat pump, hybrid, pellets, district heating) for a building file,
+  or evaluates the user's own measurements with `homesweethome.field_data`.
+* `logger_columns` lists the columns of logger files with a guess of what they measure.
 
 Everything runs on the user's device; nothing is sent anywhere.
 
@@ -262,9 +264,9 @@ def tool(name, text, params="{}"):
         "small_levers" (functions of `homesweethome.planning`), "heat_week" or
         "cooling_down" (`homesweethome.thermal_response`), "comfort_year"
         (`homesweethome.comfort_map`), "cellar_year" (`homesweethome.cellar`),
-        "hot_water" (`homesweethome.dhw`),
-        "compare_heating" (`homesweethome.heating_comparison`),
-        or for the roadmap "plan_state" (evaluates one
+        "hot_water" (`homesweethome.dhw`), "compare_heating"
+        (`homesweethome.heating_comparison`), "wall_from_data", "house_from_data" or
+        "example_files" (`homesweethome.field_data`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders".
     text : str
         The building as YAML or JSON.
@@ -280,7 +282,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import cellar, comfort_map, dhw, heating_comparison, planning, thermal_response
+    from . import cellar, comfort_map, dhw, field_data, heating_comparison, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -296,6 +298,7 @@ def tool(name, text, params="{}"):
         module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
                   "comfort_year": comfort_map, "hot_water": dhw,
                   "compare_heating": heating_comparison,
+                  **dict.fromkeys(("wall_from_data", "house_from_data", "example_files"), field_data),
                   **dict.fromkeys(("summer", "cold_corners", "heat_load_range", "consumption_check", "heat_pump_check",
                                    "heat_pump_circuits", "ventilation_check", "small_levers"), planning)}.get(name)
         if module is None:
@@ -310,6 +313,26 @@ def tool(name, text, params="{}"):
     except KeyError as err:
         return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
     except (ValueError, TypeError) as err:
+        return json.dumps({"error": str(err)}, ensure_ascii=False)
+
+
+def logger_columns(files):
+    """Columns of logger files and what they probably measure (`field_data.describe_files`).
+
+    Parameters
+    ----------
+    files : str
+        JSON list of {"name", "text"}.
+
+    Returns
+    -------
+    str
+        JSON of the description, or with "error".
+    """
+    from .field_data import describe_files
+    try:
+        return json.dumps(_clean(describe_files(json.loads(files))), ensure_ascii=False)
+    except ValueError as err:
         return json.dumps({"error": str(err)}, ensure_ascii=False)
 
 
