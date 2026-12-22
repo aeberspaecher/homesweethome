@@ -214,13 +214,13 @@ def tool(name, text, params="{}"):
     ----------
     name : str
         "summer", "cold_corners", "heat_load_range", "consumption_check",
-        "heat_pump_check", "ventilation_check" or "small_levers" (functions of
-        `homesweethome.planning`), or for the roadmap "plan_state" (evaluates one
+        "heat_pump_check", "heat_pump_circuits", "ventilation_check" or
+        "small_levers" (functions of `homesweethome.planning`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders".
     text : str
         The building as YAML or JSON.
     params : str
-        JSON of the keywords of the function. For the seven questions
+        JSON of the keywords of the function. For the eight questions
         "renovated" may give the specs of measures done before
         (`planning.make_measures`). For the roadmap: "planner" (keywords of
         `planning.make_planner`), "done" (names, for "plan_state"), "order"
@@ -245,13 +245,13 @@ def tool(name, text, params="{}"):
                 r = planning.order_result(planner, **p.get("horizon", {}))
             return json.dumps(_clean(r), ensure_ascii=False)
         if name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
-                        "heat_pump_check", "ventilation_check", "small_levers"):
+                        "heat_pump_check", "heat_pump_circuits", "ventilation_check", "small_levers"):
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
         if renovated:
             planner, _ = _planner(text, json.dumps({"measures": renovated}, sort_keys=True))
             b, radiators, _ = planner.state_building(list(planner.measures))
-            if name == "heat_pump_check":
+            if name in ("heat_pump_check", "heat_pump_circuits"):
                 p["radiators"] = radiators
         return json.dumps(_clean(getattr(planning, name)(b, **p)), ensure_ascii=False)
     except KeyError as err:

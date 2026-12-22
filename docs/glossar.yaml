@@ -203,3 +203,14 @@
   unit: '€/t'
   text: 'Preis je Tonne $\mathrm{CO_2}$ auf Heizöl und Erdgas: bis 2027 nach dem Brennstoffemissionshandelsgesetz festgelegt, ab 2028 im europäischen Emissionshandel ETS2 vom Markt gebildet. 100 €/t verteuern Erdgas um 2,4 ct/kWh.'
   notebook: 610
+- term: Mindestvolumenstrom
+  unit: 'l/h'
+  text: 'Wassermenge, die durch eine Wärmepumpe immer fließen muss, vor allem beim Abtauen. Laut Datenblättern etwa 80 bis 100 l/h je kW Gerätegröße.'
+  notebook: 412
+- term: Restförderhöhe
+  unit: 'm'
+  text: 'Druck, den die eingebaute Pumpe eines Wärmeerzeugers für Rohre, Ventile und Heizkörper übrig hat. 1 m Förderhöhe sind knapp 10 kPa.'
+  notebook: 412
+- term: Trennspeicher
+  text: 'Pufferspeicher zwischen Wärmepumpe und Heizkreisen, der beide Volumenströme entkoppelt. Hilft, wenn die Heizkreise weniger Wasser nehmen, als die Wärmepumpe braucht; die Heizkreise brauchen dann eine eigene Pumpe.'
+  notebook: 412

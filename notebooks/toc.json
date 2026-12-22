@@ -145,10 +145,11 @@
     },
     {
      "title": "Wärmepumpe",
-     "intro": "Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudesimulation; mit Photovoltaik: Eigenverbrauch, Speicher, Zähler.",
+     "intro": "Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudesimulation; mit Photovoltaik: Eigenverbrauch, Speicher, Zähler; mit abgeglichenen Heizkreisen: Volumenstrom, Pumpe und das Geschoss des Innengeräts.",
      "notebooks": [
       "410_waermepumpe_im_bestand",
-      "411_waermepumpe_und_pv"
+      "411_waermepumpe_und_pv",
+      "412_waermepumpe_abgleich"
      ]
     },
     {

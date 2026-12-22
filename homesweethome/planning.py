@@ -19,6 +19,9 @@ numbers and curves a page can draw. The Hauslabor page
 * `consumption_check`: calculated against billed energy use.
 * `heat_pump_check`: size, back-up heater, seasonal performance, electricity
   with photovoltaics, and sound at the neighbour's window (TA Lärm).
+* `heat_pump_circuits`: supply temperature, flows, valve settings and pump of the
+  heating circuits fed by a heat pump, with its indoor unit in any storey
+  (`homesweethome.hvac.placement`).
 * `ventilation_check`: need for a ventilation measure (DIN 1946-6, simplified)
   and the indoor humidity month by month against the limit for mould.
 * `small_levers`: the cheap measures of "Kleiner Aufwand, guter Hebel" (one
@@ -657,6 +660,16 @@ def consumption_check(building, amount, unit="gas_kwh", climate="mittel", effici
 
 
 # --- heat pump, photovoltaics, sound -----------------------------------------------------------------
+def _heat_pump_sizes(sim, phi, curve):
+    """Sizes in kW, their `seasonal_performance` and the smallest size whose back-up heater
+    supplies at most two points more of the yearly heat than that of the largest."""
+    from .hvac.heat_pump import HeatPump, seasonal_performance
+    sizes = np.unique(np.round(np.linspace(max(0.3*phi/1000, 2.0), max(1.4*phi/1000, 5.0), 12)*2)/2)
+    rows = [seasonal_performance(sim, HeatPump(phi_nominal=1000.0*k, min_modulation=0.3), curve) for k in sizes]
+    share = np.array([r["backup_share"] for r in rows])
+    return sizes, rows, float(sizes[np.argmax(share <= share.min() + 0.02)])
+
+
 def heat_pump_check(building, radiators=None, climate="mittel", power=None, L_W=55.0, distance=6.0,
                     place="Wand", area_type="allgemeines Wohngebiet", kWp=0.0, tilt=35.0, azimuth=180.0,
                     battery=0.0, household=3500.0, price=0.32, feed_in=0.08):
@@ -697,19 +710,12 @@ def heat_pump_check(building, radiators=None, climate="mittel", power=None, L_W=
     sim = simulate(building, c)
     curve = HeatingCurve(tv, tv - 7.0, te_d, 20.0)
 
-    def run(kw):
-        return seasonal_performance(sim, HeatPump(phi_nominal=1000.0*kw, min_modulation=0.3), curve)
-
-    sizes = np.unique(np.round(np.linspace(max(0.3*phi/1000, 2.0), max(1.4*phi/1000, 5.0), 12)*2)/2)
-    rows = [run(k) for k in sizes]
-    if power is None or power == "":
-        share = np.array([r["backup_share"] for r in rows])
-        power = sizes[np.argmax(share <= share.min() + 0.02)]
-    power = float(power)
+    sizes, rows, best = _heat_pump_sizes(sim, phi, curve)
+    power = float(best if power is None or power == "" else power)
     if not power > 0 or not float(distance) > 0:
         raise ValueError("Leistung und Abstand müssen größer als null sein.")
     hp = HeatPump(phi_nominal=1000.0*power, min_modulation=0.3)
-    o = run(power)
+    o = seasonal_performance(sim, hp, curve)
     te = np.asarray(c.theta_e)
     Q_w = DHW_DEMAND*building.heated_area
     w_dhw = Q_w/len(te)/hp.cop(DHW_TEMPERATURE, te)
@@ -740,6 +746,121 @@ def heat_pump_check(building, radiators=None, climate="mittel", power=None, L_W=
                  "cost": _r(electricity_cost(bal, price, feed_in), 0), "cost_without": _r(bal["demand"]*price, 0),
                  "gen_month": sums(gen), "load_month": sums(load), "import_month": sums(bal["import_h"])}
     return out
+
+
+# --- heat pump and hydraulic balancing ------------------------------------------------------------------
+def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, power=None, spread=7.0,
+                       theta_v=None, flow_min=None, head=None, line_length=None):
+    """Supply temperature, water flows, valve settings and pump of the circuits fed by a heat pump.
+
+    Parameters
+    ----------
+    building : Building
+        With emitters and heating circuits in its description.
+    radiators : dict, optional
+        As in `renovation.supply_needed`; default those of the building.
+    floor : str, optional
+        Storey of the indoor unit; default the one of the file.
+    power : float, optional
+        Size of the heat pump in kW; default the proposal of `heat_pump_check`.
+    spread : float
+        Wanted spread in K.
+    theta_v : float, optional
+        Supply temperature in degC; default what the critical room needs.
+    flow_min : float, optional
+        Least flow of the heat pump in l/h; default from its size.
+    head : float, optional
+        Lift of the heat pump's own pump in m of water; default `constants.HP_HEAD`.
+    line_length : float, optional
+        Line between outdoor and indoor unit, one way, m.
+
+    Returns
+    -------
+    dict
+        phi_HL (W), power (kW), theta_v, theta_need (degC), room, floor, floor_file, spread; flows in
+        l/h: flow_circuits, flow_design, flow_min, flow_line; separator (bool), spread_circuits (K),
+        theta_r, theta_r_hp, dp_line, dp_needed, dp_available (kPa), line_length (m), line_d (mm);
+        pressure (`placement.fill_pressure`), tight, loud (names of emitters), pipes (segments with too
+        much friction), short (names); circuits (name, theta_v, mixed, head in m, flow, strands
+        of rows with emitter, floor, phi, theta_r, flow, dp_valve in kPa, kv, buoyancy in Pa, d in mm, length);
+        floors (the same house with the unit in every storey: head of the circuits without mixer in m,
+        dp_needed in kPa, highest friction R in Pa/m and where, pre-charge, line_length and number of loud valves), levels (storey -> m) and curve (theta_v, flow, dp_needed
+        over the supply temperature).
+    """
+    from .constants import HP_HEAD, RHO_WATER
+    from .hvac.heating_curve import HeatingCurve
+    from .hvac.hydraulics import G
+    from .hvac.placement import buoyancy, floor_levels, generator_floor, heat_pump_balance, segments
+    if building.heating is None:
+        raise ValueError("Das Haus nennt keine Heizkreise. Tragen Sie in der Gebäudedatei die Heizkörper "
+                         "(emitters) und die Stränge in ihrer Reihenfolge (heating) ein; das Siedlungshaus 1928 ist ein Beispiel.")
+    issues = building.check()
+    if any("heating:" in i or "emitter" in i for i in issues):
+        raise ValueError("Die Heizkreise passen nicht zu den Räumen: " + "; ".join(issues))
+    given = lambda v: None if v in (None, "") else float(v)
+    power, theta_v, flow_min, head, line_length = map(given, (power, theta_v, flow_min, head, line_length))
+    spread = float(spread)
+    if not 2.0 <= spread <= 20.0:
+        raise ValueError("Die Spreizung muss zwischen 2 und 20 K liegen.")
+    if any(v is not None and not v > 0 for v in (power, flow_min, head, line_length)):
+        raise ValueError("Leistung, Volumenstrom, Förderhöhe und Leitungslänge müssen größer als null sein.")
+    if theta_v is not None and not theta_v >= 25.0 + spread:
+        raise ValueError("Der Vorlauf ist zu niedrig für diese Spreizung.")
+    hl = heat_load(building)
+    kw = {"spread": spread, "radiators": radiators, "heat_load": hl, "line_length": line_length}
+    need = heat_pump_balance(building, floor, **kw)
+    if power is None:
+        curve = HeatingCurve(need.theta_v, need.theta_v - spread, building.location.theta_e, 20.0)
+        power = _heat_pump_sizes(simulate(building, _year(climate)), hl.phi_HL, curve)[2]
+    kw |= {"power": power, "flow_min": None if flow_min is None else flow_min/1000}
+
+    def run(where, tv):
+        return heat_pump_balance(building, where, theta_v=tv, **kw)
+
+    o = run(floor, theta_v)
+    lph = lambda q: _r(1000*q, 0)
+    names = {e.name: r.floor for r in o.building.rooms for e in r.emitters}
+    rows = {r.emitter.name: r for r in o.balance.rows}
+    circuits = []
+    for c in o.building.heating.circuits:
+        strands = []
+        for s in c.strands:
+            taps = []
+            for t in s.taps:
+                r = rows[t.emitter]
+                taps.append({"emitter": t.emitter, "label": r.emitter.description, "floor": names[t.emitter],
+                             "phi": _r(r.phi, 0), "theta_r": _r(r.theta_r), "flow": lph(r.flow),
+                             "dp_valve": _r(r.dp_valve/1000), "kv": _r(r.kv, 3), "d": _r(1000*t.d, 0),
+                             "length": _r(t.length), "underfloor": bool(r.emitter.area),
+                             "buoyancy": _r(buoyancy(c.theta_v, r.theta_r, o.heights[t.emitter]), 0)})
+            strands.append({"name": s.name, "rows": taps})
+        circuits.append({"name": c.name, "theta_v": _r(c.theta_v), "mixed": c.mixed,
+                         "head": _r(o.balance.head[c.name], 2), "flow": lph(o.balance.flow[c.name]), "strands": strands})
+    floors = []
+    for f in floor_levels(building):
+        x = o if f == o.floor else run(f, theta_v)
+        worst = max(segments(x.balance), key=lambda s: s["R"])
+        lift = [x.balance.head[c.name] for c in x.building.heating.circuits if not c.mixed] or [0.0]
+        floors.append({"floor": f, "head": _r(max(lift), 2), "dp_needed": _r(x.dp_needed/1000),
+                       "R": _r(worst["R"], 0), "at": worst["emitter"], "line_length": _r(x.line_length),
+                       "precharge": _r(x.pressure()["precharge"]), "loud": len(x.loud_valves)})
+    temps = np.unique(np.round(np.linspace(need.theta_v, need.theta_v + 14.0, 8), 1))
+    curve = [run(floor, float(max(t, need.theta_v))) for t in temps]
+    return {"phi_HL": _r(hl.phi_HL, 0), "power": _r(power), "theta_v": _r(o.theta_v), "theta_need": _r(need.theta_v),
+            "room": need.room, "floor": o.floor, "floor_file": generator_floor(building), "spread": spread,
+            "flow_circuits": lph(o.flow_circuits), "flow_design": lph(o.flow_design), "flow_min": lph(o.flow_min),
+            "flow_line": lph(o.flow_line), "separator": bool(o.separator),
+            "spread_circuits": _r(o.theta_v - o.theta_r), "theta_r": _r(o.theta_r),
+            "theta_r_hp": _r(o.theta_r_hp), "dp_line": _r(o.dp_line/1000), "dp_needed": _r(o.dp_needed/1000),
+            "dp_available": _r((HP_HEAD if head is None else head*RHO_WATER*G)/1000),
+            "line_length": _r(o.line_length), "line_d": _r(1000*o.line_d, 0),
+            "pressure": {k: v if isinstance(v, bool) else _r(v) for k, v in o.pressure().items()},
+            "tight": o.tight_valves, "loud": o.loud_valves, "short": [r.emitter.name for r in o.balance.rows if r.short],
+            "pipes": [{"emitter": s["emitter"], "d": _r(1000*s["d"], 0), "R": _r(s["R"], 0), "flow": lph(s["flow"])}
+                      for s in o.narrow_pipes],
+            "circuits": circuits, "floors": floors, "levels": {k: _r(v) for k, v in floor_levels(building).items()},
+            "curve": {"theta_v": _r(temps), "flow": [lph(x.flow_circuits) for x in curve],
+                      "dp_needed": [_r(x.dp_needed/1000) for x in curve]}}
 
 
 # --- ventilation ----------------------------------------------------------------------------------------

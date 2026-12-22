@@ -11,6 +11,7 @@ water gets there::
           - {kind: badheizkoerper, phi_n: 900}                          # from the data sheet
           - {kind: fussbodenheizung, area: 12, q: 60, theta_v: 40, theta_r: 33}
     heating:
+      generator: KG                 # storey of the boiler or indoor unit (optional)
       circuits:
         - name: Heizkörper
           theta_v: 70
@@ -42,7 +43,8 @@ pressure left for an emitter depends on its place. ``layout: zweirohr`` (default
 returns the water the same way; ``layout: tichelmann`` collects the return in the
 same direction as the supply, so that all paths are about equally long (its
 diameters mirror those of the supply).
-One-pipe systems (Einrohr) are not modelled here.
+One-pipe systems (Einrohr) are not modelled here. ``generator`` names the storey
+where the strands start; `placement.move_generator` puts the generator elsewhere.
 
 **Hydraulic balancing** (`balance`), room by room as in "Verfahren B":
 
@@ -127,9 +129,10 @@ class HeatingCircuit:
 
 @dataclass
 class HeatingSystem:
-    """The circuits of a building's heating."""
+    """The circuits of a building's heating and the storey of the heat generator ("" if not given)."""
 
     circuits: list
+    generator: str = ""
 
     @property
     def theta_v(self):
@@ -195,6 +198,7 @@ def emitters_from_list(specs, room, theta_i=20.0):
 
 def system_from_dict(data):
     """A `HeatingSystem` from the ``heating`` entry of the building file."""
+    _known(data, ("circuits", "generator"), "heating")
     circuits = []
     for c in data.get("circuits") or []:
         c = dict(c)
@@ -224,7 +228,7 @@ def system_from_dict(data):
         raise ValueError("heating needs at least one circuit")
     if len({c.name for c in circuits}) < len(circuits):
         raise ValueError("heating: two circuits have the same name")
-    return HeatingSystem(circuits)
+    return HeatingSystem(circuits, str(data.get("generator") or ""))
 
 
 def check_system(building):
@@ -245,6 +249,12 @@ def check_system(building):
             if listed.count(n) > 1:
                 issues.append(f"heating: {n!r} is on more than one place of the strands")
         issues += [f"heating: emitter {n!r} is on no strand" for n in dict.fromkeys(names) if n not in listed]
+        if building.heating.generator:
+            from .placement import floor_levels
+            levels = floor_levels(building)
+            if building.heating.generator not in levels:
+                issues.append(f"heating: generator stands in {building.heating.generator!r}, storeys are "
+                              + ", ".join(map(repr, levels)))
     return issues
 
 
@@ -507,7 +517,7 @@ def balance(building, heat_load=None, theta_v=None, dp_valve=VALVE_DP_MIN):
         if unknown:
             raise KeyError(f"no circuit {sorted(unknown)}")
         building = copy.copy(building)
-        building.heating = HeatingSystem([
+        building.heating = replace(building.heating, circuits=[
             replace(c, theta_v=theta_v[c.name], theta_r=c.theta_r + theta_v[c.name] - c.theta_v)
             if c.name in theta_v else c for c in building.heating.circuits])
     system = building.heating

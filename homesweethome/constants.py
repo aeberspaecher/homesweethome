@@ -225,6 +225,21 @@ FLOOR_EXCESS_MAX = 9.0
 #: smallest spread worth designing for, K (below it more water adds hardly any heat).
 VALVE_DP_MIN = 5000.0
 SPREAD_MIN = 3.0
+#: Limits of the balancing. Above 20 kPa an ordinary thermostatic valve may whistle, Pa
+#: (planning value). The smallest settings: k_v = 0.025 m^3/h (presettable valve, IMI Heimeier
+#: V-exact II, data sheet) and 10 l/h (valve with flow limiter, IMI Heimeier Eclipse, data sheet).
+VALVE_DP_MAX = 20e3
+VALVE_KV_MIN = 0.025
+VALVE_FLOW_MIN = 10.0
+#: Friction in the pipes that a design should not exceed, Pa/m (planning value, usual 50 to 150).
+PIPE_FRICTION_MAX = 150.0
+#: Pre-charge of the expansion vessel: static height plus 0.2 bar, at least 1.0 bar (also for
+#: units under the roof); filled 0.3 bar higher; safety valve of small systems 3 bar. All gauge
+#: (Reflex, Planung, Berechnung, Ausrüstung, after DIN EN 12828).
+PRECHARGE_RESERVE = 0.2
+PRECHARGE_MIN = 1.0
+FILL_RESERVE = 0.3
+SAFETY_VALVE = 3.0
 #: Absolute roughness of pipes in m (copper/plastic drawn tube, steel tube).
 PIPE_ROUGHNESS = {"kupfer": 1.5e-6, "kunststoff": 7e-6, "stahl": 4.5e-5}
 #: Water dew point of natural gas flue gas, degC: below a return temperature
@@ -236,6 +251,14 @@ CONDENSING_RETURN = 55.0
 #: 0.40 to 0.55).
 HP_EXERGETIC_EFFICIENCY = 0.45
 HP_APPROACH = 5.0
+#: Least water flow of an air/water heat pump per kW of its size, m^3/h, for defrosting.
+#: Data sheets: Vaillant aroTHERM plus 0.40 (size 5), 0.54 (7) and 0.995 m^3/h (12); Viessmann
+#: Vitocal 250-A 1.0 m^3/h (sizes 10 and 13), so 0.077 to 0.10 per kW.
+HP_MIN_FLOW = 0.08
+#: Pressure the pump of a heat pump has left for the circuits, Pa (Vaillant aroTHERM plus: 44 to
+#: 56 kPa at the highest flow), and the usual horizontal way from the outdoor to the indoor unit, m.
+HP_HEAD = 45e3
+HP_LINE = 5.0
 
 # --- Renovation planning: energy, primary energy, emissions -----------------
 #: Non-renewable primary energy factors (GEG, now GModG, Anlage 4).

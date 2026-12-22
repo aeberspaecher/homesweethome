@@ -133,6 +133,35 @@ aus dem Heizkreis bekommt.
   \label{fig:ch11_schema}
 \end{figure}
 
+Der hydraulische Abgleich\index{abgleich, hydraulischer@Abgleich, hydraulischer} (\cref{sec:abgleich}) zieht in die andere Richtung: Er gibt jedem Heizkörper
+nur das Wasser, das er braucht. Im sanierten Siedlungshaus von 1928 nehmen die abgeglichenen
+Heizkreise bei \SI{45}{\celsius} zusammen \SI{555}{\litre\per\hour}. Eine Wärmepumpe mit
+\SI{4.5}{\kilo\watt} braucht zum Abtauen rund \SI{80}{\litre\per\hour} je Kilowatt, also
+\SI{360}{\litre\per\hour}; das passt. \Cref{fig:ch11_geschoss} links zeigt, wie schnell es
+nicht mehr passt: Schon \SI{4}{\kelvin} mehr Vorlauf \enquote{zur Sicherheit}, und der
+Volumenstrom fällt unter das Minimum. Dann, oder wenn das Gerät mehr Wasser verlangt, hilft ein
+Trennspeicher, durch den mehr Wasser von der Wärmepumpe kommt, als die Heizkreise nehmen; so bleibt der
+Vorlauf unverdünnt.
+
+Auch das Geschoss, in dem das Innengerät steht, zählt. Nicht wegen der Höhe: Der Kreis ist
+geschlossen, das Wasser im Rücklauf wiegt fast so viel wie das im Vorlauf, und die Pumpe
+überwindet nur Reibung. Aber der Ort legt fest, wo die Stränge beginnen. Ein Gerät im Obergeschoss
+speist sie in der Mitte, ein Teil des Wassers fließt nach oben, der andere nach unten. Im
+unsanierten Haus sinkt die Förderhöhe dadurch von \SI{3.5}{\metre} im Keller auf
+\SI{1.9}{\metre} (\cref{fig:ch11_geschoss} rechts). Unter dem Dach steigt sie wieder auf \SI{2.9}{\metre},
+weil dort die dünnen Enden der Stränge das Wasser für alle tragen. Saniert fließt so
+wenig, dass der Ort kaum noch zählt. Der Auftrieb des warmen Wassers, einst der
+Antrieb der Schwerkraftheizung, macht wenige Hundert Pascal aus.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch11_geschoss}
+  \caption{Siedlungshaus von 1928. Links: Volumenstrom der abgeglichenen Heizkreise über dem
+    Vorlauf, saniert, gegen den Mindestvolumenstrom einer \SI{4.5}{\kilo\watt}-Wärmepumpe. Rechts:
+    Förderhöhe für die Heizkörper je nach Geschoss des Innengeräts (\notebook{412}).}
+  \label{fig:ch11_geschoss}
+\end{figure}
+
 \begin{hebelbox}{jedes Kelvin Vorlauf}
 Im sanierten Beispielhaus mit einer \SI{5}{\kilo\watt}-Wärmepumpe spart jedes Kelvin
 weniger Auslegungsvorlauf rund \SI{34}{\kWh} Strom im Jahr, gut
@@ -174,7 +203,7 @@ am Tag ruhen. Mit der Wärmepumpe zählt das doppelt, weil Warmwasser\index{trin
 \begin{hebelbox}{den Kessel richtig einstellen}
 Das Abgas eines Erdgaskessels (Luftzahl 1,3) hat seinen Taupunkt bei \SI{54}{\celsius} und
 verlässt den Kessel wenige Kelvin über dem Rücklauf. Über \SI{50}{\celsius} Rücklauf ist der
-Brennwertkessel\index{brennwertkessel@Brennwertkessel} daher ein guter Heizwertkessel, darunter gewinnt er je \SI{10}{\kelvin} rund drei
+Brennwertkessel daher ein guter Heizwertkessel, darunter gewinnt er je \SI{10}{\kelvin} rund drei
 Prozentpunkte. Die Heizkurve 55/45 statt 70/55 spart im Beispielhaus über das Jahr gut
 \SI{2}{\percent} Gas, dazu weniger Takten, wenn die Brennerleistung auf die Heizlast begrenzt
 ist. Heizkurve senken, Pumpe klein stellen, Leistung begrenzen: eine Stunde Arbeit für den
@@ -296,7 +325,7 @@ der Simulation für verschiedene Heizkurven und Heizkörper, und zeigt die
 Wärmepumpe im hydraulischen Schema. \Notebook{411} rechnet stündlich mit einer
 PV-Anlage: Ertrag, Eigenverbrauch, Speicher, Lastverschiebung und Zähler.
 \Notebook{440} vergleicht Gaskessel, Wärmepumpe, Gas-Hybridheizung, Pellets und
-Fernwärme über 20~Jahre, mit Förderung, CO$_2$-Preis und der Biotreppe des
+Fernwärme über 20~Jahre, mit Förderung\index{foerderung@Förderung}, CO$_2$-Preis und der Biotreppe des
 Gebäudemodernisierungsgesetzes.
 \end{computebox}
 

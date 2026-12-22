@@ -7,6 +7,9 @@ emitters
 system
     Emitters per room, heating circuits and strands of a building, hydraulic
     balancing with valve settings.
+placement
+    Storey of the heat generator, static pressure and buoyancy, circuits
+    balanced for a heat pump.
 heating_curve
     Supply temperature over outside temperature.
 hydraulics
@@ -29,8 +32,9 @@ from .emitters import Emitter, log_mean_excess
 from .heating_curve import HeatingCurve
 from .hydraulics import HydraulicNetwork, Pipe, Pump, Source, Valve
 from .system import HeatingCircuit, HeatingSystem, Strand, Tap, balance
+from .placement import fill_pressure, heat_pump_balance, move_generator
 from .heat_pump import HeatPump, distance_for_level, seasonal_performance, sound_pressure_level
 
 __all__ = ["Emitter", "log_mean_excess", "HeatingCurve", "HydraulicNetwork", "Pipe", "Pump", "Source",
            "Valve", "HeatingCircuit", "HeatingSystem", "Strand", "Tap", "balance", "HeatPump",
-           "distance_for_level", "seasonal_performance", "sound_pressure_level"]
+           "fill_pressure", "heat_pump_balance", "move_generator", "distance_for_level", "seasonal_performance", "sound_pressure_level"]
