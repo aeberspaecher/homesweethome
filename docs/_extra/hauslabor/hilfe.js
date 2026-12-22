@@ -9,14 +9,14 @@ const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">No
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 340: "340_thermische_behaglichkeit",
   401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 420: "420_lueftung_waermerueckgewinnung", 440: "440_heizungen_im_vergleich",
-  600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung"};
+  600: "600_sanierungsfahrplan", 621: "621_keller_und_sockel", 610: "610_wirtschaftlichkeit_foerderung"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
 
 // groups of the planning tools: key, name, the question they answer
 const TOOL_GROUPS = [["sanieren", "Sanieren", "Was lohnt sich am Haus, und in welcher Reihenfolge?"],
   ["heizen", "Heizen", "Welche Heizung passt, und wie läuft sie gut?"],
-  ["sommer", "Sommer und Behaglichkeit", "Wird es zu heiß, und was hilft?"],
+  ["sommer", "Sommer und Behaglichkeit", "Wo und wann ist es behaglich, und was hilft bei Hitze?"],
   ["feuchte", "Feuchte und Lüften", "Bleibt es trocken, oder droht Schimmel?"],
   ["messen", "Prüfen und Messen", "Wie gut passt die Rechnung zu Ihrem Haus?"],
   ["bericht", "Bericht", "Alles Gerechnete zum Ausdrucken."]];
@@ -98,7 +98,7 @@ const TOPICS = [
   <li><b>Darunter:</b> außen (blaues Band), Mittel der Räume (schwarz) und der wärmste Raum (rot). Über der gestrichelten Linie ist es nach DIN 4108-2 zu warm.</li>
   <li><b>Tabelle:</b> dasselbe Haus im kühlen, mittleren und milden Klimajahr.</li>
   <li><b>„Behaglichkeit aus Temperatur und Feuchte“</b> aufklappen: Je dunkler ein Kästchen, desto mehr Stunden. Im grünen Feld fühlen sich die meisten wohl. Hintergrund in ${NB(340, "Thermische Behaglichkeit")}.</li></ul>
-  <p class="h-tip">Was Sonnenschutz und Nachtlüftung bringen, rechnet ${L("summer", "Sommerhitze")}.</p>`},
+  <p class="h-tip">Was Sonnenschutz und Nachtlüftung bringen, rechnet ${L("summer", "Sommerhitze")}. Jeden Raum einzeln zeigt ${L("comfort", "Behaglichkeit nach Raum und Zeit")}.</p>`},
 {id: "kosten", g: "oben", t: "Kosten über die Jahre", at: "k-inv", k: "amortisation investition förderung co2-preis teuerung", b: `
   <p>Lohnt sich Ihre Einstellung? Grau ist der Bestand mit Gaskessel, rot Ihre Einstellung samt Investition. Wo Rot unter Grau fällt, hat sie sich bezahlt gemacht.</p>
   <ol><li>Oben Regler und Heizung einstellen, auch die Preise für Gas und Strom.</li><li>Investition und Förderung eintragen.</li><li>CO₂-Preis, Preissteigerung und Zahl der Jahre wählen.</li></ol>
@@ -131,6 +131,14 @@ const TOPICS = [
   <ul><li><b>Zimmer:</b> für Verlauf und Wärmebilanz. „Das wärmste“ sucht die Rechnung selbst.</li>
   <li><b>Höchste und tiefste Temperatur, heiße Tage:</b> das Wetter der Hitzewelle.</li><li><b>Sonnenschutz und Luftwechsel nachts:</b> wie bei der ${L("summer", "Sommerhitze")}.</li></ul>
   <p><b>Lesen:</b> Rote Balken bringen Wärme ins Zimmer, blaue tragen sie hinaus. „Was hilft wie viel“ zeigt, um wie viel Grad jede Maßnahme das Maximum senkt. Die Tabelle nennt auch die Temperatur um 23 Uhr, wenn man schlafen will.</p>`},
+{id: "comfort", g: "sommer", t: "Behaglichkeit nach Raum und Zeit", tool: "comfort", k: "pmv ppd wohlfühlen gefühlte temperatur feuchte lüften luftwechsel karte teppich grundriss", b: `
+  <p>Wann und wo ist es wie behaglich? Bewertet wird jede Stunde des Jahres in jedem beheizten Raum.</p>
+  <ul><li><b>Streifen je Raum:</b> von links nach rechts das Jahr, von unten nach oben die Uhrzeit. Blau ist zu kühl, Rot zu warm, Grau behaglich.</li>
+  <li><b>Grundrisse:</b> das ganze Haus zu einem Zeitpunkt. Tag und Uhrzeit mit den Reglern wählen oder in einen Streifen tippen. „Tag abspielen“ läuft einmal durch 24 Stunden.</li>
+  <li><b>Zeigen:</b> statt der Behaglichkeit auch die gefühlte Temperatur oder die Feuchte.</li></ul>
+  <p><b>Bewertung:</b> der Behaglichkeitswert PMV nach DIN EN ISO 7730 für jemanden, der still sitzt und sich zwischen T-Shirt und Pullover passend anzieht. Bis 0,5 ist es behaglich, bis 0,7 noch behaglich. Kalte Wände und Fenster zählen mit: Bei 20 °C Luft und 17 °C Wänden fühlt es sich wie 18,5 °C an. Fürs Schlafen unter der Decke gilt das nicht.</p>
+  <p><b>Lüften:</b> Jeder Raum tauscht seine Luft gleichmäßig mit draußen, Tag und Nacht, das ganze Jahr. Stoßlüften, Luft von Raum zu Raum und Abluft in Bad und Küche fehlen. Offene Fenster in Sommernächten gibt es nur, wenn Sie sie eintragen.</p>
+  <p class="h-tip">Hintergrund in ${NB(340, "Thermische Behaglichkeit")}. Ob das Lüften gegen Schimmel reicht, sagt ${L("air", "Lüftung")}.</p>`},
 {id: "cold", g: "heizen", t: "Auskühlen und Aufheizen", tool: "cold", k: "heizungsausfall frost nachtabsenkung zeitkonstante", b: `
   <p>Wie lange bleibt es warm, wenn die Heizung ausfällt? Und lohnt sich die Nachtabsenkung?</p>
   <ul><li><b>Draußen:</b> Temperatur Tag und Nacht, ohne Sonne.</li><li><b>Nachts absenken um, von, bis:</b> Ihre Nachtabsenkung.</li></ul>
@@ -191,12 +199,23 @@ const TOPICS = [
   <li><b>Luftdichtheit n<sub>50</sub>:</b> steht aus der Gebäudedatei da. Nach einem Fenstertausch einen kleineren Wert probieren.</li></ul>
   <p><b>Lesen:</b> Liegt im ersten Bild eine farbige Linie über der gestrichelten, ist in diesem Monat Schimmel möglich. Rechts steht, wie viel Luft die Fugen bringen und wie viel nötig ist.</p>
   <p class="h-tip">Mehr in ${NB(420, "Lüftung und Wärmerückgewinnung")}.</p>`},
+{id: "cellar", g: "feuchte", t: "Keller lüften, ja oder nein?", tool: "cellar", k: "kellerlüftung taupunkt sommer kondenswasser tauwasser muffig entfeuchter hygrometer", b: `
+  <p>Trocknet Lüften den Keller gerade, oder macht es ihn nasser? Die Antwort erscheint sofort beim Eintippen, auch am Handy im Keller.</p>
+  <ol><li>Temperatur und Feuchte im Keller und draußen im Schatten messen. Ein Thermometer mit Feuchteanzeige für etwa 15 € genügt.</li>
+  <li>Alle vier Werte unter „Jetzt“ eintragen. Wer die kälteste Wand messen kann, trägt sie mit ein.</li>
+  <li>Für den Überblick übers Jahr die Angaben darunter prüfen und „Kellerjahr rechnen“ klicken.</li></ol>
+  <p><b>Warum nicht einfach die Feuchte vergleichen?</b> Warme Luft enthält bei gleicher Prozentzahl viel mehr Wasser. 27 °C und 50 % draußen sind im 16 °C kühlen Keller fast 100 %. Entscheidend ist der Taupunkt: Lüften trocknet, wenn er draußen tiefer liegt als im Keller.</p>
+  <h4>Lesen</h4>
+  <ul><li><b>Tabelle nach Monat und Uhrzeit:</b> gelb trocknet, blau macht feucht. Nachts ist es etwas besser als mittags, der Monat zählt aber mehr.</li>
+  <li><b>Bild:</b> Über der gestrichelten Linie kann an der kältesten Wand Schimmel wachsen.</li>
+  <li><b>Wasser aus Wänden und Boden</b> kennt niemand genau. Probieren Sie einen kleinen und einen großen Wert. Bleibt die Reihenfolge der Gewohnheiten gleich, ist sie verlässlich.</li></ul>
+  <p class="h-tip">Stehen Pfützen im Keller oder blüht Salz aus der Wand, hilft Lüften nicht. Dann muss die Abdichtung geprüft werden. Mehr in ${NB(621, "Keller und Sockel")}.</p>`},
 {id: "report", g: "bericht", t: "Bericht drucken", tool: "report", k: "pdf drucken energieberater export", b: `
   <ol><li>Titel, Bearbeiter und Anmerkungen eintragen, wenn Sie mögen.</li>
   <li>„Fehlendes rechnen“ rechnet alle Werkzeuge mit den Angaben, die gerade dort stehen. Das dauert eine Weile. Den Verbrauch müssen Sie selbst eintragen.</li>
   <li>„Bericht drucken“ öffnet den Druckdialog. Dort lässt sich der Bericht als PDF speichern.</li></ol>
   <p>Der Bericht enthält Grundrisse, Bauteile, Heizlast je Raum und jedes gerechnete Werkzeug mit Erklärung. „Kleine Hebel“ und die Regler oben sind nicht dabei.</p>`},
-{id: "levers", g: "sanieren", t: "Kleine Hebel", tool: "levers", k: "sparen ohne sanierung duschkopf rohre dämmen nachtabsenkung", b: `
+{id: "hebel", g: "sanieren", t: "Kleine Hebel", at: "lv-box", open: ["lv-box"], k: "sparen ohne sanierung duschkopf rohre dämmen nachtabsenkung", b: `
   <p>Was bringt es, ohne große Sanierung: ein Grad weniger, Rohre dämmen, neue Pumpe, Duschkopf? Heizung, Personen, Rohrlängen und Preise eintragen, dann „Kleine Hebel rechnen“.</p>
   <p><b>Lesen:</b> Oben steht, was eine eingesparte Kilowattstunde am wenigsten kostet. Jeder Hebel ist allein gerechnet, der erste Satz nennt die Ersparnis aller zusammen.</p>`},
 // ---- plans, parts, radiators ---------------------------------------------------------------------------------

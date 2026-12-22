@@ -78,29 +78,31 @@ def pmv_ppd(theta_air, theta_r, v, rh, met=1.2, clo=1.0, work=0.0):
 
     Parameters
     ----------
-    theta_air, theta_r : float
+    theta_air, theta_r : float or array_like
         Air and mean radiant temperature, degC.
-    v : float
+    v : float or array_like
         Relative air velocity, m/s.
-    rh : float
+    rh : float or array_like
         Relative humidity, fraction.
-    met, clo : float
+    met, clo : float or array_like
         Metabolic rate in met and clothing insulation in clo (1.2 met:
         sedentary; 1.0 clo: winter indoor clothing, 0.5 clo: summer).
-    work : float
+    work : float or array_like
         External work in met (usually 0).
 
     Returns
     -------
-    pmv, ppd : float
-        PMV on the seven-point scale (-3 cold ... +3 hot) and PPD in percent.
+    pmv, ppd : float or ndarray
+        PMV on the seven-point scale (-3 cold ... +3 hot) and PPD in percent;
+        arrays if any argument is an array (the arguments are broadcast).
     """
-    ta, tr = float(theta_air), float(theta_r)
+    ta, tr, v, rh, met, clo, work = np.broadcast_arrays(
+        *(np.asarray(x, dtype=float) for x in (theta_air, theta_r, v, rh, met, clo, work)))
     pa = rh*1000.0*np.exp(16.6536 - 4030.183/(ta + 235.0))        # Pa
     icl = CLO*clo
     m = met*MET
     mw = m - work*MET
-    fcl = 1.0 + 1.29*icl if icl <= 0.078 else 1.05 + 0.645*icl
+    fcl = np.where(icl <= 0.078, 1.0 + 1.29*icl, 1.05 + 0.645*icl)
     hcf = 12.1*np.sqrt(v)
     taa, tra = ta + 273.0, tr + 273.0
     tcla = taa + (35.5 - ta)/(3.5*icl + 0.1)
@@ -114,14 +116,14 @@ def pmv_ppd(theta_air, theta_r, v, rh, met=1.2, clo=1.0, work=0.0):
     hc = hcf
     for _ in range(200):
         xf = (xf + xn)/2.0
-        hcn = 2.38*abs(100.0*xf - taa)**0.25
-        hc = max(hcf, hcn)
+        hcn = 2.38*np.abs(100.0*xf - taa)**0.25
+        hc = np.maximum(hcf, hcn)
         xn = (p5 + p4*hc - p2*xf**4)/(100.0 + p3*hc)
-        if abs(xn - xf) < 1.5e-4:
+        if np.all(np.abs(xn - xf) < 1.5e-4):
             break
     tcl = 100.0*xn - 273.0
     hl1 = 3.05e-3*(5733.0 - 6.99*mw - pa)
-    hl2 = 0.42*(mw - MET) if mw > MET else 0.0
+    hl2 = 0.42*np.maximum(mw - MET, 0.0)
     hl3 = 1.7e-5*m*(5867.0 - pa)
     hl4 = 0.0014*m*(34.0 - ta)
     hl5 = 3.96*fcl*(xn**4 - (tra/100.0)**4)
@@ -129,7 +131,7 @@ def pmv_ppd(theta_air, theta_r, v, rh, met=1.2, clo=1.0, work=0.0):
     ts = 0.303*np.exp(-0.036*m) + 0.028
     pmv = ts*(mw - hl1 - hl2 - hl3 - hl4 - hl5 - hl6)
     ppd = 100.0 - 95.0*np.exp(-0.03353*pmv**4 - 0.2179*pmv**2)
-    return float(pmv), float(ppd)
+    return (float(pmv), float(ppd)) if np.ndim(pmv) == 0 else (pmv, ppd)
 
 
 def required_air_temperature(theta_op, theta_r, v=0.1):

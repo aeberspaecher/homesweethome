@@ -56,6 +56,7 @@ Gebäude
    homesweethome.identification
    homesweethome.airtightness
    homesweethome.comfort
+   homesweethome.comfort_map
    homesweethome.renovation
    homesweethome.planning
    homesweethome.heating_comparison
@@ -76,6 +77,7 @@ Anlagentechnik
    homesweethome.hvac.boiler
    homesweethome.hvac.schematic
    homesweethome.ventilation
+   homesweethome.cellar
    homesweethome.pv
    homesweethome.dhw
    homesweethome.hvac.examples

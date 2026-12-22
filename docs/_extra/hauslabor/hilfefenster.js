@@ -53,7 +53,7 @@ function close() {
 function go() {
   const t = get(now), el = $(t.at || "t-" + t.tool), sec = el.closest("section.band");
   if (sec && sec._open) sec._open();
-  if (t.tool) window.HL.openTool(t.tool);
+  if (t.tool) window.HL.openTool(t.tool); else window.HL.showGroup(t.g);
   for (const id of t.open || []) $(id).open = true;
   if (matchMedia("(max-width:859px)").matches) size(true);        // the sheet would hide the place
   const seen = el.getClientRects().length ? el : $("tools-missing").getClientRects().length && t.tool ? $("tools-missing") : sec;
@@ -102,6 +102,7 @@ const line = (el, ids) => {
 };
 line($("hf-body"), [["heizkoerper", "Hilfe zum Formular"], ["bypass", "Heizkörper am Bypass eines Hahnblocks"]]);
 line($("quick-form"), [["eigenes-haus", "Drei Wege zum eigenen Haus"]]);
+line($("lv-body"), [["hebel", "Hilfe zu den kleinen Hebeln"]]);
 line($("v3-body"), [["dreid", "Hilfe zur 3D-Ansicht"]]);
 line($("hl-box").querySelector(".hl-body"), [["heizlast", "Hilfe zur Heizlast"]]);
 document.querySelector(".top .ctl").prepend(Object.assign(document.createElement("div"), {className: "h-line", innerHTML: `<button type="button" class="h-link" data-hilfe="regler">? Regler und Kennzahlen</button>`}));

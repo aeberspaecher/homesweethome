@@ -258,9 +258,11 @@ def tool(name, text, params="{}"):
     name : str
         "summer", "cold_corners", "heat_load_range", "consumption_check",
         "heat_pump_check", "heat_pump_circuits", "ventilation_check" or
-        "small_levers" (functions of `homesweethome.planning`), "compare_heating"
-        (`homesweethome.heating_comparison`), "heat_week" or
-        "cooling_down" (`homesweethome.thermal_response`), or for the roadmap "plan_state" (evaluates one
+        "small_levers" (functions of `homesweethome.planning`), "heat_week" or
+        "cooling_down" (`homesweethome.thermal_response`), "comfort_year"
+        (`homesweethome.comfort_map`), "cellar_year" (`homesweethome.cellar`),
+        "compare_heating" (`homesweethome.heating_comparison`),
+        or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders".
     text : str
         The building as YAML or JSON.
@@ -276,7 +278,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import heating_comparison, planning, thermal_response
+    from . import cellar, comfort_map, heating_comparison, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -289,9 +291,11 @@ def tool(name, text, params="{}"):
             else:
                 r = planning.order_result(planner, **p.get("horizon", {}))
             return json.dumps(_clean(r), ensure_ascii=False)
-        dynamic = name in ("heat_week", "cooling_down")
-        if not dynamic and name not in ("summer", "cold_corners", "heat_load_range", "consumption_check",
-                        "heat_pump_check", "heat_pump_circuits", "ventilation_check", "small_levers", "compare_heating"):
+        module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
+                  "comfort_year": comfort_map, "compare_heating": heating_comparison,
+                  **dict.fromkeys(("summer", "cold_corners", "heat_load_range", "consumption_check", "heat_pump_check",
+                                   "heat_pump_circuits", "ventilation_check", "small_levers"), planning)}.get(name)
+        if module is None:
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
         if renovated:
@@ -299,7 +303,6 @@ def tool(name, text, params="{}"):
             b, radiators, _ = planner.state_building(list(planner.measures))
             if name in ("heat_pump_check", "heat_pump_circuits", "cooling_down", "compare_heating"):
                 p["radiators"] = radiators
-        module = thermal_response if dynamic else heating_comparison if name == "compare_heating" else planning
         return json.dumps(_clean(getattr(module, name)(b, **p)), ensure_ascii=False)
     except KeyError as err:
         return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
