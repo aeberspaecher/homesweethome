@@ -64,7 +64,26 @@ a covering of fibre cement slates on rafters without insulation::
 The air counts as a small air void of DIN EN ISO 6946, annex D (see
 `assembly.air_void_resistance`). A cavity that is open to the outside air
 (roof slates or tiles on battens) is not still air: there the layers end at
-the cavity and the assembly gets ``outside: ventilated``.
+the cavity and the assembly gets ``outside: ventilated``. The covering may be
+listed under ``cladding``; the drawings show it, the calculation leaves it out.
+
+**Battens under plasterboard.** Framed layers with the same frame width and
+spacing are aligned, others cross. ``grid`` says so explicitly (same letter:
+aligned, different letters: crossing; without it the first size is A), for example battens across rafters::
+
+    dach:
+      heat_flow: up
+      outside: ventilated
+      layers:
+        - [gipskarton, 0.0125]
+        - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.40, grid: B}
+        - [dampfbremse_2, 0.0002]
+        - {d: 0.20, frame: nadelholz, infill: mineralwolle_035, frame_width: 0.08, spacing: 0.70}
+        - [holzfaser_040, 0.06]
+      cladding:                   # drawn, not counted
+        - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.70}
+        - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.34, grid: B}
+        - [dachziegel, 0.015]
 
 ``elevation`` is the height of the room centre above ground level in metres;
 above 10 m (a flat in the fourth storey or higher) it raises the infiltration
@@ -422,8 +441,43 @@ def construction(name, spec, db=None):
     return c
 
 
+def _layers(items, db):
+    """Layers of a list as in the YAML file.
+
+    Framed layers without ``grid`` are aligned when frame width and spacing
+    agree and cross otherwise: the first size gets grid A, every further
+    size the next letter that is not in use.
+    """
+    from .assembly import Layer
+    used = {str(i["grid"]) for i in items if isinstance(i, dict) and i.get("grid")}
+    free = iter(["A"] + [k for k in "BCDEFGHIJKLMNOPQRSTUVWXYZ" if k not in used])
+    grids = {}
+    layers = []
+    for item in items:
+        if isinstance(item, dict):
+            if "frame" in item:
+                infill = item.get("infill") or "luft"
+                fw, sp = float(item["frame_width"]), float(item["spacing"])
+                grid = item.get("grid")
+                if not grid:
+                    if (fw, sp) not in grids:
+                        grids[fw, sp] = next(free)
+                    grid = grids[fw, sp]
+                layers.append(Layer.framed(item["d"], db[item["frame"]],
+                                           None if infill in ("luft", "air") else db[infill],
+                                           fw, sp, grid=str(grid)))
+            elif item.get("air") or item.get("material") in ("luft", "air"):
+                layers.append(Layer.air(item["d"]))
+            else:
+                layers.append(Layer(db[item["material"]], item["d"]))
+        else:
+            key, d = item
+            layers.append(Layer.air(float(d)) if key in ("luft", "air") else Layer(db[key], float(d)))
+    return layers
+
+
 def _construction(name, spec, db):
-    from .assembly import Assembly, Layer
+    from .assembly import Assembly
     from .windows import FRAMES, GLAZINGS, SPACERS, Window
     if "U" in spec:
         return Construction(name, float(spec["U"]), g=float(spec["g"]) if "g" in spec else None)
@@ -436,23 +490,9 @@ def _construction(name, spec, db):
         win = Window(glazing=glazing, frame=frame, **w)
         return Construction(name, win.U_w, window=win)
     if "layers" in spec:
-        layers = []
-        for item in spec["layers"]:
-            if isinstance(item, dict):
-                if "frame" in item:
-                    infill = item.get("infill", "luft")
-                    layers.append(Layer.framed(item["d"], db[item["frame"]],
-                                               None if infill in ("luft", "air") else db[infill],
-                                               item["frame_width"], item["spacing"]))
-                elif item.get("air") or item.get("material") in ("luft", "air"):
-                    layers.append(Layer.air(item["d"]))
-                else:
-                    layers.append(Layer(db[item["material"]], item["d"]))
-            else:
-                key, d = item
-                layers.append(Layer.air(float(d)) if key in ("luft", "air") else Layer(db[key], float(d)))
-        a = Assembly(layers, heat_flow=spec.get("heat_flow", "horizontal"),
-                     outside=spec.get("outside", "air"), name=spec.get("name", name))
+        a = Assembly(_layers(spec["layers"], db), heat_flow=spec.get("heat_flow", "horizontal"),
+                     outside=spec.get("outside", "air"), name=spec.get("name", name),
+                     cladding=_layers(spec.get("cladding") or [], db))
         return Construction(name, a.U, assembly=a)
     raise ValueError(f"construction {name!r} needs U, window or layers")
 

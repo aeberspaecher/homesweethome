@@ -182,7 +182,7 @@ def distinct_colours(items, min_distance=MIN_COLOUR_DISTANCE):
 
 def _assembly_colours(assembly):
     """Material name -> colour for one assembly, distinct within it."""
-    return distinct_colours((m.name, _colour(m)) for layer in assembly.layers
+    return distinct_colours((m.name, _colour(m)) for layer in assembly.layers + assembly.cladding
                             for m, _ in layer.parts if hasattr(m, "category"))
 
 
@@ -197,7 +197,11 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
     `Layer.framed` know both; for others a spacing of 625 mm is assumed).
     Membranes and other very thin layers get a minimum drawn thickness
     (min_width times the total) so that they stay visible; the dimension
-    lines give the true thicknesses.
+    lines give the true thicknesses. Framed layers that cross the thickest
+    framed layer (another ``grid``) are turned by 90 degrees into the plane of
+    the drawing and labelled "quer". The covering outside a ventilated cavity
+    (`Assembly.cladding`) is drawn pale behind a dashed line and marked as not
+    counted in the U-value.
 
     Parameters
     ----------
@@ -228,11 +232,16 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
     if orientation is None:
         orientation = "horizontal" if assembly.heat_flow == "horizontal" else "vertical"
     vertical = orientation == "vertical"
-    total = 1000*assembly.thickness
-    drawn = [max(1000*layer.d, min_width*total) for layer in assembly.layers]
+    layers, counted = assembly.layers + assembly.cladding, len(assembly.layers)
+    total = 1000*sum(layer.d for layer in layers)
+    drawn = [max(1000*layer.d, min_width*total) for layer in layers]
     scale = total/sum(drawn)
     drawn = [w*scale for w in drawn]
+    edge = sum(drawn[:counted])         # outer face of the layers that count
     framed = [layer for layer in assembly.layers if not layer.homogeneous]
+    framed = framed or [layer for layer in assembly.cladding if not layer.homogeneous]
+    framed.sort(key=lambda layer: -layer.d)      # the rafters or studs set the bay
+    main_grid = framed[0].grid if framed else None
     spacing = 1000*next((layer.spacing for layer in framed if layer.spacing), 0.625)
     if framed:
         span = periods*spacing
@@ -266,7 +275,8 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
     colours = _assembly_colours(assembly)
     t = 0.0
     centres = []
-    for layer, dt in zip(assembly.layers, drawn, strict=True):
+    for n_layer, (layer, dt) in enumerate(zip(layers, drawn, strict=True)):
+        pale = 0.45 if n_layer >= counted else 1.0
         pieces = []
         if layer.homogeneous:
             pieces.append((layer.parts[0][0], 0.0, span))
@@ -276,18 +286,22 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
             w = 1000*layer.frame_width if layer.frame_width else f*sp
             infill = rest[0][0]
             pieces.append((infill, 0.0, span))
-            for j in range(periods):
-                if (j + 0.5)*sp < span:
-                    pieces.append((frame, (j + 0.5)*sp - w/2, w))
+            for j in range(int(np.ceil(span/sp))):
+                s0 = (j + 0.5)*sp - w/2
+                if s0 < span:
+                    pieces.append((frame, s0, min(w, span - s0)))
         for j, (m, s0, ds) in enumerate(pieces):
             membrane = m.category == "Bahnen und Folien"
             is_frame = not layer.homogeneous and j > 0
             hatch = "" if (m.category == "Dämmstoffe" or is_frame) else CATEGORY_HATCHES.get(m.category, "")
-            rect(t, dt, s0, ds, facecolor=colours[m.name], lw=0.6,
+            rect(t, dt, s0, ds, facecolor=colours[m.name], lw=0.6, alpha=pale,
                  edgecolor="0.25" if not membrane else "0.15", hatch=hatch)
             symbol(m, t, dt, s0, ds)
         centres.append((t + dt/2, layer))
         t += dt
+
+    if assembly.cladding:
+        line([edge, edge], [-0.03*span, 1.03*span], color="#1F4E79", lw=1.2, ls="--", zorder=4)
 
     # numbers in circles; label list on the right
     r = 0.016*max(span, total)
@@ -301,6 +315,13 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
             w = 1000*layer.frame_width if layer.frame_width else f*sp
             text = (f"{k + 1}  {infill.name} ({1000*layer.d:g} mm)\n"
                     f"    zwischen {frame.name} {w:.0f}/{1000*layer.d:.0f}, e = {sp:.0f} mm")
+            if layer.grid != main_grid:
+                text += " (quer, gedreht)"
+        if k >= counted and k == len(layers) - 1:
+            text += (f"\n    ({counted + 1} bis {k + 1} zählen nicht im U-Wert)" if k > counted
+                     else "\n    (zählt nicht im U-Wert)")
+        if k >= counted:
+            text = text.replace("Luftschicht (ruhend)", "Luftschicht (belüftet)")
         labels.append(text)
 
     def circle(x, y, k):
@@ -318,8 +339,14 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
                 sc = spacing     # in the middle of the first bay
             circle(sc, tc, k)
         if legend:
+            # share the height by lines of text, and widen it when they would overlap
+            lines = np.array([text.count("\n") + 1 for text in labels])
+            width_in = ax.figure.get_figwidth()*ax.get_position().width
+            need = 0.15*lines.sum()*(2.3*span + 0.2*max(span, total))/width_in
+            spread = max(total, need)
+            ends = np.concatenate([[0], np.cumsum(lines)])/lines.sum()
             for k, (tc, _layer) in enumerate(centres):
-                ty = total*(k + 0.5)/n
+                ty = total/2 + spread*(0.5*(ends[k] + ends[k + 1]) - 0.5)
                 ax.annotate(labels[k], xy=(span, tc), xytext=(span*1.08, ty), fontsize=8,
                             va="center",
                             arrowprops=dict(arrowstyle="-", color="0.4", lw=0.5,
@@ -343,8 +370,8 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
     # dimension lines
     if dimensions:
         off = -0.06*max(span, total)
-        bounds = np.concatenate([[0.0], np.cumsum(drawn)])
-        line([0, total], [off, off], color="0.3", lw=0.6)
+        bounds = np.concatenate([[0.0], np.cumsum(drawn[:counted])])
+        line([0, edge], [off, off], color="0.3", lw=0.6)
         for b, _layer_d in zip(bounds, [None] + [1000*l.d for l in assembly.layers], strict=True):
             line([b, b], [off - 0.012*span, off + 0.012*span], color="0.3", lw=0.6)
         for k, layer in enumerate(assembly.layers):
@@ -352,8 +379,8 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
                 x, y = to_xy(0.5*(bounds[k] + bounds[k + 1]), off*1.6)
                 ax.text(x, y, f"{1000*layer.d:g}", ha="center", va="center", fontsize=7,
                         rotation=90 if vertical else 0)
-        x, y = to_xy(total/2, off*3.0)
-        ax.text(x, y, f"{total:g} mm", ha="center", va="center", fontsize=8,
+        x, y = to_xy(edge/2, off*3.0)
+        ax.text(x, y, f"{1000*assembly.thickness:g} mm", ha="center", va="center", fontsize=8,
                 rotation=90 if vertical else 0)
         if framed:
             layer = framed[0]
@@ -379,13 +406,14 @@ def plot_assembly(ax, assembly, orientation=None, periods=2, legend=True, min_wi
     pad = 0.2*max(span, total)
     if vertical:
         ax.set_xlim(-pad, span*(2.3 if legend else 1.05))
-        ax.set_ylim(-0.12*total - pad*0.3, total*1.15)
+        extra = 0.5*(spread - total) if legend else 0.0
+        ax.set_ylim(-max(0.12*total + pad*0.3, extra), total + max(0.15*total, extra))
     else:
         ax.set_xlim(-0.1*total, total*(2.6 if legend else 1.1))
         ax.set_ylim(-0.25*total, span + 5*r)
     if title:
         name = assembly.name or "Bauteil"
-        ax.set_title(f"{name}:  d = {total:.0f} mm,  U = {assembly.U:.3f} W/(m²K)", fontsize=10)
+        ax.set_title(f"{name}:  d = {1000*assembly.thickness:.0f} mm,  U = {assembly.U:.3f} W/(m²K)", fontsize=10)
     return ax
 
 

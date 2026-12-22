@@ -43,7 +43,8 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .constants import (DAY, DELTA_AIR, DRYING_RESERVE_MIN, GLASER_MAX_CONDENSATE, GLASER_NORMS, GLASER_MAX_CONDENSATE_NONCAPILLARY,
-                        INTERIOR_INSULATION_NO_PROOF, R_SE_MOISTURE, R_SI_MOISTURE)
+                        INTERIOR_INSULATION_NO_PROOF, LINING_MAX_R_SHARE, MOULD_PHI_CRIT,
+                        R_SE_MOISTURE, R_SI_MOISTURE, SD_RETARDING)
 from .moisture import saturation_pressure, vapour_pressure
 
 
@@ -381,6 +382,62 @@ def mould_check(assembly, theta_i=20.0, phi_i=0.5, theta_e=-5.0, rsi=R_SI_MOISTU
         "f_rsi_min": F_RSI_MIN,
         "passed": profile.f_rsi >= F_RSI_MIN and profile.theta_si >= theta_min,
     }
+
+
+def lining_check(assembly, theta_i=20.0, phi_i=0.5, theta_e=-5.0):
+    """Is the inner lining (plasterboard on battens) harmless for moisture?
+
+    Insulated battens on the room side of a vapour barrier cool the barrier,
+    and an air space behind plasterboard on a cold wall lets room air reach
+    a cold surface. Both come down to one question: how humid does room air
+    get at that plane? The check takes the section with the largest area
+    share, its steady temperature with the moisture surface resistances, and
+    the vapour pressure of the room.
+
+    The plane is the room side of the first vapour retarding membrane
+    (s_d >= 0.5 m) that has insulation outside it; without one, the cold side
+    of the first still air space of at most 10 cm.
+
+    Returns
+    -------
+    dict or None
+        None if there is neither a barrier behind a lining nor such an air
+        space. Otherwise plane ("barrier" or "cavity"), x (m from the inner
+        surface), theta (degC), phi (room air at this temperature, may exceed
+        1), R_share (part of R_T on the room side of the plane, with the
+        surface resistances of the U-value), R_share_max (0.20 for a barrier,
+        the rule of DIN 4108-3 for roofs without proof; None for a cavity)
+        and passed (phi <= 0.8, the mould limit).
+
+    Notes
+    -----
+    The battens themselves and air that flows around the lining are not
+    covered. The rule for the share and the humidity are two separate
+    criteria; `passed` uses the humidity.
+    """
+    sections = assembly.sections()
+    hom = max(sections, key=lambda s: s[0])[2]
+    layers, R = hom.layers, hom.layer_resistances()
+    plane = kind = None
+    for k, layer in enumerate(layers):
+        if layer.parts[0][0].sd is not None and layer.sd() >= SD_RETARDING and R[k + 1:].sum() >= 0.5:
+            plane, kind = k, "barrier"
+            break
+    if plane is None:
+        for k, layer in enumerate(layers[:-1]):
+            if layer.is_air and layer.d <= 0.10 and k > 0:
+                plane, kind = k + 1, "cavity"
+                break
+    if not plane:
+        return None
+    prof = hom.temperature_profile(theta_i, theta_e, rsi=R_SI_MOISTURE,
+                                   rse=0.0 if hom.outside == "ground" else R_SE_MOISTURE)
+    theta = float(prof.theta[plane])
+    phi = float(vapour_pressure(theta_i, phi_i)/saturation_pressure(theta))
+    return {"plane": kind, "x": float(prof.x[plane]), "theta": theta, "phi": phi,
+            "R_share": float((hom.R_si + R[:plane].sum())/hom.R_T),
+            "R_share_max": LINING_MAX_R_SHARE if kind == "barrier" else None,
+            "passed": bool(phi <= MOULD_PHI_CRIT)}
 
 
 def drying_reserve(assembly, kind="roof", plane=None, minimum=None, **kwargs):

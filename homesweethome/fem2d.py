@@ -434,6 +434,8 @@ def framed_geometry(assembly, theta_i=20.0, theta_e=-5.0, rsi=None, rse=None, pe
         raise ValueError("the assembly has no inhomogeneous layer")
     if any(layer.spacing is None for layer in framed):
         raise ValueError("framed layers need frame_width and spacing (use Layer.framed)")
+    if len({layer.grid for layer in framed}) > 1:
+        raise ValueError("crossing framed layers (different grids) have no 2D section")
     sp = framed[0].spacing
     width = periods*sp
     rects = []

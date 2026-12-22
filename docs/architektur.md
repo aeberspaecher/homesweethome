@@ -179,6 +179,36 @@ oder Ziegeldeckung auf Lattung), ist sie nicht ruhend: Dann endet der Aufbau inn
 vor dieser Luft, und der Aufbau bekommt `outside: ventilated` (Deckung und Lattung
 zählen nicht, außen gilt R_se = R_si).
 
+### Lattung hinter Gipskarton, Ziegel auf Lattung
+
+Holzlagen mit gleicher Breite und gleichem Abstand liegen längs übereinander, andere kreuzen sich.
+`grid` sagt es ausdrücklich: gleicher Buchstabe längs, verschiedener Buchstabe quer (ohne Angabe
+bekommt die erste Größe `A`). Was außerhalb der belüfteten Ebene liegt, steht unter `cladding`: Die
+Zeichnungen zeigen es, die Rechnung lässt es weg.
+
+```yaml
+dachschraege:
+  heat_flow: up
+  outside: ventilated
+  layers:
+    - [gipskarton, 0.0125]
+    - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.40, grid: B}   # Lattung, quer
+    - [dampfbremse_2, 0.0002]
+    - {d: 0.20, frame: nadelholz, infill: mineralwolle_035, frame_width: 0.08, spacing: 0.70}
+    - [holzfaser_040, 0.06]
+  cladding:                                        # gezeichnet, nicht gerechnet
+    - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.70}            # Konterlattung
+    - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.34, grid: B}   # Traglattung
+    - [dachziegel, 0.015]
+```
+
+![Steildach mit Lattung hinter Gipskarton und Ziegeldeckung](figures/dach_lattung.png)
+
+`glaser.lining_check` prüft, ob die Bekleidung innen feuchtetechnisch harmlos ist: wie feucht die Raumluft
+an der Dampfbremse oder an der kalten Seite der Luftschicht wird. Die Aufbau-Werkstatt im Hauslabor hat
+dafür Vorlagen und zeigt das Ergebnis. Gerechnet wird das in Notebook 100 (Schichtaufbau und U-Wert).
+Mauerfugen brauchen keine eigene Schicht: Die Bemessungswerte für Mauerwerk enthalten sie.
+
 ### Nutzung (`use`) und Raumtemperatur
 
 `use` wählt für einen Raum die Norm-Innentemperatur und den Mindestluftwechsel

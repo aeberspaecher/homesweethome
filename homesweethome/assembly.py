@@ -17,7 +17,12 @@ resistance follows the method of upper and lower limits of DIN EN ISO 6946
 
 Layers that share a ``grid`` key are aligned (a rafter and its counter batten
 on top of it); layers on different grids are assumed to cross, and their
-sections combine with the products of their fractions.
+sections combine with the products of their fractions. Battens that carry
+plasterboard run across the rafters or studs, so they get a grid of their own.
+
+What lies outside a ventilated cavity (roof tiles, tiling battens, a facade
+cladding) does not count in the U-value (DIN EN ISO 6946, 6.9.4). It goes into
+`Assembly.cladding`, which the drawings show and no calculation reads.
 
 The methods here cover the thermal side. Water vapour and condensation are in
 `homesweethome.glaser`; a 2D field around thermal bridges will follow in a
@@ -314,6 +319,31 @@ class Assembly:
         Label.
     rsi, rse : float, optional
         Override the surface resistances in m^2 K/W.
+    cladding : list of Layer, optional
+        Covering outside the layers, from the ventilated cavity outwards
+        (counter battens, tiling battens, roof tiles). For the drawing only:
+        it counts neither in the U-value nor in thickness, mass or moisture.
+        Needs ``outside="ventilated"``.
+
+    Examples
+    --------
+    Plasterboard on battens across the rafters, and a tiled roof:
+
+    >>> from homesweethome.materials import default_db
+    >>> db = default_db()
+    >>> wood, wool = db["nadelholz"], db["mineralwolle_035"]
+    >>> roof = Assembly([
+    ...     Layer(db["gipskarton"], 0.0125),
+    ...     Layer.framed(0.03, wood, None, 0.05, 0.40, grid="B"),
+    ...     Layer(db["dampfbremse_2"], 0.0002),
+    ...     Layer.framed(0.20, wood, wool, 0.08, 0.70),
+    ...     Layer(db["holzfaser_040"], 0.06),
+    ... ], heat_flow="up", outside="ventilated", cladding=[
+    ...     Layer.framed(0.03, wood, None, 0.05, 0.70),
+    ...     Layer.framed(0.03, wood, None, 0.05, 0.34, grid="B"),
+    ...     Layer(db["dachziegel"], 0.015)])
+    >>> round(roof.U, 3), len(roof.sections())
+    (0.154, 4)
     """
 
     layers: list
@@ -322,6 +352,7 @@ class Assembly:
     name: str = ""
     rsi: float = None
     rse: float = None
+    cladding: list = field(default_factory=list)
     _sections: list = field(default=None, init=False, repr=False)
 
     def __post_init__(self):
@@ -330,6 +361,10 @@ class Assembly:
         if self.outside not in ("air", "ventilated", "unheated", "ground"):
             raise ValueError("outside must be air, ventilated, unheated or ground")
         self.layers = list(self.layers)
+        self.cladding = list(self.cladding or [])
+        if self.cladding and self.outside != "ventilated":
+            raise ValueError('cladding needs outside="ventilated"; layers without a ventilated'
+                             " cavity in front of them count and belong into layers")
 
     # --- surface resistances ------------------------------------------------
     @property
@@ -418,7 +453,7 @@ class Assembly:
     def _like(self, layers, suffix=""):
         name = f"{self.name} ({suffix})" if self.name and suffix else self.name
         return Assembly(layers, heat_flow=self.heat_flow, outside=self.outside, name=name,
-                        rsi=self.rsi, rse=self.rse)
+                        rsi=self.rsi, rse=self.rse, cladding=self.cladding)
 
     # --- thermal resistance and U-value --------------------------------------
     def layer_resistances(self):

@@ -202,6 +202,8 @@ def lattice(assembly, cells_per_layer=2, frame_cells=2, infill_cells=4):
         fw, sp = framed[0].frame_width, framed[0].spacing
         if fw is None or sp is None:
             fw, sp = framed[0].parts[0][1]*0.625, 0.625
+        if len({l.grid for l in framed}) > 1:
+            raise ValueError("crossing framed layers (different grids) have no plane lattice")
         if any((l.frame_width, l.spacing) != (framed[0].frame_width, framed[0].spacing)
                for l in framed):
             raise ValueError("all framed layers need the same frame width and spacing")

@@ -134,6 +134,13 @@ DRYING_RESERVE_MIN = {"roof": 0.250, "wall": 0.100}
 #: condensation at the interface to a layer that does not take up water
 #: capillarily.
 GLASER_MAX_CONDENSATE = 1.0
+#: Largest share of the total thermal resistance that may lie on the room side
+#: of a vapour barrier in a roof without a moisture proof (DIN 4108-3, roofs;
+#: as cited by baunetzwissen.de, "Belüftetes Dach (III): Dampfsperre").
+LINING_MAX_R_SHARE = 0.20
+#: From this s_d (m) on a membrane counts as vapour retarding (DIN 4108-3:
+#: up to 0.5 m a layer is "diffusionsoffen").
+SD_RETARDING = 0.5
 GLASER_MAX_CONDENSATE_NONCAPILLARY = 0.5
 
 # --- Heating load (DIN EN 12831-1, simplified method) ----------------------
