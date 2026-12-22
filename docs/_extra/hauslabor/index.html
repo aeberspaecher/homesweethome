@@ -53,7 +53,7 @@ svg{display:block;width:100%;height:auto}
 .row output{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .row input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--brick)}
 .row .hint{grid-column:1/-1;color:var(--mute);font-size:13px;margin-top:-4px}
-select,input[type=number],button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px}
+select,input[type=number],input[type=date],button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px}
 button{cursor:pointer;font-weight:600}
 button[aria-pressed=true]{background:var(--brick);color:#fff;border-color:var(--brick)}
 :focus-visible{outline:3px solid var(--cold);outline-offset:2px}
@@ -154,6 +154,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,
 .warn:empty{margin:0}
 .jump{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;font-size:15px;font-weight:600}
 .jump a{display:inline-block;padding:8px 0}
+.ws-top>[hidden]{display:none}
 .ws-top label small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
 .ws-top .chk{display:flex;align-items:center;align-self:end;font-size:15px}
@@ -1175,15 +1176,21 @@ function drawGlaser(r) {
     + `<text x="${W - 14}" y="24" text-anchor="end" font-size="12" fill="var(--brick)">Sättigungsdampfdruck</text>`
     + `<text x="${W - 14}" y="40" text-anchor="end" font-size="12" fill="var(--cold)">Dampfdruck${g.condensation ? ", Tauwasser blau hinterlegt" : ""}</text>`;
 }
-function wsApply() {
-  if (!ws || !ws.name || !ws.result || ws.result.error) return;
-  const h = H[s.house];
-  s.over = {...(s.over || {}), [ws.name]: {U: ws.result.U, spec: clone(ws.spec)}};
-  const cs = (h.constructions || []).filter(c => c.group === ws.group);
-  const A = cs.reduce((a, c) => a + c.area, 0);
-  if (A > 0) s[ws.group] = cs.reduce((a, c) => a + (s.over[c.name] ? s.over[c.name].U : c.U) * c.area, 0) / A;
+// one construction with another U-value (over), and the slider of its group at the new mean
+function applyU(name, group, over) {
+  s.over = {...(s.over || {}), [name]: over};
+  const cs = (H[s.house].constructions || []).filter(c => c.group === group), A = cs.reduce((a, c) => a + c.area, 0);
+  if (A > 0) s[group] = cs.reduce((a, c) => a + (s.over[c.name] ? s.over[c.name].U : c.U) * c.area, 0) / A;
   s.preset = null;
   render();
+}
+function setU(name, U) {      // a measured U-value; the layers stay as they are
+  const c = (H[s.house].constructions || []).find(q => q.name === name);
+  if (c) applyU(name, c.group, {U, spec: clone(c.spec || {}), measured: true});
+}
+function wsApply() {
+  if (!ws || !ws.name || !ws.result || ws.result.error) return;
+  applyU(ws.name, ws.group, {U: ws.result.U, spec: clone(ws.spec)});
   $("ws-verdict").textContent += `\nÜbernommen: ${GROUPS.find(g => g.k === ws.group).name} jetzt U ${fmt(s[ws.group], 2)} im Mittel.`;
 }
 
@@ -1339,7 +1346,7 @@ function drawParts(h, st) {
     const card = (() => {
     const Unew = now[c.name], changed = Math.abs(Unew / U0 - 1) > 0.005;
     const head = `<h3>${esc(c.label || c.name)} <span style="font-weight:400;color:var(--mute)">· ${fmt(c.area)} m²</span></h3>
-      <p class="u">U im Bestand <b>${fmt(c.U, 2)}</b> W/m²K${ov ? `, Werkstatt <b>${fmt(U0, 2)}</b>` : ""}${changed ? `, eingestellt <b>${fmt(Unew, 2)}</b>` : ""}</p>`;
+      <p class="u">U im Bestand <b>${fmt(c.U, 2)}</b> W/m²K${ov ? `, ${ov.measured ? "gemessen" : "Werkstatt"} <b>${fmt(U0, 2)}</b>` : ""}${changed ? `, eingestellt <b>${fmt(Unew, 2)}</b>` : ""}</p>`;
     if (c.group === "fenster" || c.group === "tuer") {
       const info = c.glazing ? `<ul><li><s style="background:#cbe6ef"></s><em>U<sub>g</sub> ${fmt(c.U_g, 1)}</em><span>${esc(c.glazing)}<br><small>g = ${fmt(c.g, 2)}</small></span></li>
         <li><s style="background:#7a5a3a"></s><em>U<sub>f</sub> ${fmt(c.U_f, 1)}</em><span>${esc(c.frame)}</span></li></ul>` : "";
@@ -1516,7 +1523,7 @@ function render() {
 
 // what werkzeuge.js (planning tools, quick house, report) needs from this page
 window.HL = {
-  $, fmt, esc, axes, path, python, paint, pyStatus, analyseText, setFactor, data: DATA,
+  $, fmt, esc, axes, path, python, paint, pyStatus, analyseText, setFactor, setU, data: DATA,
   state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s),
   roomTemps: () => H[s.house].heatload ? hlCompute(H[s.house].heatload, hlTemps(s.house)).th : {},
   hasSource: () => !H[s.house].own || !!H[s.house].source,
@@ -1629,6 +1636,7 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 <script src="hilfe.js"></script>
 <script src="werkzeuge.js"></script>
 <script src="heizform.js"></script>
+<script src="messdaten.js"></script>
 <script src="ansicht3d.js"></script>
 <script>
 // small results bar at the bottom of narrow screens: shown while the controls are

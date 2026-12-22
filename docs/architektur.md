@@ -320,6 +320,8 @@ homesweethome/
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370)
 ├── uncertainty.py     Monte-Carlo-Unsicherheit der Heizlast, Rangkorrelation (JCGM 101)
 ├── identification.py  2R2C-Grey-Box-Modell des Hauses aus Messdaten (Madsen, Bacher)
+├── logger.py          Messdateien unbekannter Bauart lesen (Logger, Home Assistant, DWD), Stundenmittel
+├── field_data.py      Eigene Messungen auswerten: U-Wert einer Wand, Wärmeverlust des Hauses
 ├── simulation.py      Gebäude → RC-Netzwerk, Jahressimulation, ideale Heizung, Sommer
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen
 ├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung, kleine Hebel
@@ -391,6 +393,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Schimmel an Ecken | `cold_corners` | `details` (2D-FEM), f_Rsi |
 | Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
+| Eigene Messdaten | `field_data.wall_from_data`, `field_data.house_from_data` | `logger` liest die Dateien; `measurement` (ISO 9869-1), `identification` (RC-Modell) |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
 | Wärmepumpe und Abgleich | `heat_pump_circuits` | `hvac.placement`, `hvac.system`; braucht `heating`, das Formular darüber trägt es ein |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
@@ -401,6 +404,11 @@ Es folgt dem Rohr: Jede Heizfläche steht einmal, an ihrem Platz im Strang, mit 
 Innendurchmesser; die Skizze der Stränge wächst beim Eintragen mit. Für ein Haus ohne Heizkreise schlägt `suggest`
 Plattenheizkörper nach der Heizlast (Typ 22, 70/55 °C) und Rohre mit höchstens 100 Pa/m vor. Hahnblock und Weiche lassen sich auswählen. `reroute` teilt die Stränge für ein
 Gerät in einem anderen Geschoss auf, `write_form` schreibt sie in die Gebäudedatei, wobei deren Kommentare verloren gehen.
+
+Eigene Messdaten (`messdaten.js`) bleiben im Speicher der Seite. `logger.read_series` liest Dateien von Loggern, Home
+Assistant und Wetterdienst und rät, was jede Spalte misst, `field_data.hourly` bringt sie auf gemeinsame Stundenmittel und
+nimmt das längste Stück ohne Lücke. Beim ganzen Haus trennt eine Erwartung für die inneren Gewinne (3 ± 1,5 W/m²) den
+Wärmeverlust von den Gewinnen, sonst passen in gleichmäßigem Wetter beide zugleich größer ebenso gut.
 
 Die **Hilfe** steht nur einmal, in `hilfe.js`: je Thema Titel, Suchwörter, Text und die Stelle der Seite, zu der es gehört.
 `hilfefenster.js` zeigt sie neben den Formularen (am Handy als Blatt am unteren Rand) und setzt die ?-Knöpfe, `hilfe.html` zeigt alle

@@ -205,6 +205,7 @@ const LIST = [
   ["air", "Lüftung"],
   ["range", "Wie sicher ist die Heizlast?"],
   ["use", "Verbrauch abgleichen"],
+  ["data", "Eigene Messdaten"],
   ["report", "Bericht"]
 ];
 const {TOOL_GROUPS, WORDS, get: topic} = window.HILFE;          // groups and terms are in hilfe.js
@@ -235,6 +236,7 @@ $("panels").innerHTML =
   panel("use", "Verbrauch abgleichen", "Passt das Modell zu Ihrer Rechnung? Alte Häuser brauchen meist deutlich weniger als berechnet, weil nicht jeder Raum 20 °C hat.",
     `<div class="ws-top">${number("us-q", "Verbrauch im Jahr", 30000, 1, 1000000, 1, "am besten das Mittel aus drei Jahren")}
      ${select("us-u", "Einheit", [["gas_kwh", "kWh Gas laut Rechnung"], ["gas_m3", "m³ Gas"], ["oel_l", "Liter Heizöl"]])}${check("us-w", "Warmwasser ist dabei", true)}</div>`) +
+  panel("data", "Eigene Messdaten auswerten", "Alle anderen Werkzeuge rechnen mit angenommenen Werten. Mit eigenen Messungen sehen Sie, wie gut Wand oder Haus wirklich sind.", `<div id="md-form"></div>`, "Auswerten") +
   panel("hp", "Wärmepumpe und Photovoltaik", "Welche Größe passt, wie oft hilft der Heizstab, was hört der Nachbar, und wie viel Strom kommt vom Dach?",
     `<div class="ws-top">${field("hp-kw", "Leistung bei A2/W35, kW", `<input type="number" id="hp-kw" min="1" max="100" step="0.5" placeholder="Vorschlag">`, "leer: Vorschlag der Rechnung")}
      ${number("hp-lw", "Schallleistung nachts, dB(A)", 55, 30, 80, 1, "Datenblatt")}${number("hp-r", "Abstand zum Nachbarfenster, m", 6, 1, 100, 0.5)}
@@ -277,7 +279,7 @@ function show(id) {
     $("tab-" + k).tabIndex = k === id ? 0 : -1;
   }
   $("lv-box").hidden = g !== "sanieren";
-  $("zu-box").hidden = id === "plan" || id === "use" || id === "report";
+  $("zu-box").hidden = ["plan", "use", "data", "report"].includes(id);
   if (id === "report") reportList();
 }
 const showGroup = g => { const k = lastIn[g] || toolsIn(g)[0]; if (k) show(k); };
@@ -792,14 +794,14 @@ const hasCircuits = () => { const z = window.HL.house().heating; return !!z && A
 const reportable = LIST.map(([k]) => k).filter(k => k !== "report");
 const title = k => LIST.find(([x]) => x === k)[1];
 function reportList() {
-  const done = reportable.filter(k => results[k]), open = reportable.filter(k => !results[k] && (k !== "hb" || hasCircuits()));
+  const done = reportable.filter(k => results[k]), open = reportable.filter(k => !results[k] && k !== "data" && (k !== "hb" || hasCircuits()));
   $("re-list").textContent = (done.length ? "Im Bericht: " + done.map(title).join(", ") + ". " : "Noch ist kein Werkzeug gerechnet, der Bericht enthält dann nur das Haus. ") + (open.length ? "Noch nicht gerechnet: " + open.map(title).join(", ") + "." : "");
 }
 $("re-all").addEventListener("click", async () => {
   $("t-report-err").textContent = "";
   const failed = [];
-  // the consumption needs a number from the bill: never computed with the placeholder
-  for (const k of reportable) if (!results[k] && k !== "use" && (k !== "hb" || hasCircuits()) && !(await run(k))) failed.push(title(k));
+  // the consumption needs a number from the bill, the measurements need files: never computed with placeholders
+  for (const k of reportable) if (!results[k] && !["use", "data"].includes(k) && (k !== "hb" || hasCircuits()) && !(await run(k))) failed.push(title(k));
   reportList();
   const t = [];
   if (failed.length) t.push("Nicht gerechnet: " + failed.join(", ") + ". Der Grund steht beim Werkzeug.");
@@ -815,12 +817,13 @@ const READ = {
   mould: "An Ecken und Anschlüssen ist die Wand innen kälter als in der Fläche. Die Bilder zeigen Schnitte durch das Bauteil mit der Temperatur im Inneren, bei 20 °C im Raum und −5 °C draußen. Unter 12,6 °C an der Oberfläche kann bei 50 % Raumfeuchte Schimmel wachsen.",
   range: "U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Dafür wurde sie viele Male mit zufällig veränderten Werten gerechnet. Das erste Bild zeigt, welche Heizlasten dabei wie oft herauskamen, zwischen den blauen Linien liegen 90 von 100. Das zweite zeigt, welches Nachmessen die Unsicherheit am stärksten verkleinert.",
   use: "Passt die Rechnung zum tatsächlichen Verbrauch? Die rote Linie zeigt den gerechneten Verbrauch, wenn alle Räume wärmer oder kühler sind als in der Norm (0 heißt: Normtemperatur). Wo sie die gestrichelte Linie trifft, stimmen Rechnung und Verbrauch überein.",
+  data: "Was sagen eigene Messungen über das Haus? Aus Temperaturen und Wärmestrom oder Heizleistung folgt, wie viel Wärme eine Wand oder das ganze Haus wirklich verliert. Daneben steht der Wert, mit dem die übrigen Teile des Berichts rechnen.",
   hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
   hb: "Passen Heizkörper, Rohre und Ventile zur Wärmepumpe? Sie braucht viel Wasser, abgeglichene Heizkörper nehmen wenig. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Innengerät zu den Heizkörpern kommt und wie viel jeder bekommt.",
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
 const NAME = {plan: "Sanierungsfahrplan und Kosten", summer: "Hitze im Sommer", week: "Hitzewoche", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", range: "Sicherheit der Heizlast",
-  use: "Rechnung und Verbrauch", hp: "Wärmepumpe und Photovoltaik", hb: "Wärmepumpe und hydraulischer Abgleich", air: "Lüftung und Feuchte"};
+  use: "Rechnung und Verbrauch", data: "Eigene Messungen", hp: "Wärmepumpe und Photovoltaik", hb: "Wärmepumpe und hydraulischer Abgleich", air: "Lüftung und Feuchte"};
 // one line per tool for the first page
 const SUM = {
   plan(r) { const a = r.steps[0], b = r.steps[r.steps.length - 1], n = Object.values(r.notes), c = n.reduce((s, x) => s + x.cost, 0), g = n.reduce((s, x) => s + x.subsidy, 0);
@@ -831,6 +834,7 @@ const SUM = {
   mould(r) { const b = r.details.filter(d => !d.ok); return b.length ? `Zu kalt sind bei −5 °C draußen: ${b.map(d => `${esc(d.name)} (${fmt(d.theta_si, 1)} °C)`).join(", ")}. Nötig sind 12,6 °C.` : "Alle geprüften Anschlüsse bleiben warm genug."; },
   range: r => `Die Heizlast liegt mit 90 % Sicherheit zwischen ${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW.`,
   use: r => `Der gemessene Verbrauch beträgt ${fmt(100 * r.ratio)} % des gerechneten.`,
+  data: r => (r.example ? "Simuliertes Beispiel, keine echte Messung: " : "") + (r.kind === "wall" ? `Der gemessene U-Wert ${r.label ? `des Bauteils ${esc(r.label)} ` : ""}beträgt ${fmt(r.U, 2)} W/(m²K)${r.U_file ? `, angenommen sind ${fmt(r.U_file, 2)}` : ""}.` : `Das Haus verliert gemessen ${fmt(r.H)} W je Grad Temperaturunterschied, angenommen sind ${fmt(r.H_file)}.`),
   hp: r => `Eine Wärmepumpe mit ${fmt(r.power, 1)} kW erreicht die Jahresarbeitszahl ${fmt(r.spf_total, 1)} bei ${fmt(r.theta_v)} °C Vorlauf am kältesten Tag.`,
   hb: r => `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator && !r.separator_file ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`,
   air: r => r.needed ? "Die Fugen allein halten das Haus nicht trocken, eine lüftungstechnische Maßnahme ist nötig." : "Die Luft durch die Fugen reicht rechnerisch für den Feuchteschutz.",
@@ -846,7 +850,7 @@ function inputsOf(k) {
     return row(c.innerHTML.trim(), esc(v));
   });
   if (k === "plan") rows.push(row("Gaspreis, ct/kWh", fmt(numOf("p-gas") || 11, 1)), row("Strompreis für die Wärmepumpe, ct/kWh", fmt(numOf("p-strom") || 27, 1)), row("CO₂-Preis ab 2028", esc($("k-szen").selectedOptions[0].text)));
-  if (!["plan", "use"].includes(k)) rows.unshift(row("Gerechnet für", val("zu") === "saniert" ? "Haus nach den Maßnahmen" : "Haus heute"));
+  if (!["plan", "use", "data"].includes(k)) rows.unshift(row("Gerechnet für", val("zu") === "saniert" ? "Haus nach den Maßnahmen" : "Haus heute"));
   return `<h4>Eingaben</h4><div class="in">${rows.join("")}</div>`;
 }
 const FLOOR = {KG: "Kellergeschoss", EG: "Erdgeschoss", OG: "Obergeschoss", DG: "Dachgeschoss"};
@@ -858,7 +862,7 @@ function buildReport() {
   body.innerHTML = `<h1>${esc(val("re-t").trim() || h.label.replace(/ \(eigenes\)$/, ""))}</h1><p class="lede">Energetische Untersuchung vom ${new Date().toLocaleDateString("de-DE", {day: "numeric", month: "long", year: "numeric"})}${by ? ", bearbeitet von " + esc(by) : ""}</p>
     <p class="verdict">Dieser Bericht beschreibt, wie viel Wärme das Haus verliert, was Verbesserungen bringen und kosten und worauf dabei zu achten ist. Grundlage ist eine Beschreibung des Hauses mit Räumen, Flächen und Wandaufbauten. Alle Werte sind gerechnet, nicht gemessen, soweit nichts anderes dabeisteht. Fachwörter erklärt die letzte Seite.</p>
     ${val("re-n").trim() ? `<h2>Anmerkungen</h2><p class="verdict">${esc(val("re-n").trim())}</p>` : ""}
-    ${done.length ? `<section><h2>Das Wichtigste</h2><ul>${done.map(k => `<li><b>${NAME[k]}.</b> ${SUM[k](answers[k])}${!["plan", "use"].includes(k) && val("zu") === "saniert" ? " Gilt nach den Maßnahmen." : ""}</li>`).join("")}</ul></section>` : ""}
+    ${done.length ? `<section><h2>Das Wichtigste</h2><ul>${done.map(k => `<li><b>${NAME[k]}.</b> ${SUM[k](answers[k])}${!["plan", "use", "data"].includes(k) && val("zu") === "saniert" ? " Gilt nach den Maßnahmen." : ""}</li>`).join("")}</ul></section>` : ""}
     <section><h2>Das Haus heute</h2><div class="figs">${fig(fmt(h.area) + " m²", "beheizte Fläche")}${fig(fmt(h.phi_HL / 1000, 1) + " kW", `Heizlast bei ${fmt(h.theta_e)} °C draußen`)}${h.Q_ref ? fig(fmt(h.Q_ref / 1000, 1) + " MWh", "Heizwärme im mittleren Klimajahr") : ""}${fig(fmt(h.n50, 1) + " je Stunde", "Luftwechsel bei 50 Pa (n<sub>50</sub>)")}</div>
     <div class="in">${row("Klimajahr der Rechnungen", esc(kl))}${row("Norm-Außentemperatur", fmt(h.theta_e) + " °C")}</div></section>
     ${$("plans").hidden ? "" : `<section class="new"><h2>Grundrisse mit Heizlast</h2><p class="note">${(h.floors || []).some(f => !f.scaled) ? "Die Grundrisse sind ein Schema: Raumgrößen nach Fläche, Lage nach den Außenwänden." : "Die Grundrisse sind maßstäblich."}${(h.floors || []).some(f => (f.below || []).length) ? " Gestrichelt sind niedrigere Gebäudeteile darunter." : ""} Blau sind Fenster. Je dunkler das Rot, desto mehr Heizleistung braucht der Raum je Quadratmeter (W/m²). Neben dem Geschoss steht seine Heizlast in kW, N zeigt nach Norden.${short.length ? " " + short.map(n => `${n}: ${FLOOR[n]}`).join(", ") + "." : ""}</p><div class="plans">${clone("plans")}</div></section>`}
@@ -905,11 +909,14 @@ window.HL.onRender = () => {
   $("zu").value = "heute";
   $("hf-hint").textContent = hasCircuits() ? "(aus der Gebäudedatei)" : "(noch nicht eingetragen)";
   window.HL.onHeatingHouse?.();
+  window.HL.onMeasureHouse?.();
   const ok = window.HL.hasSource();
   $("tools-missing").hidden = ok;
   $("tools-body").hidden = !ok;
 };
 show("plan");
 window.HL.onRender();
-Object.assign(window.HL, {showGroup, floorName, byLevel, riserDiagram, openTool(id, go) { $("werkzeuge")._open?.(); show(id); if (go) run(id); }});
+// for tools with a file of their own (messdaten.js)
+const kit = {TOOLS, ask, out, invalidate, axes, field, number, select, fig, badge, curve, key, readout, hrs};
+Object.assign(window.HL, {kit, showGroup, floorName, byLevel, riserDiagram, openTool(id, go) { $("werkzeuge")._open?.(); show(id); if (go) run(id); }});
 })();

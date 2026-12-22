@@ -245,7 +245,7 @@ def wall_from_data(building, files, columns, wall=None, start=None, end=None, se
     checks = dict(r.checks, duration=len(t) >= 72)
     names = [k for k in ("theta_i", "theta_si", "theta_se", "theta_e", "q") if k in d]
     out.update(method=method, U=_r(r.U, 3), U_low=_r(low, 3), U_high=_r(high, 3), days=len(t)//24, checks=checks,
-               dT=_r(dT), gaps=d["gaps"], first=_iso(d["t"][0]), last=_iso(d["t"][-1] + HOUR),
+               dT=_r(dT), gaps=d["gaps"], first=_iso(d["t"][0]), last=_iso(d["t"][-1] + HOUR - 60),
                series={"t": _r((t + HOUR/2)/DAY, 3), **{k: _r(d[k], 2) for k in names}},
                running={"t": _r((t[23:] + HOUR)/DAY, 3), "U": _r(r.U_running[23:], 3)})
     if wall:
@@ -333,7 +333,7 @@ def house_from_data(building, files, columns, start=None, end=None, hot_water=0.
     return {"H": _r(model.H), "H_low": _r(min(H)), "H_high": _r(max(H)), "tau": _r(model.time_constants[0]),
             "C": _r((model.C_i + model.C_m)/3.6e6), "A_sol": None if sun is None else _r(model.A_sol),
             "phi_0": _r(model.phi_0, 0), "rmse": _r(rmse, 2), "rmse_test": _r(np.sqrt(np.mean(test**2)), 2),
-            "days": m, "gaps": d["gaps"], "first": _iso(d["t"][0]), "last": _iso(d["t"][-1] + HOUR),
+            "days": m, "gaps": d["gaps"], "first": _iso(d["t"][0]), "last": _iso(d["t"][-1] + HOUR - 60),
             "dT": _r(dT.mean()), "variation": _r(day_dT.std(), 2),
             "swing": _r(np.mean(days.max(axis=1) - days.min(axis=1)), 2),
             "series": series, "daily": {"dT": _r(day_dT, 2), "kW": _r(whole(d["power"]).mean(axis=1)/1000, 2)},

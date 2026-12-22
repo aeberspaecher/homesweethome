@@ -152,7 +152,7 @@ POWER_UNITS = ("W", "kW", "kWh_meter", "kWh_row", "gas_meter")
 SUN_UNITS = {"W/m2": 1.0, "J/cm2": 1e4/3600.0}
 
 _ROLES = [
-    ("", r"vorlauf|rücklauf|ruecklauf|flow.?temp|return|feucht|humid|\brf\b|rf_tu|%|druck|pressure|batter|co2|taupunkt|dew|qn_|stations_id|\brssi|zenit|atmo_|fd_|sd_"),
+    ("", r"vorlauf|rücklauf|ruecklauf|flow.?temp|return|feucht|humid|\brf\b|rf_tu|%|druck|pressure|batter|co2|taupunkt|dew|\brssi|zenit|atmo_|fd_|sd_"),
     ("sun", r"strahl|solar|irradi|global|fg_lberg|shortwave|\bsun\b|sonne"),
     ("q", r"wärmestrom|waermestrom|heat.?flux|wärmefluss|waermefluss|\bq\b|w/m²|w/m2|hfp"),
     ("power", r"leistung|power|wärmemenge|waermemenge|zähler|zaehler|energie|energy|kwh|\[k?w\]|\(k?w\)|\bgas\b|m³|heizung|phi"),
@@ -250,7 +250,7 @@ def read_series(text, name="Datei"):
         t += CET
     out = []
     for i in range(n):
-        if i in used:
+        if i in used or low[i] == "stations_id" or low[i].startswith("qn_"):    # DWD: station, quality
             continue
         s = _series(head[i] or f"{name}, Spalte {i + 1}", t, _values(cols[i]))
         if s is not None:
