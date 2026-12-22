@@ -18,15 +18,15 @@ import numpy as np
 from homesweethome.building import example
 from homesweethome.climate import STANDARD_YEARS, standard_year
 from homesweethome import moisture
-from homesweethome.constants import (CO2_FACTOR, CO2_PRICE_BEHG, CO2_PRICE_FACTOR, CO2_PRICE_SCENARIOS,
-                                     DELTA_AIR, DHW_DEMAND, EFFICIENCY_CLASSES, F_RSI_MIN,
+from homesweethome.constants import (AIRTIGHTNESS_LIMIT_N50, ASBESTOS_LAST_YEAR, CO2_FACTOR, CO2_PRICE_BEHG, CO2_PRICE_FACTOR, CO2_PRICE_SCENARIOS,
+                                     DELTA_AIR, DHW_DEMAND, DRYING_RESERVE, EFFICIENCY_CLASSES, F_RSI_MIN,
                                      GAS_HS_HI, GLASER_CONDENSATION, GLASER_EVAPORATION, GLASER_MAX_CONDENSATE,
-                                     HP_APPROACH, HP_EXERGETIC_EFFICIENCY, MOULD_PHI_I, MOULD_THETA_E,
-                                     MOULD_THETA_I, PRIMARY_ENERGY_FACTOR, R_SE_MOISTURE,
-                                     R_SI_MOISTURE, VAT)
+                                     HP_APPROACH, HP_EXERGETIC_EFFICIENCY, HP_SUPPLY_ADVISED, MOULD_PHI_I, MOULD_THETA_E,
+                                     MOULD_THETA_I, PRIMARY_ENERGY_FACTOR, R_MIN_TOP_CEILING, R_SE_MOISTURE,
+                                     R_SI, R_SI_MOISTURE, U_MAX_BEG_EM, U_MAX_GMODG, VAT)
 from homesweethome.browser import catalogue
 from homesweethome.heating_comparison import PRICES
-from homesweethome.hauslabor import AZIMUTH, house_data
+from homesweethome.hauslabor import AZIMUTH, corner_factors, house_data
 from homesweethome.planning import _new_window
 
 #: Pyodide release the page loads on demand (CPython for WebAssembly with NumPy,
@@ -73,6 +73,11 @@ data = {
                            "f_rsi_min": F_RSI_MIN,
                            "theta_si_min": round(float(moisture.mould_surface_temperature(
                                MOULD_THETA_I, MOULD_PHI_I)), 2)}},
+    # for the hints (hinweise.js); a ceiling below an attic has R_si on both sides
+    "limits": {"u_law": U_MAX_GMODG, "u_grant": U_MAX_BEG_EM, "u_top_ceiling": round(1/(R_MIN_TOP_CEILING + 2*R_SI["up"]), 3),
+               "drying_reserve": DRYING_RESERVE, "asbestos_year": ASBESTOS_LAST_YEAR, "supply_heat_pump": HP_SUPPLY_ADVISED,
+               "n50_ventilation": AIRTIGHTNESS_LIMIT_N50["mit"], "f_rsi_min": F_RSI_MIN,
+               "theta_si_min": round(float(moisture.mould_surface_temperature(MOULD_THETA_I, MOULD_PHI_I)), 2), "corner": corner_factors()},
     "co2_price": {"behg": CO2_PRICE_BEHG, "scenarios": CO2_PRICE_SCENARIOS, "factor": CO2_PRICE_FACTOR,
                   "vat": VAT},
     "primary_energy": PRIMARY_ENERGY_FACTOR,

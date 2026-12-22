@@ -12,6 +12,7 @@
 # - In der Küche wich der alte Heizkörper der Einbauküche; der flache Ersatz ist der nächste Engpass.
 # - Im Wohnzimmer stecken die Heizkörper hinter Verkleidungen. Sie frei zu machen kostet nichts.
 name: Einfamilienhaus 1965 (Bestand)
+year: 1965
 location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
 n50: 6.0
 shielding: moderate

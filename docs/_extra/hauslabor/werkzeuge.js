@@ -1441,7 +1441,7 @@ function inputsOf(k) {
 }
 const FLOOR = {KG: "Kellergeschoss", EG: "Erdgeschoss", OG: "Obergeschoss", DG: "Dachgeschoss"};
 function buildReport() {
-  const h = window.HL.house(), hl = h.heatload, clone = id => $(id).innerHTML, done = reportable.filter(k => results[k]);
+  const h = window.HL.house(), hl = h.heatload, clone = id => $(id).innerHTML, done = reportable.filter(k => results[k]), hw = window.HL.hints(), ch = window.HL.changes();
   const cons = (h.constructions || []).map(c => `<tr><td>${esc(c.label || c.name)}</td><td>${fmt(c.area)} m²</td><td>${fmt(c.U, 2)}</td><td style="text-align:left;white-space:normal">${c.layers ? c.layers.map(l => `${esc(l.air ? "Luft" : l.name || l.parts.map(p => p.name).join(" / "))} ${fmt(1000 * l.d)} mm`).join(", ") : esc(c.glazing ? `${c.glazing}, Rahmen ${c.frame}` : "nur U-Wert bekannt")}</td></tr>`).join("");
   const kl = $("klima").selectedOptions[0].text, by = val("re-b").trim(), short = (h.floors || []).map(f => f.name).filter(n => FLOOR[n]);
   const body = document.createElement("div");
@@ -1449,6 +1449,7 @@ function buildReport() {
     <p class="verdict">Dieser Bericht beschreibt, wie viel Wärme das Haus verliert, was Verbesserungen bringen und kosten und worauf dabei zu achten ist. Grundlage ist eine Beschreibung des Hauses mit Räumen, Flächen und Wandaufbauten. Alle Werte sind gerechnet, nicht gemessen, soweit nichts anderes dabeisteht. Fachwörter erklärt die letzte Seite.</p>
     ${val("re-n").trim() ? `<h2>Anmerkungen</h2><p class="verdict">${esc(val("re-n").trim())}</p>` : ""}
     ${done.length ? `<section><h2>Das Wichtigste</h2><ul>${done.map(k => `<li><b>${NAME[k]}.</b> ${SUM[k](answers[k])}${!AS_IS.includes(k) && val("zu") === "saniert" ? " Gilt nach den Maßnahmen." : ""}</li>`).join("")}</ul></section>` : ""}
+    ${hw.length ? `<section><h2>Worauf zu achten ist</h2><p class="note">Geprüft: ${ch.length ? `das Haus mit diesen Änderungen: ${esc(ch.join("; "))}` : "das Haus im Bestand"}.</p>${hw.map(q => `<h4>${esc(q.title)} (${window.HINTS.NAME[q.level]})</h4>${window.HL.hintBody(q)}`).join("")}</section>` : ""}
     <section><h2>Das Haus heute</h2><div class="figs">${fig(fmt(h.area) + " m²", "beheizte Fläche")}${fig(fmt(h.phi_HL / 1000, 1) + " kW", `Heizlast bei ${fmt(h.theta_e)} °C draußen`)}${h.Q_ref ? fig(fmt(h.Q_ref / 1000, 1) + " MWh", "Heizwärme im mittleren Klimajahr") : ""}${fig(fmt(h.n50, 1) + " je Stunde", "Luftwechsel bei 50 Pa (n<sub>50</sub>)")}</div>
     <div class="in">${row("Klimajahr der Rechnungen", esc(kl))}${row("Norm-Außentemperatur", fmt(h.theta_e) + " °C")}</div></section>
     ${$("plans").hidden ? "" : `<section class="new"><h2>Grundrisse mit Heizlast</h2><p class="note">${(h.floors || []).some(f => !f.scaled) ? "Die Grundrisse sind ein Schema: Raumgrößen nach Fläche, Lage nach den Außenwänden." : "Die Grundrisse sind maßstäblich."}${(h.floors || []).some(f => (f.below || []).length) ? " Gestrichelt sind niedrigere Gebäudeteile darunter." : ""} Blau sind Fenster. Je dunkler das Rot, desto mehr Heizleistung braucht der Raum je Quadratmeter (W/m²). Neben dem Geschoss steht seine Heizlast in kW, N zeigt nach Norden.${short.length ? " " + short.map(n => `${n}: ${FLOOR[n]}`).join(", ") + "." : ""}</p><div class="plans">${clone("plans")}</div></section>`}

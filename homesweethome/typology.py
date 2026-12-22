@@ -380,6 +380,7 @@ def quick_house(year, length, width, storeys=2, storey_height=2.9, clear_height=
         annex_rooms.append(_storey(a_name, s, living_share, clear_height, a_outline, elements))
     data = {
         "name": name or f"Haus Baujahr {year} (Pauschalwerte)",
+        "year": int(year),
         "location": {"theta_e": theta_e, "theta_me": theta_me, "latitude": latitude,
                      "longitude": longitude},
         "n50": n50, "shielding": "moderate", "delta_U_tb": delta_U_tb,
