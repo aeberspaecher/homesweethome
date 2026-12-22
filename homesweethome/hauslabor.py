@@ -34,20 +34,22 @@ import json
 import numpy as np
 
 from .climate import STANDARD_YEARS, standard_year
-from .constants import OVERHEATING_LIMIT, THETA_SUMMER
+from .constants import B_U_EMPTY_NEIGHBOUR, OVERHEATING_LIMIT, THETA_SUMMER
 from .constants import RHO_CP_AIR
 from .heatload import heat_load, unheated_temperatures
 from .simulation import simulate
 
 #: Component group of each construction name used in the example buildings.
-GROUPS = {"aussenwand": "wand", "aussenwand_dg": "wand", "kniestock": "wand", "giebelwand": "wand",
+GROUPS = {"aussenwand": "wand", "aussenwand_strasse": "wand", "aussenwand_hof": "wand", "aussenwand_dg": "wand", "kniestock": "wand", "giebelwand": "wand",
           "oberste_decke": "dach", "dachschraege": "dach", "kehlbalkendecke": "dach", "dach": "dach",
           "flachdach": "dach", "bodenplatte": "boden", "kellerdecke": "boden", "boden": "boden",
           "fenster": "fenster", "dachfenster": "fenster", "tuer": "tuer",
           "anbau_wand": "wand", "anbau_fenster": "fenster", "anbau_flachdach": "dach",
           "anbau_decke": "dach", "anbau_boden": "boden"}
 #: Display names of the construction names used in the example buildings.
-LABELS = {"aussenwand": "Außenwand", "aussenwand_dg": "Außenwand im Dachgeschoss", "kniestock": "Kniestock",
+LABELS = {"aussenwand": "Außenwand", "aussenwand_strasse": "Straßenfassade", "aussenwand_hof": "Hofwand",
+          "trennwand_nachbar": "Trennwand zum Nachbarhaus",
+          "aussenwand_dg": "Außenwand im Dachgeschoss", "kniestock": "Kniestock",
           "giebelwand": "Giebelwand", "oberste_decke": "Oberste Geschossdecke", "dachschraege": "Dachschräge",
           "kehlbalkendecke": "Kehlbalkendecke", "dach": "Dach", "flachdach": "Flachdach",
           "bodenplatte": "Bodenplatte", "kellerdecke": "Kellerdecke", "geschossdecke": "Geschossdecke", "boden": "Boden", "fenster": "Fenster",
@@ -83,7 +85,7 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
     dict
         label, area, volume, theta_e, phi_HL, n50, year (of construction, or None), groups (area, mean U and
         heat transfer coefficient H in W/K per group), windows (area per
-        orientation), H_V (W/K), n (1/h), Q_ref (kWh/a), years (`year_results`
+        orientation), H_V (W/K), neighbour (party walls, see `_neighbour`), n (1/h), Q_ref (kWh/a), years (`year_results`
         per standard year), floors (plan per floor, see `floor_plans`),
         model3d (faces in space for the 3D view, see `model3d.building_3d`),
         constructions (see `constructions`), heatload (the room-by-room
@@ -130,6 +132,7 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
                        "H": round(float(v["H"]), 2)} for g, v in groups.items()},
         "windows": {k: round(v, 2) for k, v in windows.items()},
         "H_V": round(H_V, 2),
+        "neighbour": _neighbour(b),
         "n": round(H_V/(RHO_CP_AIR/3600*b.heated_volume), 3),
         "Q_ref": q_ref,
         "years": years,
@@ -140,6 +143,20 @@ def house_data(building, label=None, climate=None, simulate_reference=True):
         "heating": heating_data(b, hl),
         "measures": default_measures(b),
     }
+
+
+def _neighbour(building):
+    """Party walls: sides (H = U A in W/K per compass side), b_u of the file (area mean) and b_empty
+    (`constants.B_U_EMPTY_NEIGHBOUR`), or None. The page adds the loss to empty houses next door."""
+    walls = [e for r in building.rooms if r.heated for e in r.elements if e.to == "neighbour"]
+    if not walls:
+        return None
+    sides = {}
+    for e in walls:
+        sides[e.orientation or ""] = sides.get(e.orientation or "", 0.0) + e.U*e.area
+    H = sum(sides.values())
+    return {"sides": {k: round(v, 2) for k, v in sides.items()},
+            "b_u": round(sum(e.U*e.area*e.b_u for e in walls)/H, 3), "b_empty": B_U_EMPTY_NEIGHBOUR}
 
 
 def heating_data(building, hl=None):
@@ -532,7 +549,8 @@ def constructions(building):
         cladding (name and d of the layers outside the ventilated cavity,
         which do not count), or,
         for windows, glazing, frame, U_g, U_f and g. Plain U-values have
-        neither. Every entry has spec, the construction as in the YAML file.
+        neither. Every entry has protected and joist_ends (as in the building file) and spec, the
+        construction as in the YAML file.
     """
     out = {}
     for r in building.rooms:
@@ -543,7 +561,8 @@ def constructions(building):
                 continue
             key = c.base or c.name
             if key not in out:
-                d = {"name": key, "label": LABELS.get(key, key.replace("_", " ").capitalize()), "group": g, "U": round(c.U, 3), "area": 0.0, "orientations": {}}
+                d = {"name": key, "label": LABELS.get(key, key.replace("_", " ").capitalize()), "group": g, "U": round(c.U, 3), "area": 0.0, "orientations": {},
+                     "protected": c.protected, "joist_ends": c.joist_ends}
                 if c.assembly is not None:
                     a = c.assembly
                     d["layers"] = [_layer(l, a.heat_flow) for l in a.layers]

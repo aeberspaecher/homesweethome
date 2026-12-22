@@ -58,7 +58,7 @@ import numpy as np
 
 from .constants import F_G1, G_W, HEIGHT_FACTOR, LAMBDA_GROUND, R_SE, R_SI, RHO_CP_AIR, SHIELDING
 
-BOUNDARY = ("outside", "ground", "unheated")
+BOUNDARY = ("outside", "ground", "unheated", "neighbour")
 
 
 def height_factor(elevation):
@@ -141,6 +141,9 @@ def unheated_temperatures(building, theta_e=None):
             if e.to == "outside":
                 A[i, i] += G
                 rhs[i] += G*th_e
+            elif e.to == "neighbour":        # as warm as a heated room, or colder by b_u
+                A[i, i] += G
+                rhs[i] += G*(20.0 - e.b_u*(20.0 - th_e))
             elif e.to == "ground":
                 A[i, i] += G
                 rhs[i] += G*th_me
@@ -322,6 +325,10 @@ def heat_load(building, theta_e=None, f_RH=0.0, delta_U_tb=None):
                 if e.b_u is None:
                     raise ValueError(f"{r.name}: element to 'unheated' needs b_u")
                 h = e.area*(e.U + dU)*e.b_u
+                H["iue"] += h
+                coef.append((h, "e"))
+            elif e.to == "neighbour":        # party wall: no thermal bridges, b_u = 0 for a heated neighbour
+                h = e.area*e.U*e.b_u
                 H["iue"] += h
                 coef.append((h, "e"))
             elif e.to == "ground":

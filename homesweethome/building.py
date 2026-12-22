@@ -90,6 +90,17 @@ above 10 m (a flat in the fourth storey or higher) it raises the infiltration
 of the heat load by the height factor of DIN EN 12831 (`heat_load`). Without
 it the room counts as less than 10 m above ground.
 
+**Terraced houses.** A party wall borders ``to: neighbour``. A heated neighbour (the
+default) takes no heat; the wall still stores it in the simulation. ``b_u`` between 0
+and 1 makes the neighbour colder, as for unheated spaces (`constants.B_U_EMPTY_NEIGHBOUR`
+for an empty house)::
+
+    - {assembly: trennwand_nachbar, area: 42.0, to: neighbour, orientation: S}
+
+**Listed facades and timber joists.** An assembly may say ``protected: true`` (the outside must stay as it
+is, so `planning.insulate` puts the insulation inside) and ``joist_ends: true`` (the ends of
+timber joists lie in this wall). The heat load uses neither.
+
 ``volume`` replaces area times height in the ventilation loss and the air
 capacity; `sloped_room_volume` computes it from knee wall height, pitch and
 ceiling height. ``heat_flow`` on an element sets the direction of heat flow
@@ -150,6 +161,8 @@ class Construction:
 
     `g` is the solar energy transmittance of the whole window (frame included)
     of a window given only by its U-value; it makes the construction a window.
+    `protected` marks a facade that must not change outside (listed building),
+    `joist_ends` a wall that holds the ends of timber joists.
     """
 
     name: str
@@ -158,6 +171,8 @@ class Construction:
     window: object = None
     base: str = None
     g: float = None
+    protected: bool = False
+    joist_ends: bool = False
 
     @property
     def g_w(self):
@@ -175,8 +190,8 @@ class Construction:
             return self
         from dataclasses import replace
         b = replace(a, heat_flow=heat_flow)
-        return Construction(f"{self.base or self.name} ({heat_flow})", b.U, assembly=b,
-                            base=self.base or self.name)
+        return replace(self, name=f"{self.base or self.name} ({heat_flow})", U=b.U, assembly=b,
+                       base=self.base or self.name)
 
     @property
     def kind(self):
@@ -194,11 +209,13 @@ class Element:
     area : float
         m^2.
     to : str
-        "outside", "ground", "unheated" or the name of another room.
+        "outside", "ground", "unheated", "neighbour" (the house beyond a party wall) or the
+        name of another room.
     b_u : float
         Temperature correction factor for "unheated" neighbours
         ((theta_i - theta_u)/(theta_i - theta_e)), e.g. 0.5 for an unheated
-        cellar, 0.8 for an unheated roof space.
+        cellar, 0.8 for an unheated roof space. For "neighbour" 0 (default) means heated
+        like this house.
     orientation : str, optional
         N, NE, E, ... for solar gains (M5).
     tilt : float
@@ -218,6 +235,10 @@ class Element:
     perimeter: float = None
     name: str = ""
     opening: bool = None
+
+    def __post_init__(self):
+        if self.to == "neighbour" and self.b_u is None:
+            self.b_u = 0.0
 
     @property
     def is_opening(self):
@@ -368,7 +389,7 @@ class Building:
         return sum(r.volume for r in self.rooms if r.heated)
 
     def envelope(self):
-        """Elements of the thermal envelope as (room, element) pairs."""
+        """Elements of the thermal envelope as (room, element) pairs, without party walls."""
         return [(r, e) for r in self.rooms for e in r.elements
                 if e.to in ("outside", "ground", "unheated")]
 
@@ -386,7 +407,7 @@ class Building:
         for r in self.rooms:
             for e in r.elements:
                 key = tuple(sorted((r.name, e.to))) + (e.construction.name, e.area)
-                if e.to not in ("outside", "ground", "unheated"):
+                if e.to not in ("outside", "ground", "unheated", "neighbour"):
                     if key in seen:
                         continue
                     seen.add(key)
@@ -428,7 +449,7 @@ class Building:
         issues = []
         for r in self.rooms:
             for e in r.elements:
-                if e.to not in ("outside", "ground", "unheated") and e.to not in names:
+                if e.to not in ("outside", "ground", "unheated", "neighbour") and e.to not in names:
                     issues.append(f"{r.name}: neighbour {e.to!r} is no room")
                 if e.to == "unheated" and e.b_u is None:
                     issues.append(f"{r.name}: element to 'unheated' without b_u")
@@ -443,8 +464,7 @@ def construction(name, spec, db=None):
     """A Construction from a spec as in the YAML file ({U: ...}, {U: ..., g: ...} for a
     window, {window: ...} or {layers: ...})."""
     from .materials import default_db
-    c = _construction(name, spec, db or default_db())
-    return c
+    return _construction(name, spec, db or default_db())
 
 
 def _layers(items, db):
@@ -483,6 +503,12 @@ def _layers(items, db):
 
 
 def _construction(name, spec, db):
+    c = _plain_construction(name, spec, db)
+    c.protected, c.joist_ends = bool(spec.get("protected")), bool(spec.get("joist_ends"))
+    return c
+
+
+def _plain_construction(name, spec, db):
     from .assembly import Assembly
     from .windows import FRAMES, GLAZINGS, SPACERS, Window
     if "U" in spec:

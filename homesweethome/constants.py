@@ -596,6 +596,10 @@ WINDOW_GLAZED_SHARE = 0.7
 #: unheated attic under an uninsulated roof, cellar without windows or outside
 #: doors, cellar with windows or outside doors.
 B_U_GUIDE = {"dachraum": 0.9, "keller": 0.5, "keller_fenster": 0.8}
+#: The same factor for an empty, unheated terraced house beyond a party wall: the
+#: heat balance of the example ``stadthaus_1905`` for a neighbour of the same build
+#: that is heated from one side only (rounded; see test/test_stadthaus.py).
+B_U_EMPTY_NEIGHBOUR = 0.7
 
 #: In-situ measurement of the U-value (ISO 9869-1:2014, 6.3 and 7.2): shortest
 #: test duration in s, and the tolerance of the convergence checks of the

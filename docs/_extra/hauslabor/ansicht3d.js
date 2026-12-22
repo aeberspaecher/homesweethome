@@ -244,7 +244,7 @@ const redraw = () => { if (!queued) { queued = true; requestAnimationFrame(paint
 // ---- what a tap on a face tells -------------------------------------------------
 const WORD = {wall: "Außenwand", partition: "Innenwand", window: "Fenster", door: "Tür", roof: "Decke oder Dach", slope: "Dachschräge", floor: "Boden", attic: "Unbeheizter Dachraum", cellar: "Unbeheizter Keller"};
 const SIDE = ["Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"];
-const TO = {outside: "außen", ground: "Erdreich", unheated: "unbeheizt"};
+const TO = {outside: "außen", ground: "Erdreich", unheated: "unbeheizt", neighbour: "Nachbarhaus"};
 function tell(g) {
   if (!g) { $("v3-info").textContent = "Tippen Sie auf eine Fläche, um Raum und Bauteil zu sehen."; return; }
   const {f, n} = g, pal = scene.pal, r = pal.rooms[f.room], u = pal.U(f);

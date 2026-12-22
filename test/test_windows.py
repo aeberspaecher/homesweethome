@@ -36,3 +36,12 @@ def test_shutter_delta_R_and_U():
     assert with_shutter(2.7, 0.165) == pytest.approx(1/(1/2.7 + 0.165))
     with pytest.raises(ValueError):
         shutter_delta_R(0.4)
+
+
+def test_box_type_window_follows_from_its_two_sashes():
+    from homesweethome.windows import coupled_u
+    # DIN EN ISO 10077-1: 1/(1/5.8 - 0.13 + 0.18 - 0.04 + 1/5.8)
+    assert coupled_u(5.8, 5.8) == pytest.approx(1/(2/5.8 + 0.01))
+    assert GLAZINGS["kasten"].U_g == pytest.approx(coupled_u(5.8, 5.8), abs=0.05)
+    assert GLAZINGS["kasten_saniert"].U_g == pytest.approx(coupled_u(5.8, 1.1), abs=0.05)
+    assert FRAMES["kasten"].U_f == pytest.approx(coupled_u(2.4, 2.4), abs=0.05)

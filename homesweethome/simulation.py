@@ -21,6 +21,9 @@ The building description of `homesweethome.building` is turned into a
   theta_u = theta_ref - b_u (theta_ref - theta_sa), with theta_ref the set
   point of the room: at the design point this is exactly the b_u approach of
   DIN EN 12831, in summer the roof space warms up with the sun;
+* **party walls** to a heated neighbour (b_u = 0) store heat and let none
+  through: half the wall, with both faces to the air of the room. A colder neighbour is an unheated
+  space without sun;
 * floors on the **ground** have the equivalent conductance A U_eq of
   DIN EN ISO 13370 to the annual mean outside temperature (without the
   design factor f_g1 = 1.45 of DIN EN 12831, which stands for the annual
@@ -185,6 +188,12 @@ class BuildingModel:
                     b = self._surface("u", e.tilt, _azimuth(e.orientation), c, b_u=e.b_u,
                                       theta_ref=r.theta)
                     self._element(i, e, b, prefix, extra_U=self.delta_U_tb)
+                elif e.to == "neighbour":
+                    if e.b_u > 0:
+                        b = self._surface("n", 90.0, 0.0, c, b_u=e.b_u, theta_ref=r.theta)
+                        self._element(i, e, b, prefix)
+                    elif self.reduced(c) is not None:
+                        self._element(i, e, self.air[i], prefix, share=0.5)      # half the wall is this house's
                 elif e.to == "ground":
                     A_g = g.get("area", e.area)
                     P_g = e.perimeter or g.get("perimeter")
@@ -211,8 +220,8 @@ class BuildingModel:
     # --- construction helpers ---------------------------------------------------------------
     def _surface(self, kind, tilt, az, c, b_u=None, theta_ref=None):
         R_se = c.assembly.R_se if c.assembly is not None else 0.04
-        if kind == "u":
-            R_se = 0.04          # the roof above the unheated space
+        if kind in ("u", "n"):
+            R_se = 0.04 if kind == "u" else 0.0      # the roof above the unheated space; no sun next door
             key = (kind, round(tilt, 3), round(az, 3), b_u, theta_ref)
         else:
             key = (kind, round(tilt, 3), round(az, 3), round(R_se, 4))
@@ -237,8 +246,8 @@ class BuildingModel:
         if other in self.air:           # a partition: the neighbour sees it from the other side
             self.links.append((self.air.index(other), e, self.air[i], G))
 
-    def _element(self, i, e, outside, prefix, extra_U=0.0, U_total=None):
-        c, area, inside = e.construction, e.area, self.air[i]
+    def _element(self, i, e, outside, prefix, extra_U=0.0, U_total=None, share=1.0):
+        c, area, inside = e.construction, share*e.area, self.air[i]
         el = self.reduced(c)
         if el is None:
             U = c.U if U_total is None else U_total
@@ -297,7 +306,7 @@ class BuildingModel:
             else:
                 s = self.surfaces[b]
                 sa = th_e + self.alpha*irr(s["tilt"], s["azimuth"])*s["R_se"]
-                if s["kind"] == "u":
+                if s["kind"] != "sa":
                     sa = s["theta_ref"] - s["b_u"]*(s["theta_ref"] - sa)
                 rows.append(sa)
         return np.array(rows), irr

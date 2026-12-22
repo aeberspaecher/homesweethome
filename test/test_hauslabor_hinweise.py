@@ -159,3 +159,14 @@ def test_buttons_lead_somewhere():
     assert len(tools) > 6
     for t in tools:
         assert f'id="{t[1:]}"' in page if t[0] == "#" else f'["{t}", "' in js, t
+
+
+def test_town_house_of_1905():
+    h = "stadthaus_1905"
+    assert {"kalte-ecke", "sommerhitze", "keller", "nachbar"} == set(hints(h))
+    assert "6,5 kW" in hints(h)["nachbar"]["why"]                       # 220 m^2, both sides, b = 0.7
+    assert "nachbar" not in hints(h, nb=2)                              # the slider has it already
+    # box windows refurbished to 1.15: the limit of the grant for ordinary windows does not apply to a monument
+    windows = hints(h, fenster=1.15)
+    assert "fenster-kalte-wand" in windows and "denkmal" in windows and "Knapp" not in windows["foerderung"]["title"]
+    assert {"balkenkoepfe", "innendaemmung", "denkmal"} <= set(hints(h, wand=0.32))

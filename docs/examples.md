@@ -118,6 +118,7 @@ Raumweise Heizlast nach dem Verfahren der DIN EN 12831-1, Sanierungsschritte, W�
 - {doc}`301 Unsicherheit der Heizlast <notebooks/301_unsicherheit_der_heizlast>`
 - {doc}`302 Altbau mit ausgebautem Dach <notebooks/302_altbau_mit_dachgeschoss>`
 - {doc}`303 Übungshaus 1995 mit Anbau <notebooks/303_uebungshaus_1995>`
+- {doc}`304 Stadthaus 1905 mit geschützter Fassade <notebooks/304_stadthaus_1905>`
 
 ### Dynamische Simulation
 
@@ -153,6 +154,7 @@ notebooks/300_heizlast
 notebooks/301_unsicherheit_der_heizlast
 notebooks/302_altbau_mit_dachgeschoss
 notebooks/303_uebungshaus_1995
+notebooks/304_stadthaus_1905
 notebooks/310_gebaeude_rc_netzwerk
 notebooks/311_sommerlicher_waermeschutz
 notebooks/320_luftdichtheit

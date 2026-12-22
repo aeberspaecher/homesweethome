@@ -9,7 +9,8 @@ where the heat goes.
 What the building file gives, and what is simplified:
 
 * **Plan.** The inner outlines of the rooms (``outline``) are widened by the wall
-  thickness on outside walls and by half the gap towards a neighbour, so that the
+  thickness on outside walls and by half the gap towards a neighbour room (half the
+  wall towards a neighbouring house), so that the
   outer faces have the external dimensions in which the envelope areas are given.
   A storey without outlines is the schematic plan of `plotting.floor_layout`,
   stretched to the length and width that follow from the facade areas.
@@ -246,7 +247,7 @@ def _storey(polys, rooms, t, uniform=False):
                 w = _Wall(a + s0*u, a + s1*u, near is None, None)
                 w.element = _wall_element(r, w.azimuth) if near is None else \
                     _largest([e for e in r.elements if e.to == near[1]])
-                off = near[0]/2 if near is not None else t if uniform else _thickness(w.element, t)
+                off = near[0]/2 if near is not None else t if uniform else _thickness(w.element, t)*_share(w.element)
                 pieces.append((w, off))
         out[r.name] = _Plan(_offset(pieces))
     return out
@@ -358,18 +359,24 @@ def _thickness(e, default):
     return float(a.thickness) if a is not None else default
 
 
+def _share(e):
+    """Share of a wall's thickness that belongs to this house: half of a party wall."""
+    return 0.5 if e is not None and e.to == "neighbour" else 1.0
+
+
 def _turn(a, b):
     return abs((a - b + 180) % 360 - 180)
 
 
 def _wall_element(room, azimuth):
-    """The outside wall of a room that faces `azimuth`; else one to an unheated space or the ground."""
+    """The outside wall of a room that faces `azimuth`; else a party wall, one to an unheated space or the ground."""
     walls = [e for e in room.elements if _is_wall(e)]
     best = [e for e in walls if e.to == "outside" and _azimuth(e) is not None and _turn(_azimuth(e), azimuth) <= 50]
     if best:
         near = min(_turn(_azimuth(e), azimuth) for e in best)
         return _largest([e for e in best if _turn(_azimuth(e), azimuth) <= near + 1])
-    return _largest([e for e in walls if e.to in ("unheated", "ground")])
+    party = [e for e in walls if e.to == "neighbour" and (_azimuth(e) is None or _turn(_azimuth(e), azimuth) <= 50)]
+    return _largest(party or [e for e in walls if e.to in ("unheated", "ground")])
 
 
 def _horizontal(room, covered):

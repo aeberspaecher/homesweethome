@@ -139,7 +139,7 @@ function hints(h, st, x) {
     `Wer mehr als 10 % eines Bauteils erneuert, muss Höchstwerte einhalten (GModG § 36, Anlage 7): ${list(law.map(g => `${NAMES[g]} U ${de(L.u_law[g], 2)} (eingestellt ${de(st[g], 2)})`))}. Es gibt Ausnahmen, etwa wenn kein Platz für mehr Dämmung ist.`,
     ["Dicker dämmen. Die zusätzlichen Zentimeter kosten wenig, Gerüst und Lohn fallen ohnehin an."], [["plan", "Sanierungsfahrplan"]]);
   if (improved.length || wp) {
-    const miss = improved.filter(g => !law.includes(g) && !(g === "wand" && monument.length) && st[g] > L.u_grant[g] + 0.005);
+    const miss = improved.filter(g => !law.includes(g) && !(monument.length && (g === "wand" || g === "fenster")) && st[g] > L.u_grant[g] + 0.005);
     add("foerderung", "tipp", true, miss.length ? `Knapp an der Förderung vorbei: ${list(miss.map(g => NAMES[g]))}` : "Förderung: erst beantragen, dann anfangen",
       (miss.length ? `Zuschuss gibt es für ${list(miss.map(g => `${NAMES[g]} ab U ${de(L.u_grant[g], 2)} (eingestellt ${de(st[g], 2)})`))}. ` : "")
       + "Der Antrag muss gestellt sein, bevor die Arbeiten beginnen. Ein Vertrag, der schon vorher geschlossen wird, muss von der Förderzusage abhängig sein.",
@@ -162,7 +162,7 @@ function hints(h, st, x) {
     "Warme Sommerluft bringt Wasser mit, das an kühlen Kellerwänden hängen bleibt." + (cellar.some(better) ? " Mit gedämmter Kellerdecke wird der Keller noch etwas kühler." : ""),
     ["Nur lüften, wenn die Luft draußen trockener ist, meist nachts und früh am Morgen."], [["cellar", "Keller lüften"]]);
   const party = elements.filter(e => e.to === "neighbour" && !(e.H > 0)), b = (h.neighbour && h.neighbour.b_empty) || 0.7, extra = party.reduce((a, e) => a + e.A * e.U * b * (20 - h.theta_e), 0);
-  if (extra > 0) add("nachbar", "tipp", false, "Leer stehendes Nachbarhaus kostet Wärme",
+  if (extra > 0 && !st.nb) add("nachbar", "tipp", false, "Leer stehendes Nachbarhaus kostet Wärme",
     `Die Rechnung nimmt an, dass nebenan geheizt wird. Steht dort alles leer und kalt, steigt die Heizlast um bis zu ${de(extra / 1000, 1)} kW.`,
     ["Beim Auslegen der Heizung mitdenken, wenn ein Leerstand absehbar ist."]);
 

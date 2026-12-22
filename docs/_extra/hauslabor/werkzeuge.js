@@ -422,7 +422,7 @@ $("panels").addEventListener("click", e => { const b = e.target.closest("[data-r
 // state of the house for the tools: today, or after the ticked measures of the roadmap
 const renovated = () => val("zu") === "saniert" ? {renovated: measureSpecs()} : {};
 const climate = () => ({climate: window.HL.state().klima || "mittel"});
-const GLASS = {dreifach: "3-fach-Glas", zweifach: "2-fach-Glas", dreifach_passiv: "Passivhausfenster"};
+const GLASS = {dreifach: "3-fach-Glas", zweifach: "2-fach-Glas", dreifach_passiv: "Passivhausfenster", kasten_saniert: "Kastenfenster aufgearbeitet"};
 const goalText = m => esc(m.label) + (m.glazing ? ` (${GLASS[m.glazing]})` : m.U_new != null ? ` (U ${fmt(m.U_new, 2)})` : m.n50_new != null ? ` (n<sub>50</sub> ${fmt(m.n50_new, 1)})` : m.theta_v != null ? ` (${fmt(m.theta_v)} °C)` : "");
 // what a tool computes with: house, state and climate year, as shown above its button, on its result and in the report
 const NO_CLIMATE = ["week", "mould", "range", "data"];
@@ -466,7 +466,7 @@ let ms = [];
 const measureSpecs = () => ms.filter(m => m.on);
 function drawMeasures() {
   $("m-table").innerHTML = `<thead><tr><th>Maßnahme</th><th>Fläche</th><th>heute</th><th>Ziel</th><th>Kosten, €</th><th>Reihenfolge</th></tr></thead><tbody>` + ms.map((m, i) => {
-    const goal = m.glazing ? `<select data-m="glazing" data-i="${i}" aria-label="Verglasung">${[["dreifach", "3-fach-Glas"], ["zweifach", "2-fach-Glas"], ["dreifach_passiv", "Passivhausfenster"]].map(([k, t]) => `<option value="${k}"${k === m.glazing ? " selected" : ""}>${t}</option>`).join("")}</select>`
+    const goal = m.glazing ? `<select data-m="glazing" data-i="${i}" aria-label="Verglasung">${[...(m.box ? [["kasten_saniert", "Kastenfenster aufarbeiten"]] : []), ["dreifach", "3-fach-Glas"], ["zweifach", "2-fach-Glas"], ["dreifach_passiv", "Passivhausfenster"]].map(([k, t]) => `<option value="${k}"${k === m.glazing ? " selected" : ""}>${t}</option>`).join("")}</select>`
       : m.U_new != null ? `U <input type="number" data-m="U_new" data-i="${i}" value="${m.U_new}" min="0.08" max="3" step="0.01" aria-label="Ziel-U-Wert ${esc(m.label)}">`
       : m.n50_new != null ? `n<sub>50</sub> <input type="number" data-m="n50_new" data-i="${i}" value="${m.n50_new}" min="0.3" max="20" step="0.5" aria-label="Ziel n50">`
       : m.theta_v != null ? `<input type="number" data-m="theta_v" data-i="${i}" value="${m.theta_v}" min="35" max="70" step="1" aria-label="Ziel Vorlauf"> °C Vorlauf` : "";
@@ -1531,7 +1531,8 @@ for (const e of ["change", "click"]) $("tools-body").addEventListener(e, ev => {
 // U-values become target values, the heat pump and its supply temperature their measures. What has no measure is named.
 function fromSliders() {
   const h = window.HL.house(), st = window.HL.state(), now = window.HL.uNow(), group = Object.fromEntries((h.constructions || []).map(c => [c.name, c]));
-  const mean = g => { let A = 0, H = 0; for (const c of h.constructions || []) if (c.group === g && now[c.name]) { A += c.area; H += c.area * now[c.name]; } return A ? H / A : st[g]; };
+  const own = new Set(ms.filter(m => m.inside).map(m => m.key.slice(8)));      // a listed facade has a measure of its own
+  const mean = g => { let A = 0, H = 0; for (const c of h.constructions || []) if (c.group === g && now[c.name] && !own.has(c.name)) { A += c.area; H += c.area * now[c.name]; } return A ? H / A : st[g]; };
   return ms.map(m => {
     const q = {...m, on: false}, better = U => U < m.U - 0.006;
     if (m.key === "waermepumpe") q.on = st.heat === "wp";
@@ -1539,22 +1540,23 @@ function fromSliders() {
     else if (m.key === "fenster") {
       const U = mean("fenster");
       q.on = better(U);
-      if (q.on) q.glazing = Object.entries(window.HL.data.glazings).reduce((a, b) => Math.abs(b[1] - U) < Math.abs(a[1] - U) ? b : a)[0];
+      if (q.on && m.box && U > 1) q.glazing = "kasten_saniert";
+      else if (q.on) q.glazing = Object.entries(window.HL.data.glazings).reduce((a, b) => Math.abs(b[1] - U) < Math.abs(a[1] - U) ? b : a)[0];
     } else if (m.U_new != null) {
       const name = m.key.startsWith("bauteil:") ? m.key.slice(8) : null, U = name ? (group[name] ? now[name] : null) : mean(m.key);
       q.on = U != null && better(U);
-      if (q.on) q.U_new = Math.max(0.08, +U.toFixed(2));
+      if (q.on) q.U_new = Math.max(m.inside ? window.HL.house().measures.find(x => x.key === m.key).U_new : 0.08, +U.toFixed(2));
     }
     return q;
   });
 }
 function offerSliders() { $("to-plan-box").hidden = !window.HL.hasSource() || !fromSliders().some(m => m.on); }
 $("to-plan").addEventListener("click", () => {
-  const c = window.HL.changed(), left = [c.ti && "die Raumtemperatur", c.n && "der Luftwechsel", c.wrg && "die Lüftungsanlage"].filter(Boolean);
+  const c = window.HL.changed(), left = [c.ti && "die Raumtemperatur", c.n && "der Luftwechsel", c.wrg && "die Lüftungsanlage", c.nb && "leere Nachbarhäuser"].filter(Boolean);
   ms = fromSliders();
   drawMeasures(); measuresChanged(); keep();
   const win = ms.find(m => m.key === "fenster" && m.on);
-  $("m-from").textContent = `Von den Reglern übernommen: ${ms.filter(m => m.on).map(m => m.label).join(", ")}.${win ? ` Für die Fenster ist das Glas gewählt, das dem Regler am nächsten kommt (U ${fmt(window.HL.data.glazings[win.glazing], 2)}).` : ""}${left.length ? ` Nicht übernommen: ${left.join(", ")}.${c.n ? " Dichtere Fugen wählen Sie in der Zeile „Luftdichtheit“." : ""}` : ""}`;
+  $("m-from").textContent = `Von den Reglern übernommen: ${ms.filter(m => m.on).map(m => m.label).join(", ")}.${win && win.glazing in window.HL.data.glazings ? ` Für die Fenster ist das Glas gewählt, das dem Regler am nächsten kommt (U ${fmt(window.HL.data.glazings[win.glazing], 2)}).` : ""}${left.length ? ` Nicht übernommen: ${left.join(", ")}.${c.n ? " Dichtere Fugen wählen Sie in der Zeile „Luftdichtheit“." : ""}` : ""}`;
   $("m-from").hidden = false;
   window.HL.openTool("plan");
   $("t-plan").scrollIntoView({behavior: "smooth"});
