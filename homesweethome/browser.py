@@ -45,6 +45,7 @@ import math
 from functools import lru_cache
 
 from .building import construction, from_dict
+from .file_check import unknown_to_hauslabor
 from .hauslabor import house_data, moisture_checks
 
 #: Format tag of the JSON that `analyse` returns (the same as `save_house`).
@@ -93,7 +94,7 @@ def analyse(text, label=None, simulate=True):
     Returns
     -------
     str
-        JSON of `house_data` with "format", "warnings" (`Building.check`) and
+        JSON of `house_data` with "format", "warnings" (`Building.check`, `unknown_to_hauslabor`) and
         "source" (the building file as JSON, for `tool`).
         If the file cannot be read, JSON with "error" only.
     """
@@ -109,7 +110,7 @@ def analyse(text, label=None, simulate=True):
     except (ValueError, TypeError) as err:
         return json.dumps({"error": str(err)}, ensure_ascii=False)
     d["format"] = FORMAT
-    d["warnings"] = b.check()
+    d["warnings"] = b.check() + unknown_to_hauslabor(b)
     d["source"] = data
     return json.dumps(_clean(d), ensure_ascii=False)
 

@@ -1190,6 +1190,8 @@ async function analyseText(text, opt = {}) {
   if (out.warnings && out.warnings.length) $("ed-warn").textContent = "Hinweise:\n" + out.warnings.join("\n");
   lastResult = out;
   const label = out.label, key = showHouse(out, opt);
+  if (out.warnings && out.warnings.length)
+    $("eigen-hint").innerHTML = esc($("eigen-hint").textContent) + ` <b>${out.warnings.length === 1 ? "Ein Hinweis" : out.warnings.length + " Hinweise"} zur Datei</b> unter <a href="#editor">Gebäudedatei</a>.`;
   if (out.label !== label) {          // the text in the editor carries the new name, too
     const line = "name: " + JSON.stringify(out.label);
     if (/^name:.*$/m.test(text)) text = text.replace(/^name:.*$/m, () => line);

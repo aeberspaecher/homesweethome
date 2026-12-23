@@ -373,6 +373,7 @@ class Building:
     constructions: dict = field(default_factory=dict)
     heating: object = None
     year: int = None
+    file_issues: list = field(default_factory=list)     # `file_check.check_file`, if read from a file
 
     def room(self, name):
         """The room of that name; KeyError lists the rooms there are."""
@@ -446,7 +447,8 @@ class Building:
         """List of problems: neighbours that are no room, elements to "unheated"
         without b_u, areas that differ from the room's outline by more than 5 %,
         heated rooms without emitter (if others have some), emitters missing on the
-        strands of the heating circuits or listed twice."""
+        strands of the heating circuits or listed twice. For a building from a file also
+        entries that were not read or look wrong (`homesweethome.file_check`)."""
         from .hvac.system import check_system
         names = {r.name for r in self.rooms}
         issues = []
@@ -460,7 +462,7 @@ class Building:
             if A_o is not None and abs(A_o - r.area) > 0.05*r.area:
                 issues.append(f"{r.name}: area {r.area:g} m^2 differs from its outline "
                               f"({A_o:.1f} m^2)")
-        return issues + check_system(self)
+        return self.file_issues + issues + check_system(self)
 
 
 def construction(name, spec, db=None):
@@ -535,6 +537,7 @@ def _plain_construction(name, spec, db):
 
 def from_dict(data, db=None):
     """Build a `Building` from a dict (the parsed YAML)."""
+    from .file_check import check_file
     from .hvac.system import emitters_from_list, system_from_dict
     from .materials import default_db
     db = db or default_db()
@@ -560,6 +563,8 @@ def from_dict(data, db=None):
             if heat_flow is not None:
                 c = c.oriented(heat_flow)
             elements.append(Element(c, float(area)*count, **ed))
+        if rd.get("floor") is not None:
+            rd["floor"] = str(rd["floor"])          # YAML reads 0 and 1 as numbers
         if "volume" in rd:
             rd["air_volume"] = float(rd.pop("volume"))
         if rd.get("outline") is not None:
@@ -574,14 +579,23 @@ def from_dict(data, db=None):
     keys = ("n50", "shielding", "delta_U_tb", "ground", "groundwater_shallow", "year")
     heating = system_from_dict(data["heating"]) if data.get("heating") else None
     return Building(data.get("name", ""), loc, rooms, constructions=cons, heating=heating,
+                    file_issues=check_file(data),
                     **{k: data[k] for k in keys if k in data})
 
 
 def load(path, db=None):
-    """Read a building from a YAML file (needs PyYAML)."""
+    """Read a building from a YAML file (needs PyYAML).
+
+    Entries that are not read or look wrong (`homesweethome.file_check`) are issued as Python warnings.
+    """
+    import warnings
+
     import yaml
     with open(path, encoding="utf-8") as f:
-        return from_dict(yaml.safe_load(f), db)
+        building = from_dict(yaml.safe_load(f), db)
+    for issue in building.file_issues:
+        warnings.warn(issue, stacklevel=2)
+    return building
 
 
 def example(name="einfamilienhaus_1965"):

@@ -46,6 +46,7 @@ Gebäude
    :toctree: generated
 
    homesweethome.building
+   homesweethome.file_check
    homesweethome.typology
    homesweethome.heatload
    homesweethome.uncertainty
