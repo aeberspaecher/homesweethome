@@ -58,7 +58,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from .constants import (DHW_DEMAND, EMITTER_INSTALLATION, HP_HEAD, HP_SUPPLY_ADVISED, KFW458_SPF_MIN,
+from .constants import (DHW_DEMAND, EMITTER_INSTALLATION, HP_ELECTRICITY_PRICE, HP_HEAD, HP_SUPPLY_ADVISED, KFW458_SPF_MIN,
                         PIPE_FRICTION_MAX, PIPE_FRICTION_OLD, RHO_WATER)
 from .heatload import heat_load
 from .heating_form import DIAMETERS
@@ -71,7 +71,7 @@ from .hvac.placement import floor_levels, heat_pump_balance, segments
 from .hvac.pump_control import rooms_to_keep_open, system_pumps
 from .hvac.system import circuit_problems, rooms_without_emitter, split_by_circuit
 from .planning import COSTS as PLANNING_COSTS
-from .planning import _circuit_rows, _heat_pump_sizes, _r, _year
+from .planning import _circuit_rows, _r, _year, heat_pump_size
 from .simulation import simulate
 
 #: Rough costs in EUR with installation (assumptions): a new radiator of 2000 W rated output on the
@@ -424,7 +424,7 @@ def _of_unit(unit, theta_e):
     return float(unit.capacity(2.0, 35.0))/1000, float(unit.map.supply_max(unit.source_temperature(theta_e)))
 
 
-def search(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=20, power=None, costs=None, climate="mittel",
+def search(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY_PRICE, years=20, power=None, costs=None, climate="mittel",
            head=HP_HEAD, flow_min=None, theta_hp=THETA_HP, unit=None):
     """Search the designs for a building.
 
@@ -439,7 +439,7 @@ def search(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=20, power=N
     years : int
         Years over which the electricity counts.
     power : float, optional
-        Size of the heat pump at A2/W35 in kW; default the proposal of `planning.heat_pump_check`.
+        Size of the heat pump at A2/W35 in kW; default `planning.heat_pump_size`.
     costs : dict, optional
         Replaces entries of `COSTS`.
     climate : str
@@ -466,8 +466,7 @@ def search(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=20, power=N
     if unit is not None:
         power, theta_hp = _of_unit(unit, te)
     if power is None:
-        cool = min(today.theta_v, theta_max, theta_hp)
-        power = _heat_pump_sizes(sim, hl.phi_HL, HeatingCurve(cool, cool - SPREAD, te, 20.0))[2]
+        power = heat_pump_size(sim, hl.phi_HL, te)
     mixed = [c.theta_v for c in building.heating.circuits if c.mixed]
     direct = any(not c.mixed for c in building.heating.circuits)
     keep = {e.name: Option(e) for r in building.rooms for e in r.emitters}
@@ -566,7 +565,7 @@ def _as_dict(d, s, load, costs=None):
                        "emitters": {k: {"free": True} if x.action == "frei" else x.spec for k, x in d.changed.items()}}}
 
 
-def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=0.274, years=20, power=None, costs=None,
+def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY_PRICE, years=20, power=None, costs=None,
                      climate="mittel", head=None, flow_min=None, theta_hp=THETA_HP, most=8, unit=None):
     """`search` as a dict for the Hauslabor page.
 

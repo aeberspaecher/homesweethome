@@ -51,9 +51,11 @@ Fenster und oberste Decke sparen je zehn Prozent, die Fassade drittelt den
 Bedarf. Erst danach reichen die vorhandenen Heizkörper für \SI{50}{\celsius},
 mit den größeren für \SI{43}{\celsius}, und die Wärmepumpe erreicht eine
 Jahresarbeitszahl von $3{,}3$. Am Ende stehen Klasse~A+ statt H, \SI{2.0}{}
-statt \SI{10.0}{\tonne} CO$_2$ und rund \num{1000} statt \num{4600}~Euro
-Energiekosten im Jahr, bei Preisen von \SI{0.11}{} Euro für die
-Kilowattstunde Gas und \SI{0.27}{} für Wärmepumpenstrom.
+statt \SI{10.0}{\tonne} CO$_2$ und rund \num{1000} statt \num{5600}~Euro
+Energiekosten im Jahr. Gerechnet ist mit 12~Cent für die Kilowattstunde Gas auf
+der Rechnung und 27,4~Cent für Wärmepumpenstrom. Weil die Gasrechnung nach dem
+Brennwert zählt, die Endenergie hier aber nach dem Heizwert, sind das 13,3~Cent je
+Kilowattstunde Endenergie.
 
 \begin{table}[t]
   \centering
@@ -67,12 +69,12 @@ Kilowattstunde Gas und \SI{0.27}{} für Wärmepumpenstrom.
     nach Schritt & $\Phi_\mathrm{HL}$ & $q_\mathrm{h}$ & $\theta_\mathrm{V}$ & $q_\mathrm{E}$ & Kl. & CO$_2$ & Kosten \\
      & kW & \multicolumn{1}{c}{kWh/m$^2$a} & \si{\celsius} & \multicolumn{1}{c}{kWh/m$^2$a} & & t/a & Euro/a \\
     \midrule
-    Bestand       & 16,7 & 279 & 70 & 324 & H  & 10,0 & 4600 \\
-    Fenster       & 15,3 & 261 & 68 & 304 & H  & 9,4 & 4318 \\
-    Oberste Decke & 14,1 & 239 & 65 & 280 & H  & 8,7 & 3969 \\
-    Fassade       &  6,3 &  81 & 50 & 104 & D  & 3,2 & 1481 \\
-    Heizkörper    &  6,3 &  81 & 43 & 104 & D  & 3,2 & 1481 \\
-    Wärmepumpe    &  6,3 &  81 & 43 &  28 & A+ & 2,0 & 979 \\
+    Bestand       & 16,7 & 279 & 70 & 324 & H  & 10,0 & 5571 \\
+    Fenster       & 15,3 & 261 & 68 & 304 & H  & 9,4 & 5228 \\
+    Oberste Decke & 14,1 & 239 & 65 & 280 & H  & 8,7 & 4806 \\
+    Fassade       &  6,3 &  81 & 50 & 104 & D  & 3,2 & 1793 \\
+    Heizkörper    &  6,3 &  81 & 43 & 104 & D  & 3,2 & 1793 \\
+    Wärmepumpe    &  6,3 &  81 & 43 &  28 & A+ & 2,0 & 993 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -83,11 +85,11 @@ Setzt man alle zwei Jahre eine Maßnahme um und summiert über zwanzig Jahre
 Investition und Energiekosten, ergibt sich für jede der $5! = 120$
 Reihenfolgen eine Summe. \Cref{fig:ch14_fahrplan} zeigt vier davon. Die beste
 beginnt mit der Fassade, gefolgt von der Wärmepumpe, und kostet über zwanzig
-Jahre \num{139800}~Euro mit \SI{50}{\tonne} CO$_2$. \enquote{Erst die Hülle}
-kostet \num{150200}~Euro und \SI{73}{\tonne}, \enquote{Wärmepumpe zuerst} mit der
-Fassade am Ende \num{154700}~Euro und \SI{80}{\tonne}; die schlechteste, die mit
-den billigen Heizkörpern beginnt und die Fassade zuletzt macht, \num{159100}~Euro
-und \SI{92}{\tonne}. Die Spanne beträgt \num{19300}~Euro und \SI{42}{\tonne}
+Jahre \num{141000}~Euro mit \SI{50}{\tonne} CO$_2$. \enquote{Erst die Hülle}
+kostet \num{155200}~Euro und \SI{73}{\tonne}, \enquote{Wärmepumpe zuerst} mit der
+Fassade am Ende \num{155300}~Euro und \SI{80}{\tonne}; die schlechteste, die mit
+den billigen Heizkörpern beginnt und die Fassade zuletzt macht, \num{164800}~Euro
+und \SI{92}{\tonne}. Die Spanne beträgt \num{23800}~Euro und \SI{42}{\tonne}
 CO$_2$, allein durch die Reihenfolge derselben Maßnahmen.
 
 Die Regel dahinter ist einfach: Was im Jahr am meisten spart, soll am
@@ -105,8 +107,8 @@ sich eine einzelne Maßnahme lohnt, zählen aber nur die energiebedingten
 Mehrkosten: Was ohnehin fällig ist, etwa Gerüst und Putz einer schadhaften
 Fassade oder ein neuer Kessel für einen defekten, zählt nicht gegen die
 Einsparung. Mit diesen \emph{Ohnehin-Kosten\index{ohnehin-kosten@Ohnehin-Kosten}} und der Förderung nach der BEG
-wird aus einer Fassade, die sich mit Vollkosten erst nach Jahrzehnten
-rechnet, eine Maßnahme, die sich in rund acht Jahren bezahlt macht
+wird aus einer Fassade, die sich mit Vollkosten erst nach fünfzehn Jahren
+rechnet, eine Maßnahme, die sich in rund sieben Jahren bezahlt macht
 (\notebook{610}).
 
 Die größte Unsicherheit der Rechnung ist der Preis des Gases, und an ihm vor
@@ -120,8 +122,8 @@ Annahmen (\cref{fig:ch14_co2}a): \emph{niedrig} bleibt bei 60~Euro,
 \emph{mittel} steigt bis 2035 auf 150~Euro, \emph{hoch} bis 2032 auf 300~Euro,
 die Größenordnung, die Studien für Klimaneutralität im Gebäudesektor für nötig
 halten \parencite{MCC2023}. Im sanierten Beispielhaus holt die Wärmepumpe den
-neuen Gaskessel nach elf, acht oder sechs Jahren ein; nach zwanzig Jahren
-liegt sie um \num{4900}, \num{9500} oder \num{18200}~Euro vorn
+neuen Gaskessel nach sieben, sechs oder fünf Jahren ein; nach zwanzig Jahren
+liegt sie um \num{10900}, \num{15500} oder \num{24200}~Euro vorn
 (\cref{fig:ch14_co2}b). Den Ausschlag gibt nicht, \emph{ob} sie sich
 rechnet, sondern wie schnell.
 

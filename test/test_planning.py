@@ -158,6 +158,36 @@ def test_heat_pump_check(quick):
     assert small["backup_share"] > r["backup_share"] and small["bivalence"] > r["bivalence"]
 
 
+@pytest.mark.parametrize("name", ["einfamilienhaus_1965", "stadthaus_1905"])
+def test_every_tool_proposes_the_same_heat_pump(name):
+    from homesweethome.heat_pump_design import search
+    from homesweethome.heating_comparison import compare_heating
+    from homesweethome.thermal_response import cooling_down
+    house = example(name)
+    size = pl.heat_pump_check(house)["power"]
+    # the supply temperature is a matter of the radiators, not of the size
+    big = {k: 3*v if isinstance(v, (int, float)) else v for k, v in pl.default_radiators(house).items()}
+    assert pl.heat_pump_check(house, radiators=big)["power"] == size
+    assert pl.heat_pump_circuits(house)["power"] == size and search(house).power == size
+    heat_pump = next(h for h in compare_heating(house, systems={"waermepumpe": {}})["systems"] if h["key"] == "waermepumpe")
+    assert heat_pump["power"] == size and cooling_down(house)["year"]["hp"] == size
+
+
+def test_energy_prices_are_the_same_everywhere():
+    import inspect
+
+    from homesweethome import constants, heat_pump_design
+    from homesweethome.heating_comparison import PRICES
+    from homesweethome.renovation import Prices
+    # a bill of 1 kWh (gross calorific value) pays for 1/1.11 kWh of net calorific value
+    assert Prices().gas == pytest.approx(PRICES["gas"]*1.11) == pytest.approx(constants.GAS_PRICE)
+    default = lambda f, name: inspect.signature(f).parameters[name].default
+    assert {Prices().strom_wp, PRICES["strom"], default(pl.make_planner, "electricity"),
+            default(heat_pump_design.search, "price")} == {constants.HP_ELECTRICITY_PRICE}
+    assert {Prices().strom, default(pl.heat_pump_check, "price")} == {constants.ELECTRICITY_PRICE}
+    assert default(pl.make_planner, "gas") == constants.GAS_PRICE
+
+
 def test_ventilation_check(quick):
     r = pl.ventilation_check(quick, persons=3, n50=1.0, f_rsi=0.7)
     # 0.07 n50 V through the joints

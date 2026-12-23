@@ -18,7 +18,7 @@ massnahmen = [
     Measure("Heizkörper", radiators=heizkoerper, cost=6000),
     Measure("Wärmepumpe", heating="waermepumpe", cost=30000),
 ]
-preise = Prices(gas=0.11, strom_wp=0.27)
+preise = Prices()
 plan = Planner(haus, synthetic_year(), massnahmen, heating="gas", boiler_efficiency=0.90, prices=preise)
 huelle = ["Fenster", "Oberste Decke", "Fassade", "Heizkörper"]
 gas = plan.evaluate(huelle)

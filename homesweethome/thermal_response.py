@@ -44,7 +44,7 @@ from .constants import RHO_CP_AIR
 from .hauslabor import _group
 from .heatload import heat_load
 from .materials import default_db
-from .planning import _heat_pump_sizes, _r, _year
+from .planning import _r, _year, heat_pump_size
 from .renovation import default_radiators, supply_needed
 from .simulation import HOUR, BuildingModel, simulate, time_constant
 from .transient import dynamic_characteristics, temperature_amplitude_ratio
@@ -383,7 +383,7 @@ def cooling_down(building, radiators=None, climate="mittel", theta_e=-5.0, setba
     P_day = plain.phi_heat.reshape(-1, 24, len(names)).mean(axis=1)
     cap = np.maximum(BOOST*np.repeat(P_day, 24, axis=0), 5.0*np.maximum(area, 1.0))
     sims = [plain, simulate(model, y, max_power=cap, internal_gains=internal_gains, setback=(float(setback), span))]
-    _, _, size = _heat_pump_sizes(plain, phi, HeatingCurve(tv, tv - 7.0, te_d, 20.0))
+    size = heat_pump_size(plain, phi, te_d)
     hp = HeatPump(phi_nominal=1000.0*size, min_modulation=0.3, theta_supply_max=max(60.0, 1.1*tv))
     rows = []
     for q in sims:

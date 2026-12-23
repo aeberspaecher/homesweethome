@@ -17,7 +17,7 @@ massnahmen = [
     Measure("Wärmepumpe", heating="waermepumpe", cost=30000),
 ]
 plan = Planner(haus, synthetic_year(), massnahmen, heating="gas", boiler_efficiency=0.90,
-               prices=Prices(gas=0.11, strom_wp=0.27))
+               prices=Prices())
 huelle = ["Fenster", "Oberste Decke", "Fassade", "Heizkörper", "Wärmepumpe"]
 for name, s in zip(["Bestand"] + huelle, plan.plan(huelle)):
     print(f"{name:14s} HL {s.phi_HL/1000:5.1f} q_h {s.q_h:4.0f} VL {s.theta_supply:3.0f} JAZ {s.spf:5.2f} "

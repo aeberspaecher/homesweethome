@@ -130,7 +130,7 @@ const TOPICS = [
   <li>Eine denkmalgeschützte Fassade (<code>protected: true</code> in der Gebäudedatei) dämmt der Fahrplan mit Calciumsilikat von innen. Ob die Wand dahinter trocken bleibt, zeigt ${L("inner", "Innendämmung über Jahre")}. Kastenfenster lassen sich aufarbeiten statt tauschen. Mehr in ${NB(304, "Stadthaus 1905 mit geschützter Fassade")}.</li>
   <li>Mit ↑ und ↓ sortieren und auf „Fahrplan rechnen“ klicken.</li>
   <li>Oder „Beste Reihenfolge suchen“: Das geht mit zwei bis sechs Maßnahmen und sortiert die Tabelle um.</li></ol>
-  <p><b>Lesen:</b> Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. Die farbige Tabelle nennt den Vorlauf, den jeder Raum braucht. Der höchste Wert einer Spalte bestimmt ihn für das ganze Haus.</p>
+  <p><b>Lesen:</b> Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. Die farbige Tabelle nennt den Vorlauf, den jeder Raum braucht. Der höchste Wert einer Spalte bestimmt ihn für das ganze Haus. Braucht am Ende nur ein Raum viel mehr als die anderen, steht das darüber: Dort lohnt ein größerer Heizkörper.</p>
   <p>Gas- und Strompreis gelten überall auf der Seite, egal wo Sie sie ändern. Der CO₂-Preis kommt von oben. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
   <p class="h-tip">Mehr in ${NB(600, "Sanierungsfahrplan")} und ${NB(610, "Wirtschaftlichkeit und Förderung")}.</p>`},
 {id: "heat", g: "heizen", t: "Heizungen im Vergleich", tool: "heat", k: "gaskessel wärmepumpe hybrid pellets fernwärme heizungstausch kfw 458 förderung biotreppe co2-preis amortisation lohnt", b: `
@@ -148,7 +148,7 @@ const TOPICS = [
   <p class="h-tip">Größe, Schall und Strom der Wärmepumpe: ${L("hp", "Wärmepumpe und PV")}. Hintergrund in ${NB(440, "Heizungen im Vergleich")}.</p>`},
 {id: "wpv", g: "heizen", t: "Wärmepumpen vergleichen", tool: "wpv", k: "bosch compress 5800i lambda lg nibe panasonic vaillant viessmann wolf datenblatt cop jahresarbeitszahl takten starts laufzeit pufferspeicher puffer heizwasser trennspeicher reihe warmwasserspeicher trinkwasser bivalenzpunkt heizstab eigene gerät yaml laden kennlinie hersteller", b: `
   <p>Wie viel Strom brauchen echte Geräte in diesem Haus, und welches ist zu klein oder zu groß?</p>
-  <ol><li>„Geräte vergleichen“ klicken. Gezeigt werden mitgelieferte Geräte, deren Leistung zum Haus passt, und alle eigenen.</li>
+  <ol><li>„Geräte vergleichen“ klicken. Gezeigt werden mitgelieferte Geräte, deren Leistung und Vorlauf zum Haus passen, und alle eigenen. Reicht nur der Vorlauf nicht, steht das Gerät mit diesem Grund unter dem Ergebnis.</li>
   <li>In der Tabelle ein Gerät ansehen: Dann steht im Diagramm, wann seine Leistung reicht und wann es taktet.</li>
   <li>„Mit diesem Gerät auslegen“ trägt es bei ${L("wpa", "Wärmepumpe auslegen")} ein.</li></ol>
   <h4>Zwei Speicher, zwei Aufgaben</h4>

@@ -10,6 +10,7 @@ from _houses import NEU, haus
 from homesweethome import economics as ec
 from homesweethome.building import construction
 from homesweethome.climate import synthetic_year
+from homesweethome.constants import ELECTRICITY_PRICE, GAS_PRICE
 from homesweethome.renovation import Measure, Planner, Prices
 from homesweethome.windows import shutter_delta_R
 
@@ -27,26 +28,26 @@ liste = [
     (r"Fenster neu", Measure("Fenster", {"fenster": NEU["fenster"], "tuer": NEU["tuer"]}, cost=30000), 30, 21000),
 ]
 plan = Planner(haus, synthetic_year(), [m for _, m, _, _ in liste], heating="gas",
-               boiler_efficiency=0.90, prices=Prices(gas=0.11, strom=0.32))
+               boiler_efficiency=0.90, prices=Prices())
 b0 = plan.evaluate(())
 rows = []
 for label, m, n, ohnehin in liste:
     kwh = b0.final_energy - plan.evaluate([m.name]).final_energy
     ct = 100*ec.cost_of_saved_energy(m.cost - ohnehin, kwh, n, ZINS) if m.cost else 0.0
-    ref = 32.0 if m.electricity else 11.0   # price of the energy saved, ct/kWh
+    ref = 100*(ELECTRICITY_PRICE if m.electricity else GAS_PRICE)   # price of the energy saved, ct/kWh
     rows.append((label, kwh, ct, ref))
     print(f"{label:28s} {kwh:7.0f} kWh/a {ct:5.1f} ct/kWh")
 rows.sort(key=lambda r: r[2])
 
-gas_heute = 11.0
-gas_2035 = 100*(0.11 - ec.co2_surcharge("gas", 2026) + ec.co2_surcharge("gas", 2035, "mittel"))
+gas_heute = 100*GAS_PRICE
+gas_2035 = 100*(GAS_PRICE - ec.co2_surcharge("gas", 2026) + ec.co2_surcharge("gas", 2035, "mittel"))
 fig, ax = plt.subplots(figsize=(bs.FULL, 2.7))
 x = 0.0
 farben = [bs.GREEN if ct == 0 else (bs.BLUE if ct < ref else bs.GREY) for _, _, ct, ref in rows]
 for (label, kwh, ct, ref), c in zip(rows, farben):
     w = kwh/1000
     ax.add_patch(Rectangle((x, 0), w, max(ct, 0.25), facecolor=c, edgecolor="white", lw=0.8))
-    txt = label + ("" if ct else r" (gratis)") + (r" (Strom)" if ref > 11 else "")
+    txt = label + ("" if ct else r" (gratis)") + (r" (Strom)" if ref > gas_heute else "")
     if w > 10:
         ax.text(x + w/2, ct/2, txt, ha="center", va="center", fontsize=7.5, color="white")
     else:

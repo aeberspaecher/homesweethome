@@ -87,6 +87,24 @@ def test_units_for_the_page():
         heat_pump_units(house, units=[])
 
 
+def test_units_that_are_not_hot_enough_are_named_apart():
+    house = example("einfamilienhaus_1965")
+    r = heat_pump_units(house, theta_v=70)
+    assert all(u["supply_max"] >= 69.5 for u in r["units"])
+    cool = {u["name"]: u["supply_max"] for u in r["too_cool"]}
+    # the size fits at 55 degC, so that these are not called too small
+    fits = {u["name"] for u in heat_pump_units(house, theta_v=55)["units"]}
+    assert cool["Bosch Compress 5800i AW, 12 OR-T"] == 60 and any(n.startswith("LG") for n in cool)
+    assert set(cool) <= fits and not set(cool) & set(r["left_out"])
+    assert fits == set(cool) | {u["name"] for u in r["units"]}
+
+
+def test_one_unit_is_left_if_none_is_hot_enough():
+    r = heat_pump_units(example("einfamilienhaus_1965"), theta_v=85)
+    assert len(r["units"]) == 1
+    assert r["units"][0]["supply_max"] == max(u["supply_max"] for u in r["units"] + r["too_cool"])
+
+
 def test_supply_out_of_reach_has_no_capacity():
     r = heat_pump_units(example("einfamilienhaus_1965"), units=["bosch_compress_5800i_12"], theta_v=70)
     u, line = r["units"][0], r["line"]

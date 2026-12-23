@@ -37,7 +37,7 @@ import dataclasses
 import numpy as np
 
 from .climate import STANDARD_YEARS
-from .constants import DHW_DEMAND, HP_HYSTERESIS, HP_RUN_GOOD, HP_RUN_SHORT
+from .constants import DHW_DEMAND, HP_HYSTERESIS, HP_RUN_GOOD, HP_RUN_SHORT, HP_SUPPLY_ADVISED
 from .heatload import heat_load
 from .heating_comparison import PRICES
 from .hvac.devices import find_heat_pump, heat_pump_names
@@ -156,8 +156,10 @@ def heat_pump_units(building, units=None, own=(), radiators=None, theta_v=None, 
     backup : float
         Back-up heater, kW.
     fitting : bool
-        Leave out shipped units whose capacity at the design point is outside `FITTING` times the
-        heat load. If none is left, the closest one stays. Own units always stay.
+        Leave out shipped units that cannot reach the supply temperature at the design point, and those
+        whose capacity there is outside `FITTING` times the heat load. The size is judged at no more than
+        `constants.HP_SUPPLY_ADVISED`, like the proposal of `planning.heat_pump_size`, so that hot water does not
+        make a unit look too small. If none is left, the one that comes closest stays. Own units always stay.
     buffer, tank : float
         Buffer for heating water and tank for hot drinking water, l; 0 for none.
     parallel : bool
@@ -169,7 +171,8 @@ def heat_pump_units(building, units=None, own=(), radiators=None, theta_v=None, 
     -------
     dict
         phi_HL (W), theta_v (degC), room (that sets it, "" if theta_v was given), Q_h, Q_w (kWh/a), theta_e (design),
-        left_out (names), line (outside temperature, demand in kW, supply temperature), storage (buffer, tank, water in l, buffer_loss in kWh/a,
+        left_out (names of units of the wrong size), too_cool (name and supply_max of units of the right size that
+        do not reach the supply temperature), line (outside temperature, demand in kW, supply temperature), storage (buffer, tank, water in l, buffer_loss in kWh/a,
         hysteresis, lift, sizes in l) and units, by electricity: name,
         key (of a shipped unit) or own (index), reference, assumptions, the numbers of `compare_heat_pumps` in kWh/a, EUR/a and kW,
         years ({standard year: kWh/a}), minimum_assumed, heating (`hvac.storage.heating_starts` with buffer_good, the buffer in l for
@@ -201,13 +204,19 @@ def heat_pump_units(building, units=None, own=(), radiators=None, theta_v=None, 
         rated = sum(e if isinstance(e, (int, float)) else sum(x.phi_n for x in _emitters(e))
                     for e in (radiators or default_radiators(building)).values())
         st = dataclasses.replace(st, water=max(radiator_water(rated), heating_water(phi, theta_v, theta_v - 7.0)))
-    left_out = []
+    left_out, too_cool = [], []
     if fitting and pick:
-        ratio = [float(u.capacity(te_d, theta_v))/phi for _, u in pick]
-        ok = [FITTING[0] <= r <= FITTING[1] for r in ratio]
+        top = [float(u.map.supply_max(u.source_temperature(te_d))) for _, u in pick]
+        ratio = [float(u.capacity(te_d, min(theta_v, HP_SUPPLY_ADVISED)))/phi for _, u in pick]
+        size = [FITTING[0] <= r <= FITTING[1] for r in ratio]
+        ok = [s and t >= theta_v - 0.5 for s, t in zip(size, top, strict=True)]
         if not any(ok) and not mine:
-            ok[int(np.argmin(np.abs(np.log(np.maximum(ratio, 1e-6)))))] = True
-        left_out = [u.name for (_, u), o in zip(pick, ok, strict=True) if not o]
+            ok[min(range(len(pick)), key=lambda i: (not size[i], max(theta_v - top[i], 0.0), abs(np.log(max(ratio[i], 1e-6)))))] = True
+        for (_, u), t, s, o in zip(pick, top, size, ok, strict=True):
+            if s and not o:
+                too_cool.append({"name": u.name, "supply_max": _r(t)})
+            elif not o:
+                left_out.append(u.name)
         pick = [p for p, o in zip(pick, ok, strict=True) if o]
     chosen = pick + mine
     sims = {k: simulate(building, _year(k)) for k in STANDARD_YEARS}
@@ -257,6 +266,6 @@ def heat_pump_units(building, units=None, own=(), radiators=None, theta_v=None, 
             "storage": {"buffer": st.buffer, "tank": st.tank if hot_water else 0.0, "water": _r(now["water"], 0),
                         "buffer_loss": _r(now["buffer_loss"], 0), "hysteresis": st.hysteresis, "lift": st.lift,
                         "sizes": sizes, "run_short": HP_RUN_SHORT, "run_good": HP_RUN_GOOD},
-            "Q_h": _r(now["Q_h"], 0), "Q_w": _r(now["Q_w"], 0), "left_out": left_out,
+            "Q_h": _r(now["Q_h"], 0), "Q_w": _r(now["Q_w"], 0), "left_out": left_out, "too_cool": too_cool,
             "line": {"theta_e": _r(x), "theta_v": _r(tv), "demand": _r(np.maximum(phi*(15 - x)/(15 - te_d), 0)/1000, 2)},
             "units": rows}
