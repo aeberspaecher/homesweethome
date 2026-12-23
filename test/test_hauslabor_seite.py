@@ -242,3 +242,9 @@ const t = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.st
     texts = json.loads(out.stdout)
     assert [yaml.safe_load(t) for t in texts] == json.loads(json.dumps(houses))
     assert all(not t.startswith("{") for t in texts)
+
+
+def test_the_button_of_the_house_list_does_not_style_the_folds():
+    # ".mehr{width:44px}" for the button once squeezed every <details class="hl mehr"> of the tools
+    assert 'class="hl mehr"' in TOOLS
+    assert not re.search(r"(?:^|[},])\s*\.mehr\b[^{]*\{", INDEX, re.M)
