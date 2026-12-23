@@ -324,6 +324,7 @@ $("panels").innerHTML =
     `<div class="tbl"><table class="var" id="m-table"></table></div>
      <p class="alt-note" id="m-from" role="status" hidden></p>
      <p class="note" style="margin-top:6px">Kosten sind grobe Annahmen für die Vollkosten. Bitte Angebote eintragen.</p>
+     <p class="note" id="m-asbestos" hidden></p>
      <div class="ws-top" style="margin-top:12px">${number("m-gap", "Jahre zwischen zwei Schritten", 2, 1, 10, 1)}${number("m-hor", "Betrachtete Jahre", 20, 5, 40, 1)}
      ${priceField("m-gas", "gas")}${priceField("m-strom", "wp")}${check("m-sub", "Förderung einrechnen", true)}${check("m-isfp", "mit iSFP", false)}</div>`,
     "Fahrplan rechnen", `<button type="button" class="go" id="m-orders">Beste Reihenfolge suchen</button>`) +
@@ -544,6 +545,9 @@ function drawMeasures() {
       <td class="eur" data-l="Kosten, €"><input type="number" data-m="cost" data-i="${i}" value="${m.cost}" min="0" step="500" style="width:7em" aria-label="Kosten ${esc(m.label)}"></td>
       <td class="sort"><button type="button" class="mini" data-m="up" data-i="${i}" aria-label="${esc(m.label)} früher">↑</button> <button type="button" class="mini" data-m="down" data-i="${i}" aria-label="${esc(m.label)} später">↓</button></td></tr>`;
   }).join("") + "</tbody>";
+  const boards = ms.find(m => m.asbestos);
+  $("m-asbestos").hidden = !boards;
+  if (boards) $("m-asbestos").textContent = `Vor der Wand hängen vermutlich Asbestzementplatten. Für „${boards.label}“ sind deshalb ${fmt(boards.asbestos)} € für Abbau und Entsorgung voreingestellt, ohne Gerüst und neue Fassade. Je nach Aufwand sind es etwa ${boards.asbestos_range.map(x => fmt(x)).join(" bis ")} €.`;
 }
 $("m-table").addEventListener("change", e => {
   const k = e.target.dataset.m, m = ms[+e.target.dataset.i];

@@ -79,7 +79,8 @@ Drei freiwillige Angaben an einem Aufbau beschreiben alte Häuser:
 - `joist_ends: true`: In der Wand liegen hölzerne Balkenköpfe. Ihre Feuchte rechnet die
   Bibliothek nicht; die Angabe ist für Hinweise da.
 - `light_frame: true`: Holztafelwand eines Fertighauses. `planning` nimmt vor dem Dämmen
-  außen die alte Bekleidung ab, und das Hauslabor weist auf Folie, Fugen und Schadstoffe hin.
+  außen die alte Bekleidung ab, und das Hauslabor weist auf Folie, Fugen und Schadstoffe hin. Steht bei einem
+  Haus bis Baujahr 1993 `faserzement` in `cladding`, zählt der Fahrplan Abbau und Entsorgung mit.
 
 ### Räume, die keine Rechtecke sind
 
