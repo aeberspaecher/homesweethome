@@ -575,6 +575,14 @@ HP_CDH = 0.9
 HEATING_WATER = {"platte": 8.7, "guss": 12.0, "stahl": 15.0, "fussboden": 18.5}
 #: Share of the heating water that circulates even if thermostatic valves close (assumption).
 HEATING_WATER_OPEN = 0.5
+#: Time constant in h with which the output of an emitter follows its water (heat capacity over the slope of the
+#: output). Radiators: water of `HEATING_WATER` and 20 to 60 kg of metal per kW hold 45 to 90 kJ/K, 26 W/K at the
+#: rated point. Floor: 65 mm of screed (130 kJ/(m^2 K)), 9 W/(m^2 K) from the screed to the room through tiles.
+EMITTER_LAG = {"plattenheizkoerper": 0.5, "gliederheizkoerper": 1.0, "badheizkoerper": 0.5, "konvektor": 0.2,
+               "fussbodenheizung": 4.0}
+#: Lowest room temperature a night setback may reach, degC (Umweltbundesamt, FAQ on lowering room
+#: temperatures: the risk of mould rises below 16 to 18 degC).
+SETBACK_ROOM_MIN = 16.0
 #: Rise of the water temperature between start and stop of a cycling heat pump, K (assumption).
 HP_HYSTERESIS = 5.0
 #: Runs of a heat pump should last at least 6 minutes, better 10 to 15 (EA Technology for DECC, The effects of

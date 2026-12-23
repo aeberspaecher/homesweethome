@@ -74,7 +74,7 @@ svg{display:block;width:100%;height:auto}
 .row output{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .row input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--brick)}
 .row .hint{grid-column:1/-1;color:var(--mute);font-size:13px;margin-top:-4px}
-select,input[type=number],input[type=date],button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px}
+select,input[type=number],input[type=date],input[type=time],button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px}
 button{cursor:pointer;font-weight:600}
 button[aria-pressed=true]{background:var(--brick);color:var(--on-brick);border-color:var(--brick)}
 :focus-visible{outline:3px solid var(--cold);outline-offset:2px}
@@ -505,6 +505,7 @@ body.druck{background:#fff}
   <a href="#heizflaechen"><b>Heizkörper und Heizkreise</b><small id="kz-heizflaechen"></small></a>
   <a href="#t-hb"><b>Hydraulischer Abgleich und Pumpe</b><small id="kz-hb"></small></a>
   <a href="#t-dhw"><b>Warmwasser und Zirkulation</b><small id="kz-dhw"></small></a>
+  <a href="#t-night"><b>Nachtabsenkung je Heizkreis</b><small id="kz-night"></small></a>
   <a href="#t-cold"><b>Auskühlen und Aufheizen</b><small id="kz-cold"></small></a>
   </div></div>
   <div><h3 class="lt">Neue Heizung</h3><div class="liste">

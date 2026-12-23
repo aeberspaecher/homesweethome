@@ -8,7 +8,7 @@ window.HILFE = (() => {
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 304: "304_stadthaus_1905", 305: "305_fertighaus_1975", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
-  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 415: "415_speicher_und_takten", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
+  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 403: "403_nachtabsenkung", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 415: "415_speicher_und_takten", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 621: "621_keller_und_sockel"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
@@ -247,6 +247,18 @@ const TOPICS = [
   <li><b>Was spart wie viel:</b> Jede Maßnahme allein gegen heute, der blaue Balken alle zusammen, die sich in 30 Jahren bezahlt machen.</li></ul>
   <p>Gas- und Strompreise gelten überall auf der Seite. Zirkulationspumpe und Heizstab rechnen mit dem Haushaltsstrom. Verluste in beheizten Räumen zählen im Winter als Heizwärme.</p>
   <p class="h-tip">Hintergrund in ${NB(430, "Trinkwarmwasser")}. Einen Sparduschkopf rechnen die ${L("hebel", "Kleinen Hebel")}.</p>`},
+{id: "night", g: "heizen", t: "Nachtabsenkung je Heizkreis", tool: "night", k: "nachtabschaltung heizkurve vorlauf offset uhrzeit zeitprogramm absenken abschalten wirtschaftlichkeit sparen", b: `
+  <p>Was spart es, einen Heizkreis nachts kühler zu fahren oder abzuschalten, und wird es morgens rechtzeitig warm?</p>
+  <ol><li>Wärmeerzeuger wählen und die Zeit eintragen, vorgegeben sind 22:30 bis 5:30 Uhr.</li>
+  <li>Hat das Haus noch keine Heizkörper, rechnet das Werkzeug mit einem Vorschlag. Besser vorher ${L("heizkoerper", "Heizkörper und Stränge eintragen")}.</li>
+  <li>Unter „Regelung und Preise“ steht, was Ihr Regler sonst noch kann: morgens den Vorlauf anheben und in sehr kalten Nächten durchheizen.</li></ol>
+  <h4>Lesen</h4>
+  <ul><li><b>Vorschlag:</b> die Stufe, die am meisten spart, ohne dass ein Raum zu kalt oder zu spät warm wird. Die Tabelle vergleicht alle Stufen bis zum Abschalten, auf Wunsch auch Ihren eigenen Wert.</li>
+  <li><b>„10 K kühler“:</b> Die Heizkurve dieses Heizkreises liegt nachts 10 K tiefer. Wie kühl die Räume werden, folgt aus Haus und Heizkörpern. Am Regler heißt das oft Absenkbetrieb. Manche Regler stellen stattdessen die Raumtemperatur ein, dort entspricht 1 K im Raum je nach Steilheit 2 bis 3 K im Vorlauf.</li>
+  <li><b>Kälteste Stunde:</b> die tiefste Raumtemperatur im ganzen Jahr. Unter 16 °C steigt das Schimmelrisiko.</li>
+  <li><b>Wieder warm:</b> wann alle Räume dieses Heizkreises wieder so warm sind wie ohne Absenkung, meist und an kühlen Tagen.</li>
+  <li><b>Fußbodenheizung:</b> Der Estrich heizt stundenlang nach. Darum sinkt die Temperatur kaum, und es wird wenig gespart.</li></ul>
+  <p class="h-tip">Wird es morgens zu spät warm, das Ende der Absenkung vorziehen. Hintergrund in ${NB(403, "Nachtabsenkung je Heizkreis")}.</p>`},
 {id: "cold", g: "heizen", t: "Auskühlen und Aufheizen", tool: "cold", k: "heizungsausfall frost nachtabsenkung zeitkonstante", b: `
   <p>Wie lange bleibt es warm, wenn die Heizung ausfällt? Und lohnt sich die Nachtabsenkung?</p>
   <ul><li><b>Draußen:</b> Temperatur Tag und Nacht, ohne Sonne.</li><li><b>Nachts absenken um, von, bis:</b> Ihre Nachtabsenkung.</li></ul>

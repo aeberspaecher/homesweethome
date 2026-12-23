@@ -453,7 +453,8 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
              internal_gains=3.0, radiant_fraction=0.5, shading=None, shading_threshold=200.0,
              night_ventilation=None, night_hours=(23, 6), night_threshold=23.0,
              setback=None, shutters=None, shutter_hours=(19, 7), schedule=None,
-             max_power=None, warmup_days=14, model=None, store_states=False, theta0=None, **model_options):
+             max_power=None, warmup_days=14, model=None, store_states=False, theta0=None, emitters=None,
+             **model_options):
     """Hourly simulation of a building over the climate data.
 
     Parameters
@@ -503,6 +504,10 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
         of the first hour (before the warm-up).
     store_states : bool
         Keep the temperatures of all nodes (`SimulationResult.states`).
+    emitters : object, optional
+        Heat emitters that cannot give any power at any time, such as `homesweethome.night_setback.CircuitEmitters`.
+        ``emitters.bounds(k, theta_air)`` returns the least and the largest power of every room in W for step k,
+        ``emitters.give(k, power)`` takes note of what the rooms got. Replaces `max_power`.
     **model_options
         Passed to `BuildingModel`.
 
@@ -618,7 +623,12 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
             T_free = y - GN @ np.linalg.solve(M, y[m.ia[N]])
             G = G0 - GN @ np.linalg.solve(M, G0[m.ia[N]])
         Gaa = G[m.ia]
-        P = _control(T_free[m.ia], Gaa, heated, th_h_k[k], cooled, th_c, p_max[k] if p_series else p_max)
+        if emitters is None:
+            P = _control(T_free[m.ia], Gaa, heated, th_h_k[k], cooled, th_c, p_max[k] if p_series else p_max)
+        else:
+            least, most = emitters.bounds(k, T[m.ia])
+            P = least + _control(T_free[m.ia] + Gaa @ least, Gaa, heated, th_h_k[k], cooled, th_c, most - least)
+            emitters.give(k, np.maximum(P, 0.0))
         T = T_free + G @ P if np.any(P) else T_free
         if step >= n_warm:
             out_air[k] = T[m.ia]
