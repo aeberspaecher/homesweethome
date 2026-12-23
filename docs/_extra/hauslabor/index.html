@@ -36,7 +36,7 @@ h2.lt{font-size:20px;margin-bottom:10px}
 .angaben{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:12px 16px;margin-bottom:14px;max-width:980px}
 .angaben label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}.angaben select,.angaben input{width:100%}
 .angaben .knoepfe{display:flex;flex-wrap:wrap;gap:8px;align-items:end;grid-column:span 2}@media(max-width:860px){.angaben .knoepfe{grid-column:auto}}
-#eingaben{background:var(--bg);border-top:0;padding-top:16px}#eigen-hint{color:var(--mute);font-size:14px;margin:0 0 10px}#eigen-hint:empty{display:none}
+#eingaben{background:var(--bg);border-top:0;padding-top:16px}#eigen-hint{margin:0 0 12px}#eigen-hint:empty{display:none}
 #eingaben .hl:last-child{margin-bottom:0}
 @media(min-width:861px){body[data-ort=umbauen] .top{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}.danach{grid-column:1/-1}.danach .liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.danach .liste a:nth-child(2){border-top:0}}
 /* on a phone the sliders come first, their effect stands in the small bar above them */
@@ -218,7 +218,6 @@ header .lang{display:none}#umbau-bild,body[data-ort=umbauen] #haus{display:none}
 @media(min-width:861px){.ansichten{left:0;top:0;bottom:0;width:170px;border-right:1px solid var(--line);padding-top:var(--kopf)}
 .ansichten a{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 18px}.ansichten a:hover{color:var(--ink)}.ansichten a[aria-current]::before{left:0;top:10px;bottom:10px;width:4px}
 body{padding-left:170px}}
-#haus-wahl{scroll-margin-top:36px}
 .start{margin:0;font-weight:600;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}.start a:not(.haupt){padding:10px 0}@media(min-width:861px){.kurzform{display:none}}
 .weiter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 18px;font-size:15px;color:var(--mute)}
 .guide{border:2px solid var(--brick);border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px;scroll-margin-top:70px}
@@ -279,7 +278,18 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 .hf-n{width:1.4em;align-self:end;line-height:40px;color:var(--mute)}
 .hf-b{display:inline-flex;gap:4px;margin-left:auto}
 @media(max-width:700px){.hf-s .hf-row[data-at]{border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0}.hf-row label{width:calc(50% - 5px)!important}}
-#quick-box{margin:0 0 12px}
+.karte{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px;margin:0 0 16px}.karte h3{margin:0 0 2px;font-size:20px}.karte p{margin:0;color:var(--mute);font-size:15px;line-height:1.45}
+.haeuser{list-style:none;padding:0;margin:0 0 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.haeuser li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:4px 12px;border-top:1px solid var(--line)}.haeuser li:first-child{border-top:0}
+.haeuser label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 10px;align-items:center;min-height:56px;cursor:pointer;line-height:1.35}
+.haeuser input[type=radio]{width:20px;height:20px;margin:0;accent-color:var(--brick)}.haeuser b{display:block;font-weight:600;overflow-wrap:anywhere}.haeuser small{color:var(--mute);font-size:14px}
+.haeuser .akt{grid-column:1/-1;padding:2px 0 10px 34px}.haeuser .akt p{margin:0 0 8px;font-size:15px}.haeuser .akt .ws-btns{margin:0}
+.haeuser input[type=text]{font:inherit;width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:4px 0 8px;background:var(--bg);color:var(--ink)}
+.mehr{width:44px;padding:0;font-size:20px}
+#haeuser h3{margin:20px 0 8px}#haeuser .py-status:empty{display:none}
+.neu-haus{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin:0 0 22px}
+#quick-box{margin:0;border:0}#quick-box>summary{display:inline-flex;align-items:center;list-style:none;min-height:44px;padding:6px 14px;border-radius:8px;background:var(--brick);color:var(--on-brick);font-size:16px;font-weight:600}#quick-box>summary::-webkit-details-marker{display:none}
+#quick-box[open]{flex:1 1 100%}#quick-box .hl-body{padding:12px 0 0}
 #quick-box .ws-top{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 #zu-box[hidden]{display:none}
 .tool h3{font-size:17px;margin:0 0 6px;color:var(--mute)}
@@ -377,7 +387,7 @@ body.druck{background:#fff}
 </style>
 </head>
 <body>
-<div class="kopf"><a id="zurueck" href="#haus" hidden></a><a class="hier" id="hier" href="#haus-wahl" title="Zur Hausauswahl"><b></b><span></span></a><a class="h-nav" href="hilfe.html" data-hilfe="" aria-label="Hilfe">?<span>&nbsp;Hilfe</span></a></div>
+<div class="kopf"><a id="zurueck" href="#haus" hidden></a><a class="hier" id="hier" href="#haeuser" title="Haus wechseln"><b></b><span></span></a><a class="h-nav" href="hilfe.html" data-hilfe="" aria-label="Hilfe">?<span>&nbsp;Hilfe</span></a></div>
 <nav class="ansichten" aria-label="Ansichten">
 <a href="#haus" data-ansicht="haus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v11h14V10M10 21v-6h4v6"/></svg>Haus</a>
 <a href="#umbauen" data-ansicht="umbauen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Umbauen</a>
@@ -393,23 +403,14 @@ body.druck{background:#fff}
 
 <main id="main" tabindex="-1">
 <section class="band" id="eingaben" data-seite="haus"><div class="wrap">
-  <h2>Welches Haus?</h2>
+  <h2>Ihr Haus</h2>
+  <div class="karte"><h3 id="hk-name"></h3><p id="hk-was"></p><p id="hk-stand" role="status"></p>
+    <div class="ws-btns" style="margin-bottom:0"><a class="knopf" href="#haeuser">Haus wechseln oder anlegen</a><button type="button" id="hk-sichern">Als Datei sichern</button><button type="button" id="hk-kopie">Kopieren und anpassen</button></div></div>
+  <div class="guide" id="weiter-haus" role="status" tabindex="-1" hidden></div>
   <div class="angaben">
-    <div><label for="haus-wahl">Haus</label><select id="haus-wahl"></select></div>
     <div><label for="heizung">Heizung heute</label><select id="heizung" data-wahl="heat"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
     <div><label for="klima">Klimajahr</label><select id="klima" data-wahl="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select></div>
   </div>
-  <div class="guide" id="weiter-haus" role="status" tabindex="-1" hidden></div>
-  <p class="hint" id="eigen-hint" role="status"></p>
-  <div class="load" id="weg-box" hidden><button type="button" id="weg">Dieses Haus löschen</button></div>
-  <div class="load" id="weg-frage" role="group" aria-labelledby="weg-text" hidden><span id="weg-text" style="flex:1 1 100%"></span>
-    <button type="button" id="weg-ja">Endgültig löschen</button><button type="button" id="weg-nein">Abbrechen</button></div>
-  <details class="hl" id="quick-box"><summary>Eigenes Haus in zwei Minuten anlegen <span>· oder eine Datei öffnen</span></summary><div class="hl-body">
-    <div id="quick-form"></div>
-    <div class="load" style="margin-top:16px"><input type="file" id="eigen-datei" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
-    <button type="button" id="eigen-laden">Gebäudedatei öffnen</button>
-    <span class="hint">YAML oder JSON, siehe <a href="#editor">Gebäudedatei</a>. Sie verlässt Ihr Gerät nicht.</span></div>
-  </div></details>
   <details class="hl" id="preise"><summary>Energiepreise <span id="preise-sum"></span></summary><div class="hl-body">
   <p class="note" style="margin:0 0 8px">Sie gelten für alle Rechnungen.</p>
   <div class="angaben">
@@ -491,7 +492,7 @@ body.druck{background:#fff}
 <section class="band" id="heizen" data-seite="heizen"><div class="wrap">
   <h2>Heizung</h2>
   <p class="lede">Alles zur Heizung an einer Stelle: wie sie heute läuft, was eine neue bringt und das Ganze als eigenes PDF, etwa für den Heizungsbauer.</p>
-  <p class="warn" id="hu-missing" hidden>Zu diesem Haus fehlt die Gebäudedatei. Bitte öffnen Sie die YAML-Datei unter <a href="#quick-box">Haus</a> neu, dann lässt sich die Heizung rechnen.</p>
+  <p class="warn" id="hu-missing" hidden>Zu diesem Haus fehlt die Gebäudedatei. Bitte öffnen Sie die YAML-Datei unter <a href="#haeuser">Häuser</a> neu, dann lässt sich die Heizung rechnen.</p>
   <div class="angaben"><div><label for="heizung-h">Heizung heute</label><select id="heizung-h" data-wahl="heat"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
     <div class="knoepfe"><a class="knopf" href="#hf-box">Heizkörper und Stränge eintragen</a><a class="knopf" href="#preise">Energiepreise</a></div></div>
   <div id="hu-now"></div>
@@ -652,11 +653,31 @@ body.druck{background:#fff}
   <p class="weiter"><span>Raum für Raum gerechnet:</span><button type="button" data-go="heat">Heizungen im Vergleich</button><button type="button" data-go="plan">Sanierungsfahrplan</button></p>
 </div></section>
 
+<section class="band" id="haeuser" data-seite="haeuser"><div class="wrap">
+  <h2>Häuser</h2>
+  <p id="eigen-hint" role="status"></p>
+  <p class="py-status" aria-live="polite"></p>
+  <h3>Meine Häuser</h3>
+  <ul class="haeuser" id="haeuser-eigene"></ul>
+  <p class="note" id="haeuser-leer">Noch keines. Legen Sie eines aus wenigen Angaben an, öffnen Sie eine Datei, oder kopieren Sie ein Beispielhaus und ändern es.</p>
+  <div class="neu-haus">
+    <details class="hl" id="quick-box"><summary>+ Neues Haus</summary><div class="hl-body"><div id="quick-form"></div></div></details>
+    <input type="file" id="eigen-datei" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
+    <button type="button" id="eigen-laden">Datei öffnen</button>
+  </div>
+  <h3>Beispielhäuser</h3>
+  <p class="note">Zum Ausprobieren. Sie bleiben, wie sie sind, eine Kopie gehört Ihnen.</p>
+  <ul class="haeuser" id="haeuser-beispiele"></ul>
+  <p class="note">Eigene Häuser speichert dieser Browser von selbst, nur auf diesem Gerät. Als Datei gesichert, lassen sie sich auf einem anderen Gerät öffnen. Regler, Varianten und die Angaben in den Formularen stehen nicht in der Datei. <a href="hilfe.html#speichern" data-hilfe="speichern">Mehr dazu</a></p>
+</div></section>
+
 <section class="band" id="editor" data-seite="editor"><div class="wrap">
   <h2>Gebäudedatei bearbeiten</h2>
-  <p class="lede">Die ganze Hausbeschreibung im Format der Bibliothek (YAML oder JSON): Räume, Bauteile, Flächen, Standort, Heizung. <a href="../gebaeudedatei.html" target="_blank">Alle Angaben erklärt</a>. Ändern, rechnen, und das Haus ist ausgewählt, mit Heizlast je Raum, Stundensimulation, Aufbauten und Feuchteprüfung. Vorlage: <select id="ed-bsp" aria-label="Beispielhaus als Vorlage" style="min-height:36px"><option value="">Beispiel wählen …</option></select></p>
+  <p class="lede">Die ganze Hausbeschreibung im Format der Bibliothek (YAML oder JSON): Räume, Bauteile, Flächen, Standort, Heizung. <a href="../gebaeudedatei.html" target="_blank">Alle Angaben erklärt</a>. Ändern und rechnen: Ein eigenes Haus wird dabei aktualisiert, aus einem Beispielhaus wird Ihr eigenes.</p>
+  <p class="conf" id="ed-haus"></p>
+  <p class="load" id="ed-entwurf" hidden><span class="hint">Der Text ist geändert, aber noch nicht gerechnet. Bis dahin gilt das Haus wie zuvor.</span><button type="button" id="ed-weg">Änderungen verwerfen</button></p>
   <div class="ed"><pre id="ed-farben" aria-hidden="true"></pre><textarea id="ed-text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Gebäudebeschreibung"></textarea></div>
-  <div class="ws-btns"><button type="button" id="ed-run">Rechnen</button><button type="button" id="ed-dl">YAML herunterladen</button><button type="button" id="ed-json">Ergebnis als JSON speichern</button></div>
+  <div class="ws-btns"><button type="button" id="ed-run">Rechnen</button><button type="button" id="ed-dl">Text als Datei sichern</button><button type="button" id="ed-json">Ergebnis als JSON sichern</button></div>
   <p class="py-status"></p>
   <p class="warn" id="ed-warn"></p>
 </div></section>
@@ -782,12 +803,10 @@ function addHouse(h) {
   return key;
 }
 function ownHouses() { try { return JSON.parse(localStorage.getItem("hauslabor-eigen")) || {}; } catch (e) { return {}; } }
-for (const h of Object.values(ownHouses())) if (validHouse(h)) addHouse(h);
-function fillHouses() {
-  $("haus-wahl").innerHTML = Object.entries(H).map(([k, h]) => `<option value="${esc(k)}">${esc(h.label)}</option>`).join("");
-}
+// RAW: own houses as stored, with the whole result and the text of the building file; H has what the page draws
+const RAW = {}, drafts = {};      // drafts: text of the editor that is not computed yet, per house
+for (const h of Object.values(ownHouses())) if (validHouse(h)) RAW[addHouse(h)] = h;
 
-fillHouses();
 $("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" id="pre-${i}" aria-pressed="false">${p.name}</button>`).join("");
 $("sliders").innerHTML = [...GROUPS.map(g => ({...g, unit: "W/m²K", d: 2, hint: ""})), ...EXTRA].map(g =>
   `<div class="row" id="r-${g.k}"><label for="s-${g.k}">${g.name}${g.unit === "W/m²K" ? " (U)" : ""}</label><output id="v-${g.k}"></output>
@@ -1186,77 +1205,201 @@ function freeName(name) {
   for (let i = 2; taken(label); i++) label = cut(` (${i})`);
   return label;
 }
-// Room temperatures and the factor from the bills belong to the building: a rebuilt house keeps them.
-function inherit(from, to) {
-  for (const k of ["hauslabor-raumtemp", "hauslabor-abgleich"]) try {
-    const all = JSON.parse(localStorage.getItem(k)) || {};
-    if (from in all) { all[to] = all[from]; localStorage.setItem(k, JSON.stringify(all)); }
-  } catch (e) {}
+// ---- what the browser keeps per house. A new entry goes into this list, then it is copied, renamed and deleted with the house.
+const PER_HOUSE = ["-eigen", "-varianten", "-raumtemp", "-abgleich", "-werkzeuge", "-regler", "-sicherung"];
+function perHouse(name) { try { return JSON.parse(localStorage.getItem(name)) || {}; } catch (e) { return {}; } }
+function putPerHouse(name, key, value) {
+  const all = perHouse(name);
+  if (value === undefined) delete all[key]; else all[key] = value;
+  try { localStorage.setItem(name, JSON.stringify(all)); return true; } catch (e) { return false; }
 }
-// Remove an own house with everything stored under its key, also from the stores of the
-// page's former name (see the top), which would otherwise keep a copy. False if the
-// browser refused to write.
-function deleteOwn(key) {
-  try {
-    for (const page of ["hauslabor", "hausregler"]) for (const k of ["-eigen", "-varianten", "-raumtemp", "-abgleich", "-werkzeuge"]) {
-      const text = localStorage.getItem(page + k);
-      if (text === null) continue;
-      let all = null;
-      try { all = JSON.parse(text); } catch (e) {}
-      if (!all || !(key in all)) continue;
-      delete all[key];
-      localStorage.setItem(page + k, JSON.stringify(all));
-    }
-  } catch (e) { return false; }
-  delete H[key];
-  lastResult = null;
+// a house takes over entries of another one
+function inherit(from, to, what) {
+  for (const k of what) { const v = perHouse("hauslabor" + k)[from]; if (v !== undefined) putPerHouse("hauslabor" + k, to, v); }
+}
+// Take the entries of a house out of every store, or move them to the key `to`. Also in the stores of the page's
+// former name (see the top), which would otherwise keep a copy. False if the browser refused to write.
+function moveOwn(key, to) {
+  for (const page of ["hauslabor", "hausregler"]) for (const k of PER_HOUSE) {
+    const v = perHouse(page + k)[key];
+    if (v === undefined) continue;
+    if (to && !putPerHouse(page + k, to, v)) return false;
+    if (!putPerHouse(page + k, key)) return false;
+  }
   return true;
 }
-function askDelete(open) {
-  const own = !!H[s.house].own;
-  $("weg-box").hidden = !own || open;
-  $("weg-frage").hidden = !own || !open;
+function deleteOwn(key) {
+  if (!moveOwn(key)) return false;
+  try { localStorage.removeItem("hauslabor-yaml"); } catch (e) {}      // last text of the editor in former versions
+  delete H[key]; delete RAW[key]; delete drafts[key];
+  return true;
 }
-let shown = null;     // what the last showHouse did: {key, from, before (its settings), updated, stored}
-function showHouse(h, {name, fresh, start, rebuilt} = {}) {
-  const from = s.house, before = clone(s);
-  if (fresh || name) h.label = freeName(name || String(h.label || "Eigenes Haus"));
-  if (h.source && typeof h.source === "object") h.source.name = h.label;
-  if (start) h.start = start;
-  const updated = "eigen:" + String(h.label || "Eigenes Haus").slice(0, 60) in H;
-  const key = addHouse(h);
-  if (!start && updated && ownHouses()[key]?.start) { h.start = ownHouses()[key].start; addHouse(h); }
-  shown = {key, from, before, updated, stored: storeOwn(key, h)};
-  if (rebuilt && from !== key) inherit(from, key);
-  fillHouses();
+// the building file with another name in it
+function named(text, h) {
+  const line = "name: " + JSON.stringify(h.label), old = text.match(/^name:.*$/m);
+  if (text.trim().startsWith("{") || old && /^name:\s*([>|]|$)/.test(old[0])) return JSON.stringify(h.source, null, 1);
+  return old ? text.replace(old[0], () => line) : line + "\n" + text;
+}
+function relabel(h, label) {
+  if (h.label === label) return;
+  h.label = label;
+  if (h.source && typeof h.source === "object") h.source.name = label;
+  if (h.text) h.text = named(h.text, h);
+}
+function renameOwn(key, name) {
+  name = name.trim().slice(0, 60).trim();
+  if (!name || name === houseName(H[key])) return key;
+  const h = clone(RAW[key]), to = "eigen:" + freeName(name), selected = s.house === key;
+  relabel(h, to.slice(6));
+  if (!storeOwn(to, h)) return null;                                    // first the new one, then the old one goes
+  putPerHouse("hauslabor-eigen", key);
+  moveOwn(key, to);
+  addHouse(h); RAW[to] = h;
+  if (key in drafts) { drafts[to] = drafts[key]; delete drafts[key]; }
+  delete H[key]; delete RAW[key];
+  if (selected) selectHouse(to);
+  return to;
+}
+// A copy with all settings. An example is computed once more, so that the copy is a full own house.
+async function copyHouse(key) {
+  const name = houseName(H[key]).slice(0, 50).trim() + " Kopie";
+  if (RAW[key]) return showHouse(clone(RAW[key]), {name, copyOf: key});
+  return analyseText((await bundle()).yaml[key], {name, copyOf: key});
+}
+
+// ---- the building file of a house, and a file of it ------------------------------------------------------------
+async function textOf(key) {
+  if (!H[key].own) return (await bundle()).yaml[key] ?? "";
+  const h = RAW[key];
+  return h.text || (h.source ? JSON.stringify(h.source, null, 1) : "");
+}
+const fileName = key => houseName(H[key]).toLowerCase().replace(/[äöüß]/g, c => ({ä: "ae", ö: "oe", ü: "ue", ß: "ss"})[c]).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "haus";
+function saveText(key, text) { download(fileName(key) + (text.trim().startsWith("{") ? ".json" : ".yaml"), text, "text/yaml"); }
+async function saveHouse(key) {
+  const text = await textOf(key);
+  if (text) saveText(key, text); else download(fileName(key) + ".json", JSON.stringify(RAW[key]), "application/json");
+  if (H[key].own) { putPerHouse("hauslabor-sicherung", key, new Date().toISOString().slice(0, 10)); drawHouses(); }
+}
+const savedOn = key => { const d = perHouse("hauslabor-sicherung")[key]; return typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d) ? d.split("-").reverse().join(".") : null; };
+
+// ---- the page of the houses, and the card of the selected one --------------------------------------------------
+let act = {key: null, mode: null};       // the row that is open: its menu, renaming or the question before deleting
+function houseRow(key) {
+  const h = H[key], name = esc(houseName(h)), d = savedOn(key), on = act.key === key ? act.mode : null, k = esc(key);
+  const n = (variants()[key] || []).length;
+  const more = !on ? "" : `<div class="akt">${on === "rename" ? `<label for="hn-name" style="display:block;min-height:0">Name</label><input type="text" id="hn-name" maxlength="60" value="${name}"><div class="ws-btns"><button type="button" class="haupt" data-h="name">Namen speichern</button><button type="button" data-h="menu">Abbrechen</button></div>`
+    : on === "delete" ? `<p>„${name}“ löschen? ${n ? `${n === 1 ? "Eine gespeicherte Variante" : n + " gespeicherte Varianten"} und die Einstellungen zu diesem Haus gehen` : "Die Einstellungen zu diesem Haus gehen"} mit verloren.${d ? "" : " Es ist nicht als Datei gesichert."}</p><div class="ws-btns"><button type="button" data-h="gone">Endgültig löschen</button><button type="button" data-h="menu">Abbrechen</button></div>`
+    : `<div class="ws-btns"><button type="button" data-h="rename">Umbenennen</button><button type="button" data-h="copy">Kopieren</button><button type="button" data-h="save">Als Datei sichern</button><button type="button" data-h="delete">Löschen</button></div>`}</div>`;
+  return `<li data-key="${k}"><label><input type="radio" name="haus" value="${k}"${s.house === key ? " checked" : ""}><span><b>${name}</b><small>${fmt(h.area)} m²${h.own ? d ? ` · gesichert am ${d}` : " · nicht als Datei gesichert" : h.year ? ` · Baujahr ${h.year}` : ""}</small></span></label>${h.own
+    ? `<button type="button" class="mehr" data-h="menu" aria-expanded="${!!on}" aria-label="Mehr zu ${name}">⋯</button>` : `<button type="button" data-h="copy" aria-label="${name} kopieren">Kopieren</button>`}${more}</li>`;
+}
+function drawHouses() {
+  const h = H[s.house], own = Object.keys(H).filter(k => H[k].own).sort((a, b) => houseName(H[a]).localeCompare(houseName(H[b]), "de")), d = savedOn(s.house);
+  $("hk-name").textContent = houseName(h);
+  $("hk-was").textContent = `${h.own ? "Eigenes Haus" : "Beispielhaus"} · ${fmt(h.area)} m² · Heizlast ${fmt(h.phi_HL / 1000, 1)} kW`;
+  $("hk-stand").textContent = !h.own ? "Zum Anpassen legen Sie eine Kopie an." : !ownHouses()[s.house] ? "Der Browser konnte es nicht speichern. Bitte als Datei sichern."
+    : `In diesem Browser gespeichert, ${d ? `als Datei gesichert am ${d}` : "noch nicht als Datei gesichert"}`;
+  $("hk-sichern").hidden = !h.own; $("hk-kopie").hidden = !!h.own;
+  $("haeuser-eigene").innerHTML = own.map(houseRow).join("");
+  $("haeuser-eigene").hidden = !own.length; $("haeuser-leer").hidden = !!own.length;
+  $("haeuser-beispiele").innerHTML = Object.keys(H).filter(k => !H[k].own).map(houseRow).join("");
+}
+function openRow(key, mode) {
+  act = {key: mode ? key : null, mode}; drawHouses();
+  const row = [...document.querySelectorAll(".haeuser li")].find(li => li.dataset.key === key), el = mode === "rename" ? $("hn-name") : row?.querySelector(mode ? ".akt button" : ".mehr");
+  el?.focus();
+  if (mode === "rename") el?.select();
+}
+const say = html => { $("eigen-hint").innerHTML = html; };
+let copying = false;
+async function copyRow(key) {
+  if (copying) return;
+  copying = true; say("");
+  try {
+    const name = houseName(H[key]), to = await copyHouse(key);
+    if (!to) return;                                                    // analyseText has said why
+    say(`„${esc(name)}“ ist kopiert und die Kopie ausgewählt. Wie soll sie heißen?`);
+    openRow(to, "rename");
+  } catch (e) { pyStatus(""); say(`Das Kopieren ging nicht: ${esc(e.message)}`); }
+  finally { copying = false; }
+}
+const chosen = key => say(`„${esc(houseName(H[key]))}“ ist ausgewählt. <a href="#haus">Zum Haus</a>`);
+$("haeuser").addEventListener("change", e => { if (e.target.name === "haus") { const key = e.target.value; act = {}; selectHouse(key); chosen(key); document.querySelector("input[name=haus]:checked").focus(); } });
+$("haeuser").addEventListener("keydown", e => {
+  if (e.target.id === "hn-name" && e.key === "Enter") { e.preventDefault(); $("haeuser").querySelector("[data-h=name]").click(); }
+  if (e.key === "Escape" && act.mode) openRow(act.key, null);
+});
+$("haeuser").addEventListener("click", async e => {
+  const what = e.target.dataset.h, key = e.target.closest("li")?.dataset.key;
+  if (!what || !key) return;
+  if (what === "menu") openRow(key, act.key === key && act.mode === "menu" ? null : "menu");
+  if (what === "rename" || what === "delete") { say(""); openRow(key, what); }
+  if (what === "save") { await saveHouse(key); say(`„${esc(houseName(H[key]))}“ ist als Datei gesichert.`); }
+  if (what === "copy") copyRow(key);
+  if (what === "name") {
+    const old = houseName(H[key]), to = renameOwn(key, $("hn-name").value);
+    if (!to) { say("Der Browser lässt das Umbenennen nicht zu."); return; }
+    openRow(to, null);
+    say(to === key ? "" : `„${esc(old)}“ heißt jetzt „${esc(houseName(H[to]))}“.`);
+  }
+  if (what === "gone") {
+    const name = houseName(H[key]);
+    if (!deleteOwn(key)) { say("Der Browser lässt das Löschen nicht zu."); return; }
+    act = {};
+    if (s.house === key) selectHouse(Object.keys(H).find(k => H[k].own) || "einfamilienhaus_1965"); else drawHouses();
+    say(`„${esc(name)}“ ist gelöscht. Ausgewählt ist „${esc(houseName(H[s.house]))}“.`);
+    document.querySelector("input[name=haus]:checked").focus();
+  }
+});
+$("hk-sichern").addEventListener("click", () => saveHouse(s.house));
+$("hk-kopie").addEventListener("click", () => { window.ANSICHT.open("haeuser"); copyRow(s.house); });
+
+// ---- a computed house comes in -----------------------------------------------
+let shown = null;     // what the last showHouse did: {key, from, updated, stored, notes}
+// opt.fresh: a new house, never in place of one with the same name; opt.name: its name; opt.edit: from the editor, only the
+// selected house may be replaced; opt.start: heating and flow temperature to begin with; opt.rebuilt: the selected
+// house after works; opt.copyOf: a copy of that house with its settings
+function showHouse(h, {name, fresh, edit, start, rebuilt, copyOf} = {}) {
+  const from = s.house, label = String(h.label || "Eigenes Haus").slice(0, 60);
+  if (edit) { fresh = !(H[from].own && label === houseName(H[from])); rebuilt = true; }
+  if (typeof h.text !== "string") delete h.text;
+  relabel(h, fresh || name ? freeName(name || label) : label);
+  const key = "eigen:" + h.label, updated = key in H;
+  if (start) h.start = start; else if (updated && RAW[key]?.start) h.start = RAW[key].start;
+  addHouse(h); RAW[key] = h;
+  const stored = storeOwn(key, h);
+  putPerHouse("hauslabor-sicherung", key);
+  if (copyOf) inherit(copyOf, key, PER_HOUSE.filter(k => k !== "-eigen" && k !== "-sicherung"));
+  // room temperatures and the factor from the bills belong to the building: a rebuilt house keeps them
+  else if (rebuilt && from !== key) inherit(from, key, ["-raumtemp", "-abgleich"]);
   drawnPlan = null;
-  selectHouse(key);
-  $("eigen-hint").textContent = `${H[key].label} geladen: ${fmt(H[key].area)} m², Heizlast ${fmt(H[key].phi_HL / 1000, 1)} kW.`
-    + (H[key].Q_ref ? "" : " Ohne Referenzsimulation: Heizwärme nicht kalibriert.");
+  if (updated) delete drafts[key];
+  selectHouse(key, !copyOf);
+  shown = {key, from, updated, stored, notes: H[key].Q_ref ? "" : "Ohne Referenzsimulation: Die Heizwärme ist nicht kalibriert."};
   return key;
 }
 // After a house was taken over: what happened, and one highlighted next step. `next`: {why, go, label};
 // the house before stays one tap away.
 function guideHouse(next, note = "") {
-  const {key, from, updated, stored} = shown, name = esc(houseName(H[key])), file = !!H[key].source, box = $("weiter-haus");
+  const {key, from, updated, stored, notes} = shown, name = esc(houseName(H[key])), file = !!H[key].source, box = $("weiter-haus");
   box.innerHTML = `<b>✓ ${updated ? `„${name}“ ist aktualisiert.` : `„${name}“ ist jetzt Ihr ausgewähltes Haus.`}</b>
-    <p>Alles auf dieser Seite rechnet damit. ${stored ? "Es ist in diesem Browser gespeichert." : "<b>Der Browser konnte es nicht speichern.</b> Nach dem Schließen der Seite ist es weg, sichern Sie vorher die Gebäudedatei."}${from !== key && H[from] ? ` „${esc(houseName(H[from]))}“ bleibt unverändert in der Auswahl.` : ""}</p>
-    ${note ? `<p>${note}</p>` : ""}${file ? `<p><b>Nächster Schritt:</b> ${next.why}</p>` : "<p>In dieser Datei fehlt die Gebäudebeschreibung. Die Regler gehen, Fahrplan, Fragen und Bericht nicht.</p>"}
-    <div class="ws-btns">${file ? `<button type="button" class="haupt" data-go="${next.go}"${next.run ? " data-now" : ""}>${next.label}</button><button type="button" data-w="dl">Gebäudedatei herunterladen</button>` : ""}${from !== key && H[from] ? `<button type="button" data-w="back">Zurück zum vorigen Haus</button>` : ""}</div>`;
+    <p>Alles auf dieser Seite rechnet damit. ${stored ? "Es ist in diesem Browser gespeichert." : "<b>Der Browser konnte es nicht speichern.</b> Nach dem Schließen der Seite ist es weg, sichern Sie es vorher als Datei."}${from !== key && H[from] ? ` „${esc(houseName(H[from]))}“ bleibt unverändert unter <a href="#haeuser">Häuser</a>.` : ""}</p>
+    ${note ? `<p>${note}</p>` : ""}${notes ? `<p>${notes}</p>` : ""}${file ? `<p><b>Nächster Schritt:</b> ${next.why}</p>` : "<p>In dieser Datei fehlt die Gebäudebeschreibung. Die Regler gehen, Fahrplan, Fragen und Bericht nicht.</p>"}
+    <div class="ws-btns">${file ? `<button type="button" class="haupt" data-go="${next.go}"${next.run ? " data-now" : ""}>${next.label}</button><button type="button" data-w="dl">Als Datei sichern</button>` : ""}${from !== key && H[from] ? `<button type="button" data-w="back">Zurück zum vorigen Haus</button>` : ""}</div>`;
   box.hidden = false;
   window.ANSICHT.open("weiter-haus");
   box.focus({preventScroll: true});
 }
 $("weiter-haus").addEventListener("click", e => {
   const w = e.target.dataset.w;
-  if (w === "dl") $("ed-dl").click();
-  if (w === "back") { const {from, before} = shown; selectHouse(from); s = clone(before); base.heat = s.heat; ref = model(base); render(); $("haus-wahl").focus(); }
+  if (w === "dl") saveHouse(s.house);
+  if (w === "back") { selectHouse(shown.from); $("main").focus({preventScroll: true}); }
 });
 const NEXT_PLAN = {go: "plan", label: "Sanierungsfahrplan rechnen", why: "Der Sanierungsfahrplan zeigt, welche Maßnahmen sich bei diesem Haus lohnen."};
 // After a U-value went to the sliders only: say so, and offer to keep it as a variant.
 function guideSliders(box, what) {
-  box.innerHTML = `<b>✓ ${what}</b><p>Heizlast, Heizwärme und Kosten rechnen jetzt damit. Die Gebäudedatei bleibt unverändert, und beim Wechsel des Hauses geht der Wert verloren.</p>
-    <p><b>Nächster Schritt:</b> Speichern Sie die Einstellung als Variante, dann bleibt sie erhalten.</p>
+  box.innerHTML = `<b>✓ ${what}</b><p>Heizlast, Heizwärme und Kosten rechnen jetzt damit. Die Gebäudedatei bleibt unverändert.</p>
+    <p><b>Nächster Schritt:</b> Speichern Sie die Einstellung als Variante, dann lässt sie sich mit anderen vergleichen.</p>
     <div class="ws-btns"><button type="button" class="haupt" data-w="keep">Als Variante speichern</button><button type="button" data-w="top">Wirkung ansehen</button></div>`;
   box.hidden = false;
   box.onclick = e => {
@@ -1268,38 +1411,23 @@ function guideSliders(box, what) {
       : `<b>Der Browser konnte die Variante nicht speichern.</b>`;
   };
 }
-let lastResult = null, askedHouse = null;   // askedHouse: the house the delete button stands for
-// opt.fresh: a new house, never in place of one with the same name; opt.name: its name;
-// opt.start: heating and flow temperature to begin with; opt.rebuilt: the selected house after works
 async function analyseText(text, opt = {}) {
   $("ed-warn").textContent = "";
   let h = null;
   try { h = JSON.parse(text); } catch (e) {}
-  if (h && h.format && validHouse(h)) {
-    lastResult = h;
-    const key = showHouse(h, opt);
-    if (H[key].source) $("ed-text").value = JSON.stringify(h.source, null, 1);
-    return key;
-  }
+  if (h && h.format && validHouse(h)) return showHouse(h, opt);
   const hb = await python();
   pyStatus("Rechne Heizlast, Feuchte und die Stundensimulation in drei Klimajahren (etwa 10 s) …");
   await paint();
   const out = JSON.parse(hb.analyse(text));
   pyStatus("");
-  if (out.error) { $("ed-warn").textContent = "Fehler: " + out.error; $("eigen-hint").textContent = "Fehler: " + out.error; return null; }
-  if (out.warnings && out.warnings.length) $("ed-warn").textContent = "Hinweise:\n" + out.warnings.join("\n");
-  lastResult = out;
-  const label = out.label, key = showHouse(out, opt);
-  if (out.warnings && out.warnings.length)
-    $("eigen-hint").innerHTML = esc($("eigen-hint").textContent) + ` <b>${out.warnings.length === 1 ? "Ein Hinweis" : out.warnings.length + " Hinweise"} zur Datei</b> unter <a href="#editor">Gebäudedatei</a>.`;
-  if (out.label !== label) {          // the text in the editor carries the new name, too
-    const line = "name: " + JSON.stringify(out.label);
-    if (/^name:.*$/m.test(text)) text = text.replace(/^name:.*$/m, () => line);
-    else if (!text.trim().startsWith("{")) text = line + "\n" + text;
-    else text = JSON.stringify(out.source, null, 1);
-    $("ed-text").value = text;
+  if (out.error) { $("ed-warn").textContent = "Fehler: " + out.error; say("Fehler: " + esc(out.error)); return null; }
+  out.text = text;
+  const key = showHouse(out, opt), w = out.warnings || [];
+  if (w.length) {
+    $("ed-warn").textContent = "Hinweise:\n" + w.join("\n");
+    shown.notes += ` <b>${w.length === 1 ? "Ein Hinweis" : w.length + " Hinweise"} zur Datei</b> unter <a href="#editor">Gebäudedatei</a>.`;
   }
-  try { localStorage.setItem("hauslabor-yaml", text); } catch (e) {}
   return key;
 }
 function download(name, text, type) {
@@ -1693,7 +1821,7 @@ function drawVariants() {
       <td>${fmt(e.eur)} €</td><td>${fmt(e.co2, 1)} t</td><td>${i == null ? "" : `<button type="button" data-v="load" data-i="${i}">Laden</button> <button type="button" data-v="del" data-i="${i}" aria-label="Variante löschen">✕</button>`}</td></tr>`;
   };
   $("v-table").innerHTML = `<tr><th>Variante</th><th>Heizlast</th><th>Heizwärme</th><th>Endenergie</th><th>Kosten/Jahr</th><th>CO₂/Jahr</th><th></th></tr>`
-    + row("Bestand", {...base, heat: "gas"}) + row("Aktuelle Einstellung", s) + list.map((v, i) => row(v.name, {...base, ...v.s}, i)).join("");
+    + row("Bestand", {...base, heat: "gas"}) + row("Aktuelle Einstellung", s) + list.map((v, i) => row(v.name, {...base, ...v.s, house: s.house}, i)).join("");
 }
 function saveVariant() {
   const all = variants(), list = all[s.house] = all[s.house] || [];
@@ -1997,7 +2125,7 @@ function drawConfig() {
   bar.querySelector("b").textContent = name;
   bar.querySelector("span").textContent = `· ${what}`;
   bar.classList.toggle("neu", d.length > 0);
-  bar.setAttribute("aria-label", `${name} · ${what}, zur Hausauswahl`);
+  bar.setAttribute("aria-label", `${name} · ${what}, Haus wechseln`);
 }
 function render() {
   for (const g of [...GROUPS, ...EXTRA]) {
@@ -2009,8 +2137,6 @@ function render() {
   $("s-nb").max = Math.max(sides, 1);
   $("wrg").checked = s.wrg;
   for (const el of document.querySelectorAll("[data-wahl]")) el.value = s[el.dataset.wahl] || "mittel";
-  $("haus-wahl").value = s.house;
-  if (askedHouse !== s.house) { askedHouse = s.house; askDelete(false); }
   const m = model(s), k = calib(s);
   const e = energy(s, m, k), e0 = energy(base, ref, k);
   const pct = (a, b) => b ? (a < b ? "−" : "+") + fmt(Math.abs(100 * (a / b - 1))) + " % zum Bestand" : "";
@@ -2049,7 +2175,8 @@ function render() {
   drawVariants();
   if (wsHouse !== s.house) { wsHouse = s.house; wsFill(); if (wsActive) wsOpen(); }
   PRESETS.forEach((p, i) => $("pre-" + i).setAttribute("aria-pressed", String(s.preset === i)));
-  try { localStorage.setItem("hauslabor", JSON.stringify(s)); } catch (e) {}
+  try { localStorage.setItem("hauslabor", JSON.stringify({...s, heute: base.heat})); } catch (e) {}
+  keepSliders();
   window.claude?.hot?.snapshot?.(() => s);
   window.HL?.onRender?.();
   window.HL?.on3d?.();
@@ -2070,8 +2197,8 @@ function start(saved) {
   if (!st && location.hash.startsWith("#s=")) { try { const x = JSON.parse(decodeURIComponent(location.hash.slice(3))); if (x && H[x.house]) st = x; } catch (e) {} }
   if (!st) { try { const x = JSON.parse(localStorage.getItem("hauslabor")); if (x && H[x.house]) st = x; } catch (e) {} }
   const key = st ? st.house : "einfamilienhaus_1965";
-  base = defaults(key); ref = model(base);
-  s = st ? {...base, ...st} : {...base, preset: 0};
+  setSliders(key, st);
+  drawHouses();
   render();
 }
 
@@ -2085,35 +2212,48 @@ for (const el of document.querySelectorAll("[data-wahl]")) el.addEventListener("
   render();
   if (k === "heat") window.HL.onHeat?.();
 });
-function selectHouse(key) { const heat = H[key].start?.heat || s.heat; $("weiter-haus").hidden = $("weiter-ws").hidden = true; base = defaults(key); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); }
-$("weg").addEventListener("click", () => {
-  const n = (variants()[s.house] || []).length;
-  $("weg-text").textContent = `„${H[s.house].label.replace(/ \(eigenes\)$/, "")}“ löschen? `
-    + (n ? `${n === 1 ? "Eine gespeicherte Variante" : n + " gespeicherte Varianten"} und die Einstellungen zu diesem Haus gehen` : "Die Einstellungen zu diesem Haus gehen")
-    + " mit verloren. Der Text unter „Gebäudedatei“ bleibt stehen.";
-  askDelete(true);
-  $("weg-nein").focus();
-});
-$("weg-nein").addEventListener("click", () => { askDelete(false); $("weg").focus(); });
-$("weg-ja").addEventListener("click", () => {
-  const key = s.house, label = H[key].label.replace(/ \(eigenes\)$/, "");
-  if (!deleteOwn(key)) { askDelete(false); $("eigen-hint").textContent = "Der Browser lässt das Löschen nicht zu."; return; }
-  fillHouses();
-  selectHouse(Object.keys(H).find(k => H[k].own) || "einfamilienhaus_1965");
-  $("eigen-hint").textContent = `„${label}“ ist gelöscht.`;
-  $("haus-wahl").focus();
-});
+// The sliders are kept per house, as differences from the house as it is: a new version of an example then shows no changes.
+function setSliders(key, st) {
+  base = defaults(key);
+  if (st) { base.heat = st.heute || st.heat || base.heat; base.klima = st.klima || base.klima; }
+  ref = model(base);
+  s = {...base, preset: 0, ...st, house: key};
+  delete s.heute;
+}
+function keepSliders() {
+  const d = {heat: s.heat, klima: s.klima, heute: base.heat, preset: s.preset};
+  for (const k of Object.keys(base)) if (k !== "house" && JSON.stringify(s[k]) !== JSON.stringify(base[k])) d[k] = s[k];
+  putPerHouse("hauslabor-regler", s.house, d);
+}
+// fresh: a house that was just computed starts as it is, not with the sliders of its former version
+function selectHouse(key, fresh = false) {
+  const st = fresh ? null : perHouse("hauslabor-regler")[key], heat = H[key].start?.heat || s.heat;
+  $("weiter-haus").hidden = $("weiter-ws").hidden = true;
+  $("ed-warn").textContent = ""; say("");
+  setSliders(key, st || {heat});
+  drawHouses();
+  render();
+  if (window.ANSICHT?.page === "editor") fillEditor();
+}
 $("eigen-laden").addEventListener("click", () => $("eigen-datei").click());
 $("eigen-datei").addEventListener("change", async e => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f) return;
   const text = await f.text();
-  $("ed-text").value = /\.ya?ml$/i.test(f.name) || !text.trim().startsWith("{") || !/"format"/.test(text) ? text : $("ed-text").value;
-  try { if (await analyseText(text, {fresh: true})) guideHouse(NEXT_PLAN); }
-  catch (err) { $("eigen-hint").textContent = "Die Datei ließ sich nicht rechnen: " + err.message; }
+  say("");
+  let key = null;
+  try { key = await analyseText(text, {fresh: true}); }
+  catch (err) { pyStatus(""); say("Die Datei ließ sich nicht rechnen: " + esc(err.message)); }
+  if (!key) {
+    drafts[s.house] = text;
+    $("eigen-hint").insertAdjacentHTML("beforeend", ' Der Text steht zum Korrigieren unter <a href="#editor">Gebäudedatei</a>.');
+    return;
+  }
+  putPerHouse("hauslabor-sicherung", key, new Date().toISOString().slice(0, 10));
+  drawHouses();
+  guideHouse(NEXT_PLAN);
 });
-$("haus-wahl").addEventListener("change", e => selectHouse(e.target.value));
 for (const [id, k] of [["p-gas", "gas"], ["p-strom", "wp"]]) $(id).addEventListener("input", () => { if (setPrice(k, $(id).valueAsNumber)) { render(); window.HL.onPrice?.(k, id); } });
 PRESETS.forEach((p, i) => $("pre-" + i).addEventListener("click", () => {
   s = {...base, heat: s.heat, vl: s.vl, nb: i ? s.nb : base.nb, ...p.set(H[s.house]), preset: i};   // empty houses next door are no measure
@@ -2145,7 +2285,7 @@ $("v-table").addEventListener("click", e => {
   const v = e.target.dataset && e.target.dataset.v, i = +(e.target.dataset && e.target.dataset.i);
   if (!v) return;
   const all = variants(), list = all[s.house] || [];
-  if (v === "load" && list[i]) { s = {...base, ...clone(list[i].s), preset: null}; render(); }
+  if (v === "load" && list[i]) { s = {...base, ...clone(list[i].s), house: s.house, preset: null}; render(); }
   if (v === "del") { list.splice(i, 1); try { localStorage.setItem("hauslabor-varianten", JSON.stringify(all)); } catch (err) {} drawVariants(); }
 });
 $("v-link").addEventListener("click", async () => {
@@ -2154,25 +2294,33 @@ $("v-link").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(url); $("v-hint").textContent = "Link kopiert."; }
   catch (e) { $("v-hint").textContent = url; }
 });
-$("ed-bsp").insertAdjacentHTML("beforeend", Object.entries(H).filter(([k, h]) => !h.own).map(([k, h]) => `<option value="${esc(k)}">${esc(h.label)}</option>`).join(""));
-$("ed-bsp").addEventListener("change", async e => {
-  if (!e.target.value) return;
-  try { $("ed-text").value = (await bundle()).yaml[e.target.value] ?? ""; }
-  catch (err) { $("ed-warn").textContent = err.message; }
-  e.target.value = "";
-});
+// ---- the editor shows the building file of the selected house. Changes not yet computed stay with their house (drafts).
+async function fillEditor() {
+  const key = s.house;
+  let text = drafts[key];
+  if (text === undefined) try { text = await textOf(key); } catch (err) { text = ""; $("ed-warn").textContent = err.message; }
+  if (key !== s.house) return;
+  $("ed-text").value = text;
+  noteDraft();
+}
+function noteDraft() {
+  $("ed-haus").innerHTML = `Gebäudedatei von: <b>${esc(houseName(H[s.house]))}</b>, ${H[s.house].own ? "eigenes Haus" : "Beispielhaus"}`;
+  $("ed-entwurf").hidden = !(s.house in drafts);
+}
+addEventListener("seite", e => { if (e.detail === "editor") fillEditor(); });
+$("ed-text").addEventListener("input", () => { drafts[s.house] = $("ed-text").value; noteDraft(); });
+$("ed-weg").addEventListener("click", () => { delete drafts[s.house]; $("ed-warn").textContent = ""; fillEditor(); $("ed-text").focus(); });
 $("ed-run").addEventListener("click", async () => {
-  if (!$("ed-text").value.trim()) { $("ed-warn").textContent = "Erst eine Beschreibung eingeben oder ein Beispiel wählen."; return; }
-  try { const key = await analyseText($("ed-text").value); if (key) guideHouse(NEXT_PLAN); }
-  catch (err) { $("ed-warn").textContent = "Fehler: " + err.message; }
+  if (!$("ed-text").value.trim()) { $("ed-warn").textContent = "Erst eine Beschreibung eingeben."; return; }
+  const from = s.house;
+  try { const key = await analyseText($("ed-text").value, {edit: true}); if (key) { delete drafts[from]; guideHouse(NEXT_PLAN); } }
+  catch (err) { pyStatus(""); $("ed-warn").textContent = "Fehler: " + err.message; }
 });
-$("ed-dl").addEventListener("click", () => download("haus.yaml", $("ed-text").value, "text/yaml"));
+$("ed-dl").addEventListener("click", () => { if (s.house in drafts) saveText(s.house, drafts[s.house]); else saveHouse(s.house); });
 $("ed-json").addEventListener("click", () => {
-  const h = lastResult || (H[s.house].own ? ownHouses()[s.house] : null);
-  if (!h) { $("ed-warn").textContent = "Erst ein Haus rechnen."; return; }
-  download("haus_hauslabor.json", JSON.stringify(h), "application/json");
+  if (!H[s.house].own) { $("ed-warn").textContent = "Das geht nur mit eigenen Häusern. Kopieren Sie das Beispielhaus zuerst."; return; }
+  download(fileName(s.house) + "_ergebnis.json", JSON.stringify(RAW[s.house]), "application/json");
 });
-try { const t = localStorage.getItem("hauslabor-yaml"); if (t) $("ed-text").value = t; } catch (e) {}
 const hot = window.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }

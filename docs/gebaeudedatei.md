@@ -17,10 +17,10 @@ Diese Seite erklärt jede Angabe. Zum Nachschlagen:
 
 **Niemand muss bei null anfangen.** Drei Wege führen zu einer Datei, die man danach nur noch verfeinert:
 
-- Im [Hauslabor](https://aeberspaecher.github.io/homesweethome/hauslabor/) legt „Eigenes Haus in zwei Minuten anlegen“
+- Im [Hauslabor](https://aeberspaecher.github.io/homesweethome/hauslabor/) legt „+ Neues Haus“ auf der Seite „Häuser“
   ein Haus aus Baujahr und Maßen an, mit pauschalen U-Werten. Unter „Gebäudedatei bearbeiten“ steht es als Text.
 - In Python macht `homesweethome.typology.quick_house` dasselbe, siehe Notebook 001 (Mein Haus erfassen).
-- Fünf Beispielhäuser stehen im Hauslabor als Vorlage bereit. Als Dateien liegen sie in
+- Fünf Beispielhäuser stehen im Hauslabor bereit, eine Kopie davon lässt sich ändern. Als Dateien liegen sie in
   [`homesweethome/data/buildings`](https://github.com/aeberspaecher/homesweethome/tree/main/homesweethome/data/buildings).
 
 ## Die kleinste Datei
