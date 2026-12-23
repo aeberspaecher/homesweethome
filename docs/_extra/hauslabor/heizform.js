@@ -213,7 +213,6 @@ $("hf-draft").addEventListener("click", () => work(async () => { form = await ca
 $("hf-save").addEventListener("click", () => work(async () => {
   for (const el of $("hf-circuits").querySelectorAll("input")) if (!el.checkValidity()) { el.reportValidity(); return; }
   const r = await call("write");
-  $("ed-text").value = r.yaml;
   const own = window.HL.house().own;
   if (!await window.HL.analyseText(r.yaml, {fresh: !own, rebuilt: true})) throw new Error($("ed-warn").textContent || "Das Haus ließ sich nicht rechnen.");
   house = window.HL.house();

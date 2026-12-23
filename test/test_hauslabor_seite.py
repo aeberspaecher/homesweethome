@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from homesweethome.building import Construction
 from homesweethome.heating_comparison import GAS_HS_HI, PRICES
@@ -63,7 +64,7 @@ def test_every_tool_is_in_the_report_lists():
 
 def test_what_is_stored_per_house_goes_with_the_house():
     stored = set(re.findall(r'"hauslabor(-\w+)"', INDEX + TOOLS)) - {"-preise", "-yaml", "-waermepumpen"}      # not per house
-    removed = re.search(r'\["-eigen".*?\]', INDEX).group(0)
+    removed = re.search(r'PER_HOUSE = (\["-eigen".*?\])', INDEX).group(0)
     assert "-werkzeuge" in stored
     assert stored <= set(re.findall(r'"(-\w+)"', removed))
 
@@ -84,7 +85,7 @@ def test_sections_that_follow_the_sliders_name_the_configuration():
 
 def test_the_bar_names_the_house_in_use():
     bar = re.search(r'<div class="kopf">.*?</div>', INDEX, re.S).group(0)
-    assert re.search(r'<a class="hier" id="hier" href="#haus-wahl"', bar)
+    assert re.search(r'<a class="hier" id="hier" href="#haeuser"', bar)
     config = re.search(r"^function drawConfig\(\) \{.*?^\}", INDEX, re.M | re.S).group(0)
     assert '$("hier")' in config and "houseName(H[s.house])" in config
 
@@ -130,7 +131,7 @@ def test_inputs_stand_above_the_results_they_define():
     def order(*marks):
         places = [INDEX.index(m) for m in marks]
         assert places == sorted(places), marks
-    order('id="haus-wahl"', 'id="heizung"', 'id="klima"', 'id="quick-box"', 'id="p-gas"', 'id="sliders"', 'id="haus"', 'id="o-hl"', 'id="hw-list"')
+    order('id="hk-name"', 'id="heizung"', 'id="klima"', 'id="p-gas"', 'id="sliders"', 'id="haus"', 'id="o-hl"', 'id="hw-list"')
     order('id="klima-j"', 'id="bars"', 'id="j-heat"')
     order('id="heizung-h"', 'id="hu-now"', 'id="hu-print"')
     order('id="hl-table"', 'id="plans"')
@@ -143,15 +144,15 @@ def test_inputs_stand_above_the_results_they_define():
 
 
 def test_addresses_of_the_former_long_page_still_work():
-    old = dict(re.findall(r'(\w+): "([\w-]+)"', re.search(r"^const OLD = \{(.*?)\}", VIEWS, re.M).group(1)))
+    old = dict(re.findall(r'"?([\w-]+)"?: "([\w-]+)"', re.search(r"^const OLD = \{(.*?)\}", VIEWS, re.M).group(1)))
     for name in ("regler", "werkzeuge", "heizflaechen", "haus-info", "bauteile", "werkstatt", "jahr", "varianten", "kosten-jahre", "editor", "hinweise",
                  "verluste", "haus-wahl", "quick-box", "hl-box", "v3-box"):
         assert old.get(name, name) in _pages() or f'id="{name}"' in INDEX, name
 
 
-def test_every_house_is_a_template_of_the_editor():
-    # the list is filled from the houses in data.js; its keys are the file names of the YAML files in the bundle
-    assert re.search(r'\$\("ed-bsp"\)\.insertAdjacentHTML\("beforeend", Object\.entries\(H\)', INDEX)
+def test_every_example_can_be_copied_and_read_in_the_editor():
+    # its key in data.js is the file name of the YAML file in the bundle
+    assert '(await bundle()).yaml[key]' in INDEX
     files = {f.stem for f in (PAGE.parents[2]/"homesweethome"/"data"/"buildings").glob("*.yaml")}
     assert set(_data()["houses"]) == files
 
@@ -218,3 +219,26 @@ def test_everything_about_the_heating_is_in_its_view():
     brief = re.search(r"^const BRIEF = \{(.*?)^\};", TOOLS, re.M | re.S).group(1)
     assert set(re.findall(r"^  (\w+)(?::|\()", brief, re.M)) == heating
     assert 'id="hu-print"' in view
+
+
+def test_the_editor_and_the_saved_file_belong_to_the_selected_house():
+    # the text of the editor once stayed with the house computed last, and was saved under any other
+    assert 'function selectHouse' in INDEX and re.search(r"^function selectHouse.*?fillEditor\(\);.*?^\}", INDEX, re.M | re.S)
+    assert re.search(r"^async function saveHouse\(key\) \{\n  const text = await textOf\(key\);", INDEX, re.M)
+    for name in ("werkzeuge.js", "heizform.js"):
+        assert '$("ed-text").value =' not in (PAGE/name).read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_a_house_without_text_is_written_as_yaml():
+    js = """global.window = {}; require(process.argv[1]);
+const t = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.stringify(t.map(window.EDITOR.yaml)));"""
+    folder = PAGE.parents[2]/"homesweethome"/"data"/"buildings"
+    houses = [yaml.safe_load(f.read_text(encoding="utf-8")) for f in sorted(folder.glob("*.yaml"))]
+    odd = {"name": "Haus #1: \"alt\"", "no": "yes", "3": ["1e3", "12:30", "2020-01-01", "", " a ", "a\nb", "- x", "Bad, WC", None, True],
+           "x": [1e-7, 1.5e-9, 1e21, -3, [], {}], "tief": {"a": [{"lang": "wort "*30, "b": [[1, 2], {"c": []}]}, ["w"*120]]}}
+    houses.append(odd)
+    out = subprocess.run(["node", "-e", js, str(PAGE/"editor.js")], input=json.dumps(houses), capture_output=True, text=True, check=True)
+    texts = json.loads(out.stdout)
+    assert [yaml.safe_load(t) for t in texts] == json.loads(json.dumps(houses))
+    assert all(not t.startswith("{") for t in texts)

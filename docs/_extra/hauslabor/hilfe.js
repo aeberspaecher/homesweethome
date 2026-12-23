@@ -30,18 +30,19 @@ const TOPICS = [
   <li><b>Heizung:</b> Heizkörper, Abgleich, Pumpe, Wärmepumpe und Warmwasser, auch ${L("heizung-pdf", "als eigenes PDF")}.</li>
   <li><b>Fragen:</b> Jede Frage hat eine eigene Seite. Hier rechnet die Bibliothek das Haus Raum für Raum, das dauert etwas länger.</li>
   <li><b>Bericht:</b> alles Gerechnete zum Ausdrucken.</li></ul>
-  <ol><li>Wählen Sie unter „Haus“ ein Beispielhaus, das Ihrem ähnelt, oder ${L("eigenes-haus", "legen Sie Ihr eigenes an")}.</li>
+  <ol><li>Wählen Sie unter „Haus“ mit „Haus wechseln oder anlegen“ ein Beispielhaus, das Ihrem ähnelt, oder ${L("eigenes-haus", "legen Sie Ihr eigenes an")}.</li>
   <li>Klicken Sie unter „Umbauen“ auf „Neue Fenster“ oder „Rundum saniert“, oder ziehen Sie einen Regler. Heizlast, Heizwärme, Kosten und CO₂ ändern sich mit.</li>
   <li>Gefällt Ihnen eine Einstellung, ${L("varianten", "speichern Sie sie als Variante")}.</li>
   <li>Öffnen Sie dann den ${L("plan", "Sanierungsfahrplan")} oder eine der Fragen und klicken Sie auf „Rechnen“.</li></ol>
   <p>Oben steht immer das geladene Haus, daneben führt ‹ zurück zur Ansicht. Die Zurück-Taste des Browsers geht auch.</p>
   <p>Hinter jedem <b class="h-q">?</b> steht die Hilfe zu dieser Stelle. Das Fenster bleibt offen, während Sie weiterarbeiten.</p>`},
-{id: "eigenes-haus", g: "wie", t: "Eigenes Haus anlegen", at: "quick-box", open: ["quick-box"], k: "anbau neu baujahr öffnen laden yaml json löschen", b: `
+{id: "eigenes-haus", g: "wie", t: "Eigenes Haus anlegen", at: "quick-box", open: ["quick-box"], k: "anbau neu baujahr öffnen laden yaml json beispielhaus kopie", b: `
+  <p>Alle Häuser stehen auf der Seite „Häuser“. Sie öffnet sich unter „Haus“ mit „Haus wechseln oder anlegen“ und mit einem Tipp auf den Namen am oberen Rand.</p>
   <p>Es gibt drei Wege. Der erste reicht für den Anfang.</p>
-  <ol><li><b>In zwei Minuten:</b> Unter „Haus“ den Kasten „Eigenes Haus in zwei Minuten anlegen“ aufklappen, Baujahr, Länge, Tiefe und Geschosse eintragen, dann „Haus anlegen und rechnen“. U-Werte kommen pauschal aus dem Baujahr. Es entsteht ein Raum je Geschoss. Für einen Anbau das Häkchen setzen, eine Skizze zeigt seine Lage.</li>
-  <li><b>Vorhandene Datei:</b> „Gebäudedatei öffnen“ im selben Kasten nimmt YAML und JSON.</li>
-  <li><b>Raum für Raum:</b> Bei ${L("editor", "Gebäudedatei bearbeiten")} ein Beispiel laden und ändern. Das ist der Weg für Dachschrägen, einzelne Zimmer und genaue Schichten.</li></ol>
-  <p>Das Haus steht danach in der Auswahl „Haus“. „Dieses Haus löschen“ erscheint nur bei eigenen Häusern und fragt noch einmal nach.</p>
+  <ol><li><b>In zwei Minuten:</b> „+ Neues Haus“ aufklappen, Baujahr, Länge, Tiefe und Geschosse eintragen, dann „Haus anlegen und rechnen“. U-Werte kommen pauschal aus dem Baujahr. Es entsteht ein Raum je Geschoss. Für einen Anbau das Häkchen setzen, eine Skizze zeigt seine Lage.</li>
+  <li><b>Vorhandene Datei:</b> „Datei öffnen“ daneben nimmt YAML und JSON.</li>
+  <li><b>Raum für Raum:</b> Ein ähnliches Beispielhaus kopieren und seine ${L("editor", "Gebäudedatei")} ändern. Das ist der Weg für Dachschrägen, einzelne Zimmer und genaue Schichten.</li></ol>
+  <p>Das Haus steht danach unter „Meine Häuser“ und ist ausgewählt.</p>
   <p class="h-tip">Maße sind Außenmaße. Wie man sie aufnimmt, steht in ${NB("001", "Mein Haus erfassen")}.</p>`},
 {id: "bypass", g: "wie", t: "Heizkörper an den Bypass eines Hahnblocks hängen", tool: "hb", at: "hf-box", open: ["hf-box"], k: "heizkreis einrohr einrohrventil steigleitung obergeschoss kreislauf anhängen verbinden", b: `
   <p>Ein Einrohr-Hahnblock lässt nur einen Teil des Wassers durch seinen Heizkörper. Der Rest läuft durch den Bypass weiter und kann zum Beispiel das nächste Geschoss versorgen.</p>
@@ -81,10 +82,15 @@ const TOPICS = [
   <li><b>Rücklauf:</b> im Zweifel „kehrt um“. Woran man Tichelmann erkennt, steht im Formular.</li>
   <li><b>Anschluss:</b> fast immer „Zweirohr“. Zum Hahnblock siehe ${L("bypass", "Heizkörper an den Bypass hängen")}.</li></ul>
   <p class="h-tip">Ein Raum darf mehrere Heizkörper haben, dann hat er mehrere Zeilen. Mehr dazu in ${NB(402, "Heizkörper und Heizkreise im Haus")}.</p>`},
-{id: "speichern", g: "wie", t: "Speichern, sichern, weitergeben", at: "editor", k: "daten datenschutz backup export gerät handy browser privat link pdf", b: `
-  <p>Alles bleibt in diesem Browser auf diesem Gerät. Niemand sonst sieht Ihr Haus. Auf einem anderen Gerät ist es deshalb auch nicht da, und wer die Browserdaten löscht, löscht das Haus mit.</p>
-  <ul><li><b>Haus sichern oder mitnehmen:</b> unter „Haus“ bei „Gebäudedatei“ auf „YAML herunterladen“ klicken. Am anderen Gerät mit „Gebäudedatei öffnen“ laden.</li>
-  <li><b>Varianten, eigene Raumtemperaturen, die Angaben in den Formularen und der Abgleich mit dem Verbrauch</b> stehen nicht in der Datei.</li>
+{id: "haeuser", g: "wie", t: "Häuser wechseln, umbenennen, kopieren, löschen", at: "haeuser", k: "auswahl laden verwalten meine häuser beispielhaus kopie name", b: `
+  <p>Die Seite „Häuser“ öffnet sich unter „Haus“ mit „Haus wechseln oder anlegen“ und mit einem Tipp auf den Namen am oberen Rand.</p>
+  <ul><li><b>Wechseln:</b> ein Haus antippen. Alles auf der Seite rechnet dann damit. Die Regler, die Heizung und das Klimajahr merkt sich das Hauslabor je Haus.</li>
+  <li><b>Umbenennen, kopieren, sichern, löschen:</b> auf ⋯ neben dem Haus tippen. Eine Kopie bekommt auch Varianten, Raumtemperaturen und die Angaben in den Formularen mit. Löschen fragt noch einmal nach.</li>
+  <li><b>Beispielhäuser</b> bleiben, wie sie sind. Zum Anpassen „Kopieren“ antippen, die Kopie steht dann unter „Meine Häuser“. Das rechnet etwa zehn Sekunden.</li></ul>`},
+{id: "speichern", g: "wie", t: "Speichern, sichern, weitergeben", at: "haeuser", k: "daten datenschutz backup export gerät handy browser privat link pdf", b: `
+  <p>Eigene Häuser speichert der Browser von selbst. Alles bleibt auf diesem Gerät. Niemand sonst sieht Ihr Haus. Auf einem anderen Gerät ist es deshalb auch nicht da, und wer die Browserdaten löscht, löscht das Haus mit.</p>
+  <ul><li><b>Haus sichern oder mitnehmen:</b> unter „Haus“ auf „Als Datei sichern“ klicken. Die Datei heißt wie das Haus. Am anderen Gerät auf der Seite „Häuser“ mit „Datei öffnen“ laden. Neben jedem eigenen Haus steht, ob es seit der letzten Änderung gesichert ist.</li>
+  <li><b>Regler, Varianten, eigene Raumtemperaturen, die Angaben in den Formularen und der Abgleich mit dem Verbrauch</b> stehen nicht in der Datei.</li>
   <li><b>Einstellung verschicken:</b> „Link kopieren“ bei den Varianten. Das geht nur mit Beispielhäusern.</li>
   <li><b>Ergebnisse als PDF:</b> der ${L("report", "Bericht")}.</li></ul>`},
 // ---- top ---------------------------------------------------------------------------------------------------
@@ -100,7 +106,7 @@ const TOPICS = [
   <li><b>Preise:</b> stehen unter „Haus“ im Kasten „Energiepreise“ und gelten überall. Beim Gas zählt der Preis von der Rechnung. Er gilt je kWh Brennwert, die Seite rechnet ihn auf den Heizwert um.</li>
   <li><b>„Diese Einstellung im Fahrplan rechnen“</b> übernimmt die Regler als Maßnahmen in den ${L("plan", "Sanierungsfahrplan")}.</li></ul>
   <h4>Ablesen</h4>
-  <ul><li><b>Leiste am oberen Rand:</b> Sie nennt immer das geladene Haus und ob es im Bestand gezeigt wird oder die Regler geändert sind. Antippen führt zur Hausauswahl.</li>
+  <ul><li><b>Leiste am oberen Rand:</b> Sie nennt immer das geladene Haus und ob es im Bestand gezeigt wird oder die Regler geändert sind. Antippen führt zur Seite „Häuser“.</li>
   <li><b>Heizlast:</b> Leistung am kältesten Tag, danach richtet sich die Größe der Heizung.</li>
   <li><b>Heizwärme:</b> was die Räume in einem Jahr brauchen, ohne Warmwasser.</li>
   <li><b>Energiekosten und CO₂:</b> mit Warmwasser. Darunter steht der Unterschied zum Bestand.</li></ul>
@@ -368,16 +374,16 @@ const TOPICS = [
   <li>Eine Vorlage antippen, etwa „16 cm außen“ oder „Mineralwolle innen“. Sie beginnt beim heutigen Aufbau. „Bestand“ holt ihn zurück. Die Vorlagen mit Gipskarton auf Lattung setzen eine Bekleidung vor den gezeigten Aufbau.</li>
   <li>Oder eine Schicht antippen, in der Liste oder im Bild. Dann Material und Dicke ändern, mit ↑ und ↓ verschieben oder entfernen.</li>
   <li>„+ Schicht innen“ und „+ Schicht außen“ hängen eine an. „+ Balkenlage außen“ ist für Sparren oder Ständer mit Dämmung dazwischen. Dort stehen auch Balkenbreite und Achsabstand in cm.</li>
-  <li>„Ins Haus übernehmen“ stellt den Regler unter „Umbauen“ auf den neuen Wert. Der Kasten danach bietet an, die Einstellung als Variante zu speichern, sonst geht sie beim Wechsel des Hauses verloren.</li></ol>
+  <li>„Ins Haus übernehmen“ stellt den Regler unter „Umbauen“ auf den neuen Wert. Der Kasten danach bietet an, die Einstellung als Variante zu speichern, um sie mit anderen zu vergleichen.</li></ol>
   <p><b>Lesen:</b> Das Bild zeigt den Schnitt mit dem Temperaturverlauf an einem kalten Tag. Tropfen stehen dort, wo Tauwasser ausfällt. Darunter steht, wie viel es ist und ob es im Sommer wieder trocknet. „Genauer“ zeigt Dampfdruck und Hitzeschutz.</p>
   <p class="h-tip">Fahrplan und Fragen kennen den neuen Aufbau nicht. Dafür muss er in die ${L("editor", "Gebäudedatei")}. Zum Tauwasser: ${NB(110, "Tauwasser und Glaser-Verfahren")}.</p>`},
 {id: "editor", g: "selbst", t: "Gebäudedatei bearbeiten", at: "editor", k: "yaml json format räume text herunterladen", b: `
   <p>Die Gebäudedatei beschreibt das ganze Haus als Text: Standort, Aufbauten, Räume mit Flächen, Heizung.</p>
-  <ol><li>Bei „Vorlage“ ein Beispiel laden oder das eigene Haus aus „In zwei Minuten“ weiterschreiben.</li>
-  <li>Text ändern. Einrückungen gehören zum Format, bitte Leerzeichen statt Tabulator.</li><li>„Rechnen“ klicken. Fehler und Hinweise stehen rot darunter. Klappt es, ist das Haus ausgewählt und gespeichert. Ein eigenes Haus mit demselben Namen wird dabei aktualisiert.</li></ol>
+  <ol><li>Im Feld steht die Datei des ausgewählten Hauses. Ein anderes wählen Sie unter ${L("haeuser", "Häuser")}.</li>
+  <li>Text ändern. Einrückungen gehören zum Format, bitte Leerzeichen statt Tabulator.</li><li>„Rechnen“ klicken. Fehler und Hinweise stehen rot darunter. Klappt es, ist das eigene Haus aktualisiert. Bei einem Beispielhaus oder mit einem neuen Namen im Text entsteht ein weiteres eigenes Haus.</li></ol>
   <p>Farben helfen beim Lesen: Schlüssel blau, Zahlen rot, Texte grün, Kommentare grau. Sieht der Rest der Datei plötzlich anders aus, fehlt meist eine Klammer oder ein Anführungszeichen.</p>
-  <p>„YAML herunterladen“ sichert den Text, „Ergebnis als JSON speichern“ das gerechnete Haus.</p>
-  <p class="h-tip">Im Feld steht der zuletzt gerechnete Text. Er wechselt nicht mit, wenn Sie ein anderes Haus wählen. Jede Angabe erklärt die Seite <a href="../gebaeudedatei.html" target="_blank">Die Gebäudedatei</a>.</p>`},
+  <p>„Text als Datei sichern“ sichert, was im Feld steht, „Ergebnis als JSON sichern“ das gerechnete Haus.</p>
+  <p class="h-tip">Noch nicht gerechnete Änderungen bleiben beim Haus, bis Sie die Seite schließen. Jede Angabe erklärt die Seite <a href="../gebaeudedatei.html" target="_blank">Die Gebäudedatei</a>.</p>`},
 // ---- reference --------------------------------------------------------------------------------------------------
 {id: "probleme", g: "rest", t: "Wenn etwas nicht klappt", k: "fehler hängt langsam leer geht nicht", b: `
   <ul><li><b>„Python ließ sich nicht laden“:</b> Es braucht einmal eine Internetverbindung zu cdn.jsdelivr.net. Verbindung prüfen, dann den Knopf noch einmal drücken.</li>

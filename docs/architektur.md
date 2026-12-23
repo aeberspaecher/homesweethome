@@ -197,7 +197,7 @@ Seiten: je Abschnitt (`#werkstatt`, `#heizflaechen` …) und je Werkzeug (`#t-hb
 Skripte wechseln mit `ANSICHT.open(id)`, das Ereignis `seite` meldet jeden Wechsel (die Werkstatt rechnet erst dann). Eine neue Seite braucht einen Eintrag in `PAGES` und einen Link aus einer Ansicht (getestet).
 Die Zeilen unter „Das Haus im Einzelnen“ und „Weiter damit“ zeigen die wichtigste Zahl ihrer Seite (`brief` in `index.html`, `kz-…`).
 Der Streifen oben führt zurück zur Ansicht und nennt das geladene Haus und seinen Stand („Bestand“ oder „geändert“); der Link führt zur
-Hausauswahl oben auf „Haus“.
+Seite „Häuser“ (`#haeuser`).
 Auf jeder Seite stehen die Eingaben über dem, was daraus folgt: unter „Haus“ erst Haus, Heizung, Klimajahr und Preise, dann Bild und Kennzahlen;
 unter „Umbauen“ erst die Regler (am Handy zeigt die kleine Leiste darüber ihre Wirkung), dann das Ergebnis. Heizung und Klimajahr lassen sich
 auf mehreren Seiten wählen: Jedes Feld mit `data-wahl="heat"` oder `"klima"` zeigt und setzt denselben Wert. Die Aufbau-Werkstatt ist aus Haus, Umbauen und Fragen direkt verlinkt.
@@ -224,8 +224,10 @@ und später weiterrechnen kann. So gibt es nur eine Implementierung der Bauphysi
 erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutzers.
 
 Eigene Häuser liegen nur im `localStorage` des Browsers (`hauslabor-eigen`), Varianten, Raumtemperaturen und der
-Abgleichfaktor je Haus in weiteren Einträgen unter demselben Schlüssel. „Dieses Haus löschen“ räumt sie alle ab
-(`deleteOwn`); wer je Haus etwas Neues speichert, nimmt den Eintrag dort in die Liste auf. So stehen auch die Angaben
+Abgleichfaktor je Haus in weiteren Einträgen unter demselben Schlüssel. `PER_HOUSE` in `index.html` ist die Liste
+dieser Einträge: Kopieren, Umbenennen und Löschen auf der Seite „Häuser“ gehen sie durch; wer je Haus etwas Neues speichert, nimmt den Eintrag dort auf.
+Die Regler stehen als Abweichung vom Bestand in `hauslabor-regler`, der Tag der letzten Sicherung als Datei in `hauslabor-sicherung`. Ein eigenes Haus trägt den Text seiner
+Gebäudedatei bei sich (`text`); der Editor zeigt immer das ausgewählte Haus, ungerechnete Änderungen liegen bis zum Schließen der Seite in `drafts`. So stehen auch die Angaben
 der Werkzeuge je Haus in `hauslabor-werkzeuge` (`keep` und `recall` in `werkzeuge.js`, jedes Feld mit einer `id` ist dabei).
 
 Energiepreise gibt es nur einmal (`PRICES` in `index.html`, gespeichert in `hauslabor-preise`): Gas wie auf der Rechnung,
@@ -239,7 +241,7 @@ Formular, über jedem Ergebnis (Stand beim Rechnen) und damit im Bericht. Abschn
 Element mit `data-conf` (`drawConfig` in `index.html`).
 
 **Farben in der Gebäudedatei** (`editor.js`): ein kleiner Zerleger für YAML und JSON färbt eine Ebene hinter dem
-Textfeld, ohne fremde Bibliothek. Die Vorlagen darüber sind alle Beispielhäuser aus `data.js`.
+Textfeld, ohne fremde Bibliothek. Beispielhäuser holt der Editor aus `py/bundle.js`.
 
 **Warnungen und Hinweise** (`hinweise.js`): eine reine Funktion aus Haus (`house_data`), Reglerstand und Grenzwerten, damit die
 Liste jedem Regler sofort folgt. Neue Bauphysik gehört nicht hinein: Feuchte, Heizlast und Sommer kommen mit dem Haus, die

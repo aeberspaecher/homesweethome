@@ -169,7 +169,7 @@ function drawAnnex() {
     <path d="M${X(x1) + 22} ${T + 34} v-28 m-6 9 l6 -9 l6 9" fill="none" stroke="var(--ink)" stroke-width="2"/>${label(X(x1) + 22, T + 46, "N")}
     ${box(hx, base - n * H * k, deep, n * H, "cold")}${box(axs, base - m * H * k, d, m * H, "brick")}${floors}<line x1="${S - 5}" x2="${S + sw * k + 5}" y1="${base}" y2="${base}" stroke="var(--ink)" stroke-width="2.5"/></svg>`;
 }
-$("quick-form").innerHTML = `<p class="note" style="margin-top:0">Ein Raum je Geschoss und im Anbau, U-Werte pauschal nach Baujahr (amtliche Regeln von 2020). Danach steht das Haus unten als Gebäudedatei und lässt sich verfeinern.</p>
+$("quick-form").innerHTML = `<p class="note" style="margin-top:0">Ein Raum je Geschoss und im Anbau, U-Werte pauschal nach Baujahr (amtliche Regeln von 2020). Danach lässt sich das Haus in der Gebäudedatei verfeinern.</p>
   <div class="ws-top">
   ${field("q-name", "Name", `<input type="text" id="q-name" value="Mein Haus" maxlength="50">`)}
   ${number("q-year", "Baujahr", 1965, 1700, 2030, 1)}
@@ -207,7 +207,7 @@ $("quick-form").innerHTML = `<p class="note" style="margin-top:0">Ein Raum je Ge
   ${select("qa-floor", "Boden oder Kellerdecke", [])}
   </div><div id="qa-sketch"></div>
   <p class="note">Wo Anbau und Haus sich berühren, rechnet das Modell eine Wand zwischen zwei beheizten Räumen. Darüber bleibt die Hauswand Außenwand.</p></div>
-  <p class="note">Ein ausgebautes Dachgeschoss mit Schrägen kennt diese Kurzform nicht. Dafür ist das Siedlungshaus 1928 unter „Gebäudedatei“ die bessere Vorlage, für ein Reihenhaus zwischen beheizten Nachbarn das Stadthaus 1905, für ein Haus aus Holztafeln das Fertighaus 1975.</p>
+  <p class="note">Ein ausgebautes Dachgeschoss mit Schrägen kennt diese Kurzform nicht. Dafür ist eine Kopie des Siedlungshauses 1928 der bessere Anfang, für ein Reihenhaus zwischen beheizten Nachbarn das Stadthaus 1905, für ein Haus aus Holztafeln das Fertighaus 1975.</p>
   <button type="button" id="q-go">Haus anlegen und rechnen</button><p class="py-status"></p><p class="warn" id="q-err"></p>`;
 quickOptions();
 for (const id of ["q-year", "q-wyear", "q-rkind", "q-fkind"]) $(id).addEventListener("change", quickOptions);
@@ -233,7 +233,6 @@ $("q-go").addEventListener("click", async () => {
     const hb = await python();
     const r = JSON.parse(hb.quick_house(JSON.stringify(p)));
     if (r.error) throw new Error(r.error);
-    $("ed-text").value = r.yaml;
     if (await window.HL.analyseText(r.yaml, {fresh: true})) { $("quick-box").open = false; window.HL.guideHouse(window.HL.NEXT_PLAN); }
   } catch (e) { $("q-err").textContent = e.message; }
   finally { $("q-go").disabled = false; }
@@ -1611,7 +1610,6 @@ $("t-wpa").addEventListener("click", async e => {
     pyStatus("Schreibe den Umbau in die Gebäudedatei …");
     const r = JSON.parse(py.design_file(text, JSON.stringify(wpaNow.designs[+b.dataset.i].change)));
     if (r.error) throw new Error(r.error);
-    $("ed-text").value = r.yaml;
     const d = wpaNow.designs[+b.dataset.i], bare = window.HL.houseName(window.HL.house()).replace(/, WP \d+ °C( \(\d+\))?$/, ""), end = `, WP ${fmt(d.theta_v)} °C`;
     const weak = val("zu") === "saniert", unit = {power: wpaNow.power, spread: d.spread, flow_min: numOf("wpa-q"), head: numOf("wpa-h")};
     if (!await window.HL.analyseText(r.yaml, {fresh: true, rebuilt: true, name: bare.slice(0, 56 - end.length).trim() + end, start: {heat: "wp", vl: d.theta_v}})) throw new Error($("ed-warn").textContent || "Das Haus ließ sich nicht rechnen.");
