@@ -524,6 +524,16 @@ ASBESTOS_LAST_YEAR = 1993
 #: 1989 (Umweltbundesamt, Pentachlorphenol), and DIN 68800 asked for treated structural timber from 1956 to
 #: 1989 (Verbraucherzentrale NRW, Fertighaus aus den 70er Jahren).
 PREFAB_POLLUTANTS_YEAR = 1990
+#: Guide value for formaldehyde in indoor air, mg/m^3 (Umweltbundesamt, Richtwert I).
+FORMALDEHYDE_GUIDE = 0.1
+#: Temperature coefficient B in K of the formaldehyde release of particle board, exp(-B/T): low, assumed, high. The ends
+#: are those of Myers (1985) as quoted by Parthasarathy et al., J. Air & Waste Manage. Assoc. 61 (2011), 689-695.
+FORMALDEHYDE_TEMPERATURE = (5620.0, 8400.0, 11120.0)
+#: Exponent of the relative humidity (same paper, four materials: 1.17 to 1.55).
+FORMALDEHYDE_HUMIDITY = 1.4
+#: Release of a room after asbestos work: measured value and upper limit of the 95 % confidence interval, both
+#: to stay below, in fibres/m^3 (TRGS 519, as quoted by DGUV/IFA).
+ASBESTOS_CLEARANCE = (500.0, 1000.0)
 #: Highest supply temperature on the coldest day that is advised for a heat pump in an existing
 #: house, degC (rule of thumb, as in Notebook 410 (Wärmepumpe im Bestand)).
 HP_SUPPLY_ADVISED = 55.0
