@@ -523,7 +523,7 @@ def _raster(result, view, n=72):
     inside = np.zeros_like(T, dtype=bool)
     for r in f.geometry.rects:
         inside |= r.contains(X, Y)
-    rows = [[_r(T[a, b]) if inside[a, b] and np.isfinite(T[a, b]) else None for a in range(nx)]
+    rows = [[_r(T[a, b], 2) if inside[a, b] and np.isfinite(T[a, b]) else None for a in range(nx)]
             for b in range(ny)]
     rects = []
     for r in f.geometry.rects:
@@ -539,6 +539,34 @@ def _coldest(result):
     warm = max(b.theta for b in f.geometry.boundaries if b.R > 0)
     n = np.unique(np.concatenate([f.edges[b.name].ravel() for b in f.geometry.boundaries if b.R > 0 and b.theta == warm]))
     return _r(f.mesh.nodes[n[np.argmin(np.abs(f.theta[n] - result.theta_si_min))]], 4)
+
+
+def _inner_surface(result, view, step=0.01):
+    """Temperatures along the inner surfaces in the view, without the glass (no mould criterion there).
+
+    One entry per straight piece: start and end (m), room (unit vector into the room)
+    and theta at evenly spaced points from start to end.
+    """
+    f = result.field_mould
+    warm = max(b.theta for b in f.geometry.boundaries if b.R > 0)
+    x0, y0, x1, y1 = view
+    out = []
+    for b in f.geometry.boundaries:
+        if b.R == 0 or b.theta != warm or b.name in ("in_frame2", "in_glass"):
+            continue
+        a, e = np.array(b.start, dtype=float), np.array(b.end, dtype=float)
+        s, theta = f.surface_temperatures(b.name)
+        u = (e - a)/np.linalg.norm(e - a)
+        p, q = np.clip(a, (x0, y0), (x1, y1)), np.clip(e, (x0, y0), (x1, y1))
+        length = np.linalg.norm(q - p)
+        if length < 1e-6:
+            continue
+        n = np.array([-u[1], u[0]])
+        if any(r.contains(*((p + q)/2 + 1e-4*n)) for r in f.geometry.rects):
+            n = -n
+        at = np.linspace(0, length, max(int(np.ceil(length/step)), 2) + 1) + (p - a) @ u
+        out.append({"start": _r(p, 4), "end": _r(q, 4), "room": _r(n, 0), "theta": _r(np.interp(at, s, theta), 2)})
+    return out
 
 
 def cold_corners(building, wall=None, balcony=False):
@@ -559,15 +587,17 @@ def cold_corners(building, wall=None, balcony=False):
     Returns
     -------
     dict
-        wall, label, U, walls (the walls to choose from) and details: name,
+        wall, label, U, walls (the walls to choose from), theta_wall (surface temperature
+        of the undisturbed wall, degC), theta_mould and theta_dew (surface temperatures
+        with 80 % and 100 % humidity at 50 % in the room, degC) and details: name,
         theta_si (degC), f_rsi, psi (W/(m K), external dimensions), ok, rh_max (highest
         room humidity without mould at -5 degC, fraction), advice and field: temperatures
-        on a grid, view and outlines, coldest (point of the inner surface), air (the
-        regions of air with "side" innen or außen) and tags (text, x, y, and vertical where
+        on a grid, view and outlines, coldest (point of the inner surface), surface
+        (temperatures along the inner surfaces, see `_inner_surface`), air (the regions of air with "side" innen or außen) and tags (text, x, y, and vertical where
         the text runs upwards); lengths in m, x and y as in `homesweethome.details`.
     """
     from . import details as dt
-    from .moisture import max_room_humidity
+    from .moisture import dew_point_from_rh, max_room_humidity, mould_surface_temperature
     env = _envelope(building)
     walls = {k: v for k, v in env.items() if v[2] == "wand" and v[0].assembly is not None
              and v[0].assembly.homogeneous}
@@ -602,7 +632,7 @@ def cold_corners(building, wall=None, balcony=False):
             ("Fensterlaibung", lambda: dt.window_reveal(a, U_f=Uf, U_g=Ug), (-p, -e, D + p, 0.35),
              "Beim Fenstertausch die Laibung mitdämmen, zwei bis drei Zentimeter reichen oft.",
              [air("innen", -p, -e, D/2, 0.35), air("außen", D/2, -e, D + p, 0.35)],
-             [tag(warm, -p/2, 0.0, True), tag(cold, D + p/2, 0.0, True), tag("Wand", D/2, -e/2)]),
+             [tag(warm, -p/2, -e/2, True), tag(cold, D + p/2, 0.0, True), tag("Wand", D/2, -e/2)]),
             ("Geschossdecke (Beton)", lambda: dt.slab_edge(a), (-e, -e, D + p, e),
              "Ein Dämmstreifen vor der Deckenstirn oder Außendämmung über die Decke hinweg.",
              [air("innen", -e, -e, 0, e), air("außen", D, -e, D + p, e)],
@@ -622,12 +652,16 @@ def cold_corners(building, wall=None, balcony=False):
             for q in r.field_mould.geometry.rects:
                 if q.name in ("Rahmen", "Verglasung"):
                     # beside the slim window, on the inner side
-                    tags.append(tag("Rahmen" if q.name == "Rahmen" else "Glas", q.x0 - 0.07,
+                    tags.append(tag("Rahmen" if q.name == "Rahmen" else "Glas", q.x0 - 0.1,
                                     (q.y0 + min(q.y1, view[3]))/2))
         out.append({"name": name, "theta_si": _r(r.theta_si_min), "f_rsi": _r(r.f_rsi, 2), "psi": _r(r.psi, 2),
                     "ok": bool(r.mould_ok), "rh_max": _r(min(max_room_humidity(r.theta_si_min), 1.0), 2),
-                    "advice": advice, "field": {**_raster(r, view), "coldest": _coldest(r), "air": regions, "tags": tags}})
-    return {"wall": wall, "label": _label(wall), "U": _r(a.U, 2),
+                    "advice": advice, "field": {**_raster(r, view), "coldest": _coldest(r),
+                              "surface": _inner_surface(r, view), "air": regions, "tags": tags}})
+    R = sum(layer.d/layer.parts[0][0].lambda_ for layer in a.layers)
+    theta_wall = dt.THETA_I - (dt.THETA_I - dt.THETA_E)*dt.RSI_MOULD/(dt.RSI_MOULD + R + dt.RSE)
+    return {"wall": wall, "label": _label(wall), "U": _r(a.U, 2), "theta_wall": _r(theta_wall),
+            "theta_mould": _r(mould_surface_temperature()), "theta_dew": _r(dew_point_from_rh(20.0, 0.5)),
             "walls": [{"name": k, "label": _label(k)} for k in walls], "details": out}
 
 

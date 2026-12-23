@@ -121,6 +121,18 @@ def test_cold_corners(quick, old_house):
         x0, y0, x1, y1 = d["field"]["view"]
         for x, y in [d["field"]["coldest"], *((t["x"], t["y"]) for t in d["field"]["tags"])]:
             assert x0 <= x <= x1 and y0 <= y <= y1
+        # the inner surface: coldest where the check says so, pointing into the room, not into the body
+        assert min(t for q in d["field"]["surface"] for t in q["theta"]) == pytest.approx(d["theta_si"], abs=0.06)
+        for q in d["field"]["surface"]:
+            x, y = ((a + b)/2 + 1e-3*n for a, b, n in zip(q["start"], q["end"], q["room"], strict=True))
+            assert not any(g["rect"][0] < x < g["rect"][2] and g["rect"][1] < y < g["rect"][3] for g in d["field"]["rects"])
+    # in the corner the surface gets steadily warmer with the distance, up to the undisturbed wall
+    for q in r["details"][0]["field"]["surface"]:
+        assert np.all(np.diff(q["theta"]) >= 0) and q["theta"][-1] - q["theta"][0] > 1
+        assert q["theta"][-1] == pytest.approx(r["theta_wall"], abs=0.5)
+    # surface temperatures by hand: 25 K over R = 1/U - 0.17 + 0.25 + 0.04
+    assert r["theta_wall"] == pytest.approx(20 - 25*0.25/(1/U + 0.12), abs=0.1)
+    assert (r["theta_mould"], r["theta_dew"]) == (12.6, 9.3)
     # the outside corner is coldest right in the corner of the room
     D = old_house.constructions[r["wall"]].assembly.thickness
     assert r["details"][0]["field"]["coldest"] == pytest.approx([D, D])
