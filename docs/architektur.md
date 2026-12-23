@@ -157,6 +157,7 @@ homesweethome/
 ├── heat_pump_comparison.py Mehrere Wärmepumpen im selben Haus: Strom, Bivalenzpunkt, ungedeckter Bedarf, Takten
 ├── heating_comparison.py Gaskessel, Wärmepumpe, Hybrid, Pellets und Fernwärme über die Jahre: Kosten, Förderung, CO₂
 ├── thermal_response.py Hitzewoche mit Wärmebilanz, Auskühlen und Nachtabsenkung, Bauteil am heißen Tag
+├── night_setback.py   Nachtabsenkung je Heizkreis: Heizkurve tiefer oder Kreis aus, Kosten und Aufheizen
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser
 ├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026), CO₂-Preis, Biotreppe des GModG
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv
@@ -282,6 +283,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Hitzewoche im Zimmer | `thermal_response.heat_week` | `climate.heat_wave`, `simulation` mit Wärmebilanz des Raums (`BuildingModel.links`) |
 | Behaglichkeit | `comfort_map.comfort_year` | `simulation`, `comfort` (PMV nach DIN EN ISO 7730) mit Oberflächentemperaturen und Feuchtebilanz je Raum |
 | Auskühlen und Aufheizen | `thermal_response.cooling_down` | `simulation`, Heizkurve und Arbeitszahl je Stunde |
+| Nachtabsenkung je Heizkreis | `night_setback.night_setback` | `simulation` mit trägen Heizflächen (`emitters`), `hvac.placement`, `hvac.heating_curve`, `hvac.boiler`, `hvac.heat_pump`; braucht `heating`; Rechnung aus Notebook 403 (Nachtabsenkung je Heizkreis) |
 | Schimmel an Ecken | `cold_corners` | `details` (2D-FEM), f_Rsi |
 | Innendämmung über Jahre | `interior_run`, `interior_result` | `interior_insulation`, `hygrothermal`, `climate` |
 | Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |

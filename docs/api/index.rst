@@ -66,6 +66,7 @@ Gebäude
    homesweethome.heat_pump_design
    homesweethome.heat_pump_comparison
    homesweethome.heating_comparison
+   homesweethome.night_setback
    homesweethome.thermal_response
    homesweethome.economics
 

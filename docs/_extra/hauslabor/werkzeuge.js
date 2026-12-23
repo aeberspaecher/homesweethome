@@ -296,6 +296,7 @@ const LIST = [
   ["hb", "Hydraulischer Abgleich"],
   ["hp", "Wärmepumpe und PV"],
   ["dhw", "Warmwasser und Zirkulation"],
+  ["night", "Nachtabsenkung je Heizkreis"],
   ["cold", "Auskühlen und Aufheizen"],
   ["summer", "Sommerhitze"],
   ["week", "Hitzewoche im Zimmer"],
@@ -312,7 +313,7 @@ const LIST = [
 // the question a tool answers: its line in the list of questions and the heading of its page
 const QUESTION = {plan: "Was lohnt sich, und in welcher Reihenfolge?", hebel: "Was spare ich ohne Umbau?", heat: "Welche Heizung passt?",
   wpv: "Welches Gerät braucht am wenigsten Strom?", wpa: "Was braucht mein Haus für eine Wärmepumpe?", hb: "Bekommt jeder Heizkörper genug Wasser?",
-  hp: "Wärmepumpe mit PV: Größe, Schall, Strom?", dhw: "Was kostet mein Warmwasser?", cold: "Wie schnell kühlt das Haus aus?",
+  hp: "Wärmepumpe mit PV: Größe, Schall, Strom?", dhw: "Was kostet mein Warmwasser?", night: "Lohnt sich die Nachtabsenkung?", cold: "Wie schnell kühlt das Haus aus?",
   summer: "Welche Zimmer werden zu heiß?", week: "Was hilft in einer Hitzewoche?", comfort: "Wann und wo ist es behaglich?",
   mould: "Schimmelt es in den Ecken?", inner: "Verträgt die Wand eine Innendämmung?", air: "Reicht die Lüftung nach dem Fenstertausch?",
   cellar: "Keller jetzt lüften?", range: "Wie genau ist die Heizlast bekannt?", use: "Passt die Rechnung zu meinem Verbrauch?",
@@ -324,7 +325,7 @@ const AS_IS = ["plan", "hebel", "use", "data", "dhw", "cellar"];          // too
 // a price of the common set (HL.cents), shown in every form that uses it: a change counts everywhere
 const PRICE = {gas: ["Gas, ct/kWh", "wie auf der Rechnung, mit CO₂-Preis"], wp: ["Strom für die Wärmepumpe, ct/kWh", ""], haus: ["Haushaltsstrom, ct/kWh", ""]};
 const priceField = (id, k, hint = PRICE[k][1]) => field(id, PRICE[k][0], `<input type="number" id="${id}" data-price="${k}" value="${window.HL.cents(k)}" min="1" max="100" step="0.1" inputmode="decimal">`, hint);
-const PRICE_USERS = {gas: ["plan", "hebel", "heat", "dhw", "hb"], wp: ["plan", "hebel", "heat", "dhw", "hb", "wpa", "wpv"], haus: ["hebel", "hp", "hb", "dhw", "wpa"]};
+const PRICE_USERS = {gas: ["plan", "hebel", "heat", "dhw", "hb", "night"], wp: ["plan", "hebel", "heat", "dhw", "hb", "wpa", "wpv", "night"], haus: ["hebel", "hp", "hb", "dhw", "wpa", "night"]};
 // the list under "Fragen"; what has its home in another view is found here only by searching
 const qRow = (href, t, small) => `<a href="#${href}"><b>${t}</b><small>${small}</small></a>`;
 function drawQuestions(q = "") {
@@ -363,6 +364,16 @@ $("panels").innerHTML =
     `<div class="ws-top">${field("cm-n", "Luftwechsel, 1/h", `<input type="number" id="cm-n" min="0.05" max="20" step="any">`, "Fugen und normales Lüften, das ganze Jahr")}
      ${number("cm-v", "Fenster nachts offen, 1/h", 0, 0, 10, 0.5, "0: zu; gekippt etwa 1 bis 2, Querlüften bis 5")}
      ${select("cm-f", "Sonnenschutz", [["", "keiner"], ...F_C])}${number("cm-p", "Personen", 3, 0, 20, 1, "für die Feuchte")}</div>`) +
+  panel("night", "Nachtabsenkung je Heizkreis", "Was spart es, nachts das Wasser eines Heizkreises kühler zu fahren oder ihn ganz abzuschalten? Jeder Heizkreis wird einzeln durch das ganze Jahr gerechnet, mit dem Aufheizen am Morgen.",
+    `<div class="ws-top">${select("ns-src", "Wärmeerzeuger", [["gas", "Gas-Brennwertkessel"], ["waermepumpe", "Wärmepumpe"]], "gas")}
+     ${field("ns-a", "Absenken von", `<input type="time" id="ns-a" value="22:30" required>`)}${field("ns-b", "bis", `<input type="time" id="ns-b" value="05:30" required>`)}
+     ${field("ns-k", "Eigener Wert, K kühler", `<input type="number" id="ns-k" min="0.5" max="50" step="0.5" placeholder="nur die Stufen">`, "zusätzlich zu den Stufen 5 bis 20 K, bei Fußbodenheizung 2 bis 8 K")}</div>
+     <details class="hl mehr"><summary>Regelung und Preise <span>· übliche Werte sind eingetragen</span></summary><div class="hl-body"><div class="ws-top">
+     ${number("ns-boost", "Morgens Vorlauf anheben um, K", 10, 0, 20, 1, "zwei Stunden lang, damit es schneller warm wird. 0: nicht")}
+     ${number("ns-cold", "Durchheizen unter, °C", -5, -25, 15, 1, "Tagesmittel draußen. In kälteren Nächten wird nicht abgesenkt")}
+     ${field("ns-tv", "Vorlauf am kältesten Tag, °C", `<input type="number" id="ns-tv" min="28" max="90" step="0.5" placeholder="wie nötig">`, "leer: was der kritische Raum braucht")}
+     ${number("ns-eur", "Kosten der Regelung, € je Heizkreis", 0, 0, 5000, 10, "0: Die vorhandene Regelung kann es schon")}
+     ${priceField("ns-gas", "gas")}${priceField("ns-wp", "wp")}${priceField("ns-haus", "haus", "für die Pumpen")}</div></div></details>`) +
   panel("cold", "Auskühlen und Aufheizen", "Wie schnell wird das Haus kalt, wenn die Heizung ausfällt? Und lohnt es sich, sie nachts abzusenken, wenn sie morgens mehr leisten muss?",
     `<div class="ws-top">${number("co-t", "Draußen, °C", -5, -25, 10, 1, "Tag und Nacht gleich, trüb")}${number("co-k", "Nachts absenken um, K", 4, 0.5, 10, 0.5)}
      ${number("co-a", "von, Uhr", 22, 12, 23, 1)}${number("co-b", "bis, Uhr", 6, 1, 11, 1)}</div>`) +
@@ -742,7 +753,7 @@ TOOLS.cold = {title: "Auskühlen und Aufheizen",
     const sQ = 100 * (1 - y.Q / y.Q0), sW = 100 * (1 - y.W / y.W0), ex = r.reheat.map(q => q.extra), em = Math.max(...ex.filter(v => v !== null), 0.1), two = r.reheat.find(q => q.hours === 2), K = fmt(r.setback, r.setback % 1 ? 1 : 0);
     const save = (t, s0, s, p) => `<tr><td>${t}</td><td>${kwh(s0)}</td><td>${kwh(s)}</td><td>${p >= 0 ? "−" : "+"}${fmt(Math.abs(p), 1)} %</td></tr>`;
     out("cold", `<p class="verdict">${o.hours16 === null ? `Ohne Heizung bleibt das Haus bei ${fmt(r.theta_e)} °C draußen zehn Tage über 16 °C.` : `Ohne Heizung fühlt es sich bei ${fmt(r.theta_e)} °C draußen <b>nach rund ${hrs(o.hours16)}</b> nur noch wie 16 °C an${o.hours12 === null ? "" : `, nach ${hrs(o.hours12)} wie 12 °C`}.`} ${frost.length ? `Nach drei Tagen droht Frost${frost.length === o.after.length ? " im ganzen Haus" : `: ${esc(list(frost))}`}. Dort zuerst das Wasser ablassen.` : `Auch der kälteste Raum (${esc(o.room_cold)}) hat nach drei Tagen noch ${fmt(cold.h72)} °C.`}
-      Nachts ${K} K abzusenken spart im Jahr ${fmt(sQ)} % Wärme, mit einer Wärmepumpe ${sW > 0.5 ? `aber nur ${fmt(sW)} % Strom` : "aber keinen Strom"}, weil sie morgens heißeres Wasser machen muss.</p>
+      Nachts ${K} K abzusenken spart im Jahr ${fmt(sQ)} % Wärme, mit einer Wärmepumpe ${sW > 0.5 ? `aber nur ${fmt(sW)} % Strom` : "aber keinen Strom"}, weil sie morgens heißeres Wasser machen muss. Was die Regelung Ihrer Heizkreise wirklich kann, rechnet <a href="#t-night">Nachtabsenkung je Heizkreis</a>.</p>
       <div class="ws-res"><div><h4>Heizung fällt aus: gefühlte Temperatur</h4><svg id="co-out" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Auskühlen nach einem Heizungsausfall">${a.g}${limit}${curve(a, xs, o.warmest, "#d99a3d", 2)}${curve(a, xs, o.coldest, "var(--cold)", 2)}${curve(a, xs, o.mean, "var(--brick)", 3)}</svg>
       <p class="legend">${key("#d99a3d", esc(o.room_warm))}${key("var(--brick)", "Mittel des Hauses")}${key("var(--cold)", esc(o.room_cold))}</p>
       <p class="note">Zeitkonstante rund ${fmt(o.tau)} Stunden. Je größer sie ist, desto träger kühlt das Haus aus. Die Wärme von Personen und Geräten läuft weiter.</p></div>
@@ -756,6 +767,50 @@ TOOLS.cold = {title: "Auskühlen und Aufheizen",
       <p class="note">Im Jahr bekommt jeder Raum morgens höchstens das ${fmt(y.boost, 1)}-Fache der Leistung, die er an diesem Tag im Mittel braucht. Wärmepumpe mit ${fmt(y.hp, 1)} kW, Vorlauf am kältesten Tag ${fmt(y.theta_v)} °C, gleitend nach der Leistung jeder Stunde. „Gefühlt“ ist das Mittel aus Luft und Innenbauteilen. Bauteile, von denen nur der U-Wert bekannt ist, speichern hier keine Wärme, dann kühlt das Haus in Wirklichkeit langsamer aus.</p>`);
     readout($("co-out"), a, xs, [{t: o.room_warm, v: o.warmest, c: "#d99a3d"}, {t: "Mittel", v: o.mean, c: "var(--brick)"}, {t: o.room_cold, v: o.coldest, c: "var(--cold)"}], k => `nach ${k} Stunden`, "°C");
     readout($("co-night"), c, n.hour.map(h => h + 0.5), [{t: "mit Absenkung", v: n.power, c: "var(--brick)"}, {t: "ohne", v: n.power.map(() => n.power0), c: "var(--mute)"}], k => `${n.hour[k] % 24} bis ${(n.hour[k] + 1) % 24} Uhr`, "kW");
+  }};
+
+// ---- night setback of every heating circuit ----
+const clockText = h => { const m = Math.round(60 * h) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+const kelvin = v => fmt(v, v % 1 ? 1 : 0);
+const nightName = q => q.offset === null ? "ganz aus" : `${kelvin(q.offset)} K kühler`;
+const signed = v => `${v > 0 ? "" : v < 0 ? "−" : ""}${fmt(Math.abs(v))}`;
+const warmBy = (r, late) => late >= 18 ? "nicht bis zum Abend" : late < 0.75 ? "gleich" : clockText(r.end + late);
+// why the rooms do not bear a setback
+const nightWhy = (r, q) => [q.low < r.room_min && `im Raum ${esc(q.low_room)} sinkt die Temperatur bis auf ${fmt(q.low, 1)} °C`, q.late_often > r.late_max && (q.late_often >= 18 ? "in kalten Nächten holt das Haus die Wärme bis zum Abend nicht auf" : `an kühlen Tagen ist es erst um ${clockText(r.end + q.late_often)} Uhr wieder warm`)].filter(Boolean).join(", und ");
+function nightVerdict(r, c) {
+  const best = c.best === null ? null : c.rows[c.best], off = c.rows[c.rows.length - 1], good = c.rows.filter(q => q.ok).reduce((a, q) => Math.max(a, q.saving), 0);
+  const first = best ? `<b>${esc(c.name)}: ${best.offset === null ? "nachts ganz abschalten" : `nachts ${kelvin(best.offset)} K weniger Vorlauf`}.</b> Das spart <b>${fmt(best.saving)} € im Jahr</b> (${fmt(100 * best.share, 1)} %). Die Räume kühlen im Mittel um ${fmt(best.drop, 1)} K aus und sind ${best.late_often < 0.75 ? "gleich wieder warm" : `auch an kühlen Tagen spätestens um ${clockText(r.end + best.late_often)} Uhr wieder warm`}.`
+    : `<b>${esc(c.name)}: durchheizen.</b> Absenken lohnt sich hier kaum${good >= 1 ? `, ohne Einbußen beim Wohnen sind höchstens ${fmt(good)} € im Jahr drin` : ""}.`;
+  return `<li>${first}${off.ok || best === off ? "" : ` Ganz abschalten ${off.saving >= 1 ? `spart rechnerisch ${fmt(off.saving)} €, aber` : "spart nichts, und"} ${nightWhy(r, off)}.`}</li>`;
+}
+function nightChart(c) {
+  const show = [[c.base, "var(--mute)", "ohne Absenkung"], ...[c.best ?? Math.max(c.rows.findIndex(q => !q.ok), 0), c.rows.length - 1].filter((v, i, a) => a.indexOf(v) === i).map((k, i) => [c.rows[k].night, i || c.rows[k].offset === null ? "var(--cold)" : "var(--brick)", nightName(c.rows[k])])].filter(q => q[0]);
+  if (show.length < 2) return null;
+  const W = 400, Hh = 260, vs = show.flatMap(q => q[0].theta), xs = c.hour.map(h => h + 1), a = axes(W, Hh, 12, 36, Math.floor(Math.min(...vs) - 0.5), Math.ceil(Math.max(...vs) + 0.5), "Uhrzeit", "°C", 40);
+  a.g = a.g.replace(/<text x="[^"]*" y="[^"]*" text-anchor="middle"[^>]*>[^<]*<\/text>/g, "") + [12, 16, 20, 24, 28, 32, 36].map(h => `<text x="${a.X(h)}" y="${Hh - 18}" text-anchor="middle" font-size="12" fill="var(--mute)">${h % 24}</text>`).join("");
+  return {a, xs, show, W, Hh};
+}
+TOOLS.night = {title: "Nachtabsenkung je Heizkreis",
+  async run() {
+    if (!val("ns-a") || !val("ns-b")) throw new Error("Bitte beide Uhrzeiten eintragen, zum Beispiel 22:30 und 5:30.");
+    const draft = hasCircuits() ? null : await window.HL.heatingDraft(), price = window.HL.price;
+    const r = await ask("night_setback", {...climate(), ...renovated(), source: val("ns-src"), start: val("ns-a"), end: val("ns-b"), offset: numOf("ns-k"), boost: numOf("ns-boost") ?? 10, cold_limit: numOf("ns-cold") ?? -5,
+      theta_v: numOf("ns-tv"), cost: numOf("ns-eur") ?? 0, gas: window.HL.cents("gas") / 100, electricity: price("wp"), household_price: price("haus")}, draft?.text);
+    return {...r, drafted: !!draft, own: !!draft?.own, invest: numOf("ns-eur") ?? 0};
+  },
+  draw(r) {
+    const gas = r.source === "gas", b = r.base, span = (a, x) => { const h = Math.max(a.X(x[0]), 0); return `<rect x="${h}" y="24" width="${a.X(x[1]) - h}" height="202" fill="var(--cold)" opacity="0.08"/>`; };
+    const at = h => h < 12 ? h + 24 : h, window_ = [at(r.start), at(r.end)], charts = r.circuits.map(nightChart), sum = r.together;
+    const table = c => `<div class="tbl"><table class="var plain"><thead><tr><th>Vorlauf nachts</th><th>Ersparnis, €/Jahr</th><th>Anteil</th><th>${gas ? "Gas" : "Strom"}, kWh</th><th>Pumpe, kWh</th>${gas ? "" : "<th>Jahresarbeitszahl</th>"}<th>kälteste Stunde</th><th>wieder warm, meist</th><th>an kühlen Tagen</th>${r.invest ? "<th>bezahlt nach</th>" : ""}<th style="text-align:left">Urteil</th></tr></thead><tbody>
+      ${c.rows.map((q, i) => `<tr${i === c.best ? ' class="sel"' : ""}><td>${nightName(q)}</td><td>${signed(q.saving)}</td><td>${fmt(Math.abs(q.share) < 0.0005 ? 0 : 100 * q.share, 1)} %</td><td>${signed(q.energy)}</td><td>${signed(q.pumps)}</td>${gas ? "" : `<td>${fmt(q.factor, 2)}</td>`}<td>${fmt(q.low, 1)} °C</td><td>${warmBy(r, q.late)}</td><td>${warmBy(r, q.late_often)}</td>${r.invest ? `<td>${q.payback === null ? "nie" : q.payback > 50 ? "über 50 Jahren" : fmt(q.payback, 1) + " Jahren"}</td>` : ""}<td style="text-align:left">${i === c.best ? badge(true, "Vorschlag") : q.ok ? (q.saving >= 1 ? "möglich" : "bringt nichts") : badge(false, q.low < r.room_min ? "zu kalt" : "zu spät warm")}</td></tr>`).join("")}</tbody></table></div>`;
+    out("night", `${r.drafted ? `<p class="note">Gerechnet mit ${r.own ? "den Angaben aus dem Formular" : "vorgeschlagenen Heizkörpern, noch nicht mit Ihren"}. <a href="#hf-box">Heizkörper und Stränge eintragen</a></p>` : ""}
+      <h4>Vorschlag</h4><ul class="verdict">${r.circuits.map(c => nightVerdict(r, c)).join("")}${sum ? `<li>Zusammen sparen die Vorschläge ${fmt(sum.saving)} € im Jahr (${fmt(100 * sum.share, 1)} %).</li>` : ""}</ul>
+      <div class="figs">${fig(fmt(b.cost) + " €", "Heizkosten im Jahr", "ohne Absenkung, mit Pumpen")}${fig(`${clockText(r.start)} bis ${clockText(r.end)}`, "abgesenkt", `in ${r.nights} Nächten im Jahr`)}${fig(fmt(r.theta_v) + " °C", "Vorlauf am kältesten Tag")}${fig(fmt(r.tau) + " h", "Zeitkonstante des Hauses", "je größer, desto weniger bringt Absenken")}</div>
+      ${r.circuits.map((c, i) => `<h4>${esc(c.name)} <small>(${fmt(c.theta_v)} °C: ${c.rooms.map(esc).join(", ")})</small></h4>${table(c)}${charts[i] ? `<div class="ws-res"><div><h4>Raumluft in einer Winternacht</h4><svg id="ns-svg-${i}" viewBox="0 0 400 260" role="img" aria-label="Raumluft über eine Winternacht, ${esc(c.name)}">${span(charts[i].a, window_)}${charts[i].a.g}${charts[i].show.map(q => curve(charts[i].a, charts[i].xs, q[0].theta, q[1])).join("")}</svg><p class="legend">${charts[i].show.map(q => key(q[1], q[2])).join("")}</p></div></div>` : ""}`).join("")}
+      <p class="note">Mittel der Räume am Heizkreis über alle Nächte mit Absenkung von Dezember bis Februar. Blau hinterlegt ist die Zeit der Absenkung.</p>
+      <p class="note"><b>So ist gerechnet:</b> Die anderen Heizkreise laufen weiter wie gewohnt. ${r.boost ? `Nach der Absenkung ist der Vorlauf zwei Stunden lang um bis zu ${fmt(r.boost)} K höher.` : "Der Vorlauf wird morgens nicht angehoben."} Liegt das Tagesmittel draußen unter ${fmt(r.cold_limit)} °C, wird durchgeheizt. ${gas ? "Beim Kessel zählen der Wärmeverlust des Hauses und der Rücklauf." : "Bei der Wärmepumpe zählt auch die Arbeitszahl: Nachts mit kühlerem Wasser ist sie besser, morgens mit heißerem schlechter."} „Wieder warm“ heißt: Jeder Raum am Heizkreis ist höchstens 0,5 K kühler als ohne Absenkung. Vorgeschlagen wird, was am meisten spart, alle Räume über ${fmt(r.room_min)} °C hält und sie in neun von zehn Nächten spätestens ${fmt(r.late_max)} Stunden nach dem Ende wieder warm hat.</p>
+      <p class="note">Die Heizkurve ist genau so hoch angenommen, wie die Räume sie brauchen, und die Ventile sind abgeglichen. Ist Ihr Vorlauf höher, tragen Sie ihn oben ein. ${gas ? "" : "Eine zu hohe Heizkurve kostet bei der Wärmepumpe oft mehr, als die Absenkung spart. Dann zuerst die Heizkurve senken."} Thermostate, die nachts von selbst herunterregeln, sind nicht dabei.</p>`);
+    charts.forEach((h, i) => h && readout($("ns-svg-" + i), h.a, h.xs, h.show.map(q => ({t: q[2], v: q[0].theta, c: q[1]})), k => `${(h.xs[k]) % 24} Uhr`, "°C"));
   }};
 
 // ---- comfort by room and hour -----------------------------------------------------------------
@@ -1272,7 +1327,7 @@ const pumpPlanned = () => val("zu") === "saniert" && ms.some(m => m.on && m.key 
 // The forms follow the heat pump of the house: generator, hot water and small levers. The flow
 // temperature stays empty (what the rooms need). unit: the unit of the design (power, spread, least flow, head), empty fields are the usual values.
 function pumpForms(unit = {}) {
-  $("hb-src").value = $("wa-h").value = $("lv-h").value = "waermepumpe";
+  $("ns-src").value = $("hb-src").value = $("wa-h").value = $("lv-h").value = "waermepumpe";
   hbSource();
   for (const [id, v] of [["hb-tv"], ["hb-kw", unit.power], ["hb-q", unit.flow_min], ["hb-ph"], ["hb-pw"]]) $(id).value = v ?? "";
   $("hb-dt").value = unit.spread ?? HB.waermepumpe.dt; $("hb-h").value = unit.head ?? HB.waermepumpe.h;
@@ -1280,7 +1335,7 @@ function pumpForms(unit = {}) {
 // another heating chosen for the house: the forms that ask for it follow
 window.HL.onHeat = () => {
   const v = window.HL.state().heat === "wp" ? "waermepumpe" : "gas";
-  for (const id of ["hb-src", "wa-h", "lv-h"]) if (val(id) !== v) { $(id).value = v; $(id).dispatchEvent(new Event("change", {bubbles: true})); }
+  for (const id of ["hb-src", "wa-h", "lv-h", "ns-src"]) if (val(id) !== v) { $(id).value = v; $(id).dispatchEvent(new Event("change", {bubbles: true})); }
 };
 // the roadmap or the user turned to a heat pump: the balancing goes with it
 function pumpFollows() { if (pumpPlanned() && val("hb-src") === "gas") { $("hb-src").value = "waermepumpe"; hbSource(); } }
@@ -1839,6 +1894,7 @@ const READ = {
   week: "Was passiert in einer Hitzewelle? Gerechnet sind drei gewöhnliche Sommerwochen und danach einige heiße, wolkenlose Tage. Die Balken zeigen, wie viel Wärme an einem heißen Tag auf welchem Weg in das Zimmer kommt (rot) oder es verlässt (blau).",
   comfort: "Wann und wo fühlt man sich im Haus wohl? In den Streifen steht jede Spalte für einen Tag und jede Zeile für eine Stunde, unten Mitternacht, oben der späte Abend. Blau heißt zu kühl, rot zu warm, grau behaglich. Die Grundrisse zeigen denselben Maßstab für einen einzelnen Zeitpunkt.",
   cold: "Wie lange bleibt das Haus warm, wenn die Heizung ausfällt? Und was bringt eine Nachtabsenkung? Sie spart Wärme, weil das Haus nachts kühler ist. Dafür muss die Heizung morgens mehr leisten, und eine Wärmepumpe arbeitet mit heißerem Wasser schlechter.",
+  night: "Lohnt es sich, nachts weniger zu heizen? Jeder Heizkreis ist einzeln gerechnet, vom etwas kühleren Wasser bis zum Abschalten. Ein kühleres Haus verliert weniger Wärme, muss aber morgens wieder warm werden. Ein Vorschlag steht nur dort, wo die Räume nicht zu kalt und rechtzeitig wieder warm werden.",
   mould: "An Ecken und Anschlüssen ist die Wand innen kälter als in der Fläche. Die Bilder zeigen Schnitte durch das Bauteil mit der Temperatur im Inneren, bei 20 °C im Raum und −5 °C draußen. Das farbige Band an der Innenseite zeigt das Schimmelrisiko. Unter 12,6 °C an der Oberfläche kann bei 50 % Raumfeuchte Schimmel wachsen.",
   inner: "Eine Innendämmung macht die alte Wand kälter, sie trocknet dann schlechter. Gerechnet ist, wie viel Wasser über die Jahre in der Wand steckt und wie feucht es hinter der Dämmung wird, mit Regen auf der Fassade und zum Vergleich ohne. Bis 80 % wächst kein Schimmel, über 95 % ist es zu nass.",
   range: "U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Dafür wurde sie viele Male mit zufällig veränderten Werten gerechnet. Das erste Bild zeigt, welche Heizlasten dabei wie oft herauskamen, zwischen den blauen Linien liegen 90 von 100. Das zweite zeigt, welches Nachmessen die Unsicherheit am stärksten verkleinert.",
@@ -1853,7 +1909,7 @@ const READ = {
   cellar: "Wann trocknet Lüften den Keller, und wann holt es Wasser hinein? Die erste Tabelle zeigt, wie feucht die Außenluft wäre, wenn sie im Keller abgekühlt oder erwärmt ist. Blau heißt feucht. Das Bild zeigt die Feuchte an der kältesten Kellerwand je nach Lüftungsgewohnheit. Über 80 % kann Schimmel wachsen.",
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
-const NAME = {plan: "Sanierungsfahrplan und Kosten", hebel: "Kleine Hebel ohne Sanierung", summer: "Hitze im Sommer", week: "Hitzewoche", comfort: "Behaglichkeit nach Raum und Zeit", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", inner: "Innendämmung über mehrere Jahre", range: "Sicherheit der Heizlast",
+const NAME = {plan: "Sanierungsfahrplan und Kosten", hebel: "Kleine Hebel ohne Sanierung", summer: "Hitze im Sommer", week: "Hitzewoche", comfort: "Behaglichkeit nach Raum und Zeit", night: "Nachtabsenkung je Heizkreis", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", inner: "Innendämmung über mehrere Jahre", range: "Sicherheit der Heizlast",
   use: "Rechnung und Verbrauch", data: "Eigene Messungen", heat: "Heizungen im Vergleich", hp: "Wärmepumpe und Photovoltaik", wpv: "Wärmepumpen im selben Haus", wpa: "Wärmepumpe mit wenig Aufwand auslegen", hb: "Hydraulischer Abgleich", dhw: "Warmwasser und Zirkulation", air: "Lüftung und Feuchte", cellar: "Keller lüften"};
 // one line per tool for the first page
 const SUM = {
@@ -1864,6 +1920,7 @@ const SUM = {
   week(r) { const i = r.rooms.indexOf(r.room), c = k => r.cases.find(x => x.key === k); return `In einer Hitzewelle mit ${fmt(r.peak)} °C wird es im Raum ${esc(r.room)} bis ${fmt(c("base").max[i], 1)} °C warm, mit allen Maßnahmen zusammen bis ${fmt(c("all").max[i], 1)} °C.`; },
   comfort: r => comfortText(r),
   cold(r) { const o = r.outage, y = r.year; return `Fällt die Heizung bei ${fmt(r.theta_e)} °C aus, ist das Haus ${o.hours16 === null ? "nach Tagen noch über 16 °C warm" : `nach rund ${hrs(o.hours16)} auf 16 °C abgekühlt`}. Nachts ${fmt(r.setback, r.setback % 1 ? 1 : 0)} K abzusenken spart ${fmt(100 * (1 - y.Q / y.Q0))} % Wärme, bei einer Wärmepumpe ${fmt(100 * (1 - y.W / y.W0))} % Strom.`; },
+  night: r => (r.drafted ? "Mit vorgeschlagenen, nicht mit den echten Heizkörpern gerechnet. " : "") + r.circuits.map(c => { const q = c.best === null ? null : c.rows[c.best]; return `${esc(c.name)}: ${q ? `nachts ${nightName(q)} spart ${fmt(q.saving)} € im Jahr` : "nachts durchheizen, Absenken lohnt sich kaum"}.`; }).join(" "),
   mould(r) { const b = r.details.filter(d => !d.ok); return b.length ? `Zu kalt sind bei −5 °C draußen: ${b.map(d => `${esc(d.name)} (${fmt(d.theta_si, 1)} °C)`).join(", ")}. Nötig sind 12,6 °C.` : "Alle geprüften Anschlüsse bleiben warm genug."; },
   inner: r => `${{kritisch: "Mit dieser Innendämmung wird die Wand zu nass", offen: "Mit dieser Innendämmung wird die Wand nach den gerechneten Jahren noch nasser", bedingt: "Diese Innendämmung geht nur mit mineralischen Schichten dahinter", gut: "Hinter dieser Innendämmung bleibt die Wand trocken genug"}[r.verdict]}: bis ${fmt(100 * r.cases.innen.phi_max)} % Feuchte an der alten Wand, ohne Regen auf der Fassade bis ${fmt(100 * r.cases.trocken.phi_max)} %.`,
   range: r => `Die Heizlast liegt mit 90 % Sicherheit zwischen ${fmt(r.p5 / 1000, 1)} und ${fmt(r.p95 / 1000, 1)} kW.`,
@@ -1886,6 +1943,7 @@ const RUN_FIRST = "Noch nicht gerechnet";
 const BRIEF = {
   hb: r => `${r.source === "gas" ? "Gaskessel" : "Wärmepumpe"}, ${fmt(r.theta_v)} °C Vorlauf${r.control.pumps.filter(p => p.ok && p.mode !== "flow").slice(0, 1).map(p => `, Pumpe ${pumpName(p)} auf ${fmt(p.setting, 1)} m`).join("")}`,
   dhw: r => `${fmt(r.cost)} € im Jahr`,
+  night(r) { const n = r.circuits.filter(c => c.best !== null), e = r.together ? r.together.saving : n.length ? n[0].rows[n[0].best].saving : 0; return n.length ? `Vorschlag: ${n.length === 1 ? nightName(n[0].rows[n[0].best]) + ", " : ""}spart ${fmt(e)} € im Jahr` : "Lohnt sich kaum"; },
   cold: r => r.outage.hours16 === null ? "Bleibt tagelang über 16 °C" : `Nach ${hrs(r.outage.hours16)} auf 16 °C`,
   heat(r) { const s = r.systems.reduce((a, b) => b.total < a.total ? b : a); return `Am günstigsten: ${s.label}`; },
   wpa(r) { const d = r.designs.find(x => x.tags.includes("guenstig")) || r.designs[0]; return `${effort(d)}, ${fmt(d.theta_v)} °C Vorlauf`; },
@@ -2013,7 +2071,7 @@ async function printReport() {
 }
 
 // ---- changes of house and climate -----------------------------------------------------------------------------
-for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], mould: ["mo-w", "mo-b"], inner: ["in-w", "in-s", "in-d", "in-f", "in-o", "in-e", "in-r", "in-l", "in-y"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"], hebel: ["lv-h", "lv-p", "lv-r", "lv-z"], cellar: ["ce-w", "ce-s", "ce-a", "ce-g", "ce-n"],
+for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], night: ["ns-src", "ns-a", "ns-b", "ns-k", "ns-boost", "ns-cold", "ns-tv", "ns-eur"], mould: ["mo-w", "mo-b"], inner: ["in-w", "in-s", "in-d", "in-f", "in-o", "in-e", "in-r", "in-l", "in-y"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"], hebel: ["lv-h", "lv-p", "lv-r", "lv-z"], cellar: ["ce-w", "ce-s", "ce-a", "ce-g", "ce-n"],
   heat: [...HEAT.flatMap(([k]) => ["ht-on-" + k, "ht-inv-" + k, "ht-m-" + k]), "ht-pellets", "ht-fern", "ht-esc", "ht-y", "ht-date", "ht-inc", "ht-own", "ht-old", "ht-eu", "ht-tv", "ht-rad"],
   hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-fi"], wpv: ["wpv-tv", "wpv-hs", "wpv-ww", "wpv-fit", "wpv-buf", "wpv-par", "wpv-lift", "wpv-water", "wpv-dt", "wpv-tank", ...UNITS.map(([k]) => "wpv-on-" + k)], wpa: ["wpa-unit", "wpa-tv", "wpa-rad", "wpa-kw", "wpa-max", "wpa-q", "wpa-h", "wpa-an", "wpa-ro", "wpa-sp", "wpa-ab", "wpa-y"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l", "hb-ph", "hb-pw"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
@@ -2127,8 +2185,8 @@ window.HL.onRender = () => {
   window.HL.onHeatingHouse?.();
   window.HL.onMeasureHouse?.();
   // what belongs to one house never carries over to the next
-  for (const id of ["hb-tv", "hb-kw", "hb-q", "hb-ph", "hb-pw"]) $(id).value = "";
-  $("wa-h").value = $("lv-h").value = $("hb-src").value = st.heat === "wp" ? "waermepumpe" : "gas";
+  for (const id of ["hb-tv", "hb-kw", "hb-q", "hb-ph", "hb-pw", "ns-tv"]) $(id).value = "";
+  $("wa-h").value = $("lv-h").value = $("ns-src").value = $("hb-src").value = st.heat === "wp" ? "waermepumpe" : "gas";
   hbSource();
   recall();
   drawConfig();
