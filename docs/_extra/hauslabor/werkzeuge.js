@@ -1244,6 +1244,11 @@ function pumpForms(unit = {}) {
   for (const [id, v] of [["hb-tv"], ["hb-kw", unit.power], ["hb-q", unit.flow_min], ["hb-ph"], ["hb-pw"]]) $(id).value = v ?? "";
   $("hb-dt").value = unit.spread ?? HB.waermepumpe.dt; $("hb-h").value = unit.head ?? HB.waermepumpe.h;
 }
+// another heating chosen for the house: the forms that ask for it follow
+window.HL.onHeat = () => {
+  const v = window.HL.state().heat === "wp" ? "waermepumpe" : "gas";
+  for (const id of ["hb-src", "wa-h", "lv-h"]) if (val(id) !== v) { $(id).value = v; $(id).dispatchEvent(new Event("change", {bubbles: true})); }
+};
 // the roadmap or the user turned to a heat pump: the balancing goes with it
 function pumpFollows() { if (pumpPlanned() && val("hb-src") === "gas") { $("hb-src").value = "waermepumpe"; hbSource(); } }
 // what the supply temperature does to the return: less water, colder return

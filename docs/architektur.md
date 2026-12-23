@@ -195,9 +195,12 @@ Seiten: je Abschnitt (`#werkstatt`, `#heizflaechen` …) und je Werkzeug (`#t-hb
 `data-seite="haus umbauen"` an einem Element nennt die Seiten, auf denen es steht. Die Adresse nennt die Seite oder eine Stelle darauf
 (`#hl-box`), deshalb gehen Links, Lesezeichen, die Zurück-Taste und die Adressen der früheren langen Seite (`OLD`).
 Skripte wechseln mit `ANSICHT.open(id)`, das Ereignis `seite` meldet jeden Wechsel (die Werkstatt rechnet erst dann). Eine neue Seite braucht einen Eintrag in `PAGES` und einen Link aus einer Ansicht (getestet).
-Die Zeilen unter „Mein Haus“ und „Weiter damit“ zeigen die wichtigste Zahl ihrer Seite (`brief` in `index.html`, `kz-…`).
+Die Zeilen unter „Das Haus im Einzelnen“ und „Weiter damit“ zeigen die wichtigste Zahl ihrer Seite (`brief` in `index.html`, `kz-…`).
 Der Streifen oben führt zurück zur Ansicht und nennt das geladene Haus und seinen Stand („Bestand“ oder „geändert“); der Link führt zur
-Hausauswahl unter „Angaben“. Die Aufbau-Werkstatt ist aus Haus, Umbauen und Fragen direkt verlinkt.
+Hausauswahl oben auf „Haus“.
+Auf jeder Seite stehen die Eingaben über dem, was daraus folgt: unter „Haus“ erst Haus, Heizung, Klimajahr und Preise, dann Bild und Kennzahlen;
+unter „Umbauen“ erst die Regler (am Handy zeigt die kleine Leiste darüber ihre Wirkung), dann das Ergebnis. Heizung und Klimajahr lassen sich
+auf mehreren Seiten wählen: Jedes Feld mit `data-wahl="heat"` oder `"klima"` zeigt und setzt denselben Wert. Die Aufbau-Werkstatt ist aus Haus, Umbauen und Fragen direkt verlinkt.
 Die Fragen und Überschriften der Werkzeuge stehen in `QUESTION` in `werkzeuge.js`, die Gruppen in `hilfe.js`. Farben stehen als `light-dark()` in `:root`:
 Neue Zeichnungen nehmen diese Variablen, damit sie auch im dunklen Theme lesbar sind.
 Was zusammengehört, steht zusammen: Unter „Heizung“ (`#heizen`) liegen Heizkörper, Abgleich, Pumpe, Wärmepumpe und Warmwasser,

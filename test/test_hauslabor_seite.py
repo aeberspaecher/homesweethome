@@ -126,6 +126,22 @@ def test_templates_of_the_workshop_use_known_materials():
         assert f'data-t="{t}"' in INDEX, t
 
 
+def test_inputs_stand_above_the_results_they_define():
+    def order(*marks):
+        places = [INDEX.index(m) for m in marks]
+        assert places == sorted(places), marks
+    order('id="haus-wahl"', 'id="heizung"', 'id="klima"', 'id="quick-box"', 'id="p-gas"', 'id="sliders"', 'id="haus"', 'id="o-hl"', 'id="hw-list"')
+    order('id="klima-j"', 'id="bars"', 'id="j-heat"')
+    order('id="heizung-h"', 'id="hu-now"', 'id="hu-print"')
+    order('id="hl-table"', 'id="plans"')
+    order('id="ws-c"', 'id="ws-out"', 'id="ws-bild"', 'id="ws-apply"', 'id="ws-verdict"')
+    order('id="k-inv"', 'id="kosten"')
+    # the same choice on several pages offers the same values
+    for key in ("heat", "klima"):
+        lists = re.findall(rf'<select id="[\w-]+" data-wahl="{key}">(.*?)</select>', INDEX)
+        assert len(lists) == 2 and len(set(lists)) == 1
+
+
 def test_addresses_of_the_former_long_page_still_work():
     old = dict(re.findall(r'(\w+): "([\w-]+)"', re.search(r"^const OLD = \{(.*?)\}", VIEWS, re.M).group(1)))
     for name in ("regler", "werkzeuge", "heizflaechen", "haus-info", "bauteile", "werkstatt", "jahr", "varianten", "kosten-jahre", "editor", "hinweise",
