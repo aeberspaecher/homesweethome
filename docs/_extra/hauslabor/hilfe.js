@@ -275,7 +275,7 @@ const TOPICS = [
 {id: "mould", g: "feuchte", t: "Schimmel an Ecken", tool: "mould", k: "wärmebrücke laibung balkon frsi 12,6", b: `
   <p>An Ecken, Fensterlaibungen und Decken ist die Wand innen kälter als in der Fläche. Das Werkzeug rechnet dort die Temperatur bei 20 °C drinnen und −5 °C draußen.</p>
   <ul><li><b>Außenwand:</b> welcher Aufbau geprüft wird. Von der Wand müssen die Schichten bekannt sein, nicht nur der U-Wert.</li><li><b>Balkonplatte:</b> ankreuzen, wenn der Beton von innen nach außen durchläuft.</li></ul>
-  <p><b>Lesen:</b> Unter 12,6 °C an der Oberfläche droht bei 50 % Raumfeuchte Schimmel. Der Kreis markiert die kälteste Stelle, die schwarze Linie die Grenze.</p>
+  <p><b>Lesen:</b> Unter 12,6 °C an der Oberfläche droht bei 50 % Raumfeuchte Schimmel. Das Band entlang der Innenseite zeigt es: grün ist trocken, ab Orange kann Schimmel wachsen, von Rot bis Violett schlägt sich Wasser nieder. Der Kreis markiert die kälteste Stelle, die schwarze Linie die Grenze im Bauteil.</p>
   <p class="h-tip">Die Anschlüsse sind typische Beispiele, nicht genau Ihre. Mehr in ${NB(201, "Wärmebrücken-Details")}.</p>`},
 {id: "inner", g: "feuchte", t: "Innendämmung über Jahre", tool: "inner", k: "innendämmung schlagregen fassade austrocknen nass calciumsilikat kapillaraktiv dampfbremse holzfaser wufi delphin wta", b: `
   <p>Trocknet eine von innen gedämmte Wand, oder wird sie von Jahr zu Jahr nasser? Die ${L("werkstatt", "Werkstatt")} prüft nur Tauwasser. Hier zählen auch Regen, Sonne und das Wasser, das im Mauerwerk wandert.</p>

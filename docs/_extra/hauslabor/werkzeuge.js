@@ -1005,34 +1005,67 @@ TOOLS.inner = {title: "Innendämmung über Jahre",
   }};
 
 // ---- thermal bridges -----------------------------------------------------------------------
-function fieldSvg(d) {
-  const f = d.field, ny = f.theta.length, nx = f.theta[0].length, [x0, y0, x1, y1] = f.view, k = 300 / Math.max(x1 - x0, y1 - y0);
+const mix = (stops, t) => {
+  let s = 0; while (s < stops.length - 2 && t > stops[s + 1][0]) s++;
+  const a = stops[s], b = stops[s + 1], u = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])));
+  return [1, 2, 3].map(c => Math.round(a[c] + (b[c] - a[c]) * u));
+};
+// mould risk of a surface by its temperature, from wet to dry; the kinks are the dew point and the mould limit
+const RISK = r => [[5, 58, 16, 64], [r.theta_dew, 192, 40, 45], [r.theta_mould, 246, 196, 60], [15, 122, 184, 120], [18, 38, 122, 92]];
+const riskScale = r => {
+  const at = t => `${((t - 5) / 13 * 100).toFixed(1)}%`;
+  return `<div class="tscale risk"><i style="background:linear-gradient(90deg,${RISK(r).map(q => `rgb(${q.slice(1)}) ${at(q[0])}`).join(",")})"></i>
+    <div><span style="left:0">5 °C</span><span style="left:${at(r.theta_dew)}">${fmt(r.theta_dew, 1)} °C<br>Tauwasser</span><span style="left:${at(r.theta_mould)}">${fmt(r.theta_mould, 1)} °C<br>Schimmel</span><span style="left:100%">18 °C<br>trocken</span></div></div>`;
+};
+// the cells beside the body take the mean of their neighbours in it, so that the colours reach its edge
+function spread(theta) {
+  return theta.map((row, j) => row.map((t, i) => {
+    if (t !== null) return t;
+    const q = [];
+    for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const v = theta[j + b]?.[i + a]; if (v != null) q.push(v); }
+    return q.length ? q.reduce((x, y) => x + y) / q.length : null;
+  }));
+}
+let fieldNo = 0;
+function fieldSvg(d, r) {
+  const f = {...d.field, theta: spread(spread(d.field.theta))}, id = "feld" + ++fieldNo, ny = f.theta.length, nx = f.theta[0].length, [x0, y0, x1, y1] = f.view, k = 300 / Math.max(x1 - x0, y1 - y0);
   const cv = document.createElement("canvas"); cv.width = nx; cv.height = ny;
   const g = cv.getContext("2d"), im = g.createImageData(nx, ny), stops = [[-5, 31, 78, 121], [4, 127, 176, 222], [12.6, 245, 240, 232], [16, 240, 180, 138], [20, 181, 69, 43]];
   f.theta.forEach((row, j) => row.forEach((t, i) => {
     if (t === null) return;
-    let s = 0; while (s < stops.length - 2 && t > stops[s + 1][0]) s++;
-    const a = stops[s], b = stops[s + 1], u = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))), o = 4 * (j * nx + i);
-    for (let c = 1; c < 4; c++) im.data[o + c - 1] = a[c] + (b[c] - a[c]) * u;
-    im.data[o + 3] = 255;
+    im.data.set([...mix(stops, t), 255], 4 * (j * nx + i));
   }));
   g.putImageData(im, 0, 0);
   const W = (x1 - x0) * k, Hh = (y1 - y0) * k, X = x => (x - x0) * k, Y = y => (y1 - y) * k;
-  // isotherm of the mould limit between neighbouring grid values
-  let iso = ""; const T = 12.6, cx = W / nx, cy = Hh / ny;
-  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const q = [f.theta[j][i], f.theta[j][i + 1], f.theta[j + 1][i + 1], f.theta[j + 1][i]];
-    if (q.some(v => v === null)) continue;
-    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], pts = [];
-    for (let e = 0; e < 4; e++) { const a = q[e], b = q[(e + 1) % 4]; if ((a < T) !== (b < T)) { const u = (T - a) / (b - a), p = c[e], r = c[(e + 1) % 4]; pts.push([(p[0] + (r[0] - p[0]) * u + 0.5) * cx, (p[1] + (r[1] - p[1]) * u + 0.5) * cy]); } }
-    if (pts.length >= 2) iso += `M${pts[0].map(v => v.toFixed(1)).join(" ")}L${pts[1].map(v => v.toFixed(1)).join(" ")}`;
-  }
+  // isotherms between neighbouring grid values
+  const cx = W / nx, cy = Hh / ny, iso = T => {
+    let p = "";
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const q = [f.theta[j][i], f.theta[j][i + 1], f.theta[j + 1][i + 1], f.theta[j + 1][i]];
+      if (q.some(v => v === null)) continue;
+      const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], pts = [];
+      for (let e = 0; e < 4; e++) { const a = q[e], b = q[(e + 1) % 4]; if ((a < T) !== (b < T)) { const u = (T - a) / (b - a), s = c[e], t = c[(e + 1) % 4]; pts.push([(s[0] + (t[0] - s[0]) * u + 0.5) * cx, (s[1] + (t[1] - s[1]) * u + 0.5) * cy]); } }
+      if (pts.length >= 2) p += `M${pts[0].map(v => v.toFixed(1)).join(" ")}L${pts[1].map(v => v.toFixed(1)).join(" ")}`;
+    }
+    return p;
+  };
+  const thin = [-2.5, 0, 2.5, 5, 7.5, 10, 15, 17.5].map(iso).join("");
+  // the inner surface as a band on its room side, coloured by the mould risk
+  const B = 11, band = f.surface.map(q => {
+    const [ax, ay] = [X(q.start[0]), Y(q.start[1])], [ex, ey] = [X(q.end[0]), Y(q.end[1])], [nx, ny] = [q.room[0] * B, -q.room[1] * B], n = q.theta.length - 1;
+    const P = (u, v) => `${(ax + (ex - ax) * u + nx * v).toFixed(2)} ${(ay + (ey - ay) * u + ny * v).toFixed(2)}`;
+    return q.theta.slice(1).map((t, i) => {
+      const c = `rgb(${mix(RISK(r), (t + q.theta[i]) / 2)})`;
+      return `<path d="M${P(i / n, 0)}L${P((i + 1) / n, 0)}L${P((i + 1) / n, 1)}L${P(i / n, 1)}Z" fill="${c}" stroke="${c}" stroke-width="0.4"/>`;
+    }).join("");
+  }).join("");
   const air = f.air.map(r => `<rect x="${X(r.rect[0])}" y="${Y(r.rect[3])}" width="${(r.rect[2] - r.rect[0]) * k}" height="${(r.rect[3] - r.rect[1]) * k}" fill="${r.side === "innen" ? "#fbe3d6" : "#d8e6f2"}"/>`).join("");
   const tags = f.tags.map(t => `<text x="${X(t.x)}" y="${Y(t.y)}" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="600" fill="#1d1a17" stroke="#fff" stroke-width="3" stroke-opacity="0.75" paint-order="stroke"${t.vertical ? ` transform="rotate(-90 ${X(t.x)} ${Y(t.y)})"` : ""}>${esc(t.text)}</text>`).join("");
   const cold = `<circle cx="${X(f.coldest[0])}" cy="${Y(f.coldest[1])}" r="5.5" fill="#fff" stroke="#1d1a17" stroke-width="2.5"/>`;
-  return `<svg viewBox="-2 -2 ${W + 4} ${Hh + 4}" role="img" aria-label="Temperaturfeld ${esc(d.name)}, innen und außen beschriftet">${air}<image href="${cv.toDataURL()}" width="${W}" height="${Hh}" preserveAspectRatio="none"/>
+  return `<svg viewBox="-2 -2 ${W + 4} ${Hh + 4}" role="img" aria-label="Temperaturfeld ${esc(d.name)}, innen und außen beschriftet"><defs><clipPath id="${id}">${f.rects.map(q => `<rect x="${X(q.rect[0])}" y="${Y(q.rect[3])}" width="${(q.rect[2] - q.rect[0]) * k}" height="${(q.rect[3] - q.rect[1]) * k}"/>`).join("")}</clipPath></defs>
+    ${air}<g clip-path="url(#${id})"><image href="${cv.toDataURL()}" width="${W}" height="${Hh}" preserveAspectRatio="none"/><path d="${thin}" stroke="#fff" stroke-opacity="0.7" stroke-width="0.9" fill="none"/></g>
     ${f.rects.map(r => `<rect x="${X(r.rect[0])}" y="${Y(r.rect[3])}" width="${(r.rect[2] - r.rect[0]) * k}" height="${(r.rect[3] - r.rect[1]) * k}" fill="none" stroke="#1d1a17" stroke-width="0.7"><title>${esc(r.name)}</title></rect>`).join("")}
-    <path d="${iso}" stroke="#1d1a17" stroke-width="2" fill="none"/>${cold}${tags}</svg>`;
+    <path d="${iso(r.theta_mould)}" clip-path="url(#${id})" stroke="#1d1a17" stroke-width="2" fill="none"/><g shape-rendering="crispEdges">${band}</g>${cold}${tags}</svg>`;
 }
 const CUT = {"Außenecke": "Von oben gesehen: zwei Außenwände treffen sich.", "Fensterlaibung": "Von oben gesehen: links der Raum, rechts draußen.",
   "Geschossdecke (Beton)": "Von der Seite gesehen: die Decke liegt in der Außenwand auf.", "Durchlaufende Balkonplatte": "Von der Seite gesehen: die Decke läuft durch die Wand nach draußen."};
@@ -1041,11 +1074,12 @@ TOOLS.mould = {title: "Schimmel an Ecken",
   draw(r) {
     const bad = r.details.filter(d => !d.ok);
     out("mould", `<p class="verdict">${bad.length ? `${bad.length} von ${r.details.length} Anschlüssen ${bad.length === 1 ? "ist" : "sind"} bei −5 °C kälter als 12,6 °C. Dort droht bei 50 % Raumfeuchte Schimmel.` : "Alle Anschlüsse bleiben über 12,6 °C und erfüllen DIN 4108-2."}</p>
-      <div class="tscale"><i></i><div><span>−5 °C</span><span style="left:36%">4 °C</span><span style="left:70.4%">12,6 °C</span><span style="left:100%">20 °C</span></div></div>
+      <p class="legend">Innenseite: Schimmelrisiko bei 50 % Raumfeuchte</p>${riskScale(r)}
+      <p class="legend">Im Bauteil: Temperatur, eine weiße Linie alle 2,5 °C</p><div class="tscale"><i></i><div><span>−5 °C</span><span style="left:36%">4 °C</span><span style="left:70.4%">12,6 °C</span><span style="left:100%">20 °C</span></div></div>
       <p class="legend"><span><svg viewBox="0 0 22 10" style="display:inline-block;width:22px;height:10px;margin-right:6px"><path d="M0 5h22" stroke="var(--ink)" stroke-width="2"/></svg>Grenze 12,6 °C</span><span><svg viewBox="0 0 12 12" style="display:inline-block;width:12px;height:12px;margin-right:6px"><circle cx="6" cy="6" r="4.5" fill="#fff" stroke="#1d1a17" stroke-width="2"/></svg>kälteste Stelle der Innenseite</span><span><i style="background:#fbe3d6"></i>Raumluft innen</span><span><i style="background:#d8e6f2"></i>Außenluft</span></p>
-      <div class="parts">${r.details.map(d => `<div class="part"><h3>${esc(d.name)}</h3><p class="u">${CUT[d.name] || ""}</p>${fieldSvg(d)}<div class="badges">${badge(d.ok, `${fmt(d.theta_si, 1)} °C an der kältesten Stelle`)}<span class="badge">f<sub>Rsi</sub> ${fmt(d.f_rsi, 2)}</span><span class="badge">ψ ${fmt(d.psi, 2)} W/mK</span></div>
+      <div class="parts">${r.details.map(d => `<div class="part"><h3>${esc(d.name)}</h3><p class="u">${CUT[d.name] || ""}</p>${fieldSvg(d, r)}<div class="badges">${badge(d.ok, `${fmt(d.theta_si, 1)} °C an der kältesten Stelle`)}<span class="badge">${fmt(r.theta_wall, 1)} °C mitten auf der Wand</span><span class="badge">f<sub>Rsi</sub> ${fmt(d.f_rsi, 2)}</span><span class="badge">ψ ${fmt(d.psi, 2)} W/mK</span></div>
       <p class="u" style="margin-top:8px">${d.ok ? "" : `Ohne Umbau hilft trockene Luft: höchstens ${fmt(100 * d.rh_max)} % Raumfeuchte bei −5 °C draußen. ${esc(d.advice)}`}</p></div>`).join("")}</div>
-      <p class="note">${esc(r.label)} mit U ${fmt(r.U, 2)}. Schimmel droht, wo die Innenseite kälter ist als 12,6 °C, also auf der kalten Seite der schwarzen Kurve. Fehlt die Kurve, ist der ganze gezeigte Wandausschnitt kälter oder wärmer. Typische Anschlüsse ohne Dämmung der Laibung und mit Betondecke, also Lehrmodelle mit der richtigen Größenordnung, kein Nachweis Ihres Anschlusses. Eine Holzbalkendecke ist günstiger als die Betondecke.</p>`);
+      <p class="note">${esc(r.label)} mit U ${fmt(r.U, 2)}. Schimmel droht, wo die Innenseite kälter ist als 12,6 °C, also wo das Band entlang der Innenseite orange, rot oder violett ist. Die schwarze Kurve zeigt die Grenze im Bauteil. Fehlt sie, ist der ganze gezeigte Ausschnitt kälter oder wärmer. Typische Anschlüsse ohne Dämmung der Laibung und mit Betondecke, also Lehrmodelle mit der richtigen Größenordnung, kein Nachweis Ihres Anschlusses. Eine Holzbalkendecke ist günstiger als die Betondecke.</p>`);
   }};
 
 // ---- spread of the heat load -----------------------------------------------------------------
@@ -1805,7 +1839,7 @@ const READ = {
   week: "Was passiert in einer Hitzewelle? Gerechnet sind drei gewöhnliche Sommerwochen und danach einige heiße, wolkenlose Tage. Die Balken zeigen, wie viel Wärme an einem heißen Tag auf welchem Weg in das Zimmer kommt (rot) oder es verlässt (blau).",
   comfort: "Wann und wo fühlt man sich im Haus wohl? In den Streifen steht jede Spalte für einen Tag und jede Zeile für eine Stunde, unten Mitternacht, oben der späte Abend. Blau heißt zu kühl, rot zu warm, grau behaglich. Die Grundrisse zeigen denselben Maßstab für einen einzelnen Zeitpunkt.",
   cold: "Wie lange bleibt das Haus warm, wenn die Heizung ausfällt? Und was bringt eine Nachtabsenkung? Sie spart Wärme, weil das Haus nachts kühler ist. Dafür muss die Heizung morgens mehr leisten, und eine Wärmepumpe arbeitet mit heißerem Wasser schlechter.",
-  mould: "An Ecken und Anschlüssen ist die Wand innen kälter als in der Fläche. Die Bilder zeigen Schnitte durch das Bauteil mit der Temperatur im Inneren, bei 20 °C im Raum und −5 °C draußen. Unter 12,6 °C an der Oberfläche kann bei 50 % Raumfeuchte Schimmel wachsen.",
+  mould: "An Ecken und Anschlüssen ist die Wand innen kälter als in der Fläche. Die Bilder zeigen Schnitte durch das Bauteil mit der Temperatur im Inneren, bei 20 °C im Raum und −5 °C draußen. Das farbige Band an der Innenseite zeigt das Schimmelrisiko. Unter 12,6 °C an der Oberfläche kann bei 50 % Raumfeuchte Schimmel wachsen.",
   inner: "Eine Innendämmung macht die alte Wand kälter, sie trocknet dann schlechter. Gerechnet ist, wie viel Wasser über die Jahre in der Wand steckt und wie feucht es hinter der Dämmung wird, mit Regen auf der Fassade und zum Vergleich ohne. Bis 80 % wächst kein Schimmel, über 95 % ist es zu nass.",
   range: "U-Werte alter Bauteile sind geschätzt, also ist auch die Heizlast unsicher. Dafür wurde sie viele Male mit zufällig veränderten Werten gerechnet. Das erste Bild zeigt, welche Heizlasten dabei wie oft herauskamen, zwischen den blauen Linien liegen 90 von 100. Das zweite zeigt, welches Nachmessen die Unsicherheit am stärksten verkleinert.",
   use: "Passt die Rechnung zum tatsächlichen Verbrauch? Die rote Linie zeigt den gerechneten Verbrauch, wenn alle Räume wärmer oder kühler sind als in der Norm (0 heißt: Normtemperatur). Wo sie die gestrichelte Linie trifft, stimmen Rechnung und Verbrauch überein.",
