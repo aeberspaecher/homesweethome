@@ -57,13 +57,14 @@ from scipy.optimize import brentq
 
 from .building import Construction
 from .climate import STANDARD_YEARS, standard_year
-from .constants import (CO2_FACTOR, CO2_GUIDE, DHW_DEMAND, DHW_TEMPERATURE, ELECTRICITY_PRICE, GAS_HS_HI, GAS_PRICE,
+from .constants import (ASBESTOS_LAST_YEAR, CO2_FACTOR, CO2_GUIDE, DHW_DEMAND, DHW_TEMPERATURE, ELECTRICITY_PRICE, GAS_HS_HI, GAS_PRICE,
                         HP_ELECTRICITY_PRICE, HP_SUPPLY_ADVISED, OVERHEATING_LIMIT, TA_LAERM, THETA_SUMMER, U_MAX_BEG_EM,
                         WATER_HEAT_CAPACITY)
 from .economics import beg_em_subsidy, co2_surcharge, kfw458_subsidy
 from .hauslabor import LABELS, _group
 from .heatload import heat_load
 from .renovation import Measure, Planner, Prices, _emitters, default_radiators, supply_needed
+from .materials import default_db
 from .simulation import BuildingModel, simulate
 
 #: Rough full costs in EUR (assumptions, without subsidy): per m^2 of component,
@@ -71,6 +72,10 @@ from .simulation import BuildingModel, simulate
 COSTS = {"fenster": 900.0, "wand": 220.0, "dachschraege": 280.0, "decke": 60.0, "flachdach": 220.0,
          "innendaemmung": 180.0, "kastenfenster": 600.0, "kellerdecke": 70.0, "bodenplatte": 150.0, "tuer": 3500.0, "dichtheit": 2000.0,
          "heizkoerper": 900.0, "waermepumpe": 30000.0}
+#: Removal and disposal of an asbestos cement facade in EUR per m^2 of wall: low, assumed, high. The ends
+#: are two worked examples of a guide (hausjournal.net, Asbest-Fassade sanieren, prices of about 2022: 9025 + 4320
+#: and 13210 + 9750 EUR for 192 m^2), the value between is their rounded mean. Without scaffold and new facade.
+ASBESTOS_FACADE_COSTS = (70.0, 95.0, 120.0)
 #: Target U-values offered for opaque components, W/(m^2 K): the technical
 #: minimum requirements of BEG EM (wall 0.20, roof and top ceiling 0.14,
 #: cellar ceiling and slab 0.25, door 1.3).
@@ -181,6 +186,19 @@ def _roof_cost(name):
                  "flachdach" if name in ("flachdach", "anbau_flachdach") else "decke"]
 
 
+def asbestos_facade_area(building):
+    """Area in m^2 of outside walls behind fibre cement boards that are probably asbestos cement.
+
+    Counted are walls with "faserzement" in their `cladding` if the house has a year of
+    construction up to `constants.ASBESTOS_LAST_YEAR`. Only a sample tells for certain.
+    """
+    if building.year is None or building.year > ASBESTOS_LAST_YEAR:
+        return 0.0
+    board = default_db()["faserzement"].name
+    return sum(A for c, A, g in _envelope(building).values() if g == "wand" and not c.protected and c.assembly
+               and any(m.name == board for layer in c.assembly.cladding for m, _ in layer.parts))
+
+
 def default_measures(building):
     """Measures a page can offer for a building, with target values and rough costs.
 
@@ -195,7 +213,9 @@ def default_measures(building):
         every roof and floor construction and every protected facade (insulated from
         the inside, with "inside": True). Windows and floors on the ground are
         listed; the latter are not preselected. Box-type windows have "box": True and
-        are to be refurbished ("kasten_saniert").
+        are to be refurbished ("kasten_saniert"). If old fibre cement boards hang in front
+        of the walls (`asbestos_facade_area`), the cost of "wand" includes their removal,
+        and "asbestos" gives that part in EUR, "asbestos_range" its low and high value.
     """
     env = _envelope(building)
     out = []
@@ -223,8 +243,10 @@ def default_measures(building):
             U=_r(c.U, 2), U_new=TARGET_U[g])
     A, U = total("wand")
     if A:
+        low, boards, high = (round(asbestos_facade_area(building)*c, -2) for c in ASBESTOS_FACADE_COSTS)
         add("wand", "Außenwände" if not any(v[0].protected for v in env.values()) else "Übrige Außenwände von außen",
-            U > 0.35, A*COSTS["wand"], area=_r(A), U=_r(U, 2), U_new=TARGET_U["wand"])
+            U > 0.35, A*COSTS["wand"] + boards, area=_r(A), U=_r(U, 2), U_new=TARGET_U["wand"],
+            **({"asbestos": boards, "asbestos_range": [low, high]} if boards else {}))
     for name, (c, A, g) in env.items():
         if g == "wand" and c.protected:
             add(f"bauteil:{name}", f"{_label(name)} von innen", c.U > 2*TARGET_U_PROTECTED, A*COSTS["innendaemmung"],
@@ -256,7 +278,6 @@ def insulate(construction, U_new):
     0.2
     """
     from .assembly import Layer
-    from .materials import default_db
     if not U_new > 0:
         raise ValueError("Der Ziel-U-Wert muss größer als null sein.")
     if construction.U <= U_new:

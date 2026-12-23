@@ -188,3 +188,25 @@ def test_data_for_the_page(house):
     assert {c["name"] for c in d["constructions"] if c["light_frame"]} == {"aussenwand"}
     rows = [r for c in d["heating"]["circuits"] for r in c["rows"]]
     assert len(rows) == 9 and all(r["share"] == ONEPIPE_SHARE for r in rows)
+
+
+# --- asbestos cement facade ---------------------------------------------------------------------
+def test_wall_cost_includes_the_removal_of_the_boards(house):
+    area = _area(house, "outside") - sum(e.area for r in house.rooms for e in r.elements
+                                         if e.to == "outside" and e.construction.name != "aussenwand")
+    assert planning.asbestos_facade_area(house) == pytest.approx(area)
+    wall = next(m for m in planning.default_measures(house) if m["key"] == "wand")
+    assert wall["asbestos"] == pytest.approx(95*area, abs=50)
+    assert wall["asbestos_range"] == pytest.approx([70*area, 120*area], abs=50)
+    assert wall["cost"] == pytest.approx((220 + 95)*area, abs=50)
+
+
+@pytest.mark.parametrize("change", [{"year": 1995}, {"year": None}])
+def test_no_removal_without_an_old_year(house, change):
+    new = replace(house, **change)
+    assert planning.asbestos_facade_area(new) == 0
+    assert "asbestos" not in next(m for m in planning.default_measures(new) if m["key"] == "wand")
+
+
+def test_other_houses_have_no_asbestos_facade():
+    assert planning.asbestos_facade_area(example("einfamilienhaus_1965")) == 0

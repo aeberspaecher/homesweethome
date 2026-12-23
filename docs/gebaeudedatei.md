@@ -92,7 +92,7 @@ Die Schlüssel der obersten Ebene. Pflicht ist nur `rooms`.
 | Schlüssel | Vorgabe | Bedeutung |
 |---|---|---|
 | `name` | leer | Name des Hauses |
-| `year` | keine | Baujahr. Die Rechnung nutzt es nicht, aber das Hauslabor warnt damit etwa vor Asbest. |
+| `year` | keine | Baujahr. Die Heizlast nutzt es nicht. Das Hauslabor warnt damit etwa vor Asbest, und der Sanierungsfahrplan zählt bei Asbestzement die Entsorgung mit. |
 | `location` | siehe unten | Standort und Auslegungstemperaturen |
 | `n50` | `4.0` | Luftwechsel bei 50 Pa in 1/h aus dem Blower-Door-Test. Die Beispielhäuser haben 8 (1928), 6 (1965) und 4 (1995). Mehr in Notebook 320 (Luftdichtheit). |
 | `shielding` | `moderate` | Windschutz durch die Umgebung: `none` (freie Lage), `moderate`, `good` (dicht umbaut) |
@@ -182,7 +182,7 @@ von oben nach unten. Alle Materialnamen stehen unter {doc}`materialien`.
 |---|---|---|
 | `heat_flow` | `horizontal` | Richtung des Wärmestroms: `horizontal` für Wände, `up` für Dächer und oberste Decken, `down` für Böden und Kellerdecken |
 | `outside` | `air` | Was hinter der letzten Schicht kommt: `air` (Außenluft), `ventilated` (belüftete Luftschicht hinter Ziegeln oder Fassadenplatten), `unheated` (Innenluft auf beiden Seiten, für Innenwände), `ground` (Erdreich) |
-| `cladding` | leer | Schichten außerhalb der belüfteten Luft, nur für die Zeichnung. Braucht `outside: ventilated`. |
+| `cladding` | leer | Schichten außerhalb der belüfteten Luft, nur für die Zeichnung. Braucht `outside: ventilated`. Ausnahme: Steht hier bei einer Außenwand `faserzement` und ist das Haus von 1993 oder älter (`year`), zählt der Sanierungsfahrplan Abbau und Entsorgung von Asbestzement mit. |
 
 `heat_flow` und `outside` legen die Wärmeübergangswiderstände nach DIN EN ISO 6946 fest.
 

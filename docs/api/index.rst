@@ -85,6 +85,7 @@ Anlagentechnik
    homesweethome.hvac.storage
    homesweethome.hvac.boiler
    homesweethome.hvac.schematic
+   homesweethome.indoor_air
    homesweethome.ventilation
    homesweethome.cellar
    homesweethome.pv
