@@ -1079,7 +1079,6 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
     not cover (`rooms_below`), such as a lower extension.
     """
     import matplotlib.pyplot as plt
-    from matplotlib import colors as mcolors
     from matplotlib.patches import FancyArrow, Polygon
 
     from .heatload import unheated_temperatures
@@ -1092,10 +1091,7 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
     axes = axes[0]
     norm = cm = None
     if values:
-        v = np.array(list(values.values()), dtype=float)
-        norm = mcolors.Normalize(vmin if vmin is not None else min(0.0, v.min()),
-                                 vmax if vmax is not None else v.max())
-        cm = plt.get_cmap(cmap)
+        norm, cm, sm = _room_scale(values.values(), cmap, vmin, vmax)
     any_scaled = False
     frame, below = plan_frame(rooms), rooms_below(building)
     theta_u = unheated_temperatures(building)
@@ -1115,7 +1111,7 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
             gr = g["rooms"][r.name]
             poly = np.array(gr["poly"])
             if values and r.name in values:
-                fc = cm(0.12 + 0.88*norm(values[r.name]))
+                fc = cm(norm(values[r.name]))
                 txt = fmt.format(values[r.name])
             else:
                 fc, txt = ("#F4F1EA" if r.heated else "#DDDDDD"), ""
@@ -1153,10 +1149,6 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
         ax.axis("off")
         ax.set_title(fl or "Geschoss", fontsize=11)
     if values:
-        sm = plt.cm.ScalarMappable(norm=mcolors.Normalize(norm.vmin, norm.vmax), cmap=cm)
-        # the room colours start at 12 % of the map; the bar shows the same range
-        sm.set_cmap(mcolors.LinearSegmentedColormap.from_list(
-            "rooms", cm(np.linspace(0.12, 1.0, 256))))
         fig.colorbar(sm, ax=list(axes), label=label, shrink=0.8, pad=0.02)
     if not all(floor_geometry([r for r in rooms if r.floor == fl])["scaled"] for fl in floors):
         fig.text(0.01, 0.01, "Schema, nicht maßstäblich: Raumgrößen nach Fläche, Lage nach den "
@@ -1164,6 +1156,322 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
                                                       if any_scaled else ""),
                  fontsize=7, color="0.4")
     return fig
+
+
+# --- the house in 3D ----------------------------------------------------------------------------
+
+_GLASS, _DOOR, _NO_VALUE, _SHELL = "#5BA3D0", "#8A6A48", "#D5D0C8", "#A89E92"    # as in the Hauslabor
+_U_MAX = 2.0                 # end of the U-value scale, W/(m^2 K), as in the Hauslabor
+
+
+def plot_building_3d(building, values=None, label="", fmt="{:.0f}", cmap="Reds", vmin=None, vmax=None,
+                     lift=4.5, azimuth=215.0, elevation=32.0, shell=True, names=True, fontsize=8, figsize=None,
+                     ax=None, colorbar=True, dpi=200):
+    """Exploded view of a house: the storeys pulled apart, as in the 3D view of the Hauslabor.
+
+    Parameters
+    ----------
+    building : Building
+    values : dict, sequence or "U", optional
+        Value per room as in `plot_floor_plans`, e.g. the specific heat load;
+        "U" colours every face by its U-value instead. Without values all rooms have one colour.
+    label, fmt, cmap, vmin, vmax
+        As in `plot_floor_plans`; the same values give the same colours in both pictures.
+    lift : float
+        Distance by which the storeys are pulled apart, m; 0 shows the closed house.
+    azimuth, elevation : float
+        Where the viewer stands, degrees: compass direction (215 is south-west) and height.
+    shell : bool
+        Draw the unheated roof space and cellar as transparent bodies.
+    names : bool
+        Write room names and values on top of the rooms, and the storeys beside them.
+    fontsize : float
+        Size of the room names, points.
+    figsize : tuple, optional
+        Size of a new figure, inches.
+    ax : matplotlib.axes.Axes, optional
+        Draw here instead of into a new figure.
+    colorbar : bool
+        Add the colour bar.
+    dpi : float
+        Resolution of the coloured faces; edges and lettering are vector graphics.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+
+    Notes
+    -----
+    The faces come from `model3d.building_3d`, which also says what is
+    simplified: windows sit evenly spread on their wall, and the roof over a
+    top ceiling is an assumed gable. Hidden faces are removed with a depth buffer.
+    """
+    import matplotlib.pyplot as plt
+    from matplotlib import colors as mcolors
+    from matplotlib.collections import LineCollection
+
+    from .model3d import building_3d
+    model = building_3d(building)
+    by_u = isinstance(values, str)
+    if by_u and values != "U":
+        raise ValueError('values must be a dict, a sequence or "U"')
+    if values is not None and not isinstance(values, (dict, str)):
+        values = {r.name: v for r, v in zip(building.rooms, values, strict=True)}
+    if by_u:
+        norm, cm, sm = _room_scale([0.0, _U_MAX], cmap, vmin, vmax)
+        label = label or "U-Wert [W/(m²K)]"
+    elif values:
+        norm, cm, sm = _room_scale(values.values(), cmap, vmin, vmax)
+    heated = {r.name: r.heated for r in building.rooms}
+
+    def colour(f):
+        if by_u:
+            return cm(min(norm(f["U"]), 1.0)) if "U" in f else _NO_VALUE
+        if f["kind"] in ("window", "door"):
+            return _GLASS if f["kind"] == "window" else _DOOR
+        if values and f["room"] in values:
+            return cm(norm(values[f["room"]]))
+        return "#F4F1EA" if not values and heated.get(f["room"]) else _NO_VALUE
+
+    # pull the storeys apart, away from the one on the ground
+    ground = next((i for i, lv in enumerate(model["levels"]) if lv["z"] >= -1e-6), 0)
+
+    def up(level):
+        return lift*max(level - ground, 0)
+    faces = [(f, np.array(f["p"]) + [0, 0, up(f["level"])]) for f in model["faces"]
+             if shell or f["kind"] not in ("attic", "cellar")]
+    lx, ly = model["size"]
+    m = 0.14*max(lx, ly)
+    lawn = np.array([[-m, -m, -0.03], [lx + m, -m, -0.03], [lx + m, ly + m, -0.03], [-m, ly + m, -0.03]])
+    cam = _Camera(np.vstack([p for _, p in faces] + [lawn]), azimuth, elevation)
+
+    if ax is None:
+        fig, ax = plt.subplots(figsize=figsize or (8.5, 6.5))
+    else:
+        fig = ax.figure
+    x0, x1, y0, y1 = cam.extent
+    box = ax.get_window_extent().transformed(fig.dpi_scale_trans.inverted())
+    pixel = max((x1 - x0)/box.width, (y1 - y0)/box.height)/dpi       # size of an image pixel in the picture plane
+    solid, clear = [], [(lawn, mcolors.to_rgb("#9E8F75"), 0.45)]
+    for f, p in faces:
+        if f["kind"] in ("attic", "cellar"):
+            clear.append((p, mcolors.to_rgb(_SHELL), 0.3))
+        else:
+            solid.append((p, mcolors.to_rgb(colour(f)), 1.0))
+    image, depth, step = _render(cam, solid, clear, pixel)
+    ax.imshow(image, extent=cam.extent, origin="lower", interpolation="antialiased", zorder=1)
+    for see, c, lw in ((True, "0.45", 0.5), (False, "0.2", 0.7)):
+        lines = _visible_edges(cam, [(f, p) for f, p in faces if (f["kind"] in ("attic", "cellar")) == see],
+                               depth, step)
+        ax.add_collection(LineCollection(lines, colors=c, linewidths=lw, capstyle="round", zorder=2))
+    ax.set_xlim(x0, x1)
+    ax.set_ylim(y0, y1)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+    if names:
+        tops = {}                                        # flat ceilings per room, where its name can stand
+        for f, p in faces:
+            if f["kind"] == "roof":
+                tops.setdefault(f["room"], []).append(p)
+        _room_labels(ax, cam, model["labels"], tops, up, depth, step, fontsize,
+                     lambda room: fmt.format(values[room]) if values and not by_u and room in values else "",
+                     lambda room: bool(values) and not by_u and room in values and norm(values[room]) > 0.6)
+        for i, lv in enumerate(model["levels"]):
+            pts = [p for f, p in faces if f["level"] == i and f["room"]]
+            if pts and (lift > 0 and i >= ground):
+                q = cam.project(np.vstack(pts))
+                x, y = q[np.argmin(q[:, 0]), :2][0], np.mean(q[q[:, 0] < q[:, 0].min() + 1e-6, 1])
+                ax.annotate(lv["name"], (x, y), (-8, 0), textcoords="offset points", ha="right", va="center",
+                            fontsize=1.2*fontsize, fontweight="bold", color="0.35")
+    _compass(ax, cam, fontsize)
+    if (values or by_u) and colorbar:
+        fig.colorbar(sm, ax=ax, label=label, shrink=0.6, pad=0.02, extend="max" if by_u else "neither")
+    note = [] if model["scaled"] else ["Lage der Räume: Schema."]
+    if model["assumed_roof"] and shell:
+        note.append("Dachform angenommen.")
+    ax.text(0.0, 0.0, " ".join(note), transform=ax.transAxes, fontsize=0.85*fontsize, color="0.4", va="bottom")
+    return fig
+
+
+def _room_scale(values, cmap, vmin, vmax):
+    """Norm, colour map and mappable for values per room (both house pictures use them)."""
+    import matplotlib.pyplot as plt
+    from matplotlib import colors as mcolors
+    v = np.array(list(values), dtype=float)
+    norm = mcolors.Normalize(min(0.0, v.min()) if vmin is None else vmin, v.max() if vmax is None else vmax)
+    # the colours start at 12 % of the map, so that the lightest room still differs from the paper
+    cm = mcolors.LinearSegmentedColormap.from_list("rooms", plt.get_cmap(cmap)(np.linspace(0.12, 1.0, 256)))
+    return norm, cm, plt.cm.ScalarMappable(norm=norm, cmap=cm)
+
+
+class _Camera:
+    """Perspective view of the points `pts` from a compass direction and height (degrees)."""
+
+    def __init__(self, pts, azimuth, elevation):
+        a, e = np.radians(azimuth), np.radians(elevation)
+        self.back = np.array([np.sin(a)*np.cos(e), np.cos(a)*np.cos(e), np.sin(e)])
+        self.right = np.array([-np.cos(a), np.sin(a), 0.0])
+        self.up = np.cross(self.back, self.right)
+        lo, hi = pts.min(axis=0), pts.max(axis=0)
+        self.eye = (lo + hi)/2 + 2.0*np.linalg.norm(hi - lo)*self.back
+        q = self.project(pts)
+        (x0, y0), (x1, y1) = q[:, :2].min(axis=0), q[:, :2].max(axis=0)
+        m = 0.02*max(x1 - x0, y1 - y0)
+        self.extent = (x0 - m, x1 + m, y0 - m, y1 + m)
+
+    def project(self, p):
+        """Picture coordinates x, y and the depth of points, shape (..., 3)."""
+        d = np.asarray(p, dtype=float) - self.eye
+        w = -d @ self.back
+        return np.stack([d @ self.right/w, d @ self.up/w, w], axis=-1)
+
+    def depth(self, x, y, p, n):
+        """Depth of the plane through p with normal n, seen at x, y."""
+        ray = x[..., None]*self.right + y[..., None]*self.up - self.back
+        with np.errstate(divide="ignore"):
+            return (p - self.eye) @ n/(ray @ n)
+
+
+def _normal(p):
+    n = np.sum(np.cross(p - p[0], np.roll(p, -1, axis=0) - p[0]), axis=0)
+    return n/np.linalg.norm(n)
+
+
+def _render(cam, solid, clear, pixel, fine=2):
+    """RGBA image of the faces (corners, colour, opacity), its depth buffer and the step of that buffer.
+
+    `solid` faces hide what is behind them, `clear` ones only tint it. The
+    buffer is `fine` times finer than the image, which smooths the outlines.
+    """
+    x0, x1, y0, y1 = cam.extent
+    nx, ny = (fine*int(np.ceil((b - a)/pixel)) for a, b in ((x0, x1), (y0, y1)))
+    xs, ys = x0 + (np.arange(nx) + 0.5)*(x1 - x0)/nx, y0 + (np.arange(ny) + 0.5)*(y1 - y0)/ny
+    rgba, buffer = np.zeros((ny, nx, 4)), np.full((ny, nx), np.inf)      # colours times opacity
+    light = np.array([-0.45, -0.7, 1.1])/np.linalg.norm([-0.45, -0.7, 1.1])
+    for faces, opaque in ((solid, True), (clear, False)):
+        for p, colour, alpha in faces:
+            n = _normal(p)
+            if (cam.eye - p[0]) @ n <= 0:                # turned away from the viewer
+                continue
+            q = cam.project(p)[:, :2]
+            i0, i1 = np.searchsorted(xs, [q[:, 0].min(), q[:, 0].max()])
+            j0, j1 = np.searchsorted(ys, [q[:, 1].min(), q[:, 1].max()])
+            if i0 == i1 or j0 == j1:
+                continue
+            x, y = np.meshgrid(xs[i0:i1], ys[j0:j1])
+            inside = np.zeros(x.shape, dtype=bool)
+            for (ax, ay), (bx, by) in zip(q, np.roll(q, -1, axis=0), strict=True):
+                if ay != by:
+                    inside ^= ((ay > y) != (by > y)) & (x < ax + (y - ay)*(bx - ax)/(by - ay))
+            w = cam.depth(x, y, p[0], n)
+            see = inside & (w < buffer[j0:j1, i0:i1])
+            paint = np.array([*np.array(colour)*(0.8 + 0.2*max(n @ light, 0.0)), 1.0])*alpha
+            part = rgba[j0:j1, i0:i1]
+            part[see] = paint + (1 - alpha)*part[see]
+            if opaque:
+                buffer[j0:j1, i0:i1][see] = w[see]
+    image = rgba.reshape(ny//fine, fine, nx//fine, fine, 4).mean(axis=(1, 3))
+    image[..., :3] /= np.maximum(image[..., 3:], 1e-9)
+    return np.clip(image, 0, 1), buffer, ((x1 - x0)/nx, (y1 - y0)/ny)
+
+
+def _nearest(cam, q, buffer, step):
+    """Depth of what is seen at the projected points q; next to an outline that of the farther face."""
+    ny, nx = buffer.shape
+    i = np.floor((q[:, 0] - cam.extent[0])/step[0]).astype(int)
+    j = np.floor((q[:, 1] - cam.extent[2])/step[1]).astype(int)
+    return np.max([buffer[np.clip(j + dj, 0, ny - 1), np.clip(i + di, 0, nx - 1)]
+                   for di in (-1, 0, 1) for dj in (-1, 0, 1)], axis=0)
+
+
+def _hidden(cam, q, buffer, step, slack=0.06):
+    """Whether something stands before the projected points q; `slack` in m."""
+    return q[:, 2] > _nearest(cam, q, buffer, step) + slack
+
+
+def _visible_edges(cam, faces, buffer, step):
+    """Visible pieces of the edges of `faces` as lines in the picture plane."""
+    edges = {}
+    for f, p in faces:
+        n = _normal(p)
+        for a, b in zip(p, np.roll(p, -1, axis=0), strict=True):
+            key = (frozenset((tuple(np.round(a, 2)), tuple(np.round(b, 2)))), f["kind"], f["room"])
+            if key in edges and edges[key][2] @ n > 0.999:
+                edges[key] = (a, b, n, False)            # between two level parts of one room
+            else:
+                edges.setdefault(key, (a, b, n, True))
+    out = []
+    for a, b, _, draw in edges.values():
+        if not draw:
+            continue
+        ends = cam.project(np.array([a, b]))
+        k = max(int(np.hypot(*(ends[1] - ends[0])[:2])/step[0]), 2)
+        q = cam.project(a + np.linspace(0, 1, k + 1)[:, None]*(b - a))
+        seen = np.concatenate([[False], ~_hidden(cam, q, buffer, step), [False]])
+        start, stop = np.flatnonzero(seen[1:] & ~seen[:-1]), np.flatnonzero(seen[:-1] & ~seen[1:])
+        out += [q[[s, e - 1], :2] for s, e in zip(start, stop, strict=True) if e - s > 2]
+    return out
+
+
+def _room_labels(ax, cam, labels, tops, up, buffer, step, fontsize, text, dark):
+    """Names and values on top of the rooms, the widest rooms first.
+
+    A name moves within its ceiling until nothing covers it, neither the storey
+    above nor another name, and until it lies on the house as a whole; if it is too
+    long for that it is broken or, at last, sticks out with a light rim. A room
+    without any free place stays without a name.
+    """
+    from matplotlib import patheffects
+    ax.figure.canvas.draw()                              # fixes the scale of the axes
+    point = np.diff(ax.transData.inverted().transform([[0, 0], [1, 1]]), axis=0)[0]*ax.figure.dpi/72
+    used = []
+
+    def place(spots, lines, on_house):
+        w, h = 0.56*fontsize*max(map(len, lines))*point[0], 1.2*fontsize*len(lines)*point[1]
+        grid = np.array([(i*w/6, j*h/4) for i in range(-3, 4) for j in range(-2, 3)])
+        for spot in spots:
+            x, y, _ = cam.project(spot)
+            if any(abs(x - u) < (w + a)/2 and abs(y - v) < (h + b)/2 for u, v, a, b in used):
+                continue
+            q = np.array([x, y]) + grid
+            depth = cam.depth(q[:, 0], q[:, 1], spot, np.array([0.0, 0.0, 1.0]))
+            if _hidden(cam, np.column_stack([q, depth]), buffer, step).any():
+                continue
+            if on_house and np.isinf(_nearest(cam, q, buffer, step)).any():
+                continue
+            used.append((x, y, w, h))
+            return x, y
+        return None
+
+    for lb in sorted(labels, key=lambda lb: -lb["clear"]):
+        home = np.array(lb["p"]) + [0, 0, up(lb["level"])]
+        spots = [home[None]]
+        for p in tops.get(lb["room"], []):
+            g = _grid_inside(p[:, :2], 24)
+            spots.append(np.column_stack([g, np.full(len(g), p[0, 2])]))
+        spots = np.vstack(spots)
+        spots = spots[np.argsort(np.hypot(*(spots - home)[:, :2].T), kind="stable")]
+        value = [v] if (v := text(lb["room"])) else []
+        whole, broken = [lb["room"], *value], [*lb["room"].rsplit(" ", 1), *value]
+        for lines, on_house in ((whole, True), (broken, True), (whole, False)):
+            at = place(spots, lines, on_house)
+            if at is not None:
+                light = on_house and dark(lb["room"])
+                rim = [] if on_house else [patheffects.withStroke(linewidth=2, foreground="white")]
+                ax.text(*at, "\n".join(lines), ha="center", va="center", fontsize=fontsize, linespacing=1.1,
+                        color="white" if light else "0.1", path_effects=rim, zorder=5)
+                break
+
+
+def _compass(ax, cam, fontsize):
+    """North arrow in the upper right corner, as it lies on the ground."""
+    d = np.array([cam.right[1], cam.up[1]])
+    size = 2.6*fontsize
+    ax.annotate("", (0.95, 0.93), -size*d, xycoords="axes fraction", textcoords="offset points",
+                arrowprops={"arrowstyle": "-|>", "color": "0.2", "lw": 1.2, "shrinkA": 0, "shrinkB": 0})
+    ax.annotate("N", (0.95, 0.93), 0.75*fontsize*d/np.hypot(*d), xycoords="axes fraction",
+                textcoords="offset points", ha="center", va="center", fontsize=1.1*fontsize, color="0.2")
 
 
 def plot_comfort_field(ax=None, theta=None, rh=None, hist=None, label=None):
