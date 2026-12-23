@@ -1,12 +1,21 @@
 """Heat pumps in the same house: energy balance, back-up heater and the order of obvious cases."""
 
+from importlib import resources
+
+import numpy as np
 import pytest
+import yaml
 
 from homesweethome.building import example
 from homesweethome.heat_pump_comparison import compare_heat_pumps, heat_pump_units
 from homesweethome.hvac import HeatPump
 from homesweethome.planning import _year
 from homesweethome.simulation import simulate
+
+
+def _yaml_points(name):
+    path = resources.files("homesweethome")/"data"/"heat_pumps"/f"{name}.yaml"
+    return yaml.safe_load(path.read_text(encoding="utf-8"))["points"]
 
 
 @pytest.fixture(scope="module")
@@ -83,3 +92,22 @@ def test_supply_out_of_reach_has_no_capacity():
     u, line = r["units"][0], r["line"]
     assert u["supply_max"] == 60
     assert [c is None for c in u["capacity"]] == [tv > 60 for tv in line["theta_v"]]
+
+
+def test_wolf_points_reproduce_the_scop_of_the_data_sheet():
+    # EN 14825, average climate: hours per bin from -10 to 15 degC, part load (t - 16)/(-26), bivalent point -7 degC.
+    # The data sheet (4801847, p. 47) gives SCOP 5.46 at 35 degC and 3.92 at 55 degC.
+    hours = [1, 25, 23, 24, 27, 68, 91, 89, 165, 173, 240, 280, 320, 357, 356, 303, 330, 326, 348, 335, 315, 215, 169, 151, 105, 74]
+    assert sum(hours) == 4910
+    points = _yaml_points("wolf_cha_16")
+    for rows, scop in ((points[:5], 5.46), (points[5:10], 3.92)):
+        t, _, cop, load = (list(c) for c in zip(*rows, strict=True))
+        design = load[1]*26/23
+        heat = power = 0.0
+        for theta, h in zip(range(-10, 16), hours, strict=True):
+            need = design*(16 - theta)/26
+            top = cop[-1] + (cop[-1] - cop[-2])/5*(theta - 12)
+            own = need*min(1.0, np.interp(theta, t, load)/need) if theta < -7 else need
+            heat += need*h
+            power += (own/(top if theta > 12 else np.interp(theta, t, cop)) + need - own)*h
+        assert heat/power == pytest.approx(scop, rel=0.015)

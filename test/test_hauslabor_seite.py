@@ -141,3 +141,15 @@ def test_tools_follow_an_adopted_heat_pump():
     # set when the design is taken over, and for houses taken over before
     assert "pumpForms(unit); keep();" in TOOLS and "if (hasPump() && !old?.pump) { pumpForms(); keep(); }" in TOOLS
     assert 'heating: hasPump() ? "waermepumpe" : "gas"' in TOOLS
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_the_verdict_on_airing_does_not_contradict_itself():
+    body = re.search(r"^function airCorner\(.*?^}", TOOLS, re.M | re.S).group(0)
+    js = f"const fmt = v => String(Math.round(v)); {body} console.log(JSON.stringify([[0, 0, 135, 88], [0, 2, 135, 88], [3, 2, 60, 88], [3, 0, 60, 88]].map(a => airCorner(...a))));"
+    dry, tight, wall, air = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert "trocken genug" in dry and "Schimmelgrenze" not in dry
+    # leaky joints bring more air than reduced ventilation: dry now, damp once the house is tight
+    assert "trocken genug" in tight and "Abdichtung" in tight and "in 2 von 5" in tight and "Wand das Problem" not in tight
+    assert "Selbst mit" in wall and "Wand das Problem" in wall
+    assert "in 3 von 5" in air and "Wand das Problem" not in air

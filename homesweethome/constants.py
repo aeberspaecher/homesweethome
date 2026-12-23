@@ -512,7 +512,7 @@ DRYING_RESERVE = {"dach": 0.250, "wand": 0.100}
 #: 31.10.1993 (GefStoffV § 5a asks for the date of the start of construction from 1993 on).
 ASBESTOS_LAST_YEAR = 1993
 #: Highest supply temperature on the coldest day that is advised for a heat pump in an existing
-#: house, degC (rule of thumb, as in Notebook 410, Wärmepumpe im Bestand).
+#: house, degC (rule of thumb, as in Notebook 410 (Wärmepumpe im Bestand)).
 HP_SUPPLY_ADVISED = 55.0
 
 # --- Ventilation of dwellings (DIN 1946-6:2019-12, UBA) -----------------------
