@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from homesweethome.browser import analyse, assembly_report, catalogue, heat_pump_file
+from homesweethome.browser import analyse, assembly_report, catalogue, heat_pump_file, tool
 
 DATA = Path(__file__).resolve().parent.parent/"homesweethome"/"data"/"buildings"
 
@@ -68,3 +68,18 @@ def test_heat_pump_file():
     assert r["name"] == "X" and r["power"] == 7.0 and r["supply_max"] == 60 and r["assumptions"]
     assert "Zeile 2" in json.loads(heat_pump_file("a: 1\nb: [1"))["error"]
     assert "capacity_kW" in json.loads(heat_pump_file("name: X"))["error"]
+
+
+def test_heating_schematic_draws_the_balanced_circuits():
+    pytest.importorskip("matplotlib")
+    from homesweethome.building import load
+    from homesweethome.hvac.placement import heat_pump_balance
+    path = DATA/"siedlungshaus_1928.yaml"
+    text = path.read_text(encoding="utf-8")
+    r = json.loads(tool("heating_schematic", text, json.dumps({"source": "gas", "spread": 15, "theta_v": 70})))
+    assert "error" not in r and r["svg"].count("<svg") == 1
+    # the colours reach from the coldest return to the supply
+    o = heat_pump_balance(load(path), spread=15, theta_v=70, line_length=0.0)
+    coldest = min(row.theta_r for row in o.balance.rows if row.flow > 0)
+    assert r["theta_max"] == 70 and r["theta_min"] == pytest.approx(coldest, abs=1.0)
+    assert "error" in json.loads(tool("heating_schematic", json.dumps({"name": "x", "rooms": []})))

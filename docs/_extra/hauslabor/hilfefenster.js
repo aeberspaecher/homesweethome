@@ -87,7 +87,7 @@ function button(id) {
 }
 const heading = text => [...document.querySelectorAll("main h2")].find(h => h.textContent.trim() === text);
 // beside the headings of the sections and inside those of the tools
-for (const [h, id] of [[$("j-title"), "jahr"], [heading("Kosten über die Jahre"), "kosten"], [heading("Was möchten Sie wissen?"), "planen"], [heading("Räume"), "grundrisse"],
+for (const [h, id] of [[$("j-title"), "jahr"], [heading("Kosten über die Jahre"), "kosten"], [heading("Was möchten Sie wissen?"), "planen"], [heading("Räume"), "grundrisse"], [heading("Heizung"), "heizung-pdf"],
   [heading("Heizkörper und Heizkreise"), "heizflaechen"], [heading("Aufbau-Werkstatt"), "werkstatt"], [heading("Varianten vergleichen"), "varianten"], [heading("Gebäudedatei bearbeiten"), "editor"],
   [heading("Bauteile und Materialien"), "bauteile"], [heading("Heizwärme je Monat"), "verluste"], [heading("Was möchten Sie ändern?"), "regler"], [$("hw-title"), "hinweise"]]) if (h) {
   const row = document.createElement("div");

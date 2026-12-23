@@ -1126,6 +1126,60 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
                       "dp_needed": [_r(x.dp_needed/1000) for x in curve]}}
 
 
+def heating_schematic(building, radiators=None, floor=None, spread=7.0, theta_v=None, flow_min=None,
+                      source="waermepumpe"):
+    """The hydraulic schematic of a house as SVG: pumps, mixers, valves and pipes coloured by water temperature.
+
+    Drawn with `hvac.schematic.draw_network` for the balanced circuits on the coldest day, one line per strand.
+    Give the values that `heat_pump_circuits` returned to draw the state it calculated. A separator is
+    drawn only if the house has one.
+
+    Parameters
+    ----------
+    building : Building
+        With emitters and heating circuits in its description.
+    radiators, floor, spread, theta_v, source
+        As in `heat_pump_circuits`.
+    flow_min : float, optional
+        Least flow of the generator in l/h.
+
+    Returns
+    -------
+    dict
+        svg (text of the drawing, A4 landscape within its margins or higher) and theta_min, theta_max (range of the
+        colours, degC).
+    """
+    import io
+    import re
+
+    import matplotlib
+    from matplotlib.backends.backend_svg import FigureCanvasSVG
+    from matplotlib.figure import Figure
+
+    from .hvac.placement import heat_pump_balance
+    from .hvac.schematic import draw_network
+    o = heat_pump_balance(building, floor, spread=float(spread), theta_v=theta_v, radiators=radiators,
+                          flow_min=None if flow_min is None else flow_min/1000, line_length=0.0)
+    net, layout = o.balance.network(source="Kessel" if source == "gas" else "WP"), o.balance.layout()
+    x, y = np.array(list(layout["nodes"].values()) + [p for path in layout["paths"].values() for p in path]).T
+    width = 10.4                                              # inches: A4 landscape without its margins
+    fig = Figure(figsize=(width, max(2.2, 1.0 + (width - 1.0)*(np.ptp(y) + 2.0)/(np.ptp(x) + 4.0))))
+    FigureCanvasSVG(fig)
+    ax = fig.add_axes((0.0, 0.0, 0.92, 1.0))
+    # room for the longest name between two emitters 3.5 apart, in points
+    room, longest = 72*0.92*width*3.0/(np.ptp(x) + 4.0), max(len(r.emitter.name) for r in o.balance.rows)
+    sm = draw_network(ax, net, layout, net.solve(), fontsize=min(7.0, max(5.0, room/(0.55*longest))))
+    cax = fig.add_axes((0.94, 0.15, 0.012, 0.7))
+    fig.colorbar(sm, cax=cax).ax.tick_params(labelsize=7)
+    cax.set_title("°C", fontsize=7)
+    for t in ax.texts:                                        # decimal comma
+        t.set_text(re.sub(r"(\d)\.(\d)", r"\1,\2", t.get_text()))
+    out = io.StringIO()
+    with matplotlib.rc_context({"svg.fonttype": "path"}):     # looks the same without the font
+        fig.savefig(out, format="svg", metadata={"Date": None})
+    return {"svg": out.getvalue(), "theta_min": _r(sm.norm.vmin), "theta_max": _r(sm.norm.vmax)}
+
+
 # --- ventilation ----------------------------------------------------------------------------------------
 def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mittel", recovery=0.8,
                       f_rsi=None):

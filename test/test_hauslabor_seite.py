@@ -191,3 +191,14 @@ def test_the_verdict_on_airing_does_not_contradict_itself():
     assert "trocken genug" in tight and "Abdichtung" in tight and "in 2 von 5" in tight and "Wand das Problem" not in tight
     assert "Selbst mit" in wall and "Wand das Problem" in wall
     assert "in 3 von 5" in air and "Wand das Problem" not in air
+
+
+def test_everything_about_the_heating_is_in_its_view():
+    view = re.search(r'<section[^>]*id="heizen".*?</section>', INDEX, re.S).group(0)
+    help_ = (PAGE/"hilfe.js").read_text(encoding="utf-8")
+    heating = {k for k, _ in _tools() if re.search(rf'^\{{id: "{k}", g: "heizen"', help_, re.M)}
+    assert {"hb", "wpa", "wpv", "heat"} <= heating
+    assert {f"t-{k}" for k in heating} | {"heizflaechen"} == set(re.findall(r'<a href="#([\w-]+)"><b>', view))
+    brief = re.search(r"^const BRIEF = \{(.*?)^\};", TOOLS, re.M | re.S).group(1)
+    assert set(re.findall(r"^  (\w+)(?::|\()", brief, re.M)) == heating
+    assert 'id="hu-print"' in view
