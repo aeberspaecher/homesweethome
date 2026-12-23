@@ -206,7 +206,7 @@ $("quick-form").innerHTML = `<p class="note" style="margin-top:0">Ein Raum je Ge
   ${select("qa-floor", "Boden oder Kellerdecke", [])}
   </div><div id="qa-sketch"></div>
   <p class="note">Wo Anbau und Haus sich berühren, rechnet das Modell eine Wand zwischen zwei beheizten Räumen. Darüber bleibt die Hauswand Außenwand.</p></div>
-  <p class="note">Ein ausgebautes Dachgeschoss mit Schrägen kennt diese Kurzform nicht. Dafür ist das Siedlungshaus 1928 im Editor unten die bessere Vorlage, für ein Reihenhaus zwischen beheizten Nachbarn das Stadthaus 1905, für ein Haus aus Holztafeln das Fertighaus 1975.</p>
+  <p class="note">Ein ausgebautes Dachgeschoss mit Schrägen kennt diese Kurzform nicht. Dafür ist das Siedlungshaus 1928 unter „Gebäudedatei“ die bessere Vorlage, für ein Reihenhaus zwischen beheizten Nachbarn das Stadthaus 1905, für ein Haus aus Holztafeln das Fertighaus 1975.</p>
   <button type="button" id="q-go">Haus anlegen und rechnen</button><p class="py-status"></p><p class="warn" id="q-err"></p>`;
 quickOptions();
 for (const id of ["q-year", "q-wyear", "q-rkind", "q-fkind"]) $(id).addEventListener("change", quickOptions);
@@ -309,16 +309,35 @@ const LIST = [
   ["data", "Eigene Messdaten"],
   ["report", "Bericht"]
 ];
-const {TOOL_GROUPS, WORDS, get: topic} = window.HILFE;          // groups and terms are in hilfe.js
+// the question a tool answers: its line in the list of questions and the heading of its page
+const QUESTION = {plan: "Was lohnt sich, und in welcher Reihenfolge?", hebel: "Was spare ich ohne Umbau?", heat: "Welche Heizung passt?",
+  wpv: "Welches Gerät braucht am wenigsten Strom?", wpa: "Was braucht mein Haus für eine Wärmepumpe?", hb: "Bekommt jeder Heizkörper genug Wasser?",
+  hp: "Wärmepumpe mit PV: Größe, Schall, Strom?", dhw: "Was kostet mein Warmwasser?", cold: "Wie schnell kühlt das Haus aus?",
+  summer: "Welche Zimmer werden zu heiß?", week: "Was hilft in einer Hitzewoche?", comfort: "Wann und wo ist es behaglich?",
+  mould: "Schimmelt es in den Ecken?", inner: "Verträgt die Wand eine Innendämmung?", air: "Reicht die Lüftung nach dem Fenstertausch?",
+  cellar: "Keller jetzt lüften?", range: "Wie genau ist die Heizlast bekannt?", use: "Passt die Rechnung zu meinem Verbrauch?",
+  data: "Was sagen meine Messdaten?", report: "Bericht"};
+const {TOOL_GROUPS, WORDS, get: topic, fold} = window.HILFE;          // groups and terms are in hilfe.js
 const groupOf = k => topic(k).g, toolsIn = g => LIST.filter(([k]) => groupOf(k) === g).map(([k]) => k);
+const titleOf = k => LIST.find(([x]) => x === k)[1];
 const AS_IS = ["plan", "hebel", "use", "data", "dhw", "cellar"];          // tools that do not ask for the house after the measures
 // a price of the common set (HL.PRICES), shown in every form that uses it: a change counts everywhere
 const PRICE = {gas: ["Gas, ct/kWh", "wie auf der Rechnung, mit CO₂-Preis"], wp: ["Strom für die Wärmepumpe, ct/kWh", ""], haus: ["Haushaltsstrom, ct/kWh", ""]};
 const priceField = (id, k, hint = PRICE[k][1]) => field(id, PRICE[k][0], `<input type="number" id="${id}" data-price="${k}" value="${window.HL.PRICES[k]}" min="1" max="100" step="0.1" inputmode="decimal">`, hint);
 const PRICE_USERS = {gas: ["plan", "hebel", "heat", "dhw", "hb"], wp: ["plan", "hebel", "heat", "dhw", "hb", "wpa", "wpv"], haus: ["hebel", "hp", "hb"]};
-const lastIn = {};           // group -> the tool last shown in it
-$("groups").innerHTML = TOOL_GROUPS.map(([g, t, q]) => `<button type="button" data-group="${g}" title="${q}"><b>${t}</b><small>${g !== "bericht" ? LIST.filter(([k]) => groupOf(k) === g).map(x => x[1]).join(" · ") : q}</small></button>`).join("");
-$("tabs").innerHTML = LIST.map(([k, t]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="t-${k}" data-tab="${k}">${t}</button>`).join("");
+// the list under "Fragen"; the roadmap and the small levers are linked under "Umbauen", the report is a view of its own
+const qRow = (href, t, small) => `<a href="#${href}"><b>${t}</b><small>${small}</small></a>`;
+function drawQuestions(q = "") {
+  const words = fold(q).split(/\s+/).filter(Boolean), hit = t => words.every(w => fold(t).includes(w));
+  const html = TOOL_GROUPS.filter(([g]) => g !== "bericht" && (words.length || g !== "sanieren")).map(([g, name]) => {
+    const rows = toolsIn(g).filter(k => hit(QUESTION[k] + " " + titleOf(k) + " " + topic(k).near)).map(k => qRow("t-" + k, QUESTION[k], titleOf(k)));
+    if (g === "feuchte" && hit("Bleibt mein Aufbau trocken? " + topic("werkstatt").near)) rows.unshift(qRow("werkstatt", "Bleibt mein Aufbau trocken?", "Aufbau-Werkstatt"));
+    return rows.length ? `<div><h3 class="lt">${name}</h3><div class="liste">${rows.join("")}</div></div>` : "";
+  }).join("");
+  $("fragen-liste").innerHTML = html || `<p>Dazu gibt es keine Frage. Vielleicht hilft die <a href="hilfe.html" data-hilfe="">Hilfe</a>.</p>`;
+}
+drawQuestions();
+$("frage-suche").addEventListener("input", e => drawQuestions(e.target.value));
 $("panels").innerHTML =
   panel("plan", "Sanierungsfahrplan", "Maßnahmen anhaken, Kosten eintragen, in die Reihenfolge bringen. Jeder Schritt wird Raum für Raum gerechnet: Heizlast, nötiger Vorlauf, Verbrauch, Kosten und CO₂.",
     `<div class="tbl"><table class="var" id="m-table"></table></div>
@@ -444,7 +463,7 @@ $("panels").innerHTML =
      ${number("ce-g", "Wasser aus Wänden und Boden, l am Tag", 1, 0, 50, 0.1, "geschätzt: trocken unter 0,3, feuchter Altbau 1 bis 5")}
      ${number("ce-n", "Luftwechsel bei offenem Fenster, 1/h", 2, 0.1, 20, 0.1, "ein Kippfenster etwa 0,5, quer gelüftet 2 bis 5")}</div>`,
     "Kellerjahr rechnen") +
-  `<div class="tool" id="t-report" role="tabpanel" aria-labelledby="tab-report" hidden><h3>Druckbarer Bericht</h3>
+  `<div class="tool" id="t-report" hidden><h3>Druckbarer Bericht</h3>
     <p class="lede">Haus, Grundrisse, Bauteile und alle gerechneten Werkzeuge auf wenigen Seiten. Im Druckdialog lässt sich der Bericht als PDF speichern.</p>
     <div class="ws-top">${field("re-t", "Titel", `<input type="text" id="re-t" maxlength="80" placeholder="Name des Hauses">`)}${field("re-b", "Bearbeitet von", `<input type="text" id="re-b" maxlength="80">`)}</div>
     ${field("re-n", "Anmerkungen", `<textarea id="re-n" style="min-height:90px;font:inherit;margin-top:4px"></textarea>`)}
@@ -453,33 +472,14 @@ $("panels").innerHTML =
     <p class="warn" id="t-report-err" role="alert"></p></div>`;
 
 function show(id) {
-  const g = groupOf(id), mates = toolsIn(g);
-  current = lastIn[g] = id;
-  for (const b of $("groups").children) b.setAttribute("aria-pressed", String(b.dataset.group === g));
-  $("tabs").setAttribute("aria-label", "Werkzeuge: " + TOOL_GROUPS.find(([k]) => k === g)[1]);
-  $("tabs").hidden = mates.length < 2;
-  for (const [k] of LIST) {
-    $("tab-" + k).hidden = !mates.includes(k);
-    $("t-" + k).hidden = k !== id;
-    $("tab-" + k).setAttribute("aria-selected", String(k === id));
-    $("tab-" + k).tabIndex = k === id ? 0 : -1;
-  }
+  current = id;
+  $("frage").textContent = QUESTION[id];
+  for (const [k] of LIST) $("t-" + k).hidden = k !== id;
   $("zu-box").hidden = AS_IS.includes(id) || id === "report";
   drawConfig();
   if (id === "report") reportList();
   else readable($("t-" + id + "-out"));
 }
-// a tool chosen by hand is in the address, so it can be bookmarked and is back after a reload
-function choose(id) { show(id); try { history.replaceState(history.state, "", "#t-" + id); } catch (e) {} }
-const showGroup = g => { const k = lastIn[g] || toolsIn(g)[0]; if (k) choose(k); };
-$("groups").addEventListener("click", e => { const b = e.target.closest("[data-group]"); if (b) showGroup(b.dataset.group); });
-$("tabs").addEventListener("click", e => { const t = e.target.closest("[data-tab]"); if (t) choose(t.dataset.tab); });
-$("tabs").addEventListener("keydown", e => {
-  const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
-  if (!d) return;
-  const T = toolsIn(groupOf(current)), k = T[(T.indexOf(current) + d + T.length) % T.length];
-  choose(k); $("tab-" + k).focus();
-});
 $("panels").addEventListener("click", e => { const b = e.target.closest("[data-run]"); if (b) run(b.dataset.run); });
 
 // state of the house for the tools: today, or after the ticked measures of the roadmap
@@ -506,7 +506,7 @@ function drawConfig() {
   const id = current, box = $("rechnet");
   box.hidden = id === "report";
   if (id === "report" || !id) return;
-  const not = [window.HL.adjusted() && "die Regler oben", window.HL.ownTemps() && "die geänderten Raumtemperaturen aus „Heizlast Raum für Raum“"].filter(Boolean);
+  const not = [window.HL.adjusted() && "die Regler unter „Umbauen“", window.HL.ownTemps() && "die geänderten Raumtemperaturen aus „Heizlast Raum für Raum“"].filter(Boolean);
   let html = `Gerechnet wird: ${configText(id)}${not.length ? `<small>Hier zählen nicht mit: ${not.join(" und ")}.</small>` : ""}${!AS_IS.includes(id) && val("zu") === "saniert" ? ` <button type="button" data-go="plan">Maßnahmen ändern</button>` : ""}`;
   const odd = id === "hb" && val("hb-src") === "gas" && (hasPump() || pumpPlanned()) ? `<small>Gewählt ist ein Gaskessel, zu diesem Haus gehört aber eine Wärmepumpe.</small><button type="button" data-pump>Mit Wärmepumpe rechnen</button>` : "";
   html += odd;
@@ -927,7 +927,7 @@ window.HL.drawDynamic = (r, before) => {
     <div class="ws-res"><div><h4>Heißer Tag: Oberfläche außen und innen</h4><svg id="ws-day" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Oberflächentemperatur außen und innen an einem heißen Tag">${a.g}${curve(a, q.hour, q.outside, "var(--brick)")}${curve(a, q.hour, q.inside, "var(--cold)")}</svg>
     <p class="legend">${key("var(--brick)", roof ? "Dachfläche außen" : "Oberfläche außen")}${key("var(--cold)", "Oberfläche innen")}</p></div>
     <div>${d.compare.length ? `<h4>Derselbe Aufbau mit anderer Dämmung, gleiche Dicke</h4><div class="tbl"><table class="var plain"><thead><tr><th>Dämmung</th><th>U-Wert</th><th>Verschiebung</th><th>kommt an</th><th>Spitze, W/m²</th></tr></thead><tbody>${d.compare.map(c => `<tr><td>${esc(c.name)}</td><td>${fmt(c.U, 2)}</td><td>${one(c.shift)} h</td><td>${fmt(100 * c.tav, 1)} %</td><td>${one(c.peak)}</td></tr>`).join("")}</tbody></table></div>` : ""}
-    <p class="note">${q.heat > 0 ? `An so einem Tag kommen durch 1 m² dieses Bauteils ${fmt(q.heat)} Wh in den Raum, am meisten gegen ${clock(q.peak_hour)} (${one(q.peak)} W/m²). Durch 1 m² Westfenster ohne Sonnenschutz sind es rund ${fmt(d.window, 0)} Wh, etwa ${fmt(d.window / f)}-mal so viel.` : ""} Die Phasenverschiebung sagt, wann die Hitze ankommt, nicht wie viel. Die Tagesmenge hängt nur am U-Wert. Was das im Zimmer ausmacht, zeigt oben unter „Planen“ das Werkzeug <button type="button" class="mini" id="ws-week">Hitzewoche im Zimmer</button></p></div></div>
+    <p class="note">${q.heat > 0 ? `An so einem Tag kommen durch 1 m² dieses Bauteils ${fmt(q.heat)} Wh in den Raum, am meisten gegen ${clock(q.peak_hour)} (${one(q.peak)} W/m²). Durch 1 m² Westfenster ohne Sonnenschutz sind es rund ${fmt(d.window, 0)} Wh, etwa ${fmt(d.window / f)}-mal so viel.` : ""} Die Phasenverschiebung sagt, wann die Hitze ankommt, nicht wie viel. Die Tagesmenge hängt nur am U-Wert. Was das im Zimmer ausmacht, zeigt das Werkzeug <button type="button" class="mini" id="ws-week">Hitzewoche im Zimmer</button></p></div></div>
     <p class="note">DIN EN ISO 13786, Tagesgang. Annahme: Außenfläche ${fmt(Math.min(...q.outside))} bis ${fmt(hot)} °C, Raum ${fmt(q.theta_i)} °C. Balken und Dämmung daneben zählen nach ihrer Fläche. Eine Lüftungsebene mit Eindeckung davor macht den Tag milder als hier.</p>`;
   readout($("ws-day"), a, q.hour, [{t: "außen", v: q.outside, c: "var(--brick)"}, {t: "innen", v: q.inside, c: "var(--cold)"}], k => clock(q.hour[k] % 24), "°C");
   $("ws-week").addEventListener("click", () => go("week"));
@@ -1409,7 +1409,7 @@ function wpaDetail(r, i) {
     <div class="ws-res"><div><h4>Raum für Raum</h4><div class="tbl"><table class="var"><tr><th>Raum</th><th>Heizlast</th><th>braucht heute</th><th>nachher</th><th style="text-align:left">Eingriff</th></tr>${d.rooms.map(q => { const c = q.emitters.filter(e => e.action !== "bleibt"); return `<tr><td>${esc(q.room)}</td><td>${fmt(q.phi)} W</td><td>${fmt(q.theta_before)} °C</td><td>${fmt(q.theta_after)} °C</td><td style="text-align:left;white-space:normal">${c.length ? c.map(e => `${esc(e.name)}: ${TODO[e.action]}${e.action === "frei" ? "" : `, ${esc(e.new)}${e.longer ? `, oder länger: ${esc(e.longer.new)}` : ""}`}`).join("<br>") : "bleibt"}</td></tr>`; }).join("")}</table></div></div>
     <div><h4>So wird das Gerät eingestellt</h4><div class="tbl"><table class="var"><tr><th>Draußen</th>${d.curve.theta_e.map(t => `<td>${fmt(t)} °C</td>`).join("")}</tr><tr><th>Vorlauf</th>${d.curve.theta_v.map(t => `<td><b>${fmt(t)} °C</b></td>`).join("")}</tr></table></div>
       <p class="note">Das ist die Heizkurve. Spreizung ${fmt(d.spread)} K, das Gerät fördert ${fmt(d.pump.flow)} l/h${d.pump.head === null ? "" : ` gegen ${fmt(d.pump.head, 1)} m`}.${d.circuit_pumps.map(p => ` Pumpe ${esc(p.name)}: ${fmt(p.flow)} l/h bei ${fmt(p.head, 1)} m.`).join("")} Der Heizstab liefert ${fmt(100 * d.backup_share, 1)} % der Heizwärme.</p></div></div>
-    <p><button type="button" id="wpa-save" data-i="${i}">Als eigenes Haus übernehmen</button></p><p class="note">Legt ein neues Haus mit den neuen Heizkörpern, Rohren${d.separator ? ", dem Speicher" : ""} und dem neuen Vorlauf an, wählt es oben aus und speichert es in diesem Browser. Das jetzige Haus bleibt erhalten.${val("zu") === "saniert" ? " Die Dämmmaßnahmen stehen nicht in der Datei, ohne sie sind die Heizkörper zu klein." : ""}</p><p class="warn" id="wpa-err" role="alert"></p>`;
+    <p><button type="button" id="wpa-save" data-i="${i}">Als eigenes Haus übernehmen</button></p><p class="note">Legt ein neues Haus mit den neuen Heizkörpern, Rohren${d.separator ? ", dem Speicher" : ""} und dem neuen Vorlauf an, wählt es aus und speichert es in diesem Browser. Das jetzige Haus bleibt erhalten.${val("zu") === "saniert" ? " Die Dämmmaßnahmen stehen nicht in der Datei, ohne sie sind die Heizkörper zu klein." : ""}</p><p class="warn" id="wpa-err" role="alert"></p>`;
 }
 let wpaNow = null;
 function wpaSelect(i) {
@@ -1685,7 +1685,7 @@ TOOLS.dhw = {title: "Warmwasser und Zirkulation",
       <div><h4>So ist die Anlage gedacht (Beispielschema)</h4><img class="schema" src="schema_warmwasser.svg" alt="Hydraulikschema: Speicher, Warmwasserleitung zu Küche und Bad, Zirkulation mit Pumpe zurück zum Speicher"></div></div>
       <div class="tbl"><table class="var plain"><thead><tr><th>Maßnahme</th><th>spart im Jahr</th><th>€ im Jahr</th><th>Kosten</th><th>Amortisation</th></tr></thead><tbody>${r.levers.map(x => row(x)).join("")}${all ? row(all, ' class="sel"') : ""}</tbody></table></div>
       ${off ? `<p class="note">Ohne Zirkulation dauert es am fernsten Hahn rund ${fmt(r.wait)} Sekunden, bis das Wasser warm ist, und im Jahr laufen bis zu ${fmt(off.waste / 1000)} m³ ungenutzt ab. Das Wasser selbst ist nicht mitgerechnet. Die stillgelegte Leitung muss am Abzweig abgetrennt werden, sonst steht darin Wasser.</p>` : ""}` : `<h4>So ist die Anlage gedacht (Beispielschema)</h4><img class="schema" style="max-width:640px" src="schema_warmwasser.svg" alt="Hydraulikschema: Speicher, Warmwasserleitung zu Küche und Bad, Zirkulation mit Pumpe zurück zum Speicher">`}
-      <p class="note">Die Sanierung der Hülle ändert daran nichts, deshalb gilt die Rechnung für das Haus heute und danach. Jede Maßnahme ist allein gerechnet, „Zusammen“ alle, die sich in 30 Jahren bezahlt machen${all && r.levers.some(x => x.key === "pump_off") ? ", die Zirkulation bleibt dabei erhalten" : ""}. Kosten sind grobe Annahmen, Rohre in Eigenleistung. Preise für Gas und Strom kommen von den Reglern oben. Verluste in beheizten Räumen zählen an Tagen unter 15 °C als Heizwärme und sind bei Kosten und Ersparnis abgezogen. ${{gas: "Kessel mit 90 % Wirkungsgrad.", waermepumpe: "Wärmepumpe mit 5 K mehr Vorlauf als Speichertemperatur, Heizwärme bei 45 °C.", strom: "Heizstab, jede kWh Wärme braucht 1 kWh Strom."}[r.heating]} Keller 15 °C, Rücklauf 5 K kühler als der Speicher in einem Rohr von 13 mm. Abzweige zu den anderen Hähnen fehlen. ${tank ? `Warmhalteverlust des Speichers ${fmt(r.standing_loss)} W bei 45 K Unterschied${numOf("wa-s") === null ? ", der schlechteste Wert der Klasse" : ""}. ` : ""}Temperaturen nach DVGW W 551. Mehr in <a href="../notebooks/430_trinkwarmwasser.html">Notebook 430 (Trinkwarmwasser)</a>.</p>`);
+      <p class="note">Die Sanierung der Hülle ändert daran nichts, deshalb gilt die Rechnung für das Haus heute und danach. Jede Maßnahme ist allein gerechnet, „Zusammen“ alle, die sich in 30 Jahren bezahlt machen${all && r.levers.some(x => x.key === "pump_off") ? ", die Zirkulation bleibt dabei erhalten" : ""}. Kosten sind grobe Annahmen, Rohre in Eigenleistung. Preise für Gas und Strom kommen aus den „Angaben“ zum Haus. Verluste in beheizten Räumen zählen an Tagen unter 15 °C als Heizwärme und sind bei Kosten und Ersparnis abgezogen. ${{gas: "Kessel mit 90 % Wirkungsgrad.", waermepumpe: "Wärmepumpe mit 5 K mehr Vorlauf als Speichertemperatur, Heizwärme bei 45 °C.", strom: "Heizstab, jede kWh Wärme braucht 1 kWh Strom."}[r.heating]} Keller 15 °C, Rücklauf 5 K kühler als der Speicher in einem Rohr von 13 mm. Abzweige zu den anderen Hähnen fehlen. ${tank ? `Warmhalteverlust des Speichers ${fmt(r.standing_loss)} W bei 45 K Unterschied${numOf("wa-s") === null ? ", der schlechteste Wert der Klasse" : ""}. ` : ""}Temperaturen nach DVGW W 551. Mehr in <a href="../notebooks/430_trinkwarmwasser.html">Notebook 430 (Trinkwarmwasser)</a>.</p>`);
     readout($("wa-svg"), a, d.hour, [{t: "zum Hahn", v: d.supply, c: "var(--brick)"}, ...(d.return ? [{t: "Rücklauf", v: d.return, c: "var(--cold)"}] : [])],
       k => `${Math.floor(k / 12)}:${String(k % 12 * 5).padStart(2, "0")} Uhr${d.pump[k] ? ", Pumpe läuft" : ""}`, "°C");
   }};
@@ -1775,7 +1775,7 @@ TOOLS.hebel = {title: "Kleine Hebel",
 // ---- report ----------------------------------------------------------------------------------------------
 const hasCircuits = () => { const z = window.HL.house().heating; return !!z && Array.isArray(z.circuits) && z.circuits.length > 0; };
 const reportable = LIST.map(([k]) => k).filter(k => k !== "report");
-const title = k => LIST.find(([x]) => x === k)[1];
+const title = titleOf;
 function reportList() {
   const done = reportable.filter(k => results[k]), open = reportable.filter(k => !results[k] && k !== "data");
   $("re-list").textContent = (done.length ? "Im Bericht: " + done.map(title).join(", ") + ". " : "Noch ist kein Werkzeug gerechnet, der Bericht enthält dann nur das Haus. ") + (open.length ? "Noch nicht gerechnet: " + open.map(title).join(", ") + "." : "");
@@ -1976,7 +1976,6 @@ $("to-plan").addEventListener("click", () => {
   $("m-from").textContent = `Von den Reglern übernommen: ${ms.filter(m => m.on).map(m => m.label).join(", ")}.${win && win.glazing in window.HL.data.glazings ? ` Für die Fenster ist das Glas gewählt, das dem Regler am nächsten kommt (U ${fmt(window.HL.data.glazings[win.glazing], 2)}).` : ""}${left.length ? ` Nicht übernommen: ${left.join(", ")}.${c.n ? " Dichtere Fugen wählen Sie in der Zeile „Luftdichtheit“." : ""}` : ""}`;
   $("m-from").hidden = false;
   window.HL.openTool("plan");
-  $("t-plan").scrollIntoView({behavior: "smooth"});
   run("plan");
 });
 let seen = null, seenClimate = null;
@@ -2016,10 +2015,9 @@ window.HL.onRender();
 // for tools with a file of their own (messdaten.js)
 const kit = {TOOLS, ask, out, invalidate, axes, field, number, select, fig, badge, curve, key, readout, hrs};
 $("t-hb").addEventListener("click", e => { if (e.target.id === "hb-form") $("hz-edit").click(); });
-// buttons elsewhere on the page that lead to a tool, and addresses like #t-hb
+// buttons elsewhere on the page that lead to a tool; addresses like #t-hb are read in ansichten.js
 function go(id, now) {
   window.HL.openTool(id, now);
-  ([$("tabs"), $("t-" + id)].find(x => x.getClientRects().length) || $("werkzeuge")).scrollIntoView({behavior: "smooth"});
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-go]");
@@ -2027,10 +2025,6 @@ document.addEventListener("click", e => {
   e.preventDefault();
   if (b.dataset.state && val("zu") !== b.dataset.state) { $("zu").value = b.dataset.state; $("zu").dispatchEvent(new Event("change", {bubbles: true})); }
   go(b.dataset.go, "now" in b.dataset);
-  try { history.replaceState(history.state, "", "#t-" + b.dataset.go); } catch (err) {}
 });
-const fromHash = () => { const k = location.hash.slice(3); if (location.hash.startsWith("#t-") && LIST.some(([q]) => q === k)) go(k); };
-addEventListener("hashchange", fromHash);
-addEventListener("load", fromHash);
-Object.assign(window.HL, {kit, showGroup, floorName, byLevel, riserDiagram, openTool(id, go) { $("werkzeuge")._open?.(); show(id); if (go) run(id); }});
+Object.assign(window.HL, {kit, isTool: id => LIST.some(([k]) => k === id), groupOf, showTool: show, floorName, byLevel, riserDiagram, openTool(id, go) { window.ANSICHT.open("t-" + id); if (go) run(id); }});
 })();

@@ -16,6 +16,16 @@ from homesweethome.planning import _new_window
 PAGE = Path(__file__).resolve().parent.parent/"docs"/"_extra"/"hauslabor"
 INDEX = (PAGE/"index.html").read_text(encoding="utf-8")
 TOOLS = (PAGE/"werkzeuge.js").read_text(encoding="utf-8")
+VIEWS = (PAGE/"ansichten.js").read_text(encoding="utf-8")
+
+
+def _tools():
+    return json.loads(re.search(r"^const LIST = (\[\s*\[.*?\]\s*\]);", TOOLS, re.M | re.S).group(1))
+
+
+def _pages():
+    body = re.search(r"^const PAGES = \{(.*?)\};", VIEWS, re.M | re.S).group(1)
+    return set(re.findall(r'"?([\w-]+)"?: \["', body))
 
 
 def _data():
@@ -43,7 +53,7 @@ def test_heat_pumps_of_the_page_are_those_of_the_library():
 
 
 def test_every_tool_is_in_the_report_lists():
-    keys = [k for k, _ in json.loads(re.search(r"^const LIST = (\[\s*\[.*?\]\s*\]);", TOOLS, re.M | re.S).group(1))]
+    keys = [k for k, _ in _tools()]
     for table in ("READ", "NAME", "SUM"):
         body = re.search(rf"^const {table} = \{{(.*?)\}};$", TOOLS, re.M | re.S).group(1)
         # the report itself, the house in use and measured data have sentences of their own
@@ -52,16 +62,16 @@ def test_every_tool_is_in_the_report_lists():
 
 
 def test_what_is_stored_per_house_goes_with_the_house():
-    stored = set(re.findall(r'"hauslabor(-\w+)"', INDEX + TOOLS)) - {"-preise", "-yaml", "-zu", "-waermepumpen"}      # not per house
+    stored = set(re.findall(r'"hauslabor(-\w+)"', INDEX + TOOLS)) - {"-preise", "-yaml", "-waermepumpen"}      # not per house
     removed = re.search(r'\["-eigen".*?\]', INDEX).group(0)
     assert "-werkzeuge" in stored
     assert stored <= set(re.findall(r'"(-\w+)"', removed))
 
 
-def test_links_of_the_bar_lead_to_sections_and_tools():
-    nav = re.search(r'<nav class="jump".*?</nav>', INDEX, re.S).group(0)
-    for target in re.findall(r'href="#([\w-]+)"', nav):
-        assert f'id="{target}"' in INDEX or re.search(rf'\["{target[2:]}", "', TOOLS), target
+def test_links_on_the_page_lead_to_pages_places_and_tools():
+    tools = {k for k, _ in _tools()}
+    for target in re.findall(r'href="#([\w-]+)"', INDEX):
+        assert f'id="{target}"' in INDEX + TOOLS or target[2:] in tools or target in _pages(), target
 
 
 def test_sections_that_follow_the_sliders_name_the_configuration():
@@ -73,26 +83,45 @@ def test_sections_that_follow_the_sliders_name_the_configuration():
 
 
 def test_the_bar_names_the_house_in_use():
-    nav = re.search(r'<nav class="jump".*?</nav>', INDEX, re.S).group(0)
-    assert re.search(r'<a class="hier" id="hier" href="#haus-wahl"', nav)
+    bar = re.search(r'<div class="kopf">.*?</div>', INDEX, re.S).group(0)
+    assert re.search(r'<a class="hier" id="hier" href="#haus-wahl"', bar)
     config = re.search(r"^function drawConfig\(\) \{.*?^\}", INDEX, re.M | re.S).group(0)
     assert '$("hier")' in config and "houseName(H[s.house])" in config
-    # the link is no section: it must not be marked as the place of the reader
-    assert "a[href^='#']:not(.hier)" in INDEX
 
 
-def test_every_section_can_be_folded_to_its_heading_and_key_figure():
-    main = INDEX[INDEX.index("<main>"):INDEX.index("</main>")]
-    sections = re.findall(r'<section class="band" id="([\w-]+)"(.*?)</section>', main, re.S)
-    assert len(sections) == main.count("<section") > 10
-    for name, body in sections:
-        if name == "regler":
-            continue
-        # one topic, one section: a second heading would be hidden with the first
-        assert body.count("<h2") == 1, name
-        line = re.search(rf'</h2>\s*<p class="kurz" id="kz-{name}">(.*?)</p>', body)
-        assert line, name
-        assert line.group(1) or f'brief("{name}"' in INDEX, name
+def test_every_section_is_on_a_page_that_can_be_reached():
+    pages = _pages()
+    sections = re.findall(r'<section class="band" id="([\w-]+)"( data-seite="([\w -]+)")?', INDEX)
+    assert len(sections) == INDEX.count("<section") > 10
+    used = {p for names in re.findall(r'data-seite="([\w -]+)"', INDEX) for p in names.split()}
+    assert used == pages | {"werkzeuge"}
+    linked = set(re.findall(r'href="#([\w-]+)"', INDEX))
+    assert pages <= linked
+    for name, own, _ in sections:
+        assert own or name in ("verluste", "monate-box"), name          # these two share the page "jahr"
+
+
+def test_every_tool_has_a_question_and_a_way_in():
+    tools = {k for k, _ in _tools()}
+    body = re.search(r"^const QUESTION = \{(.*?)\};$", TOOLS, re.M | re.S).group(1)
+    assert set(re.findall(r'(?:^|, |,\n\s*)(\w+): "', body)) == tools
+    # the list of questions leaves out two groups, their tools are linked from the views
+    assert {"t-plan", "t-hebel", "t-report"} <= set(re.findall(r'href="#([\w-]+)"', INDEX))
+
+
+def test_the_workshop_is_one_tap_away_from_every_view():
+    for view in ("haus", "umbauen"):
+        body = re.search(rf'<div[^>]*data-seite="{view}">.*?\n</div>', INDEX, re.S).group(0)
+        assert 'href="#werkstatt"' in body, view
+    assert 'qRow("werkstatt"' in TOOLS                                   # list of questions
+    assert 'ANSICHT.open("werkstatt")' in INDEX                          # button at a construction
+
+
+def test_addresses_of_the_former_long_page_still_work():
+    old = dict(re.findall(r'(\w+): "([\w-]+)"', re.search(r"^const OLD = \{(.*?)\}", VIEWS, re.M).group(1)))
+    for name in ("regler", "werkzeuge", "heizflaechen", "haus-info", "bauteile", "werkstatt", "jahr", "varianten", "kosten-jahre", "editor", "hinweise",
+                 "verluste", "haus-wahl", "quick-box", "hl-box", "v3-box"):
+        assert old.get(name, name) in _pages() or f'id="{name}"' in INDEX, name
 
 
 def test_every_house_is_a_template_of_the_editor():
