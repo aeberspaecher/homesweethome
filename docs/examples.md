@@ -26,7 +26,7 @@ Das eigene Haus aus Baujahr, Grundriss und Pauschalwerten der Bekanntmachung 202
 
 ### Faustregeln nachgerechnet
 
-Watt im Haus und dreizehn Faustregeln, jede mit Formel und Gültigkeitsgrenze, am Beispielhaus nachgerechnet.
+Watt im Haus und neunzehn Faustregeln, jede mit Formel und Gültigkeitsgrenze, am Beispielhaus nachgerechnet.
 
 - {doc}`002 Faustregeln nachgerechnet <notebooks/002_faustregeln>`
 

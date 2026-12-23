@@ -9,11 +9,15 @@ Heizlast, thermische Gebäudemodelle, Anlagentechnik und Sanierungsplanung, mit 
 Begleitbüchlein.**
 <!-- docs:about-end -->
 
-Das Repository hat drei Teile:
+**Ohne Installation ausprobieren:** Das **[Hauslabor](https://aeberspaecher.github.io/homesweethome/hauslabor/)** rechnet
+im Browser ein Beispielhaus oder das eigene durch: Dämmung, Lüftung, Heizkörper, Wärmepumpe, Kosten und Förderung.
+
+Das Repository hat vier Teile:
 
 | Teil | Ordner | Inhalt |
 |---|---|---|
 | Bibliothek | `homesweethome/` | Materialdatenbank, Schichtaufbau und U-Wert (DIN EN ISO 6946), Glaser-Verfahren (DIN 4108-3), Schimmelkriterium (DIN 4108-2), dynamische Kennwerte (DIN EN ISO 13786), RC-Netzwerke, Fenster (DIN EN ISO 10077-1), 2D-FEM für Wärmebrücken (DIN EN ISO 10211), Heizlast (DIN EN 12831-1), dynamische Gebäudesimulation als RC-Netzwerk, Klimadaten, Anlagentechnik (Heizkörper, Hydraulik, Wärmepumpe), Sanierungsplanung |
+| Hauslabor | `docs/_extra/hauslabor/` | die Bibliothek als Werkzeug im Browser, für Bauherren ohne Programmierkenntnisse ([Hilfe](https://aeberspaecher.github.io/homesweethome/hauslabor/hilfe.html)) |
 | Notebooks | `notebooks/` | erklären die Physik und sind zugleich Werkzeuge für Bauherren („Privat-Ubakus“) |
 | Büchlein | `book/` | *Ein Rundgang durch die Bauphysik*, LaTeX, im Stil des Optik-Buchs ([PDF](book/bauphysik.pdf)) |
 

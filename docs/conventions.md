@@ -28,6 +28,13 @@ normativen Konstanten stehen mit Quelle in `homesweethome.constants`.
 | Schimmelkriterium $f_{Rsi} \ge 0{,}70$ | DIN 4108-2 | `homesweethome.glaser` |
 | Dynamische Kennwerte | DIN EN ISO 13786 | `homesweethome.transient` |
 | Fenster $U_w$ | DIN EN ISO 10077-1 | `homesweethome.windows` |
+| Heizlast | DIN EN 12831-1 | `homesweethome.heatload` |
+| Heizkörperkennlinie, Heizkurve | DIN EN 442 | `homesweethome.hvac` |
+| Wärmepumpe: Prüfpunkte, Teillast und Takten | DIN EN 14511, DIN EN 14825 | `homesweethome.hvac` |
+| Lüftung: Luftmengen | DIN 1946-6 | `homesweethome.ventilation` |
+| Behaglichkeit | DIN EN ISO 7730 | `homesweethome.comfort` |
+| Wärmebrücken | DIN EN ISO 10211 | `homesweethome.fem2d` |
+| Hygrothermische Simulation | DIN EN 15026 | `homesweethome.hygrothermal` |
 | Materialwerte | DIN 4108-4, DIN EN ISO 10456 (typische Werte) | `homesweethome.materials` |
 
 Die Materialwerte und Fenstertabellen sind typische Werte zur Orientierung.

@@ -9,7 +9,8 @@ supply_max: {-22: 61, -12: 70}
 source_min: -22
 # Quelle, Vorlauf, COP, Last in kW. Die ersten zehn Punkte (DIN EN 14825) stammen aus einer anderen Ausgabe derselben
 # Unterlage (https://www.heima24.de/shop/images/products/media/pa-wolf-cha-16-20.pdf, Abschnitt 8.7.1),
-# maschinell gelesen und nicht am PDF geprüft.
+# maschinell gelesen. Gegenprobe: Mit ihnen ergibt das Verfahren der DIN EN 14825 einen SCOP von 5,5 (35 °C) und
+# 3,95 (55 °C), das Datenblatt nennt auf S. 47 5,46 und 3,92.
 points:
   - [-10, 35, 2.6, 13.5]
   - [-7, 34, 3.4, 12.0]
