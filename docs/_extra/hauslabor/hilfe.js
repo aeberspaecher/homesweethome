@@ -103,7 +103,7 @@ const TOPICS = [
   <li><b>Luftwechsel:</b> wie oft je Stunde frische Luft das Haus füllt. Mit dem Häkchen für die Lüftungsanlage holt sie 80 % der Wärme zurück.</li>
   <li><b>Vorlauf bei Normkälte:</b> zählt nur für die Wärmepumpe. Je kühler das Heizwasser, desto weniger Strom.</li>
   <li><b>Leere Nachbarhäuser:</b> erscheint nur bei Reihenhäusern. Solange nebenan geheizt wird, verliert die Trennwand keine Wärme. Fahrplan und Fragen rechnen mit dem, was in der Gebäudedatei steht (<code>to: neighbour</code>, für ein leeres Haus mit <code>b_u: 0.7</code>).</li>
-  <li><b>Preise:</b> stehen unter „Haus“ im Kasten „Energiepreise“ und gelten überall. Beim Gas zählt der Preis von der Rechnung. Er gilt je kWh Brennwert, die Seite rechnet ihn auf den Heizwert um.</li>
+  <li><b>Preise:</b> stehen unter „Haus“ im Kasten „Energiepreise“ und gelten überall. Beim Gas zählt der Preis von der Rechnung. Er gilt je kWh Brennwert, die Seite rechnet ihn auf den Heizwert um. Strom hat zwei Preise: Haushaltsstrom für Pumpen und Geräte, Wärmepumpenstrom für die Wärmepumpe. Wer nur einen Vertrag hat, setzt das Häkchen „Ein Strompreis für Haushalt und Wärmepumpe“.</li>
   <li><b>„Diese Einstellung im Fahrplan rechnen“</b> übernimmt die Regler als Maßnahmen in den ${L("plan", "Sanierungsfahrplan")}.</li></ul>
   <h4>Ablesen</h4>
   <ul><li><b>Leiste am oberen Rand:</b> Sie nennt immer das geladene Haus und ob es im Bestand gezeigt wird oder die Regler geändert sind. Antippen führt zur Seite „Häuser“.</li>
@@ -231,7 +231,7 @@ const TOPICS = [
   <p>Welche Größe passt, was hört der Nachbar, und wie viel Strom kommt vom Dach?</p>
   <ul><li><b>Leistung bei A2/W35:</b> leer lassen, dann schlägt die Rechnung eine vor.</li>
   <li><b>Schallleistung nachts:</b> steht im Datenblatt. Mit Abstand, Aufstellung und Gebiet wird daraus der Pegel am Nachbarfenster.</li>
-  <li><b>Photovoltaik, Batterie, Haushaltsstrom:</b> 0 eintragen, was es nicht gibt.</li><li><b>Haushaltsstrom:</b> der Preis gilt auch bei den kleinen Hebeln. Den Tarif für die Wärmepumpe allein stellen Sie oben ein.</li></ul>
+  <li><b>Photovoltaik, Batterie, Haushaltsstrom:</b> 0 eintragen, was es nicht gibt.</li><li><b>Haushaltsstrom, ct/kWh:</b> derselbe Preis wie unter „Haus“. Hier gilt er auch für die Wärmepumpe, weil Haus und Wärmepumpe an einem Zähler hängen.</li></ul>
   <p><b>Lesen:</b> Unter dem Bivalenzpunkt reicht die Wärmepumpe nicht mehr allein, dann hilft der Heizstab. Ist der Vorlauf höher als 55 °C, lohnt sich ein Blick auf den Raum, der ihn bestimmt.</p>
   <p class="h-tip">Was sich an Heizkörpern und Rohren ändern muss, zeigt ${L("wpa", "Wärmepumpe auslegen")}. Mehr in ${NB(410, "Wärmepumpe im Bestand")} und ${NB(411, "Wärmepumpe und PV")}.</p>`},
 {id: "dhw", g: "heizen", t: "Warmwasser und Zirkulation", tool: "dhw", k: "zirkulationspumpe legionellen speicher boiler zeitschaltuhr taster warmhalteverlust trinkwasser hygiene dusche rohre dämmen w 551", b: `
@@ -245,7 +245,7 @@ const TOPICS = [
   <li><b>Die Leitung über den Tag:</b> Steht die Pumpe, kühlt das Wasser im Rohr aus. Im grauen Band zwischen 25 und 45 °C vermehren sich Legionellen.</li>
   <li><b>Hygiene:</b> Rot heißt, eine Regel ist verletzt. Sparen Sie an Laufzeit und Dämmung, nicht an den 60 °C im Speicher.</li>
   <li><b>Was spart wie viel:</b> Jede Maßnahme allein gegen heute, der blaue Balken alle zusammen, die sich in 30 Jahren bezahlt machen.</li></ul>
-  <p>Gas- und Strompreis gelten überall auf der Seite. Verluste in beheizten Räumen zählen im Winter als Heizwärme.</p>
+  <p>Gas- und Strompreise gelten überall auf der Seite. Zirkulationspumpe und Heizstab rechnen mit dem Haushaltsstrom. Verluste in beheizten Räumen zählen im Winter als Heizwärme.</p>
   <p class="h-tip">Hintergrund in ${NB(430, "Trinkwarmwasser")}. Einen Sparduschkopf rechnen die ${L("hebel", "Kleinen Hebel")}.</p>`},
 {id: "cold", g: "heizen", t: "Auskühlen und Aufheizen", tool: "cold", k: "heizungsausfall frost nachtabsenkung zeitkonstante", b: `
   <p>Wie lange bleibt es warm, wenn die Heizung ausfällt? Und lohnt sich die Nachtabsenkung?</p>

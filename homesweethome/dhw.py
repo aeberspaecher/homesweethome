@@ -252,11 +252,11 @@ def _system(c, te):
     hours = float(pump.sum())/STEPS
     w_pump = c["pump_power"]*hours*0.365
     final, credit = heat*per_heat, gain*per_gain
-    price = c["gas"] if carrier == "gas" else c["electricity"]
+    price = {"gas": c["gas"], "waermepumpe": c["electricity"], "strom": c["household_price"]}[c["heating"]]
     lo, hi = LEGIONELLA_RANGE
     return {"useful": useful, "store": store, "pipe_cellar": loss["cellar"], "pipe_heated": loss["heated"],
             "heat": heat, "gain": gain, "final": final, "credit": credit, "pump_energy": w_pump, "hours": hours,
-            "cost": (final - credit)*price + w_pump*c["electricity"],
+            "cost": (final - credit)*price + w_pump*c["household_price"],
             "co2": (final - credit)*CO2_FACTOR[carrier] + w_pump*CO2_FACTOR["strom"],
             "waste": waste, "wait": c["length"]*per_m/TAP_FLOW*60.0,
             "flow": running/(WATER_HEAT_CAPACITY*DHW_LOOP_DROP) if c["pump"] != "keine" else 0.0,
@@ -267,7 +267,8 @@ def _system(c, te):
 def hot_water(building=None, climate="mittel", heating="gas", persons=3, litres=45.0, volume=300.0,
               energy_class="C", standing_loss=None, theta_store=60.0, store_in_cellar=True, length=12.0,
               cellar_length=6.0, diameter=0.016, insulation=0.009, pump="stunden", hours=tuple(range(24)),
-              pump_power=15.0, theta_cellar=15.0, gas=GAS_PRICE, electricity=HP_ELECTRICITY_PRICE):
+              pump_power=15.0, theta_cellar=15.0, gas=GAS_PRICE, electricity=HP_ELECTRICITY_PRICE,
+              household_price=None):
     """Hot water of a house: losses of tank and pipes, running time of the pump, hygiene.
 
     The supply pipe runs from the tank to the furthest tap; with a circulation a return
@@ -314,7 +315,10 @@ def hot_water(building=None, climate="mittel", heating="gas", persons=3, litres=
     theta_cellar : float
         Temperature of the cellar, degC.
     gas, electricity : float
-        Prices in EUR/kWh, gas per kWh of net calorific value.
+        Prices in EUR/kWh, gas per kWh of net calorific value, electricity that of the heat pump.
+    household_price : float, optional
+        Electricity of the household in EUR/kWh, for the pump and for heating with "strom"; default `electricity`,
+        one tariff for all.
 
     Returns
     -------
@@ -355,7 +359,8 @@ def hot_water(building=None, climate="mittel", heating="gas", persons=3, litres=
          "cellar_length": cellar_length, "diameter": diameter,
          "insulation": None if insulation is None else float(insulation), "pump": pump, "hours": hours,
          "pump_power": pump_power, "theta_cellar": float(theta_cellar), "gas": float(gas),
-         "electricity": float(electricity)}
+         "electricity": float(electricity),
+         "household_price": float(electricity if household_price is None else household_price)}
     te = np.asarray(standard_year(climate).theta_e, dtype=float)
     base = _system(c, te)
 

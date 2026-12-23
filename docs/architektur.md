@@ -232,7 +232,9 @@ der Werkzeuge je Haus in `hauslabor-werkzeuge` (`keep` und `recall` in `werkzeug
 
 Energiepreise gibt es nur einmal (`PRICES` in `index.html`, gespeichert in `hauslabor-preise`): Gas wie auf der Rechnung,
 also je kWh Brennwert, Strom für die Wärmepumpe und Haushaltsstrom. Startwerte für Gas und Wärmepumpenstrom sind die aus
-`heating_comparison.PRICES`. Ein Feld mit `data-price` zeigt und ändert den gemeinsamen Preis. Wo Gas je kWh Heizwert zählt
+`heating_comparison.PRICES`, der für den Haushalt ist `constants.ELECTRICITY_PRICE`. Pumpen und der Heizstab für Warmwasser
+rechnen mit dem Haushaltsstrom (`household_price` in `dhw.hot_water` und `heat_pump_design`). Mit dem Häkchen „Ein Strompreis“ (`onePrice`)
+zahlt auch die Wärmepumpe den Haushaltspreis; ihr eigener bleibt gespeichert. Den geltenden Preis in ct liefert `HL.cents`. Ein Feld mit `data-price` zeigt und ändert den gemeinsamen Preis. Wo Gas je kWh Heizwert zählt
 (Kennzahlen oben, Sanierungsfahrplan, Warmwasser, kleine Hebel), rechnet `HL.price("gas")` ihn mit `GAS_HS_HI` um;
 `compare_heating` macht das selbst.
 
