@@ -216,5 +216,16 @@ function hydraulicHints(r, price) {
     ["Am Gerät Δp-v oder eine kleine Pumpenstufe wählen, wenn es das zulässt.", "Das Ventil erst knapp über der eingestellten Förderhöhe öffnen lassen."]);
   return out.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
 }
-window.HINTS = {hints, hydraulicHints, cornerFactor, insulatedInside, LEVELS, NAME: {achtung: "Achtung", pruefen: "Vorher klären", tipp: "Tipp"}};
+
+// ---- renovation plan: the one room that keeps the supply temperature up at the end, from the steps of planning.plan_result ----
+// {room, theta_v, rest: supply temperature the other rooms need, always: it is that room in every step}, or null
+// if several rooms are close together or the water is cool anyway
+const BRAKE_GAP = 3, BRAKE_FROM = 40;     // K, degC
+function brakingRoom(steps) {
+  const order = s => s.rooms.filter(q => q.theta_v !== null).sort((a, b) => b.theta_v - a.theta_v);
+  const [top, next] = order(steps[steps.length - 1]);
+  if (!next || top.theta_v < BRAKE_FROM || top.theta_v - next.theta_v < BRAKE_GAP) return null;
+  return {room: top.name, theta_v: top.theta_v, rest: next.theta_v, always: steps.every(s => order(s)[0].name === top.name)};
+}
+window.HINTS = {hints, hydraulicHints, brakingRoom, cornerFactor, insulatedInside, LEVELS, NAME: {achtung: "Achtung", pruefen: "Vorher klären", tipp: "Tipp"}};
 })();

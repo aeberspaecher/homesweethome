@@ -342,6 +342,15 @@ GAS_BIO_SHARE_START = "2026-07-29"
 #: kWh, boiler efficiencies and emission factors here refer to the net value
 #: (rounded; about 1.11 for H and L gas, DIN V 18599-1).
 GAS_HS_HI = 1.11
+#: Energy prices of households in EUR/kWh, end of 2026, the only place where they stand: gas as on the bill
+#: (gross calorific value; BDEW-Gaspreisanalyse, August 2026: 11.9 ct on average), the same per kWh of net
+#: calorific value, to which boiler efficiencies and final energy here refer, electricity in a heat pump tariff
+#: (Bundesnetzagentur, Monitoringbericht 2025) and other household electricity (assumption; new contracts
+#: cost about 31 to 37 ct, Check24, November 2026, and BDEW-Strompreisanalyse, October 2026).
+GAS_PRICE_HS = 0.120
+GAS_PRICE = GAS_PRICE_HS*GAS_HS_HI
+HP_ELECTRICITY_PRICE = 0.274
+ELECTRICITY_PRICE = 0.32
 #: Value added tax on gas and heating oil for households.
 VAT = 0.19
 

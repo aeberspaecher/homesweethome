@@ -170,3 +170,16 @@ def test_town_house_of_1905():
     windows = hints(h, fenster=1.15)
     assert "fenster-kalte-wand" in windows and "denkmal" in windows and "Knapp" not in windows["foerderung"]["title"]
     assert {"balkenkoepfe", "innendaemmung", "denkmal"} <= set(hints(h, wand=0.32))
+
+
+def test_plan_names_the_one_room_that_brakes():
+    js = """global.window = {}; require(process.argv[1]);
+const s = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.stringify(s.map(window.HINTS.brakingRoom)));"""
+    step = lambda **tv: {"rooms": [{"name": k, "theta_v": v} for k, v in tv.items()]}
+    plans = [[step(Bad=63, Wohnen=64, Keller=None), step(Bad=63, Wohnen=50, Keller=None)],
+             [step(Bad=63, Wohnen=60), step(Bad=63, Wohnen=50)],
+             [step(Bad=52, Wohnen=50)], [step(Bad=38, Wohnen=30)], [step(Wohnen=60)]]
+    out = json.loads(subprocess.run(["node", "-e", js, str(PAGE/"hinweise.js")], input=json.dumps(plans),
+                                    capture_output=True, text=True, check=True).stdout)
+    assert out[0] == {"room": "Bad", "theta_v": 63, "rest": 50, "always": False} and out[1]["always"]
+    assert out[2:] == [None, None, None]          # close together, cool anyway, only one room

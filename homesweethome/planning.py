@@ -57,8 +57,9 @@ from scipy.optimize import brentq
 
 from .building import Construction
 from .climate import STANDARD_YEARS, standard_year
-from .constants import (CO2_FACTOR, CO2_GUIDE, DHW_DEMAND, DHW_TEMPERATURE, GAS_HS_HI, OVERHEATING_LIMIT,
-                        TA_LAERM, THETA_SUMMER, U_MAX_BEG_EM, WATER_HEAT_CAPACITY)
+from .constants import (CO2_FACTOR, CO2_GUIDE, DHW_DEMAND, DHW_TEMPERATURE, ELECTRICITY_PRICE, GAS_HS_HI, GAS_PRICE,
+                        HP_ELECTRICITY_PRICE, HP_SUPPLY_ADVISED, OVERHEATING_LIMIT, TA_LAERM, THETA_SUMMER, U_MAX_BEG_EM,
+                        WATER_HEAT_CAPACITY)
 from .economics import beg_em_subsidy, co2_surcharge, kfw458_subsidy
 from .hauslabor import LABELS, _group
 from .heatload import heat_load
@@ -376,11 +377,11 @@ def make_measures(building, specs, subsidy=False, isfp=False):
     return out, notes
 
 
-def make_planner(building, specs, climate="mittel", heating="gas", gas=0.11, electricity=0.27,
+def make_planner(building, specs, climate="mittel", heating="gas", gas=GAS_PRICE, electricity=HP_ELECTRICITY_PRICE,
                  subsidy=False, isfp=False):
     """A `renovation.Planner` and the notes of `make_measures`.
 
-    `gas` and `electricity` are today's prices in EUR/kWh. The CO2 price of
+    `gas` and `electricity` are today's prices in EUR/kWh, gas per kWh of net calorific value. The CO2 price of
     2026 contained in the gas price is taken out, because
     `renovation.Planner.cost_over_time` adds that of every year.
     """
@@ -717,18 +718,43 @@ def consumption_check(building, amount, unit="gas_kwh", climate="mittel", effici
 
 # --- heat pump, photovoltaics, sound -----------------------------------------------------------------
 def _heat_pump_sizes(sim, phi, curve):
-    """Sizes in kW, their `seasonal_performance` and the smallest size whose back-up heater
-    supplies at most two points more of the yearly heat than that of the largest."""
+    """Sizes in kW around the design heat load phi (W) and their `seasonal_performance` on a heating curve."""
     from .hvac.heat_pump import HeatPump, seasonal_performance
     sizes = np.unique(np.round(np.linspace(max(0.3*phi/1000, 2.0), max(1.4*phi/1000, 5.0), 12)*2)/2)
-    rows = [seasonal_performance(sim, HeatPump(phi_nominal=1000.0*k, min_modulation=0.3), curve) for k in sizes]
+    return sizes, [seasonal_performance(sim, HeatPump(phi_nominal=1000.0*k, min_modulation=0.3), curve) for k in sizes]
+
+
+def heat_pump_size(sim, phi, theta_e):
+    """Proposed heat pump of a house, the same in every tool.
+
+    The smallest size whose back-up heater supplies at most two points more of the yearly heat than
+    that of the largest. It is taken at a supply temperature of `constants.HP_SUPPLY_ADVISED`: hotter
+    water is a matter of the radiators. A larger unit does not help there, because above its limit the
+    heater runs whatever the size, and the rule would settle for a unit that is too small.
+
+    Parameters
+    ----------
+    sim : SimulationResult
+        Year of the house.
+    phi : float
+        Design heat load in W.
+    theta_e : float
+        Design outside temperature, degC.
+
+    Returns
+    -------
+    float
+        Heating capacity at A2/W35 in kW.
+    """
+    from .hvac.heating_curve import HeatingCurve
+    sizes, rows = _heat_pump_sizes(sim, phi, HeatingCurve(HP_SUPPLY_ADVISED, HP_SUPPLY_ADVISED - 7.0, theta_e, 20.0))
     share = np.array([r["backup_share"] for r in rows])
-    return sizes, rows, float(sizes[np.argmax(share <= share.min() + 0.02)])
+    return float(sizes[np.argmax(share <= share.min() + 0.02)])
 
 
 def heat_pump_check(building, radiators=None, climate="mittel", power=None, L_W=55.0, distance=6.0,
                     place="Wand", area_type="allgemeines Wohngebiet", kWp=0.0, tilt=35.0, azimuth=180.0,
-                    battery=0.0, household=3500.0, price=0.32, feed_in=0.08):
+                    battery=0.0, household=3500.0, price=ELECTRICITY_PRICE, feed_in=0.08):
     """Size, efficiency, electricity and sound of an air/water heat pump for a house.
 
     Parameters
@@ -737,8 +763,7 @@ def heat_pump_check(building, radiators=None, climate="mittel", power=None, L_W=
     radiators : dict, optional
         As in `renovation.supply_needed`; default those of the building.
     power : float, optional
-        Heating capacity at A2/W35 in kW; default the smallest size whose back-up heater
-        supplies at most two points more of the yearly heat than that of the largest.
+        Heating capacity at A2/W35 in kW; default `heat_pump_size`.
     L_W, distance, place, area_type
         Sound power level in dB(A), distance to the neighbour's window in m, place of the
         unit (`constants.SOUND_DIRECTIVITY`) and kind of area (`constants.TA_LAERM`).
@@ -766,8 +791,8 @@ def heat_pump_check(building, radiators=None, climate="mittel", power=None, L_W=
     sim = simulate(building, c)
     curve = HeatingCurve(tv, tv - 7.0, te_d, 20.0)
 
-    sizes, rows, best = _heat_pump_sizes(sim, phi, curve)
-    power = float(best if power is None or power == "" else power)
+    sizes, rows = _heat_pump_sizes(sim, phi, curve)
+    power = float(heat_pump_size(sim, phi, te_d) if power is None or power == "" else power)
     if not power > 0 or not float(distance) > 0:
         raise ValueError("Leistung und Abstand müssen größer als null sein.")
     hp = HeatPump(phi_nominal=1000.0*power, min_modulation=0.3)
@@ -995,7 +1020,6 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
         nothing is given); keep_open (heat pump without separator: least share of the flow, emitters without thermostat).
     """
     from .constants import BOILER_HEAD, BOILER_MAX_FLOW, BOILER_SPREAD, CP_WATER, HP_HEAD, RHO_WATER
-    from .hvac.heating_curve import HeatingCurve
     from .hvac.hydraulics import G, separator_mixing
     from .hvac.system import circuit_problems, rooms_without_emitter
     from .hvac.placement import floor_levels, generator_floor, heat_pump_balance, segments
@@ -1027,8 +1051,7 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
         kw["flow_min"] = flow_min/1000
     need = heat_pump_balance(building, floor, **kw)
     if power is None:
-        curve = HeatingCurve(need.theta_v, need.theta_v - spread, building.location.theta_e, 20.0)
-        power = _heat_pump_sizes(simulate(building, _year(climate)), hl.phi_HL, curve)[2]
+        power = heat_pump_size(simulate(building, _year(climate)), hl.phi_HL, building.location.theta_e)
     kw |= {"power": power, "flow_min": None if flow_min is None else flow_min/1000}
 
     def run(where, tv):
@@ -1153,7 +1176,7 @@ LEVER_COSTS = {"pumpe": 1000.0, "decke": 30.0, "kellerdecke": 35.0, "rohr": 4.0,
 
 
 def small_levers(building, climate="mittel", heating="gas", persons=3, cellar_pipes=0.0, circulation=0.0,
-                 gas=0.11, electricity=0.32, years=15, rate=0.03, renovated=None):
+                 gas=GAS_PRICE, electricity=ELECTRICITY_PRICE, years=15, rate=0.03, renovated=None):
     """The small levers of "Kleiner Aufwand, guter Hebel" for one house, ranked.
 
     Every lever is compared alone with the house as it is (or after the
@@ -1179,7 +1202,7 @@ def small_levers(building, climate="mittel", heating="gas", persons=3, cellar_pi
         Length in m of a bare hot water circulation pipe that runs day and
         night, 0 if there is none.
     gas, electricity : float
-        Prices in EUR/kWh.
+        Prices in EUR/kWh, gas per kWh of net calorific value.
     years, rate : float
         Life and interest rate for the cost of a saved kWh
         (`economics.cost_of_saved_energy`).

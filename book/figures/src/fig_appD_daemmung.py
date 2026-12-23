@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 
 import bookstyle as bs
 from homesweethome.assembly import Assembly, Layer
+from homesweethome.constants import GAS_PRICE
 from homesweethome.materials import default_db
 
 db = default_db()
@@ -51,7 +52,7 @@ ax.set_xlim(0.3, 30.7)
 ax.set_xlabel(r"Zentimeter Nr.")
 ax.set_ylabel(r"Ersparnis [kWh/(m$^2$\,a)]")
 ax.set_title("(b)")
-sec = ax.secondary_yaxis("right", functions=(lambda q: q*0.11/0.9, lambda e: e*0.9/0.11))
+sec = ax.secondary_yaxis("right", functions=(lambda q: q*GAS_PRICE/0.9, lambda e: e*0.9/GAS_PRICE))
 sec.set_ylabel(r"Gas [\texteuro{}/(m$^2$\,a)]")
 ax.tick_params(axis="y", right=False)
 fig.tight_layout()

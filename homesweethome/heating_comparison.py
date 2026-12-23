@@ -43,10 +43,11 @@ import math
 
 import numpy as np
 
-from .constants import CO2_FACTOR, CO2_PATH, CO2_PRICE_SCENARIOS, DHW_DEMAND, DHW_TEMPERATURE, GAS_HS_HI
+from .constants import (CO2_FACTOR, CO2_PATH, CO2_PRICE_SCENARIOS, DHW_DEMAND, DHW_TEMPERATURE, GAS_HS_HI, GAS_PRICE_HS,
+                        HP_ELECTRICITY_PRICE)
 from .economics import bio_share, co2_surcharge, kfw458_cost_cap, kfw458_rate
 from .heatload import heat_load
-from .planning import COSTS, _heat_pump_sizes, _r, _radiator_factors, _year
+from .planning import COSTS, _r, _radiator_factors, _year, heat_pump_size
 from .renovation import _emitters, default_radiators, supply_needed
 from .simulation import simulate
 
@@ -62,7 +63,7 @@ HEATINGS = {
 }
 #: Prices in EUR/kWh, end of 2026: gas per kWh of the bill (gross calorific value),
 #: electricity for heat pumps, pellets, district heating with its base price.
-PRICES = {"gas": 0.120, "strom": 0.274, "pellets": 0.090, "fernwaerme": 0.156}
+PRICES = {"gas": GAS_PRICE_HS, "strom": HP_ELECTRICITY_PRICE, "pellets": 0.090, "fernwaerme": 0.156}
 #: Annual efficiencies on the net calorific value (assumptions).
 EFFICIENCY = {"gas": 0.92, "pellets": 0.85, "fernwaerme": 0.97}
 #: Extra price of biogenic gas over natural gas without CO2 price, EUR/kWh (assumption).
@@ -197,7 +198,7 @@ def compare_heating(building, radiators=None, climate="mittel", systems=None, pr
     def heat_pump():
         factors = _radiator_factors(building, radiators, theta_max) if tv > theta_max else {}
         tv1, _, curve1 = _sized_curve(building, _enlarged(radiators, factors)) if factors else (tv, room, curve)
-        kw = _heat_pump_sizes(sim, phi, curve1)[2]
+        kw = heat_pump_size(sim, phi, building.location.theta_e)
         o, W_w = run(kw, curve1)
         W = o["W"] + W_w
         return {"strom": W}, {"power": kw, "theta_v": _r(tv1), "spf": _r((Q_h + Q_w)/W, 2),

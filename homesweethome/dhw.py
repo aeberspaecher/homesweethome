@@ -41,7 +41,7 @@ Examples
 import numpy as np
 
 from .constants import (CO2_FACTOR, DHW_LARGE_STORAGE, DHW_LOOP_DROP, DHW_PIPE_VOLUME_LIMIT, DHW_PUMP_OFF_MAX,
-                        DHW_RETURN_MIN, DHW_STORAGE_MIN, DHW_STORAGE_MIN_SMALL, LEGIONELLA_RANGE,
+                        DHW_RETURN_MIN, DHW_STORAGE_MIN, DHW_STORAGE_MIN_SMALL, GAS_PRICE, HP_ELECTRICITY_PRICE, LEGIONELLA_RANGE,
                         PIPE_INSULATION_GMODG, PIPE_INSULATION_LAMBDA, STANDING_LOSS_DELTA_T,
                         STORAGE_CLASS_LOSS, WATER_HEAT_CAPACITY)
 
@@ -267,7 +267,7 @@ def _system(c, te):
 def hot_water(building=None, climate="mittel", heating="gas", persons=3, litres=45.0, volume=300.0,
               energy_class="C", standing_loss=None, theta_store=60.0, store_in_cellar=True, length=12.0,
               cellar_length=6.0, diameter=0.016, insulation=0.009, pump="stunden", hours=tuple(range(24)),
-              pump_power=15.0, theta_cellar=15.0, gas=0.11, electricity=0.27):
+              pump_power=15.0, theta_cellar=15.0, gas=GAS_PRICE, electricity=HP_ELECTRICITY_PRICE):
     """Hot water of a house: losses of tank and pipes, running time of the pump, hygiene.
 
     The supply pipe runs from the tank to the furthest tap; with a circulation a return
@@ -314,7 +314,7 @@ def hot_water(building=None, climate="mittel", heating="gas", persons=3, litres=
     theta_cellar : float
         Temperature of the cellar, degC.
     gas, electricity : float
-        Prices in EUR/kWh.
+        Prices in EUR/kWh, gas per kWh of net calorific value.
 
     Returns
     -------

@@ -38,7 +38,7 @@ import numpy as np
 
 from .economics import co2_surcharge
 from .constants import (CO2_FACTOR, DHW_DEMAND, DHW_TEMPERATURE, EFFICIENCY_CLASSES,
-                        PRIMARY_ENERGY_FACTOR)
+                        ELECTRICITY_PRICE, GAS_PRICE, HP_ELECTRICITY_PRICE, PRIMARY_ENERGY_FACTOR)
 from .heatload import heat_load
 from .hvac.emitters import Emitter
 from .hvac.heat_pump import HeatPump, seasonal_performance
@@ -96,11 +96,15 @@ class Measure:
 
 @dataclass
 class Prices:
-    """Energy prices in EUR/kWh (assumptions of the user)."""
+    """Energy prices in EUR/kWh of final energy, by default those of `constants`.
 
-    gas: float = 0.11
-    strom: float = 0.30
-    strom_wp: float = 0.27
+    `gas` and `oel` count per kWh of net calorific value, like the final energy
+    of the boiler; a gas price from the bill is multiplied by `constants.GAS_HS_HI`.
+    """
+
+    gas: float = GAS_PRICE
+    strom: float = ELECTRICITY_PRICE
+    strom_wp: float = HP_ELECTRICITY_PRICE
     oel: float = 0.10
 
 
