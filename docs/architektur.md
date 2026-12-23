@@ -190,7 +190,7 @@ kühl, mittel, mild) als Kalibrierung und für das Jahresdiagramm, dazu die sche
 Heizlast je Raum, die Schichtaufbauten der Hüllbauteile, die Heizkörper und der Abgleich der Heizkreise) schreibt `scripts/make_hauslabor_data.py`;
 nach Änderungen an den Beispielhäusern neu laufen lassen.
 
-Die Seite hat vier **Ansichten**: Haus, Umbauen, Fragen und Bericht, am Handy als Leiste unten, am Rechner links. Dahinter liegen
+Die Seite hat fünf **Ansichten**: Haus, Umbauen, Heizung, Fragen und Bericht, am Handy als Leiste unten, am Rechner links. Dahinter liegen
 Seiten: je Abschnitt (`#werkstatt`, `#heizflaechen` …) und je Werkzeug (`#t-hb` …) eine. `ansichten.js` zeigt immer nur eine davon;
 `data-seite="haus umbauen"` an einem Element nennt die Seiten, auf denen es steht. Die Adresse nennt die Seite oder eine Stelle darauf
 (`#hl-box`), deshalb gehen Links, Lesezeichen, die Zurück-Taste und die Adressen der früheren langen Seite (`OLD`).
@@ -200,6 +200,9 @@ Der Streifen oben führt zurück zur Ansicht und nennt das geladene Haus und sei
 Hausauswahl unter „Angaben“. Die Aufbau-Werkstatt ist aus Haus, Umbauen und Fragen direkt verlinkt.
 Die Fragen und Überschriften der Werkzeuge stehen in `QUESTION` in `werkzeuge.js`, die Gruppen in `hilfe.js`. Farben stehen als `light-dark()` in `:root`:
 Neue Zeichnungen nehmen diese Variablen, damit sie auch im dunklen Theme lesbar sind.
+Was zusammengehört, steht zusammen: Unter „Heizung“ (`#heizen`) liegen Heizkörper, Abgleich, Pumpe, Wärmepumpe und Warmwasser,
+also alle Werkzeuge der Gruppe `heizen`. Jede Zeile zeigt ihre wichtigste Zahl (`BRIEF` in `werkzeuge.js`), „Fragen“ findet sie
+nur noch über die Suche. Mehr als fünf Ansichten passen am Handy nicht in die Leiste.
 Ein Knopf oder Link mit `data-go="hb"` öffnet von überall das Werkzeug mit diesem Schlüssel, die Adresse `#t-hb` tut dasselbe.
 
 Schieberegler, Kosten über die Jahre und Variantenvergleich rechnet die Seite selbst in
@@ -280,6 +283,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Heizungen im Vergleich | `heating_comparison.compare_heating` | `simulation`, `hvac.heat_pump`, `economics` (KfW 458, CO₂-Preis, Biotreppe); Rechnung aus Notebook 440 (Heizungen im Vergleich) |
 | Wärmepumpe und PV | `heat_pump_check` | `hvac.heat_pump`, `pv`, TA Lärm |
 | Hydraulischer Abgleich | `heat_pump_circuits`, mit `source="gas"` für einen Brennwertkessel | `hvac.placement`, `hvac.system`, `hvac.boiler`; braucht `heating`, das Formular darüber trägt es ein |
+| Hydraulikschema im Heizungs-PDF | `heating_schematic` | `hvac.schematic.draw_network` mit dem abgeglichenen Netz aus `hvac.system`; die Seite lädt dafür matplotlib nach |
 | Wärmepumpen vergleichen | `heat_pump_comparison.heat_pump_units`; `browser.heat_pump_file` prüft eine eigene Gerätedatei | `hvac.devices`, `hvac.heat_pump`, `hvac.storage`, `simulation` in allen drei Klimajahren; Rechnung aus Notebook 414 (Wärmepumpen im Vergleich) und Notebook 415 (Speicher und Takten) |
 | Wärmepumpe auslegen | `heat_pump_design.heat_pump_design`, mit `unit` für ein Gerät aus `hvac.devices`; `browser.design_file` übernimmt eine Lösung als eigenes Haus | `hvac.placement`, `hvac.system`, `hvac.heat_pump`, `simulation`; braucht `heating`; Rechnung aus Notebook 413 (Wärmepumpe mit wenig Aufwand) |
 | Warmwasser und Zirkulation | `dhw.hot_water` | `dhw` (Speicher, Rohr über den Tag), `hvac.heat_pump`, DVGW W 551; hängt nicht an der Hülle |
@@ -325,7 +329,9 @@ Werkzeug eines hat und alle Verweise stimmen. Das Thema zum Hahnblock zeigt sein
 Die Kosten der Maßnahmen (`planning.COSTS`) und die Streuungen der U-Werte
 (`planning.KNOWLEDGE`) sind Annahmen. Der Bericht sammelt die gerechneten Werkzeuge
 für den Druck. Er soll ohne die Seite lesbar sein: Zu jedem Teil stehen Frage, Leseanleitung und
-Eingaben, die Maßnahmen mit Kosten und Förderung, am Ende die Begriffe. Das Hydraulikschema der Wärmepumpe zeichnet `scripts/make_hauslabor_schema.py`:
+Eingaben, die Maßnahmen mit Kosten und Förderung, am Ende die Begriffe.
+Der Knopf „Heizung als PDF“ druckt nur die Heizung (`buildHeatingReport`): Hydraulikschema, Abgleich und Pumpe immer, dazu die
+gerechneten Werkzeuge der Gruppe `heizen`, die angehakt sind. Breite Schemata bekommen eine Seite im Querformat (`@page quer`). Das Hydraulikschema der Wärmepumpe zeichnet `scripts/make_hauslabor_schema.py`:
 
 ![Hydraulikschema der Wärmepumpe mit Heizkörpern und Fußbodenheizung](_extra/hauslabor/schema_wp.svg)
 

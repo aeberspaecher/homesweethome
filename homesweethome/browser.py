@@ -278,8 +278,8 @@ def tool(name, text, params="{}"):
     ----------
     name : str
         "summer", "cold_corners", "heat_load_range", "consumption_check",
-        "heat_pump_check", "heat_pump_circuits", "ventilation_check" or
-        "small_levers" (functions of `homesweethome.planning`), "heat_week" or
+        "heat_pump_check", "heat_pump_circuits", "heating_schematic" (needs
+        matplotlib), "ventilation_check" or "small_levers" (functions of `homesweethome.planning`), "heat_week" or
         "cooling_down" (`homesweethome.thermal_response`), "comfort_year"
         (`homesweethome.comfort_map`), "cellar_year" (`homesweethome.cellar`),
         "hot_water" (`homesweethome.dhw`), "compare_heating"
@@ -330,7 +330,7 @@ def tool(name, text, params="{}"):
                   "heat_pump_units": heat_pump_comparison,
                   **dict.fromkeys(("wall_from_data", "house_from_data", "example_files"), field_data),
                   **dict.fromkeys(("summer", "cold_corners", "heat_load_range", "consumption_check", "heat_pump_check",
-                                   "heat_pump_circuits", "ventilation_check", "small_levers"), planning)}.get(name)
+                                   "heat_pump_circuits", "heating_schematic", "ventilation_check", "small_levers"), planning)}.get(name)
         if module is None:
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
@@ -338,7 +338,7 @@ def tool(name, text, params="{}"):
             renovated = [m for m in renovated if m["key"] != "heizkoerper"]
         if renovated:
             b, radiators = _renovated(text, renovated)
-            if name in ("heat_pump_check", "heat_pump_circuits", "heat_pump_units", "cooling_down", "compare_heating"):
+            if name in ("heat_pump_check", "heat_pump_circuits", "heating_schematic", "heat_pump_units", "cooling_down", "compare_heating"):
                 p["radiators"] = radiators
         return json.dumps(_clean(getattr(module, name)(b, **p)), ensure_ascii=False)
     except KeyError as err:

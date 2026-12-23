@@ -20,13 +20,14 @@ const TOOL_GROUPS = [["sanieren", "Sanieren", "Was lohnt sich am Haus, und in we
   ["feuchte", "Feuchte und Lüften", "Bleibt es trocken, oder droht Schimmel?"],
   ["messen", "Prüfen und Messen", "Wie gut passt die Rechnung zu Ihrem Haus?"],
   ["bericht", "Bericht", "Alles Gerechnete zum Ausdrucken."]];
-const GROUPS = [["wie", "Wie geht das?"], ["oben", "Haus und Umbauen"], ["planen", "Fragen"], ...TOOL_GROUPS.map(([k, t]) => [k, {sanieren: "Umbauen: Fahrplan und kleine Hebel", bericht: "Bericht"}[k] || "Fragen: " + t]), ["haus", "Räume, Bauteile, Heizkörper"], ["selbst", "Selbst eingeben"], ["rest", "Nachschlagen"]];
+const GROUPS = [["wie", "Wie geht das?"], ["oben", "Haus und Umbauen"], ["planen", "Fragen"], ...TOOL_GROUPS.map(([k, t]) => [k, {sanieren: "Umbauen: Fahrplan und kleine Hebel", heizen: "Heizung", bericht: "Bericht"}[k] || "Fragen: " + t]), ["haus", "Räume und Bauteile"], ["selbst", "Selbst eingeben"], ["rest", "Nachschlagen"]];
 const TOPICS = [
 // ---- how to ----------------------------------------------------------------------------------------------
 {id: "start", g: "wie", t: "Erste Schritte", at: "haus", k: "anfangen einführung überblick", b: `
-  <p>Das Hauslabor hat vier Ansichten. Am Handy stehen sie unten, am Rechner links.</p>
-  <ul><li><b>Haus:</b> Kennzahlen, Warnungen und alles, was zum Haus gehört: Räume, Bauteile, Heizkörper, Jahr, Angaben.</li>
+  <p>Das Hauslabor hat fünf Ansichten. Am Handy stehen sie unten, am Rechner links.</p>
+  <ul><li><b>Haus:</b> Kennzahlen, Warnungen und alles, was zum Haus gehört: Räume, Bauteile, Jahr, Angaben.</li>
   <li><b>Umbauen:</b> Regler ziehen und die Wirkung sofort sehen, dazu Werkstatt, Fahrplan, Varianten und Kosten.</li>
+  <li><b>Heizung:</b> Heizkörper, Abgleich, Pumpe, Wärmepumpe und Warmwasser, auch ${L("heizung-pdf", "als eigenes PDF")}.</li>
   <li><b>Fragen:</b> Jede Frage hat eine eigene Seite. Hier rechnet die Bibliothek das Haus Raum für Raum, das dauert etwas länger.</li>
   <li><b>Bericht:</b> alles Gerechnete zum Ausdrucken.</li></ul>
   <ol><li>Wählen Sie unter „Haus“ bei „Angaben“ ein Beispielhaus, das Ihrem ähnelt, oder ${L("eigenes-haus", "legen Sie Ihr eigenes an")}.</li>
@@ -47,7 +48,7 @@ const TOPICS = [
   <p><b>Das Wichtigste:</b> Im Formular ist die Reihenfolge das Rohr. Alles, was im selben Strang <em>nach</em> dem Hahnblock steht, hängt an seinem Bypass. In der Skizze kann man nichts anklicken oder ziehen, sie zeichnet nur mit.</p>
   <img class="h-schema" src="schema_hahnblock.svg" alt="Hydraulikschema: Im 1. Obergeschoss sitzt ein Heizkörper am Hahnblock, der Bypass speist zwei Heizkörper im 2. Obergeschoss">
   <p>Beispiel: Ein Heizkörper im 1. Obergeschoss sitzt am Hahnblock, der Bypass speist das 2. Obergeschoss.</p>
-  <ol><li>Unter „Fragen“ bei „Heizen“ die Frage „Bekommt jeder Heizkörper genug Wasser?“ öffnen und „Heizkörper und Stränge eintragen“ aufklappen.</li>
+  <ol><li>Unter „Heizung“ den „Hydraulischen Abgleich“ öffnen und „Heizkörper und Stränge eintragen“ aufklappen.</li>
   <li>Stehen die Heizkörper schon in einem anderen Strang, dort mit ✕ löschen. Sonst zählen sie doppelt.</li>
   <li>Im Heizkreis der Heizkörper auf „Weiteren Strang anlegen“ klicken und ihm einen Namen geben, etwa „Hahnblock und 2. OG“.</li>
   <li>In der ersten Zeile den Raum im 1. OG wählen und „Anschluss“ auf „Hahnblock“ stellen. „Anteil Heizkörper“ und „kvs Hahnblock“ stehen im Datenblatt, voreingestellt sind übliche Werte.</li>
@@ -144,6 +145,13 @@ const TOPICS = [
   <p><b>Lesen:</b> Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. Die farbige Tabelle nennt den Vorlauf, den jeder Raum braucht. Der höchste Wert einer Spalte bestimmt ihn für das ganze Haus. Braucht am Ende nur ein Raum viel mehr als die anderen, steht das darüber: Dort lohnt ein größerer Heizkörper.</p>
   <p>Gas- und Strompreis gelten überall auf der Seite, egal wo Sie sie ändern. Der CO₂-Preis steht unter „Haus“ bei „Angaben“. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
   <p class="h-tip">Mehr in ${NB(600, "Sanierungsfahrplan")} und ${NB(610, "Wirtschaftlichkeit und Förderung")}.</p>`},
+{id: "heizung-pdf", g: "heizen", t: "Heizung als PDF", at: "heizen", k: "export drucken heizungsbauer angebot hydraulikschema strangschema ventilwerte pumpeneinstellung heizungsbericht", b: `
+  <p>Nur die Heizung, ohne den Rest des Hauses, zum Beispiel für ein Angebot.</p>
+  <ol><li>Unter „Heizung“ die Teile rechnen, die ins PDF sollen, etwa ${L("wpa", "Wärmepumpe auslegen")} oder ${L("wpv", "Wärmepumpen vergleichen")}.</li>
+  <li>Unten bei „Heizung als PDF“ abwählen, was nicht hinein soll.</li>
+  <li>Auf „Heizung als PDF“ klicken und im Druckdialog „Als PDF speichern“ wählen.</li></ol>
+  <p>Hydraulikschema, ${L("hb", "hydraulischer Abgleich")} und Pumpeneinstellung sind immer dabei. Fehlt der Abgleich noch, rechnet die Seite ihn dabei. Hat sich eine Angabe geändert, fällt das veraltete Ergebnis heraus, bis Sie neu rechnen.</p>
+  <p class="h-tip">Ohne eingetragene Heizkörper rechnet die Seite mit einem Vorschlag. Für Ventilwerte, die stimmen, ${L("heizkoerper", "tragen Sie Ihre ein")}.</p>`},
 {id: "heat", g: "heizen", t: "Heizungen im Vergleich", tool: "heat", k: "gaskessel wärmepumpe hybrid pellets fernwärme heizungstausch kfw 458 förderung biotreppe co2-preis amortisation lohnt", b: `
   <p>Der alte Kessel muss raus. Was kostet welche neue Heizung in Ihrem Haus über die Jahre, und wie viel CO₂ verursacht sie?</p>
   <ol><li>Heizungen ankreuzen, die infrage kommen. Fernwärme nur, wenn es ein Netz gibt.</li>
@@ -347,7 +355,7 @@ const TOPICS = [
   <p>Jede Karte zeigt einen Aufbau, innen links, außen rechts, maßstäblich. Senken Sie unter „Umbauen“ einen U-Wert, erscheint gestrichelt die Dämmung, die das ungefähr braucht.</p>
   <ul><li><b>Marken:</b> ob in der Wand Tauwasser ausfällt und wie warm die Oberfläche innen bei Kälte ist. Rot heißt Problem.</li>
   <li><b>„In der Werkstatt öffnen“</b> lädt den Aufbau in die ${L("werkstatt", "Aufbau-Werkstatt")}.</li></ul>`},
-{id: "heizflaechen", g: "haus", t: "Heizkörper und Heizkreise ansehen", at: "heizflaechen", k: "kritischer raum normleistung vorlauf reicht", b: `
+{id: "heizflaechen", g: "heizen", t: "Heizkörper und Heizkreise ansehen", at: "heizflaechen", k: "kritischer raum normleistung vorlauf reicht", b: `
   <p>Welchen Vorlauf braucht jeder Raum am kältesten Tag, und reichen seine Heizkörper beim eingestellten Vorlauf? Die Tabelle folgt den Reglern unter „Umbauen“.</p>
   <ul><li><b>Fett</b> steht der kritische Raum. Er bestimmt den Vorlauf für das ganze Haus, dort hilft ein größerer Heizkörper zuerst.</li>
   <li><b>„reicht“ oder Prozent:</b> 80 % heißt, der Raum bekommt nur vier Fünftel seiner Wärme.</li>
@@ -433,5 +441,5 @@ function list(q = "") {
   if (q.trim()) { const r = search(q); return r.length ? `<ul class="h-list">${r.map(link).join("")}</ul>` : `<p>Nichts gefunden. Versuchen Sie ein kürzeres Wort.</p>`; }
   return GROUPS.map(([g, t]) => `<h3>${t}</h3><ul class="h-list">${topicsOf(g).map(link).join("")}</ul>`).join("");
 }
-return {GROUPS, TOOL_GROUPS, TOPICS, WORDS, fold, list, get: id => TOPICS.find(t => t.id === id)};
+return {GROUPS, TOOL_GROUPS, TOPICS, WORDS, ALL, fold, list, get: id => TOPICS.find(t => t.id === id)};
 })();

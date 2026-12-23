@@ -1,14 +1,14 @@
-// The four views of the Hauslabor (Haus, Umbauen, Fragen, Bericht) and their pages. An element with data-seite="a b"
+// The five views of the Hauslabor (Haus, Umbauen, Heizung, Fragen, Bericht) and their pages. An element with data-seite="a b"
 // is shown on the pages a and b only. The address names the page (#werkstatt, #t-hb) or a place on it (#hl-box), so
 // links, bookmarks and the back button work without more ado. window.ANSICHT.open(id) goes there from a script.
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
 // page -> its view and its name; pages without an entry in the navigation have a way back to their view
-const PAGES = {haus: ["haus", "Haus"], umbauen: ["umbauen", "Umbauen"], fragen: ["fragen", "Fragen"], "haus-info": ["haus", "Räume"], bauteile: ["haus", "Bauteile"],
-  werkstatt: ["haus", "Aufbau-Werkstatt"], heizflaechen: ["haus", "Heizkörper"], jahr: ["haus", "Wärme und Jahr"], angaben: ["haus", "Angaben"],
+const PAGES = {haus: ["haus", "Haus"], umbauen: ["umbauen", "Umbauen"], heizen: ["heizen", "Heizung"], fragen: ["fragen", "Fragen"], "haus-info": ["haus", "Räume"], bauteile: ["haus", "Bauteile"],
+  werkstatt: ["haus", "Aufbau-Werkstatt"], heizflaechen: ["heizen", "Heizkörper"], jahr: ["haus", "Wärme und Jahr"], angaben: ["haus", "Angaben"],
   editor: ["haus", "Gebäudedatei"], varianten: ["umbauen", "Varianten"], "kosten-jahre": ["umbauen", "Kosten über die Jahre"]};
-const HOME = {haus: "haus", umbauen: "umbauen", fragen: "fragen", bericht: "t-report"};
+const HOME = {haus: "haus", umbauen: "umbauen", heizen: "heizen", fragen: "fragen", bericht: "t-report"};
 const OLD = {regler: "umbauen", werkzeuge: "fragen", bericht: "t-report"};              // addresses of the long page
 const parts = [...document.querySelectorAll("[data-seite]")], left = {};               // left: page -> where the reader was
 let page = null, settle = () => {};
@@ -23,7 +23,7 @@ function pageOf(id) {
 }
 function show(next) {
   const tool = next.startsWith("t-") ? next.slice(2) : null, group = tool && window.HL.groupOf(tool);
-  const view = !tool ? PAGES[next][0] : {bericht: "bericht", sanieren: "umbauen"}[group] || "fragen";
+  const view = !tool ? PAGES[next][0] : {bericht: "bericht", sanieren: "umbauen", heizen: "heizen"}[group] || "fragen";
   page = next;
   document.body.dataset.ort = tool ? "werkzeuge" : next;
   for (const el of parts) el.classList.toggle("aus", !el.dataset.seite.split(" ").includes(document.body.dataset.ort));
