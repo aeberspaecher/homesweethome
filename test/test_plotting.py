@@ -2,6 +2,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pytest  # noqa: E402
 
 from homesweethome.assembly import Assembly, Layer  # noqa: E402
 from homesweethome.materials import default_db  # noqa: E402
@@ -116,3 +118,46 @@ def test_plot_mesh_draws_every_triangle():
     plotting.plot_mesh(ax, mesh, highlight=0)
     assert len(ax.collections[0].get_paths()) == len(mesh.triangles) == 2*3*2
     plt.close(fig)
+
+
+def test_building_3d_hides_what_lies_behind():
+    # a camera straight above two level squares: the upper, smaller one covers the middle of the lower one
+    def square(half, z):
+        return np.array([[-half, -half, z], [half, -half, z], [half, half, z], [-half, half, z]], dtype=float)
+    low, high = square(2, 0), square(1, 1)
+    cam = plotting._Camera(np.vstack([low, high]), 180, 90)
+    size = cam.extent[1] - cam.extent[0]
+    image, depth, step = plotting._render(cam, [(high, (1, 0, 0), 1), (low, (0, 0, 1), 1)], [], size/200)
+    n = image.shape[0]
+    assert image[n//2, n//2, 0] > 0.8 and image[n//2, n//2, 2] == 0       # red in the middle
+    assert image[n//2, n//10, 2] > 0.8 and image[n//2, n//10, 0] == 0     # blue beside it
+    assert image[0, 0, 3] == 0                                            # paper in the corner
+    # depths are the heights of the camera over the squares
+    assert depth[depth.shape[0]//2, depth.shape[1]//2] == pytest.approx(cam.eye[2] - 1)
+    # share of the picture: a square seen from the height H has the half width a/H
+    seen = np.isfinite(depth).mean()*size*(cam.extent[3] - cam.extent[2])
+    assert seen == pytest.approx((2*2/cam.eye[2])**2, rel=0.02)
+    # a line below the upper square is seen only on its two free stretches
+    below = np.array([[-1.9, 0, 0.01], [1.9, 0, 0.01], [1.9, 0, 0.0]])
+    q = cam.project(np.linspace(below[0], below[1], 39))
+    hidden = plotting._hidden(cam, q, depth, step)
+    edge = cam.eye[2]/(cam.eye[2] - 1)                                    # shadow of the upper square on the lower
+    assert hidden.sum() == pytest.approx(2*edge/0.1, abs=2)
+
+
+def test_building_3d_has_the_colours_and_rooms_of_the_plan():
+    from homesweethome.building import example
+    haus = example("einfamilienhaus_1995")
+    values = {r.name: 10.0*k for k, r in enumerate(haus.rooms)}
+    fig = plotting.plot_building_3d(haus, values, label="x")
+    plan = plotting.plot_floor_plans(haus, values, label="x")
+    bar, bar2 = fig.axes[-1], plan.axes[-1]
+    assert bar.get_ylim() == bar2.get_ylim() == (0, 10*(len(haus.rooms) - 1))
+    texts = [t.get_text() for t in fig.axes[0].texts]
+    assert {"EG", "OG", "N"} <= set(texts)
+    assert "Wohnen-Essen\n" + f"{values['Wohnen-Essen']:.0f}" in texts
+    plt.close(fig)
+    plt.close(plan)
+    plt.close(plotting.plot_building_3d(haus, "U", lift=0, shell=False))
+    with pytest.raises(ValueError):
+        plotting.plot_building_3d(haus, "phi")

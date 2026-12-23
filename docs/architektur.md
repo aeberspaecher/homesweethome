@@ -451,6 +451,8 @@ Raumhöhe. Die Seite zeichnet sie mit WebGL, ohne Zusatzbibliothek, gefärbt nac
 oder Temperatur. Was die Datei nicht sagt, ist vereinfacht: Fenster sitzen gleichmäßig verteilt auf der Außenwand ihrer
 Himmelsrichtung, über einer obersten Decke steht ein angenommenes Satteldach. Bei Häusern mit Umrissen nennt die Ansicht
 Außenkanten ohne Bauteil und Bauteile ohne Außenkante, meist eine falsche Himmelsrichtung.
+Dieselben Flächen zeichnet `plotting.plot_building_3d` als Explosionsansicht für Notebooks und Büchlein, mit den Farben
+von `plot_floor_plans`; verdeckte Flächen entfernt ein Tiefenpuffer in NumPy.
 
 Der Abschnitt „Planen“ (`werkzeuge.js`) stellt der Gebäudedatei Planungsfragen. Er ruft
 `browser.tool` auf, das die Funktionen von `homesweethome.planning` anbietet; die Datei selbst
