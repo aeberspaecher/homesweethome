@@ -79,7 +79,8 @@ Drei freiwillige Angaben an einem Aufbau beschreiben alte Häuser:
 - `joist_ends: true`: In der Wand liegen hölzerne Balkenköpfe. Ihre Feuchte rechnet die
   Bibliothek nicht; die Angabe ist für Hinweise da.
 - `light_frame: true`: Holztafelwand eines Fertighauses. `planning` nimmt vor dem Dämmen
-  außen die alte Bekleidung ab, und das Hauslabor weist auf Folie, Fugen und Schadstoffe hin.
+  außen die alte Bekleidung ab, und das Hauslabor weist auf Folie, Fugen und Schadstoffe hin. Steht bei einem
+  Haus bis Baujahr 1993 `faserzement` in `cladding`, zählt der Fahrplan Abbau und Entsorgung mit.
 
 ### Räume, die keine Rechtecke sind
 
@@ -360,6 +361,7 @@ homesweethome/
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv
 ├── comfort_map.py     Behaglichkeit je Raum und Stunde: Oberflächen, Feuchtebilanz, PMV mit passender Kleidung
 ├── cellar.py          Keller lüften: Taupunktvergleich, Kellerjahr mit speichernden Wänden
+├── indoor_air.py      Raumluft: Formaldehyd umrechnen, Asbest-Freimessung
 ├── ventilation.py     Lüftung: DIN 1946-6, Feuchte, CO₂, WRG, Ventilatorstrom        
 ├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551)
 ├── heating_form.py    Heizkörper und Stränge als Formular: lesen, vorschlagen, schreiben
