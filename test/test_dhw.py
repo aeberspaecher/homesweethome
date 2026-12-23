@@ -83,6 +83,15 @@ def test_hot_water_hand_calculation():
     assert r["flow"] == pytest.approx(pipes/8.76/(1.163*5), abs=1)
 
 
+def test_pump_runs_on_the_electricity_of_the_household():
+    kw = {"heating": "waermepumpe", "pump_power": 100, "electricity": 0.20}
+    one, two = dhw.hot_water(**kw), dhw.hot_water(**kw, household_price=0.40)
+    assert two["cost"] - one["cost"] == pytest.approx(100*8.76*0.20, abs=1)
+    # direct electric heating too: no heat pump, no tariff for it
+    r = dhw.hot_water(heating="strom", pump="keine", store_in_cellar=True, cellar_length=12, electricity=0.20, household_price=0.40)
+    assert r["cost"] == pytest.approx(0.40*r["final"], abs=1)
+
+
 def test_hot_water_pump_and_levers():
     day = dhw.hot_water()
     night = dhw.hot_water(hours=range(6, 22))

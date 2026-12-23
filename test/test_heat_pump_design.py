@@ -199,3 +199,11 @@ def test_design_with_a_product():
     assert all(d["theta_v"] <= 60.5 for d in r["designs"] if d["tags"])
     with pytest.raises(ValueError, match="höchstens 60 °C"):
         heat_pump_design(house, theta_max=65, unit={"name": "bosch_compress_5800i_12"})
+
+
+def test_pumps_run_on_the_electricity_of_the_household():
+    b = example("einfamilienhaus_1995")
+    for d in heat_pump_design(b, price=0.20, household_price=0.40)["designs"]:
+        assert d["running"] == pytest.approx(0.20*d["electricity"] + 0.40*d["pumps"], abs=1)
+    with pytest.raises(ValueError):
+        heat_pump_design(b, household_price=-1)

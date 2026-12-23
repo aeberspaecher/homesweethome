@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from homesweethome.building import Construction
+from homesweethome.constants import ELECTRICITY_PRICE
 from homesweethome.heating_comparison import GAS_HS_HI, PRICES
 from homesweethome.hvac.devices import example_heat_pump, from_text, heat_pump_names
 from homesweethome.planning import _new_window
@@ -38,6 +39,7 @@ def test_prices_and_glazings_of_the_page_are_those_of_the_library():
     data = _data()
     assert data["prices"]["gas"] == pytest.approx(100*PRICES["gas"])
     assert data["prices"]["wp"] == pytest.approx(100*PRICES["strom"])
+    assert data["prices"]["haus"] == pytest.approx(100*ELECTRICITY_PRICE)
     assert data["prices"]["hs_hi"] == GAS_HS_HI
     window = Construction("Fenster", 1.3)
     assert set(data["glazings"]) == {"zweifach", "dreifach", "dreifach_passiv"}

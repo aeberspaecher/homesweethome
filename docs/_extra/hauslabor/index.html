@@ -415,9 +415,13 @@ body.druck{background:#fff}
   <p class="note" style="margin:0 0 8px">Sie gelten für alle Rechnungen.</p>
   <div class="angaben">
     <div><label for="p-gas">Gas, ct/kWh laut Rechnung</label><input type="number" id="p-gas" min="1" max="100" step="0.1" inputmode="decimal"></div>
+    <div><label for="p-haus">Haushaltsstrom, ct/kWh</label><input type="number" id="p-haus" min="1" max="100" step="0.1" inputmode="decimal"></div>
     <div><label for="p-strom">Wärmepumpenstrom, ct/kWh</label><input type="number" id="p-strom" min="1" max="100" step="0.1" inputmode="decimal"></div>
     <div><label for="k-szen">CO₂-Preis ab 2028</label><select id="k-szen"><option value="niedrig">niedrig</option><option value="mittel" selected>mittel</option><option value="hoch">hoch</option></select></div>
-  </div></div></details>
+  </div>
+  <label class="chk"><input type="checkbox" id="p-eins"> Ein Strompreis für Haushalt und Wärmepumpe</label>
+  <p class="note" style="margin:4px 0 0">Mit dem Haushaltsstrom laufen auch die Heizungspumpe und die Zirkulationspumpe.</p>
+  </div></details>
 </div></section>
 
 <section class="band" id="regler" data-seite="haus umbauen" style="padding-top:20px"><div class="wrap top">
@@ -727,17 +731,31 @@ const H = DATA.houses;
 const brief = (id, t) => { $("kz-" + id).textContent = t; };
 // Prices in ct/kWh, one set for the whole page, kept in this browser: gas as on the bill (gross calorific
 // value), electricity of the heat pump, electricity of the household. werkzeuge.js shows them in its forms too.
-const PRICE_KEY = "hauslabor-preise", PRICES = {gas: DATA.prices.gas, wp: DATA.prices.wp, haus: 32};
-try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(PRICE_KEY)) || {})) if (k in PRICES && v > 0 && v <= 100) PRICES[k] = v; } catch (e) {}
+// With one tariff for all (onePrice) the heat pump pays the price of the household; its own price is kept for later.
+const PRICE_KEY = "hauslabor-preise", PRICES = {gas: DATA.prices.gas, wp: DATA.prices.wp, haus: DATA.prices.haus};
+let onePrice = false;
+try {
+  const kept = JSON.parse(localStorage.getItem(PRICE_KEY)) || {};
+  for (const [k, v] of Object.entries(kept)) if (k in PRICES && v > 0 && v <= 100) PRICES[k] = v;
+  onePrice = kept.eins === true;
+} catch (e) {}
+const keepPrices = () => { try { localStorage.setItem(PRICE_KEY, JSON.stringify({...PRICES, eins: onePrice})); } catch (e) {} };
+const tariff = k => k === "wp" && onePrice ? "haus" : k, cents = k => PRICES[tariff(k)];
 // EUR per kWh of final energy: gas energy is counted with the net calorific value here and in the roadmap
-const price = k => PRICES[k] / 100 * (k === "gas" ? DATA.prices.hs_hi : 1);
+const price = k => cents(k) / 100 * (k === "gas" ? DATA.prices.hs_hi : 1);
 function setPrice(k, v) {
-  if (!(v > 0 && v <= 100) || PRICES[k] === v) return false;
-  PRICES[k] = v;
-  try { localStorage.setItem(PRICE_KEY, JSON.stringify(PRICES)); } catch (e) {}
+  if (!(v > 0 && v <= 100) || cents(k) === v) return false;
+  PRICES[tariff(k)] = v;
+  keepPrices();
   return true;
 }
-$("p-gas").value = PRICES.gas; $("p-strom").value = PRICES.wp;
+const PRICE_FIELDS = {"p-gas": "gas", "p-haus": "haus", "p-strom": "wp"};
+// every field shows the price that counts, except the one being typed in
+function showPrices(from) {
+  for (const [id, k] of Object.entries(PRICE_FIELDS)) if (id !== from) $(id).value = cents(k);
+  $("p-strom").disabled = $("p-eins").checked = onePrice;
+}
+showPrices();
 // the page was called Hausregler before: carry its stored settings over once
 try {
   for (const k of ["", "-eigen", "-yaml", "-varianten"]) {
@@ -2118,7 +2136,7 @@ function drawConfig() {
   const d = changesOf(s), name = houseName(H[s.house]), what = d.length ? "geändert" : "Bestand", foot = `${heatingOf(s)}, Klimajahr ${CLIMATE[s.klima || "mittel"]}`;
   for (const el of document.querySelectorAll("[data-conf]")) el.innerHTML = `${el.dataset.conf}: <b>${d.length ? "Ihre Einstellung der Regler" : "Bestand"}</b>, ${esc(name)}, ${foot}.${d.length ? `<small>${esc(d.join("; "))}</small>` : ""}`;
   $("hz-conf").hidden = !H[s.house].heating;
-  $("preise-sum").textContent = `· Gas ${fmt(PRICES.gas, 1)} ct, Wärmepumpenstrom ${fmt(PRICES.wp, 1)} ct`;
+  $("preise-sum").textContent = `· Gas ${fmt(cents("gas"), 1)} ct, ${onePrice ? `Strom ${fmt(cents("haus"), 1)} ct` : `Haushaltsstrom ${fmt(cents("haus"), 1)} ct, Wärmepumpenstrom ${fmt(cents("wp"), 1)} ct`}`;
   $("u-basis").innerHTML = `Gerechnet mit ${esc(foot)}. <a href="#heizung">Ändern</a>`;
   $("mini-conf").textContent = foot;            // house and state stand in the bar at the top
   const bar = $("hier");
@@ -2184,7 +2202,7 @@ function render() {
 
 // what werkzeuge.js (planning tools, quick house, report) needs from this page
 window.HL = {
-  $, fmt, esc, axes, path, planFloors, floorSvg, floorTitle, python, pyPackage, paint, pyStatus, analyseText, guideHouse, guideSliders, NEXT_PLAN, setFactor, setU, data: DATA, PRICES, price, setPrice, render,
+  $, fmt, esc, axes, path, planFloors, floorSvg, floorTitle, python, pyPackage, paint, pyStatus, analyseText, guideHouse, guideSliders, NEXT_PLAN, setFactor, setU, data: DATA, cents, tariff, price, setPrice, showPrices, render,
   state: () => s, house: () => H[s.house], heat, uNow: () => uNow(H[s.house], s), houseName, CLIMATE, adjusted: () => changesOf(s).length > 0, ownTemps: () => !!hlTemps(s.house) && Object.keys(hlTemps(s.house)).length > 0, changed: () => ({ti: s.ti !== base.ti, n: s.n !== base.n, wrg: s.wrg, nb: s.nb !== base.nb}),
   hints: () => hintsOf(H[s.house], model(s)), drawHints: () => drawHints(H[s.house], model(s)), hintBody, changes: () => changesOf(s),
   roomTemps: () => H[s.house].heatload ? hlCompute(H[s.house].heatload, hlTemps(s.house)).th : {},
@@ -2254,7 +2272,18 @@ $("eigen-datei").addEventListener("change", async e => {
   drawHouses();
   guideHouse(NEXT_PLAN);
 });
-for (const [id, k] of [["p-gas", "gas"], ["p-strom", "wp"]]) $(id).addEventListener("input", () => { if (setPrice(k, $(id).valueAsNumber)) { render(); window.HL.onPrice?.(k, id); } });
+for (const [id, k] of Object.entries(PRICE_FIELDS)) {
+  $(id).addEventListener("input", () => { if (setPrice(k, $(id).valueAsNumber)) { showPrices(id); render(); window.HL.onPrice?.(k, id); } });
+  $(id).addEventListener("change", () => showPrices());          // empty or out of range
+}
+$("p-eins").addEventListener("change", e => {
+  const before = cents("wp");
+  onePrice = e.target.checked;
+  keepPrices();
+  showPrices();
+  render();
+  if (cents("wp") !== before) window.HL.onPrice?.("wp");
+});
 PRESETS.forEach((p, i) => $("pre-" + i).addEventListener("click", () => {
   s = {...base, heat: s.heat, vl: s.vl, nb: i ? s.nb : base.nb, ...p.set(H[s.house]), preset: i};   // empty houses next door are no measure
   if (i === 3) s.vl = 45;

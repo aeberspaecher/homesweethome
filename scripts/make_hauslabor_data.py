@@ -19,7 +19,7 @@ from homesweethome.building import example
 from homesweethome.climate import STANDARD_YEARS, standard_year
 from homesweethome import moisture
 from homesweethome.constants import (AIRTIGHTNESS_LIMIT_N50, ASBESTOS_LAST_YEAR, CO2_FACTOR, CO2_PRICE_BEHG, CO2_PRICE_FACTOR, CO2_PRICE_SCENARIOS,
-                                     DELTA_AIR, DHW_DEMAND, DRYING_RESERVE, EFFICIENCY_CLASSES, F_RSI_MIN,
+                                     DELTA_AIR, DHW_DEMAND, DRYING_RESERVE, EFFICIENCY_CLASSES, ELECTRICITY_PRICE, F_RSI_MIN,
                                      GAS_HS_HI, GLASER_CONDENSATION, GLASER_EVAPORATION, GLASER_MAX_CONDENSATE,
                                      HP_APPROACH, HP_EXERGETIC_EFFICIENCY, HP_SUPPLY_ADVISED, MOULD_PHI_I, MOULD_THETA_E,
                                      MOULD_THETA_I, PREFAB_POLLUTANTS_YEAR, PRIMARY_ENERGY_FACTOR, R_MIN_TOP_CEILING, R_SE_MOISTURE,
@@ -61,7 +61,8 @@ data = {
     "co2": CO2_FACTOR,
     "dhw": DHW_DEMAND,
     # ct/kWh; gas as on the bill (gross calorific value), hs_hi turns it into the price per kWh of net calorific value
-    "prices": {"gas": round(100*PRICES["gas"], 2), "wp": round(100*PRICES["strom"], 2), "hs_hi": GAS_HS_HI},
+    "prices": {"gas": round(100*PRICES["gas"], 2), "wp": round(100*PRICES["strom"], 2), "haus": round(100*ELECTRICITY_PRICE, 2),
+               "hs_hi": GAS_HS_HI},
     # U-values of the new windows the renovation roadmap offers
     "glazings": {g: round(_new_window(WINDOW, g).U, 2) for g in ("zweifach", "dreifach", "dreifach_passiv")},
     "catalogue": json.loads(catalogue()),
