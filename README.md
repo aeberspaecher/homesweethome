@@ -23,7 +23,7 @@ Das Repository hat vier Teile:
 
 **[Dokumentation](https://aeberspaecher.github.io/homesweethome/)** ·
 **[Notebooks](https://aeberspaecher.github.io/homesweethome/examples.html)** ·
-**[Aufbau der Bibliothek](docs/architektur.md)**
+**[Das eigene Haus beschreiben: die Gebäudedatei](https://aeberspaecher.github.io/homesweethome/gebaeudedatei.html)** · **[Aufbau der Bibliothek](docs/architektur.md)**
 
 ## Installation
 

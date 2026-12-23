@@ -364,7 +364,7 @@ const TOPICS = [
   <li>Text ändern. Einrückungen gehören zum Format, bitte Leerzeichen statt Tabulator.</li><li>„Rechnen“ klicken. Fehler und Hinweise stehen rot darunter. Klappt es, ist das Haus oben ausgewählt und gespeichert. Ein eigenes Haus mit demselben Namen wird dabei aktualisiert.</li></ol>
   <p>Farben helfen beim Lesen: Schlüssel blau, Zahlen rot, Texte grün, Kommentare grau. Sieht der Rest der Datei plötzlich anders aus, fehlt meist eine Klammer oder ein Anführungszeichen.</p>
   <p>„YAML herunterladen“ sichert den Text, „Ergebnis als JSON speichern“ das gerechnete Haus.</p>
-  <p class="h-tip">Im Feld steht der zuletzt gerechnete Text. Er wechselt nicht mit, wenn Sie oben ein anderes Haus wählen. Das Format erklärt die <a href="../architektur.html" target="_blank">Seite zur Architektur</a>.</p>`},
+  <p class="h-tip">Im Feld steht der zuletzt gerechnete Text. Er wechselt nicht mit, wenn Sie oben ein anderes Haus wählen. Jede Angabe erklärt die Seite <a href="../gebaeudedatei.html" target="_blank">Die Gebäudedatei</a>.</p>`},
 // ---- reference --------------------------------------------------------------------------------------------------
 {id: "probleme", g: "rest", t: "Wenn etwas nicht klappt", k: "fehler hängt langsam leer geht nicht", b: `
   <ul><li><b>„Python ließ sich nicht laden“:</b> Es braucht einmal eine Internetverbindung zu cdn.jsdelivr.net. Verbindung prüfen, dann den Knopf noch einmal drücken.</li>
