@@ -168,12 +168,12 @@ def check_file(data):
 def unknown_to_hauslabor(building):
     """Constructions of the envelope whose names the Hauslabor cannot assign to a group, as German messages.
 
-    The heat load counts them, but the sliders, measures and moisture checks of the page do not
+    `heatload.heat_load` counts them, but the page's own heat load, sliders, measures and moisture checks do not
     (`homesweethome.hauslabor.GROUPS`). In Python the names are free, so `Building.check` does not ask for them.
     """
     from .hauslabor import GROUPS, _group
     names = [e.construction.base or e.construction.name for r, e in building.envelope()
              if r.heated and _group(e.construction) is None]
-    return [f"Aufbau {n}: Diesen Namen kennt das Hauslabor nicht. Die Fläche zählt in der Heizlast, fehlt aber bei "
-            f"Reglern, Maßnahmen und Feuchteprüfung.{suggestion(n, GROUPS)} Bekannt sind zum Beispiel 'aussenwand', "
+    return [f"Aufbau {n}: Diesen Namen kennt das Hauslabor nicht. Die Fläche fehlt dort in der Heizlast unter dem "
+            f"Hausbild, bei Reglern, Maßnahmen und Feuchteprüfung.{suggestion(n, GROUPS)} Bekannt sind zum Beispiel 'aussenwand', "
             "'dach', 'bodenplatte', 'kellerdecke', 'fenster' und 'tuer'." for n in dict.fromkeys(names)]

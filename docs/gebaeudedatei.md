@@ -159,9 +159,9 @@ Schichten mit Balken speichern in der Jahressimulation keine Wärme, sie zählen
 
 ### Namen, die das Hauslabor kennt
 
-In Python sind die Namen frei. Das Hauslabor ordnet Flächen nach dem **Namen des Aufbaus** einer Gruppe zu, für Regler,
-Maßnahmen und Feuchteprüfung. Ein unbekannter Name, etwa `nordwand`, zählt in der Heizlast mit, fehlt aber dort ohne
-Meldung. Für Bauteile der Hülle deshalb diese Namen verwenden:
+In Python sind die Namen frei. Das Hauslabor ordnet Flächen nach dem **Namen des Aufbaus** einer Gruppe zu, für die
+Heizlast unter dem Hausbild, Regler, Maßnahmen und Feuchteprüfung. Eine Fläche mit unbekanntem Namen, etwa `nordwand`, fehlt
+dort, und das Hauslabor weist darauf hin. Für Bauteile der Hülle deshalb diese Namen verwenden:
 
 | Gruppe | Namen |
 |---|---|
@@ -679,7 +679,7 @@ In Python gibt `load` diese Hinweise auch als Warnung aus. Im Hauslabor stehen s
 | `orientation` fehlt an einem Fenster | Fenster nach Süden |
 | `tilt: 0` fehlt am Dach | Sonne wie auf einer senkrechten Wand |
 | Innenwand nur in einem der beiden Räume oder mit Flächen, die um mehr als 10 % abweichen | Heizlast eines der Räume falsch |
-| Name eines Aufbaus der Hülle, den das Hauslabor nicht kennt (Hinweis nur im Hauslabor) | Fläche fehlt bei Reglern, Maßnahmen und Feuchteprüfung |
+| Name eines Aufbaus der Hülle, den das Hauslabor nicht kennt (Hinweis nur im Hauslabor) | Fläche fehlt in der Heizlast unter dem Hausbild, bei Reglern, Maßnahmen und Feuchteprüfung |
 
 **Fehler ohne Meldung.** Diese kann das Programm nicht erkennen:
 
