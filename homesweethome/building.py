@@ -12,7 +12,8 @@ nodes "outside", "ground" and "unheated" or between rooms. The static heating
 load (`homesweethome.heatload`) sums over the edges; the dynamic RC model of
 milestone M5 turns each edge into an RC element (`transient.reduce`).
 
-The YAML format mirrors the classes (see ``data/buildings/*.yaml``)::
+The YAML format mirrors the classes (see ``data/buildings/*.yaml``; the German user
+guide with all keys is ``docs/gebaeudedatei.md``)::
 
     name: Einfamilienhaus
     location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5}

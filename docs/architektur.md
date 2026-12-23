@@ -23,123 +23,33 @@ Bauteil-Ebene, ψ-Werte aus der Detail-Ebene, beide fließen in das Gebäude.
 
 ## 2. Das Gebäudeformat
 
-Ein Gebäude ist eine YAML-Datei (oder ein Python-Dictionary gleicher Struktur),
-gelesen mit `homesweethome.building.load` bzw. `from_dict`. Das Beispielhaus
-liegt in `homesweethome/data/buildings/einfamilienhaus_1965.yaml`, ein Altbau von 1928 mit
-ausgebautem Dach in `siedlungshaus_1928.yaml` (Notebook 302 (Altbau mit ausgebautem Dach)), ein Haus mit niedrigerem Anbau und L-förmigem
-Wohn-Ess-Bereich zum Üben in `einfamilienhaus_1995.yaml` (Notebook 303 (Übungshaus 1995 mit Anbau)), ein Reihenmittelhaus mit
-denkmalgeschützter Fassade in `stadthaus_1905.yaml` (Notebook 304 (Stadthaus 1905 mit geschützter Fassade)), ein Bungalow
-aus Holztafeln mit Einrohrheizung in `fertighaus_1975.yaml` (Notebook 305 (Fertighaus 1975 mit Einrohrheizung)); ein eigenes
-Haus legt `homesweethome.typology.quick_house` aus Baujahr und Grundriss an
-(Notebook 001 (Mein Haus erfassen)). Ein Ausschnitt:
+Ein Gebäude ist eine YAML-Datei (oder ein Python-Dictionary gleicher Struktur), gelesen mit
+`homesweethome.building.load` bzw. `from_dict`. Alle Angaben mit Vorgaben, Beispielen und häufigen Fehlern stehen auf der
+Seite {doc}`gebaeudedatei`. Ein neuer Schlüssel im Format gehört in die Tabelle dort; `test/test_gebaeudedatei_doku.py`
+prüft, dass keiner fehlt und dass die Beispiele der Seite rechnen. Hier steht, was dahinter liegt.
 
-```yaml
-name: Einfamilienhaus 1965 (Bestand)
-location: {theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
-n50: 6.0
-delta_U_tb: 0.10
-ground: {area: 100.0, perimeter: 40.0, wall_thickness: 0.32}
-assemblies:
-  aussenwand:
-    layers: [[kalkputz, 0.015], [hlz_1400, 0.30], [kalkzementputz, 0.02]]
-  fenster:
-    window: {width: 1.2, height: 1.3, glazing: zweifach_luft, frame: holz_alt}
-  oberste_decke: {U: 0.90}
-rooms:
-  - name: Wohnen
-    floor: EG
-    area: 28.0
-    height: 2.5
-    elements:
-      - {assembly: aussenwand, area: 12.95, to: outside, orientation: S}
-      - {assembly: fenster, area: 2.25, to: outside, orientation: S}
-      - {assembly: innenwand, area: 10.0, to: Flur}
-```
+Beispielhäuser in `homesweethome/data/buildings/`:
 
-Ein Aufbau ist entweder eine Schichtliste (Material und Dicke, von innen nach
-außen), ein Fenster aus Verglasung und Rahmen oder nur ein U-Wert. Ein Fenster, von dem
-nur der U-Wert bekannt ist, bekommt mit `{U: 2.7, g: 0.5}` auch den g-Wert des ganzen
-Fensters. Ohne ihn rechnet die Simulation dort keinen Sonneneintrag. Ein Element
-grenzt an `outside`, `ground`, `unheated` (mit Faktor `b_u`) oder einen anderen
-Raum. Ein unbeheizter Raum der Datei (`heated: false`) ohne eigenes `theta`
-bekommt in der Heizlast die Temperatur aus seiner Wärmebilanz
-(`heatload.unheated_temperatures`). `elevation` gibt die Höhe der Raummitte über
-dem Gelände an; über 10 m erhöht der Höhenfaktor ε der DIN EN 12831 die
-Infiltration.
+| Datei | Haus | Notebook |
+|---|---|---|
+| `einfamilienhaus_1965.yaml` | Altbau mit einer Heizung, in der es etwas zu finden gibt | Notebook 300 (Heizlast nach DIN EN 12831-1), Notebook 400 (Heizkreis und Heizkurve) |
+| `siedlungshaus_1928.yaml` | ausgebautes Dach, zwei Heizkreise | Notebook 302 (Altbau mit ausgebautem Dach), Notebook 402 (Heizkörper und Heizkreise im Haus) |
+| `einfamilienhaus_1995.yaml` | niedrigerer Anbau, L-förmiger Wohn-Ess-Bereich | Notebook 303 (Übungshaus 1995 mit Anbau) |
+| `stadthaus_1905.yaml` | Reihenmittelhaus mit denkmalgeschützter Fassade | Notebook 304 (Stadthaus 1905 mit geschützter Fassade) |
+| `fertighaus_1975.yaml` | Bungalow aus Holztafeln mit Einrohrheizung | Notebook 305 (Fertighaus 1975 mit Einrohrheizung) |
 
-Eine Trennwand zum Nachbarhaus bekommt `to: neighbour`. Ohne weitere Angabe ist der
-Nachbar beheizt: Die Wand verliert keine Wärme und zählt nicht zur Hüllfläche, ihre
-halbe Dicke speichert aber in der Simulation mit. Mit `b_u: 0.7`
-(`constants.B_U_EMPTY_NEIGHBOUR`, eine Abschätzung) steht das Haus nebenan leer und kalt.
+### Räume und Umrisse
 
-Drei freiwillige Angaben an einem Aufbau beschreiben alte Häuser:
+Das Format kennt keine Geometrie, nur Zahlen: Grundfläche, Höhe und für jedes Wandstück Fläche, Aufbau und Nachbar.
+`outline` dient den Zeichnungen (`plotting.plot_floor_plans`, Hauslabor). Haben alle Räume eines Geschosses einen Umriss, gelten Kanten
+ohne Nachbarraum in bis zu 0,6 m Abstand als Außenwand (dick), und die Fenster sitzen auf der längsten Außenkante ihrer
+Himmelsrichtung. Sonst bleibt das Geschoss ein Schema: jeder Raum ein Rechteck mit seiner Fläche, gelegt nach den
+Himmelsrichtungen seiner Außenwände. Was ein Geschoss von den Räumen darunter frei lässt, etwa einen niedrigeren Anbau,
+erscheint gestrichelt.
 
-- `protected: true`: Die Fassade darf außen nicht verändert werden. `planning` dämmt
-  sie innen und arbeitet Kastenfenster auf (`glazing: kasten_saniert`).
-- `joist_ends: true`: In der Wand liegen hölzerne Balkenköpfe. Ihre Feuchte rechnet die
-  Bibliothek nicht; die Angabe ist für Hinweise da.
-- `light_frame: true`: Holztafelwand eines Fertighauses. `planning` nimmt vor dem Dämmen
-  außen die alte Bekleidung ab, und das Hauslabor weist auf Folie, Fugen und Schadstoffe hin. Steht bei einem
-  Haus bis Baujahr 1993 `faserzement` in `cladding`, zählt der Fahrplan Abbau und Entsorgung mit.
-
-### Räume, die keine Rechtecke sind
-
-Das Format kennt keine Geometrie, nur Zahlen: die Grundfläche, die Höhe und für
-jedes Wandstück Fläche, Aufbau und Nachbar. Ein L-förmiger Raum ist deshalb
-**ein** Raum. Seine Form steckt allein darin, welche Wandflächen eingetragen sind.
-
-1. **Fläche:** das L in zwei Rechtecke teilen und addieren, etwa
-   5 × 4 m + 3 × 2 m = 26 m².
-2. **Wände:** einmal innen herumgehen. Ein L hat sechs Wandstücke, jedes wird ein
-   Element mit Länge × Raumhöhe. Stücke mit gleicher Richtung und gleichem Nachbarn
-   dürfen in eine Zeile. Fenster werden von der Wandfläche abgezogen.
-3. **Die zwei Wände der Innenecke** grenzen meist an einen Nachbarraum, bei einem
-   L-förmigen Haus an draußen, dann mit eigener Himmelsrichtung.
-
-```yaml
-- name: Wohnen
-  floor: EG
-  area: 26.0          # 5×4 + 3×2
-  height: 2.5
-  elements:
-    - {assembly: aussenwand, area: 10.25, to: outside, orientation: S}  # 5 m Wand minus Fenster
-    - {assembly: fenster,    area: 2.25,  to: outside, orientation: S}
-    - {assembly: aussenwand, area: 15.0,  to: outside, orientation: W}  # 6 m
-    - {assembly: innenwand,  area: 12.5,  to: Flur}                     # 3 m + 2 m Innenecke
-    - {assembly: innenwand,  area: 15.0,  to: Kueche}                   # 2 m + 4 m
-    - {assembly: bodenplatte, area: 26.0, to: ground}
-```
-
-Den Raum nicht in zwei Räume teilen: Die gedachte Trennwand würde im Modell Wärme
-austauschen, die es nicht gibt. Schräge Wände und Erker gehen genauso, nur die
-Flächen zählen.
-
-**Umriss (`outline`, freiwillig).** Damit der Grundriss den Raum in seiner Form
-zeigt, bekommt er seine Ecken in Metern, Innenmaße, x nach Osten, y nach Norden,
-der Reihe nach (Richtung egal):
-
-```yaml
-- name: Wohnen
-  floor: EG
-  outline: [[0, 0], [5, 0], [5, 4], [3, 4], [3, 6], [0, 6]]   # das L von oben
-  height: 2.5
-  elements: [...]
-```
-
-Ohne `area` gilt die Fläche des Umrisses (Gaußsche Trapezformel, hier 26 m²).
-Stehen beide da, meldet `Building.check` mehr als 5 % Abweichung. Haben **alle**
-Räume eines Geschosses einen Umriss, zeichnen `plotting.plot_floor_plans` und das
-Hauslabor das Geschoss maßstäblich: Kanten ohne Nachbarraum in bis zu 0,6 m
-Abstand gelten als Außenwand (dick), die Fenster sitzen auf der längsten
-Außenkante ihrer Himmelsrichtung. Fehlt der Umriss auch nur bei einem Raum, bleibt
-das Geschoss ein Schema: jeder Raum ein Rechteck mit seiner Fläche, gelegt nach
-den Himmelsrichtungen seiner Außenwände. Auf die Rechnung hat der Umriss keinen
-Einfluss; die Wandflächen trägt man weiter selbst ein.
-
-Alle Geschosse haben denselben Nullpunkt und liegen deshalb in den Zeichnungen am selben
-Platz. Was ein Geschoss von den Räumen darunter frei lässt, etwa einen niedrigeren
-Anbau, erscheint gestrichelt. `outline_share` (sonst 1) ist der Anteil des Umrisses, der als
-Raumfläche zählt, wenn ein Raum für ein ganzes Geschoss samt Innenwänden steht.
+Ein unbeheizter Raum ohne eigenes `theta` bekommt in der Heizlast die Temperatur aus seiner Wärmebilanz
+(`heatload.unheated_temperatures`). Bei einem beheizten Nachbarhaus (`to: neighbour`) speichert in der Simulation die
+halbe Dicke der Trennwand mit. Der Faktor für ein leeres, `constants.B_U_EMPTY_NEIGHBOUR`, ist eine Abschätzung.
 
 **Anbau.** `quick_house(..., annex={"width": 5, "depth": 4, "side": "N"})` stellt einen beheizten
 Anbau mit höchstens so vielen Geschossen wie das Haus an eine Seite. Wo beide sich berühren,
@@ -147,151 +57,41 @@ steht eine `trennwand` zwischen zwei Räumen; darüber bleibt die Hauswand Auße
 hat eigene Bauteile (`anbau_wand`, `anbau_fenster`, `anbau_flachdach` oder `anbau_decke`,
 `anbau_boden`) und auf Wunsch ein eigenes Baujahr. Die Geschosshöhe ist die des Hauses.
 
-### Heizkörper und Heizkreise
+### Welche Fläche worauf wirkt
 
-Freiwillig nennt die Datei auch die Heizung. `emitters` listet je Raum die Heizflächen (Kennlinie nach
-DIN EN 442), `heating` die Heizkreise mit ihren Strängen:
+Eine Geschossfläche, gegen die geprüft würde, gibt es im Format nicht. Jede Zahl wirkt nur dort, wo sie gebraucht wird:
 
-```yaml
-rooms:
-  - name: Wohnen
-    emitters:
-      - {type: 22, height: 0.6, length: 1.4}                                  # Plattenheizkörper
-      - {kind: gliederheizkoerper, height: 0.6, depth: 0.16, sections: 20}
-  - name: Bad
-    emitters:
-      - {name: Bad HK, kind: badheizkoerper, phi_n: 900}                      # Typenschild, 75/65/20
-      - {name: Bad Boden, kind: fussbodenheizung, area: 8, q: 60, theta_v: 40, theta_r: 33}
-heating:
-  generator: KG                                   # Geschoss von Kessel, Therme oder Innengerät
-  circuits:
-    - name: Heizkörper
-      theta_v: 70
-      theta_r: 55
-      strands:                                    # [Name, Rohrlänge ab dem vorigen, ggf. Innendurchmesser] in m
-        - {name: Strang 1, d: 0.016, emitters: [[Wohnen 1, 6.0], [Wohnen 2, 4.0], [Bad HK, 5.0]]}
-    - {name: Boden, theta_v: 40, theta_r: 33, mixed: true, strands: [{emitters: [[Bad Boden, 5.0]]}]}
-```
+- **Wärmeverluste durch Bauteile** hängen nur an den Elementflächen.
+- **Lüftung und Luftmasse** hängen am Volumen, also Fläche × Höhe (oder `volume`).
+- **Aufheizzuschlag** (DIN EN 12831-1) und alle Werte je m² hängen an der Raumfläche. Ist die Summe zu groß, wirkt das
+  Haus pro m² besser.
+- **Erdreich** (DIN EN ISO 13370) braucht das Maß B' der *ganzen* Bodenplatte, daher `ground` für das ganze Haus. Fehlt
+  `area` darin, nimmt die Rechnung die Bodenfläche des einzelnen Raums, und der Boden verliert zu viel.
 
-- **Typ statt Datenblatt:** `type` und `sections` schlagen typische Katalogwerte nach
-  (`data/radiators.csv`). `phi_n` vom Typenschild geht vor, mit `n` und `rating: [90, 70, 20]`, wenn sie abweichen.
-- **Namen:** ein Heizkörper heißt wie sein Raum, bei mehreren „Raum 1“, „Raum 2“, oder nach `name`.
-- **Mehrere Heizkreise:** jeder hat seine Pumpe und seine Auslegungstemperaturen, `mixed: true` setzt einen Mischer davor.
-- **Reihenfolge:** Ein Strang zählt die Heizkörper so auf, wie der Vorlauf sie erreicht. Davon hängen
-  Druckverlust und Ventileinstellung ab, nicht die Heizlast. `layout: tichelmann` führt den Rücklauf in
-  gleicher Richtung weiter; woran man das im Bestand erkennt, steht im Buch im Kapitel „Hydraulik“. Den Druck in Vor- und
-  Rücklauf entlang eines Strangs gibt `Balance.pressure_profile`.
-- **Einrohrring:** `layout: einrohr` hängt alle Heizkörper eines Strangs nacheinander an ein Rohr, jeden an einen Hahnblock
-  (`onepipe`, Vorgabe 0,35). Hinter dem letzten geht das Rohr über `home` Meter zurück. Durch alle fließt dasselbe Wasser; seine Menge folgt
-  aus der Spreizung des Heizkreises. Wie viel kühler es bei jedem Heizkörper ankommt, gibt `hvac.system.ring_drops`; der nötige
-  Vorlauf (`renovation.supply_by_room`) rechnet damit.
-- **Einrohr-Hahnblock:** `{emitter: Kind, length: 6, d: 0.02, onepipe: 0.35, kvs: 1.6}` hängt einen Heizkörper in den Vorlauf.
-  Der Anteil `onepipe` fließt durch ihn, der Rest durch den Bypass, und beides speist die Heizkörper dahinter mit
-  kühlerem Wasser. So lässt sich die Bestandsanlage aus Kapitel 10 des Buchs beschreiben. Ein solcher Strang behält seine Richtung, wenn
-  das Gerät in ein anderes Geschoss kommt.
-- **Weiche:** `separator: true` unter `heating` setzt eine hydraulische Weiche oder einen Trennspeicher zwischen Gerät und Heizkreise.
-- **Geschoss des Wärmeerzeugers:** `generator` nennt das Geschoss, in dem die Stränge beginnen, `KG` auch ohne beschriebene
-  Kellerräume. Steht das Gerät in der Mitte des Hauses, führt ein Strang nach oben und einer nach unten. Ohne Angabe gilt
-  das unterste Geschoss. `hvac.placement.move_generator` setzt das Gerät probeweise in ein anderes Geschoss und schneidet die
-  vorhandenen Stränge dort auf.
-- **Einbau:** `installation: verkleidung_glieder` mindert die Leistung eines Heizkörpers um den Faktor aus
-  `constants.EMITTER_INSTALLATION`; eine Zahl wie `0.9` gilt direkt.
+### Heizung
 
-Wer nur `emitters` angibt, bekommt den nötigen Vorlauf je Raum (`renovation.supply_by_room`); mit `heating` rechnet
-`hvac.balance` den hydraulischen Abgleich und zeichnet das Schema. Beispiel mit zwei Heizkreisen:
-`siedlungshaus_1928.yaml`, gerechnet in Notebook 402 (Heizkörper und Heizkreise im Haus). Die Anlage in
-`einfamilienhaus_1965.yaml` ist erfunden und zum Suchen gemacht: ein Bad mit schwachem Handtuchheizkörper, das den Vorlauf für alle
-bestimmt, ein flacher Heizkörper in der Küche, Verkleidungen im Wohnzimmer, ein Tichelmann-Ring im Erdgeschoss und ein
-Zweirohrstrang im Obergeschoss (Notebook 400 (Heizkreis und Heizkurve)).
+`emitters` und `heating` liest `hvac.system`. Nur mit `emitters` gibt `renovation.supply_by_room` den nötigen Vorlauf je Raum;
+mit `heating` rechnet `hvac.balance` den Abgleich und zeichnet das Schema.
+
+- **Heizkörper:** `type` und `sections` schlagen typische Katalogwerte nach (`data/radiators.csv`), die Kennlinie folgt DIN EN 442.
+  `installation` mindert die Leistung nach `constants.EMITTER_INSTALLATION`.
+- **Druck:** Den Druck in Vor- und Rücklauf entlang eines Strangs gibt `Balance.pressure_profile`.
+- **Einrohrring:** Durch alle Heizkörper fließt dasselbe Wasser; seine Menge folgt aus der Spreizung des Heizkreises. Wie viel kühler
+  es bei jedem Heizkörper ankommt, gibt `hvac.system.ring_drops`.
+- **Geschoss des Wärmeerzeugers:** `hvac.placement.move_generator` setzt das Gerät probeweise in ein anderes Geschoss und
+  schneidet die vorhandenen Stränge dort auf. Ein Strang mit Hahnblock behält seine Richtung.
 
 ![Hydraulikschema des Siedlungshauses 1928](figures/heizkreise.png)
 
-### Balkenlagen mit Luft
+### Luft und Holz in der Schicht
 
-Eine Balkenlage oder Sparren ohne Dämmung zwischen den Hölzern ist eine gemischte
-Schicht ohne `infill` (oder mit `infill: luft`):
+Luft im Gefach zählt als kleiner, abgeteilter Luftraum nach DIN EN ISO 6946, Anhang D (Breite kleiner als zehnmal
+Dicke): Sie strahlt weniger als eine breite Luftschicht, ihr Widerstand ist etwas größer als der Tabellenwert. In der
+gemischten Schicht wirkt sie wie ein Stoff mit λ = d/R. Hinter einer belüfteten Deckung gilt außen R_se = R_si.
 
-```yaml
-oberste_decke:
-  heat_flow: up
-  layers: [[kalkputz, 0.015], [schilfrohr, 0.02],
-           {d: 0.18, frame: nadelholz, frame_width: 0.08, spacing: 0.70},
-           [nadelholz, 0.024]]
-```
-
-Die Luft im Gefach zählt als kleiner, abgeteilter Luftraum nach DIN EN ISO 6946,
-Anhang D (Breite kleiner als zehnmal Dicke): Sie strahlt weniger als eine breite
-Luftschicht, ihr Widerstand ist etwas größer als der Tabellenwert. In der gemischten
-Schicht wirkt sie wie ein Stoff mit λ = d/R. `[luft, 0.04]` ist eine ruhende
-Luftschicht. Liegt die Luft hinter einer Deckung, die außen offen ist (Faserzement-
-oder Ziegeldeckung auf Lattung), ist sie nicht ruhend: Dann endet der Aufbau innen
-vor dieser Luft, und der Aufbau bekommt `outside: ventilated` (Deckung und Lattung
-zählen nicht, außen gilt R_se = R_si).
-
-### Lattung hinter Gipskarton, Ziegel auf Lattung
-
-Holzlagen mit gleicher Breite und gleichem Abstand liegen längs übereinander, andere kreuzen sich.
-`grid` sagt es ausdrücklich: gleicher Buchstabe längs, verschiedener Buchstabe quer (ohne Angabe
-bekommt die erste Größe `A`). Was außerhalb der belüfteten Ebene liegt, steht unter `cladding`: Die
-Zeichnungen zeigen es, die Rechnung lässt es weg.
-
-```yaml
-dachschraege:
-  heat_flow: up
-  outside: ventilated
-  layers:
-    - [gipskarton, 0.0125]
-    - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.40, grid: B}   # Lattung, quer
-    - [dampfbremse_2, 0.0002]
-    - {d: 0.20, frame: nadelholz, infill: mineralwolle_035, frame_width: 0.08, spacing: 0.70}
-    - [holzfaser_040, 0.06]
-  cladding:                                        # gezeichnet, nicht gerechnet
-    - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.70}            # Konterlattung
-    - {d: 0.03, frame: nadelholz, frame_width: 0.05, spacing: 0.34, grid: B}   # Traglattung
-    - [dachziegel, 0.015]
-```
-
-![Steildach mit Lattung hinter Gipskarton und Ziegeldeckung](figures/dach_lattung.png)
-
-`glaser.lining_check` prüft, ob die Bekleidung innen feuchtetechnisch harmlos ist: wie feucht die Raumluft
+`glaser.lining_check` prüft, ob eine Bekleidung mit Lattung innen feuchtetechnisch harmlos ist: wie feucht die Raumluft
 an der Dampfbremse oder an der kalten Seite der Luftschicht wird. Die Aufbau-Werkstatt im Hauslabor hat
 dafür Vorlagen und zeigt das Ergebnis. Gerechnet wird das in Notebook 100 (Schichtaufbau und U-Wert).
-Mauerfugen brauchen keine eigene Schicht: Die Bemessungswerte für Mauerwerk enthalten sie.
-
-### Nutzung (`use`) und Raumtemperatur
-
-`use` wählt für einen Raum die Norm-Innentemperatur und den Mindestluftwechsel
-(`constants.THETA_INT`, `constants.N_MIN`): `wohnen`, `schlafen`, `kind`,
-`arbeiten`, `kueche`, `wc` und `flur` (Flur und Treppe innerhalb der Wohnung)
-20 °C, `bad` 24 °C, `treppenhaus` (gemeinsames, beheiztes Treppenhaus außerhalb
-der Wohnungen) und `abstell` 15 °C, `keller` 10 °C; Küche, Bad und WC mit
-1,5 /h, sonst 0,5 /h. Das sind die Raumarten der Tabelle der nationalen
-Ergänzung DIN/TS 12831-1 (Tabelle 32), keine Nutzungsprofile wie in DIN V 18599;
-`abstell` und `keller` sind Praxiswerte. `theta` und `n_min` am Raum
-überschreiben die Vorgabe, etwa für einen Flur, der bewusst kühler bleibt. Im
-Hauslabor lassen sich die Temperaturen unter „Heizlast Raum für Raum“ für jeden
-Raum ändern.
-
-### Wenn die Raumflächen nicht zum Geschoss passen
-
-Eine Geschossfläche, gegen die geprüft würde, gibt es im Format nicht. Jede Zahl
-wirkt nur dort, wo sie gebraucht wird:
-
-- **Wärmeverluste durch Bauteile** hängen nur an den Elementflächen. Eine
-  ungenaue Raumfläche ändert sie nicht, eine ungenaue Bodenfläche nur den Anteil
-  des Bodens.
-- **Lüftung und Luftmasse** hängen am Volumen, also Fläche × Höhe (oder `volume`).
-- **Aufheizzuschlag** (DIN EN 12831-1) und alle Werte je m² (W/m², kWh/m²)
-  hängen an der Fläche. Ist die Summe zu groß, wirkt das Haus pro m² besser.
-- **Erdreich** (DIN EN ISO 13370) braucht das Maß B' der *ganzen* Bodenplatte,
-  daher `ground: {area, perimeter}` für das ganze Erdgeschoss. Fehlt es, nimmt die
-  Rechnung die Bodenfläche des einzelnen Raums, und der Boden verliert zu viel.
-
-Die Raumflächen sind Innenmaße, die Geschossfläche außen gemessen enthält die
-Wände: Die Summe der Räume ist darum immer kleiner, und das ist richtig. Ein
-paar Prozent Abweichung ändern die Heizlast kaum. Fehlt ein ganzer Raum (etwa
-der Flur), fehlen seine Verluste; zeigt ein anderer Raum mit `to: Flur` auf ihn,
-meldet `Building.check` das.
 
 ## 3. Vom Raum-Graphen zum Rechenmodell
 
