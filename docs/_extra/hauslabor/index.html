@@ -31,7 +31,16 @@ h3.lt{font-size:18px;font-weight:800;margin:0 0 8px}
 .sub-hint{display:block;font-size:13px;color:var(--mute);margin-top:4px;line-height:1.35}
 .schmal{max-width:760px}.schmal,.wrap.schmal{margin-left:0}@media(min-width:1320px){.wrap.schmal{margin-left:auto}}
 .knopf{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:600;font-size:16px;text-decoration:none}
-h2.lt{font-size:20px;margin-bottom:10px}.neben .ctl{margin-bottom:22px}
+h2.lt{font-size:20px;margin-bottom:10px}
+/* inputs first: what defines a page stands above what follows from it */
+.angaben{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:12px 16px;margin-bottom:14px;max-width:980px}
+.angaben label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}.angaben select,.angaben input{width:100%}
+.angaben .knoepfe{display:flex;flex-wrap:wrap;gap:8px;align-items:end;grid-column:span 2}@media(max-width:860px){.angaben .knoepfe{grid-column:auto}}
+#eingaben{background:var(--bg);border-top:0;padding-top:16px}#eigen-hint{color:var(--mute);font-size:14px;margin:0 0 10px}#eigen-hint:empty{display:none}
+#eingaben .hl:last-child{margin-bottom:0}
+@media(min-width:861px){body[data-ort=umbauen] .top{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}.danach{grid-column:1/-1}.danach .liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.danach .liste a:nth-child(2){border-top:0}}
+/* on a phone the sliders come first, their effect stands in the small bar above them */
+@media(max-width:860px){body[data-ort=umbauen] #regler{padding-top:84px!important}body[data-ort=umbauen] .ctl{border-top:0;padding-top:0}}
 .scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .scrollx-hint{display:none;font-size:13px;color:var(--mute);margin:2px 0 0}
 @media(max-width:600px){#haus text{font-size:22px}.scrollx-hint:not([hidden]){display:block}#wa-uhr:not(.eigen){display:none}}
@@ -106,7 +115,7 @@ main .band{background:var(--panel);border:solid light-dark(#d8cabb,#4d4037);bord
 #regler{background:var(--bg);border-top:0}
 /* a page of its own is one sheet, without strips and edges */
 body:is([data-ort=heizen],[data-ort=fragen],[data-ort=werkzeuge],[data-ort=werkstatt],[data-ort=haus-info],[data-ort=bauteile],[data-ort=heizflaechen],[data-ort=angaben],[data-ort=editor],[data-ort=varianten],[data-ort=kosten-jahre]){background:var(--panel)}
-body:not([data-ort=haus],[data-ort=jahr]) main{background:none}body:not([data-ort=haus],[data-ort=jahr]) main .band{border:0}
+body:not([data-ort=haus],[data-ort=jahr]) main{background:none}body:not([data-ort=haus],[data-ort=jahr]) main .band{border:0}body[data-ort=jahr] #jahr-wahl{border-top:0}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--strip)}
 @media(min-width:861px){.pair>.band:first-child{border-right-width:1px;padding-right:32px;padding-left:max(4vw,calc(100% - 620px + var(--strip)/2))}.pair>.band:last-child{border-left-width:1px;padding-left:32px;padding-right:max(4vw,calc(100% - 620px + var(--strip)/2))}}
 @media(max-width:860px){main{--strip:14px}.pair{grid-template-columns:minmax(0,1fr)}}
@@ -379,12 +388,46 @@ body.druck{background:#fff}
 <header class="band" data-seite="haus" style="padding-bottom:16px"><div class="wrap">
 <h1><img class="logo" src="icon.svg" alt="">Hauslabor</h1>
 <p class="lede">Ihr Haus durchrechnen, bevor Sie Geld ausgeben<span class="lang">: Was bringt eine Sanierung, welche Heizung passt, wird es im Sommer zu heiß, und bleibt die Wand trocken? Mit</span><span class="kurzform">, mit</span> einem Beispielhaus oder Ihrem eigenen.</p>
-<p class="start"><a class="haupt" href="#quick-box" id="jump-quick">Eigenes Haus anlegen</a><a href="#haus-wahl">Anderes Haus wählen</a></p>
 </div></header>
 
 
 <main id="main" tabindex="-1">
+<section class="band" id="eingaben" data-seite="haus"><div class="wrap">
+  <h2>Welches Haus?</h2>
+  <div class="angaben">
+    <div><label for="haus-wahl">Haus</label><select id="haus-wahl"></select></div>
+    <div><label for="heizung">Heizung heute</label><select id="heizung" data-wahl="heat"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
+    <div><label for="klima">Klimajahr</label><select id="klima" data-wahl="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select></div>
+  </div>
+  <div class="guide" id="weiter-haus" role="status" tabindex="-1" hidden></div>
+  <p class="hint" id="eigen-hint" role="status"></p>
+  <div class="load" id="weg-box" hidden><button type="button" id="weg">Dieses Haus löschen</button></div>
+  <div class="load" id="weg-frage" role="group" aria-labelledby="weg-text" hidden><span id="weg-text" style="flex:1 1 100%"></span>
+    <button type="button" id="weg-ja">Endgültig löschen</button><button type="button" id="weg-nein">Abbrechen</button></div>
+  <details class="hl" id="quick-box"><summary>Eigenes Haus in zwei Minuten anlegen <span>· oder eine Datei öffnen</span></summary><div class="hl-body">
+    <div id="quick-form"></div>
+    <div class="load" style="margin-top:16px"><input type="file" id="eigen-datei" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
+    <button type="button" id="eigen-laden">Gebäudedatei öffnen</button>
+    <span class="hint">YAML oder JSON, siehe <a href="#editor">Gebäudedatei</a>. Sie verlässt Ihr Gerät nicht.</span></div>
+  </div></details>
+  <details class="hl" id="preise"><summary>Energiepreise <span id="preise-sum"></span></summary><div class="hl-body">
+  <p class="note" style="margin:0 0 8px">Sie gelten für alle Rechnungen.</p>
+  <div class="angaben">
+    <div><label for="p-gas">Gas, ct/kWh laut Rechnung</label><input type="number" id="p-gas" min="1" max="100" step="0.1" inputmode="decimal"></div>
+    <div><label for="p-strom">Wärmepumpenstrom, ct/kWh</label><input type="number" id="p-strom" min="1" max="100" step="0.1" inputmode="decimal"></div>
+    <div><label for="k-szen">CO₂-Preis ab 2028</label><select id="k-szen"><option value="niedrig">niedrig</option><option value="mittel" selected>mittel</option><option value="hoch">hoch</option></select></div>
+  </div></div></details>
+</div></section>
+
 <section class="band" id="regler" data-seite="haus umbauen" style="padding-top:20px"><div class="wrap top">
+<div class="ctl" data-seite="umbauen">
+  <h2>Was möchten Sie ändern?</h2>
+  <div class="pre" id="presets"></div>
+  <p class="weiter"><span>Eigene Schichten statt fertiger Werte:</span><a class="knopf" href="#werkstatt">Aufbau-Werkstatt</a></p>
+  <p class="note" id="u-basis"></p>
+  <div id="sliders"></div>
+  <label class="chk"><input type="checkbox" id="wrg"> Lüftungsanlage mit 80 % Wärmerückgewinnung</label>
+</div>
 <div class="seen">
   <svg id="haus" viewBox="0 0 640 420" role="img" aria-label="Hausschnitt mit Wärmeverlusten je Bauteil"></svg>
   <div class="figs">
@@ -398,27 +441,17 @@ body.druck{background:#fff}
   <p class="note" id="abgleich" hidden></p>
   <p class="weiter" id="to-plan-box" hidden><button type="button" id="to-plan">Diese Einstellung im Fahrplan rechnen</button></p>
 </div>
-<div class="neben">
 <div data-seite="haus">
-  <h2 class="lt">Mein Haus</h2>
+  <h2 class="lt">Das Haus im Einzelnen</h2>
   <div class="liste" id="haus-liste">
   <a href="#haus-info"><b>Räume</b><small id="kz-haus-info"></small></a>
   <a href="#bauteile"><b>Bauteile</b><small id="kz-bauteile"></small></a>
   <a href="#werkstatt"><b>Aufbau-Werkstatt</b><small>Schichten tauschen, U-Wert und Tauwasser rechnen</small></a>
-  <a href="#jahr"><b>Wärme und Jahr</b><small id="kz-jahr"></small></a>
-  <a href="#angaben"><b>Angaben</b><small>Haus wählen oder anlegen, Heizung, Klima, Preise</small></a>
   <a href="#editor"><b>Gebäudedatei</b><small id="kz-editor">Die ganze Hausbeschreibung als Text</small></a>
+  <a href="#jahr"><b>Wärme und Jahr</b><small id="kz-jahr"></small></a>
   </div>
 </div>
-<div class="ctl" data-seite="umbauen">
-  <h2>Was möchten Sie ändern?</h2>
-  <div class="pre" id="presets"></div>
-  <p class="weiter"><span>Eigene Schichten statt fertiger Werte:</span><a class="knopf" href="#werkstatt">Aufbau-Werkstatt</a></p>
-  <div id="sliders"></div>
-  <label class="chk"><input type="checkbox" id="wrg"> Lüftungsanlage mit 80 % Wärmerückgewinnung</label>
-  <p class="note">Heizung, Klimajahr und Preise stehen unter <a href="#angaben">Angaben</a>.</p>
-</div>
-<div data-seite="umbauen">
+<div class="danach" data-seite="umbauen">
   <h2 class="lt">Weiter damit</h2>
   <div class="liste">
   <a href="#t-plan"><b>Reihenfolge und Kosten</b><small>Sanierungsfahrplan mit Förderung, Raum für Raum</small></a>
@@ -426,7 +459,6 @@ body.druck{background:#fff}
   <a href="#kosten-jahre"><b>Kosten über die Jahre</b><small id="kz-kosten-jahre"></small></a>
   <a href="#t-hebel"><b>Was spare ich ohne Umbau?</b><small>Kleine Hebel</small></a>
   </div>
-</div>
 </div>
 </div></section>
 
@@ -438,6 +470,10 @@ body.druck{background:#fff}
   <p class="note">Hinweise aus der Rechnung und aus Regeln, Stand Dezember 2026. Sie ersetzen keine Fachplanung und keine Rechtsberatung, und nicht jedes Problem lässt sich aus den Angaben erkennen.</p>
 </div></section>
 
+<section class="band" id="jahr-wahl" data-seite="jahr"><div class="wrap">
+  <h2>Wärme und Jahr</h2>
+  <div class="angaben"><div><label for="klima-j">Klimajahr</label><select id="klima-j" data-wahl="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select></div></div>
+</div></section>
 <div class="pair" data-seite="jahr">
 <section class="band" id="verluste"><div class="wrap">
   <h2 id="t-bars">Wohin die Wärme geht</h2>
@@ -452,34 +488,12 @@ body.druck{background:#fff}
 </div></section>
 </div>
 
-<section class="band" id="angaben" data-seite="angaben"><div class="wrap schmal">
-  <h2>Angaben</h2>
-  <div class="two" style="margin-bottom:12px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
-    <div><label for="haus-wahl">Haus</label><select id="haus-wahl"></select></div>
-    <div><label for="heizung">Heizung</label><select id="heizung"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
-    <div style="grid-column:1/-1"><label for="klima">Klimajahr</label><select id="klima"><option value="kalt">kühl (Mittelgebirge, 7,5 °C im Jahresmittel)</option><option value="mittel" selected>mittel (Deutschland, 9,3 °C)</option><option value="warm">mild (Oberrhein, 11 °C)</option></select></div>
-  </div>
-  <div class="guide" id="weiter-haus" role="status" tabindex="-1" hidden></div>
-  <div class="load" id="weg-box" hidden><button type="button" id="weg">Dieses Haus löschen</button></div>
-  <div class="load" id="weg-frage" role="group" aria-labelledby="weg-text" hidden><span id="weg-text" style="flex:1 1 100%"></span>
-    <button type="button" id="weg-ja">Endgültig löschen</button><button type="button" id="weg-nein">Abbrechen</button></div>
-  <div class="load"><input type="file" id="eigen-datei" accept=".yaml,.yml,.json,application/json,text/yaml" hidden>
-    <button type="button" id="eigen-laden">Gebäudedatei öffnen</button>
-    <span class="hint" id="eigen-hint">YAML oder JSON, siehe <a href="#editor">Gebäudedatei</a>. Sie verlässt Ihr Gerät nicht.</span></div>
-  <details class="hl" id="quick-box"><summary>Eigenes Haus in zwei Minuten anlegen</summary><div class="hl-body" id="quick-form"></div></details>
-  <h3 class="lt" style="margin-top:22px">Energiepreise</h3>
-  <p class="note" style="margin:0 0 8px">Sie gelten für alle Rechnungen.</p>
-  <div class="two" style="margin-top:8px">
-    <div><label for="p-gas">Gas, ct/kWh laut Rechnung</label><input type="number" id="p-gas" min="1" max="100" step="0.1" inputmode="decimal"></div>
-    <div><label for="p-strom">Wärmepumpenstrom, ct/kWh</label><input type="number" id="p-strom" min="1" max="100" step="0.1" inputmode="decimal"></div>
-    <div style="grid-column:1/-1"><label for="k-szen">CO₂-Preis ab 2028</label><select id="k-szen"><option value="niedrig">niedrig</option><option value="mittel" selected>mittel</option><option value="hoch">hoch</option></select></div>
-  </div>
-</div></section>
-
 <section class="band" id="heizen" data-seite="heizen"><div class="wrap">
   <h2>Heizung</h2>
   <p class="lede">Alles zur Heizung an einer Stelle: wie sie heute läuft, was eine neue bringt und das Ganze als eigenes PDF, etwa für den Heizungsbauer.</p>
-  <p class="warn" id="hu-missing" hidden>Zu diesem Haus fehlt die Gebäudedatei. Bitte öffnen Sie die YAML-Datei unter <a href="#angaben">Angaben</a> neu, dann lässt sich die Heizung rechnen.</p>
+  <p class="warn" id="hu-missing" hidden>Zu diesem Haus fehlt die Gebäudedatei. Bitte öffnen Sie die YAML-Datei unter <a href="#quick-box">Haus</a> neu, dann lässt sich die Heizung rechnen.</p>
+  <div class="angaben"><div><label for="heizung-h">Heizung heute</label><select id="heizung-h" data-wahl="heat"><option value="gas">Gaskessel (90 %)</option><option value="wp">Luft-Wärmepumpe</option></select></div>
+    <div class="knoepfe"><a class="knopf" href="#hf-box">Heizkörper und Stränge eintragen</a><a class="knopf" href="#preise">Energiepreise</a></div></div>
   <div id="hu-now"></div>
   <div class="hu-spalten">
   <div><h3 class="lt">Meine Heizung</h3><div class="liste">
@@ -526,7 +540,7 @@ body.druck{background:#fff}
   <h2>Heizkörper und Heizkreise</h2>
   <p class="conf" id="hz-conf" data-conf="Tabelle für"></p>
   <p class="lede" id="hz-lede"></p>
-  <div class="ws-btns"><button type="button" class="haupt" data-go="hb">Hydraulischen Abgleich rechnen</button><button type="button" id="hz-edit">Heizkörper und Stränge eintragen</button></div>
+  <div class="ws-btns"><button type="button" id="hz-edit">Heizkörper und Stränge eintragen</button><button type="button" class="haupt" data-go="hb">Hydraulischen Abgleich rechnen</button></div>
   <div id="hz-body">
   <div class="tbl"><table class="var" id="hz-table"></table></div>
   <p class="verdict" id="hz-text"></p>
@@ -537,10 +551,7 @@ body.druck{background:#fff}
 <section class="band" id="haus-info" data-seite="haus-info"><div class="wrap">
   <h2>Räume</h2>
   <p class="lede" id="plan-lede">Jeder Raum mit seiner Heizlast im Bestand, je Quadratmeter eingefärbt. Blau: Fenster.</p>
-  <div class="plans" id="plans"></div>
-  <div class="scale"><span id="scale-lo"></span><i></i><span id="scale-hi"></span></div>
-  <details class="hl" id="v3-box"><summary>Das Haus in 3D <span>· drehbar, nach Heizlast, U-Wert oder Temperatur gefärbt</span></summary><div class="hl-body" id="v3-body"></div></details>
-  <details class="hl" id="hl-box"><summary>Heizlast Raum für Raum <span id="hl-sum">· DIN EN 12831-1, Raumtemperaturen ändern</span></summary>
+<details class="hl" id="hl-box"><summary>Raumtemperaturen ändern, Heizlast Raum für Raum <span id="hl-sum">· DIN EN 12831-1</span></summary>
   <div class="hl-body">
     <p class="lede">Jeder Raum verliert Wärme durch seine Bauteile (Φ<sub>T</sub>) und mit der Luft (Φ<sub>V</sub>), beides proportional zum Temperaturunterschied am kältesten Auslegungstag. Die Raumtemperaturen lassen sich hier einzeln ändern; ein Klick auf eine Zeile oder einen Raum im Grundriss zeigt die Rechnung dieses Raums.</p>
     <p class="note" id="hl-missing" hidden>Diese Datei enthält die Einzelheiten der Heizlast noch nicht. Exportieren Sie das Haus mit der aktuellen Bibliothek neu (save_house) oder rechnen Sie es unter <a href="#editor">Gebäudedatei</a>.</p>
@@ -553,7 +564,10 @@ body.druck{background:#fff}
       <div class="hl-card" id="hl-card"></div>
     </div>
   </div></details>
-</div></section>
+  <div class="plans" id="plans"></div>
+  <div class="scale"><span id="scale-lo"></span><i></i><span id="scale-hi"></span></div>
+  <details class="hl" id="v3-box"><summary>Das Haus in 3D <span>· drehbar, nach Heizlast, U-Wert oder Temperatur gefärbt</span></summary><div class="hl-body" id="v3-body"></div></details>
+  </div></section>
 <section class="band" id="bauteile" data-seite="bauteile"><div class="wrap">
   <h2>Bauteile und Materialien</h2>
   <p class="lede">Die Schichten von innen (links) nach außen (rechts), maßstäblich. Wer unter „Umbauen“ einen U-Wert senkt, sieht hier, wie viel Dämmung (WLS 035) das rechnerisch braucht.</p>
@@ -565,6 +579,10 @@ body.druck{background:#fff}
   <h2>Aufbau-Werkstatt</h2>
   <p class="lede">Eine Schicht antippen, um Material und Dicke zu ändern. U-Wert, Tauwasser und Schimmelgefahr rechnen sofort mit. Beim ersten Mal lädt die Seite dafür Python (einmalig etwa 30 MB).</p>
   <div class="ws-top" style="max-width:420px"><label>Bauteil<select id="ws-c"></select></label></div>
+  <details class="hl" id="ws-lage"><summary>Lage des Bauteils <span id="ws-lage-sum"></span></summary><div class="hl-body"><div class="ws-top">
+    <label>Wärmestrom<select id="ws-hf"><option value="horizontal">horizontal (Wand)</option><option value="up">nach oben (Dach, Decke)</option><option value="down">nach unten (Boden)</option></select></label>
+    <label>Außen<select id="ws-out"><option value="air">Außenluft</option><option value="ventilated">belüftete Ebene</option><option value="unheated">unbeheizter Raum</option><option value="ground">Erdreich</option></select></label>
+  </div></div></details>
   <div class="ws-lab">
   <div class="ws-kopf" id="ws-kopf">
     <svg id="ws-bild" viewBox="0 0 640 232" role="img" aria-label="Schnitt durch das Bauteil mit Temperaturverlauf"></svg>
@@ -576,10 +594,6 @@ body.druck{background:#fff}
   <div id="ws-layers"></div>
   <p class="note" id="ws-clad" hidden></p>
   <div class="ws-btns"><button type="button" id="ws-in">+ Schicht innen</button><button type="button" id="ws-add">+ Schicht außen</button><button type="button" id="ws-addf">+ Balkenlage außen</button></div>
-  <details class="hl" id="ws-lage"><summary>Lage des Bauteils <span id="ws-lage-sum"></span></summary><div class="hl-body"><div class="ws-top">
-    <label>Wärmestrom<select id="ws-hf"><option value="horizontal">horizontal (Wand)</option><option value="up">nach oben (Dach, Decke)</option><option value="down">nach unten (Boden)</option></select></label>
-    <label>Außen<select id="ws-out"><option value="air">Außenluft</option><option value="ventilated">belüftete Ebene</option><option value="unheated">unbeheizter Raum</option><option value="ground">Erdreich</option></select></label>
-  </div></div></details>
   <div class="ws-btns"><button type="button" class="go" id="ws-apply">Ins Haus übernehmen</button></div>
   <div class="guide" id="weiter-ws" role="status" hidden></div>
   </div>
@@ -632,6 +646,7 @@ body.druck{background:#fff}
     <div><label for="k-esc">Preissteigerung, %/a</label><input type="number" id="k-esc" value="2" min="-5" max="10" step="0.5" inputmode="decimal"></div>
     <div><label for="k-jahre">Jahre</label><input type="number" id="k-jahre" value="20" min="5" max="30" step="1" inputmode="numeric"></div>
   </div>
+  <p class="note" style="margin-top:0">Preise für Gas, Strom und CO₂ stehen beim <a href="#preise">Haus</a>.</p>
   <svg id="kosten" style="max-width:820px" viewBox="0 0 640 260" role="img" aria-label="Kumulierte Kosten Bestand und Variante"></svg>
   <p class="note" id="kosten-text"></p>
   <p class="weiter"><span>Raum für Raum gerechnet:</span><button type="button" data-go="heat">Heizungen im Vergleich</button><button type="button" data-go="plan">Sanierungsfahrplan</button></p>
@@ -1975,6 +1990,8 @@ function drawConfig() {
   const d = changesOf(s), name = houseName(H[s.house]), what = d.length ? "geändert" : "Bestand", foot = `${heatingOf(s)}, Klimajahr ${CLIMATE[s.klima || "mittel"]}`;
   for (const el of document.querySelectorAll("[data-conf]")) el.innerHTML = `${el.dataset.conf}: <b>${d.length ? "Ihre Einstellung der Regler" : "Bestand"}</b>, ${esc(name)}, ${foot}.${d.length ? `<small>${esc(d.join("; "))}</small>` : ""}`;
   $("hz-conf").hidden = !H[s.house].heating;
+  $("preise-sum").textContent = `· Gas ${fmt(PRICES.gas, 1)} ct, Wärmepumpenstrom ${fmt(PRICES.wp, 1)} ct`;
+  $("u-basis").innerHTML = `Gerechnet mit ${esc(foot)}. <a href="#heizung">Ändern</a>`;
   $("mini-conf").textContent = foot;            // house and state stand in the bar at the top
   const bar = $("hier");
   bar.querySelector("b").textContent = name;
@@ -1991,8 +2008,7 @@ function render() {
   $("r-nb").hidden = !sides;
   $("s-nb").max = Math.max(sides, 1);
   $("wrg").checked = s.wrg;
-  $("heizung").value = s.heat;
-  $("klima").value = s.klima || "mittel";
+  for (const el of document.querySelectorAll("[data-wahl]")) el.value = s[el.dataset.wahl] || "mittel";
   $("haus-wahl").value = s.house;
   if (askedHouse !== s.house) { askedHouse = s.house; askDelete(false); }
   const m = model(s), k = calib(s);
@@ -2014,7 +2030,7 @@ function render() {
   $("t-bars").textContent = `Wohin die Wärme geht, bei ${fmt(H[s.house].theta_e)} °C`;
   $("wp-note").textContent = s.heat === "wp"
     ? `Jahresarbeitszahl der Wärmepumpe: ${fmt(e.jaz, 2)}. Jedes Kelvin weniger Vorlauf hebt sie. Gas wäre gleich teuer bei einer Jahresarbeitszahl von ${fmt(0.9 * price("wp") / price("gas"), 2)}.`
-    : "Mit der Wärmepumpe (unter „Angaben“ wählen) rechnet die Seite die Jahresarbeitszahl aus Vorlauf und Außentemperatur.";
+    : "Mit der Wärmepumpe (unter „Haus“ wählen) rechnet die Seite die Jahresarbeitszahl aus Vorlauf und Außentemperatur.";
   const fac = factors()[s.house];
   $("abgleich").hidden = !fac;
   if (fac) {
@@ -2061,8 +2077,14 @@ function start(saved) {
 
 for (const g of [...GROUPS, ...EXTRA]) $("s-" + g.k).addEventListener("input", e => { s[g.k] = e.target.valueAsNumber; s.preset = null; render(); });
 $("wrg").addEventListener("change", e => { s.wrg = e.target.checked; s.preset = null; render(); });
-$("heizung").addEventListener("change", e => { s.heat = e.target.value; base.heat = s.heat; render(); });
-$("klima").addEventListener("change", e => { s.klima = base.klima = e.target.value; ref = model(base); render(); });
+// heating and climate can be chosen on several pages, all of them show the same choice
+for (const el of document.querySelectorAll("[data-wahl]")) el.addEventListener("change", () => {
+  const k = el.dataset.wahl;
+  s[k] = base[k] = el.value;
+  ref = model(base);
+  render();
+  if (k === "heat") window.HL.onHeat?.();
+});
 function selectHouse(key) { const heat = H[key].start?.heat || s.heat; $("weiter-haus").hidden = $("weiter-ws").hidden = true; base = defaults(key); base.heat = heat; ref = model(base); s = {...base, preset: 0}; render(); }
 $("weg").addEventListener("click", () => {
   const n = (variants()[s.house] || []).length;

@@ -25,12 +25,12 @@ const TOPICS = [
 // ---- how to ----------------------------------------------------------------------------------------------
 {id: "start", g: "wie", t: "Erste Schritte", at: "haus", k: "anfangen einführung überblick", b: `
   <p>Das Hauslabor hat fünf Ansichten. Am Handy stehen sie unten, am Rechner links.</p>
-  <ul><li><b>Haus:</b> Kennzahlen, Warnungen und alles, was zum Haus gehört: Räume, Bauteile, Jahr, Angaben.</li>
+  <ul><li><b>Haus:</b> oben die Angaben zu Haus, Heizung, Klima und Preisen, darunter Kennzahlen und Warnungen, dann Räume, Bauteile und Jahr.</li>
   <li><b>Umbauen:</b> Regler ziehen und die Wirkung sofort sehen, dazu Werkstatt, Fahrplan, Varianten und Kosten.</li>
   <li><b>Heizung:</b> Heizkörper, Abgleich, Pumpe, Wärmepumpe und Warmwasser, auch ${L("heizung-pdf", "als eigenes PDF")}.</li>
   <li><b>Fragen:</b> Jede Frage hat eine eigene Seite. Hier rechnet die Bibliothek das Haus Raum für Raum, das dauert etwas länger.</li>
   <li><b>Bericht:</b> alles Gerechnete zum Ausdrucken.</li></ul>
-  <ol><li>Wählen Sie unter „Haus“ bei „Angaben“ ein Beispielhaus, das Ihrem ähnelt, oder ${L("eigenes-haus", "legen Sie Ihr eigenes an")}.</li>
+  <ol><li>Wählen Sie unter „Haus“ ein Beispielhaus, das Ihrem ähnelt, oder ${L("eigenes-haus", "legen Sie Ihr eigenes an")}.</li>
   <li>Klicken Sie unter „Umbauen“ auf „Neue Fenster“ oder „Rundum saniert“, oder ziehen Sie einen Regler. Heizlast, Heizwärme, Kosten und CO₂ ändern sich mit.</li>
   <li>Gefällt Ihnen eine Einstellung, ${L("varianten", "speichern Sie sie als Variante")}.</li>
   <li>Öffnen Sie dann den ${L("plan", "Sanierungsfahrplan")} oder eine der Fragen und klicken Sie auf „Rechnen“.</li></ol>
@@ -38,8 +38,8 @@ const TOPICS = [
   <p>Hinter jedem <b class="h-q">?</b> steht die Hilfe zu dieser Stelle. Das Fenster bleibt offen, während Sie weiterarbeiten.</p>`},
 {id: "eigenes-haus", g: "wie", t: "Eigenes Haus anlegen", at: "quick-box", open: ["quick-box"], k: "anbau neu baujahr öffnen laden yaml json löschen", b: `
   <p>Es gibt drei Wege. Der erste reicht für den Anfang.</p>
-  <ol><li><b>In zwei Minuten:</b> Unter „Angaben“ den Kasten „Eigenes Haus in zwei Minuten anlegen“ aufklappen, Baujahr, Länge, Tiefe und Geschosse eintragen, dann „Haus anlegen und rechnen“. U-Werte kommen pauschal aus dem Baujahr. Es entsteht ein Raum je Geschoss. Für einen Anbau das Häkchen setzen, eine Skizze zeigt seine Lage.</li>
-  <li><b>Vorhandene Datei:</b> „Gebäudedatei öffnen“ nimmt YAML und JSON.</li>
+  <ol><li><b>In zwei Minuten:</b> Unter „Haus“ den Kasten „Eigenes Haus in zwei Minuten anlegen“ aufklappen, Baujahr, Länge, Tiefe und Geschosse eintragen, dann „Haus anlegen und rechnen“. U-Werte kommen pauschal aus dem Baujahr. Es entsteht ein Raum je Geschoss. Für einen Anbau das Häkchen setzen, eine Skizze zeigt seine Lage.</li>
+  <li><b>Vorhandene Datei:</b> „Gebäudedatei öffnen“ im selben Kasten nimmt YAML und JSON.</li>
   <li><b>Raum für Raum:</b> Bei ${L("editor", "Gebäudedatei bearbeiten")} ein Beispiel laden und ändern. Das ist der Weg für Dachschrägen, einzelne Zimmer und genaue Schichten.</li></ol>
   <p>Das Haus steht danach in der Auswahl „Haus“. „Dieses Haus löschen“ erscheint nur bei eigenen Häusern und fragt noch einmal nach.</p>
   <p class="h-tip">Maße sind Außenmaße. Wie man sie aufnimmt, steht in ${NB("001", "Mein Haus erfassen")}.</p>`},
@@ -91,13 +91,13 @@ const TOPICS = [
 {id: "regler", g: "oben", t: "Regler und Kennzahlen", at: "umbauen", k: "hausschnitt u-wert luftwechsel raumtemperatur vorlauf gas wärmepumpe klimajahr preis wärmerückgewinnung co2 heizlast heizwärme", b: `
   <p>Der Hausschnitt zeigt, wie viel Wärme am kältesten Tag durch welches Bauteil geht. Je dicker der Pfeil, desto mehr.</p>
   <h4>Einstellen</h4>
-  <ul><li><b>Heizung und Klimajahr</b> stehen unter „Haus“ bei „Angaben“. Sie gelten für alle Kennzahlen, das Klimajahr auch für die Fragen.</li>
+  <ul><li><b>Heizung und Klimajahr</b> stehen ganz oben unter „Haus“. Sie gelten für alle Kennzahlen, das Klimajahr auch für die Fragen. Wer die Heizung wechselt, stellt damit auch Abgleich, Warmwasser und kleine Hebel um. Dieselbe Auswahl steht unter „Heizung“, das Klimajahr auch bei „Wärme und Jahr“.</li>
   <li><b>Knöpfe</b> wie „Dach gedämmt“ stellen mehrere Regler auf einmal. „Bestand“ führt zurück.</li>
   <li><b>U-Werte:</b> kleiner heißt besser gedämmt. Wie viele Zentimeter Dämmung das sind, steht bei den ${L("bauteile", "Bauteilen")}.</li>
   <li><b>Luftwechsel:</b> wie oft je Stunde frische Luft das Haus füllt. Mit dem Häkchen für die Lüftungsanlage holt sie 80 % der Wärme zurück.</li>
   <li><b>Vorlauf bei Normkälte:</b> zählt nur für die Wärmepumpe. Je kühler das Heizwasser, desto weniger Strom.</li>
   <li><b>Leere Nachbarhäuser:</b> erscheint nur bei Reihenhäusern. Solange nebenan geheizt wird, verliert die Trennwand keine Wärme. Fahrplan und Fragen rechnen mit dem, was in der Gebäudedatei steht (<code>to: neighbour</code>, für ein leeres Haus mit <code>b_u: 0.7</code>).</li>
-  <li><b>Preise:</b> stehen ebenfalls bei „Angaben“ und gelten überall. Beim Gas zählt der Preis von der Rechnung. Er gilt je kWh Brennwert, die Seite rechnet ihn auf den Heizwert um.</li>
+  <li><b>Preise:</b> stehen unter „Haus“ im Kasten „Energiepreise“ und gelten überall. Beim Gas zählt der Preis von der Rechnung. Er gilt je kWh Brennwert, die Seite rechnet ihn auf den Heizwert um.</li>
   <li><b>„Diese Einstellung im Fahrplan rechnen“</b> übernimmt die Regler als Maßnahmen in den ${L("plan", "Sanierungsfahrplan")}.</li></ul>
   <h4>Ablesen</h4>
   <ul><li><b>Leiste am oberen Rand:</b> Sie nennt immer das geladene Haus und ob es im Bestand gezeigt wird oder die Regler geändert sind. Antippen führt zur Hausauswahl.</li>
@@ -127,7 +127,7 @@ const TOPICS = [
   <p>„Laden“ stellt die Regler zurück, ✕ löscht die Variante. Varianten gehören zu dem Haus, das gerade gewählt ist. „Link kopieren“ verpackt die aktuelle Einstellung in einen Link, bei eigenen Häusern geht das nicht.</p>`},
 {id: "kosten", g: "oben", t: "Kosten über die Jahre", at: "k-inv", k: "amortisation investition förderung co2-preis teuerung", b: `
   <p>Lohnt sich Ihre Einstellung? Grau ist der Bestand mit Gaskessel, rot Ihre Einstellung samt Investition. Wo Rot unter Grau fällt, hat sie sich bezahlt gemacht.</p>
-  <ol><li>Unter „Umbauen“ die Regler einstellen, bei „Angaben“ Heizung und Preise für Gas, Strom und CO₂.</li><li>Investition und Förderung eintragen.</li><li>Preissteigerung und Zahl der Jahre wählen.</li></ol>
+  <ol><li>Unter „Umbauen“ die Regler einstellen, unter „Haus“ Heizung und Preise für Gas, Strom und CO₂.</li><li>Investition und Förderung eintragen.</li><li>Preissteigerung und Zahl der Jahre wählen.</li></ol>
   <p>Die Investition müssen Sie selbst eintragen, sie folgt nicht aus den Reglern. Kosten je Maßnahme schätzt der ${L("plan", "Sanierungsfahrplan")}.</p>`},
 // ---- planning tools ------------------------------------------------------------------------------------------
 {id: "planen", g: "planen", t: "So funktionieren die Fragen", at: "fragen", k: "werkzeuge python laden saniert heute", b: `
@@ -143,7 +143,7 @@ const TOPICS = [
   <li>Mit ↑ und ↓ sortieren und auf „Fahrplan rechnen“ klicken.</li>
   <li>Oder „Beste Reihenfolge suchen“: Das geht mit zwei bis sechs Maßnahmen und sortiert die Tabelle um.</li></ol>
   <p><b>Lesen:</b> Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. Die farbige Tabelle nennt den Vorlauf, den jeder Raum braucht. Der höchste Wert einer Spalte bestimmt ihn für das ganze Haus. Braucht am Ende nur ein Raum viel mehr als die anderen, steht das darüber: Dort lohnt ein größerer Heizkörper.</p>
-  <p>Gas- und Strompreis gelten überall auf der Seite, egal wo Sie sie ändern. Der CO₂-Preis steht unter „Haus“ bei „Angaben“. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
+  <p>Gas- und Strompreis gelten überall auf der Seite, egal wo Sie sie ändern. Der CO₂-Preis steht unter „Haus“ bei „Energiepreise“. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
   <p class="h-tip">Mehr in ${NB(600, "Sanierungsfahrplan")} und ${NB(610, "Wirtschaftlichkeit und Förderung")}.</p>`},
 {id: "heizung-pdf", g: "heizen", t: "Heizung als PDF", at: "heizen", k: "export drucken heizungsbauer angebot hydraulikschema strangschema ventilwerte pumpeneinstellung heizungsbericht", b: `
   <p>Nur die Heizung, ohne den Rest des Hauses, zum Beispiel für ein Angebot.</p>

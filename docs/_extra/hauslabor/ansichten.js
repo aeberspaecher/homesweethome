@@ -6,10 +6,10 @@
 const $ = id => document.getElementById(id);
 // page -> its view and its name; pages without an entry in the navigation have a way back to their view
 const PAGES = {haus: ["haus", "Haus"], umbauen: ["umbauen", "Umbauen"], heizen: ["heizen", "Heizung"], fragen: ["fragen", "Fragen"], "haus-info": ["haus", "Räume"], bauteile: ["haus", "Bauteile"],
-  werkstatt: ["haus", "Aufbau-Werkstatt"], heizflaechen: ["heizen", "Heizkörper"], jahr: ["haus", "Wärme und Jahr"], angaben: ["haus", "Angaben"],
+  werkstatt: ["haus", "Aufbau-Werkstatt"], heizflaechen: ["heizen", "Heizkörper"], jahr: ["haus", "Wärme und Jahr"],
   editor: ["haus", "Gebäudedatei"], varianten: ["umbauen", "Varianten"], "kosten-jahre": ["umbauen", "Kosten über die Jahre"]};
 const HOME = {haus: "haus", umbauen: "umbauen", heizen: "heizen", fragen: "fragen", bericht: "t-report"};
-const OLD = {regler: "umbauen", werkzeuge: "fragen", bericht: "t-report"};              // addresses of the long page
+const OLD = {angaben: "haus-wahl", regler: "umbauen", werkzeuge: "fragen", bericht: "t-report"};              // addresses of the long page
 const parts = [...document.querySelectorAll("[data-seite]")], left = {};               // left: page -> where the reader was
 let page = null, settle = () => {};
 history.scrollRestoration = "manual";
