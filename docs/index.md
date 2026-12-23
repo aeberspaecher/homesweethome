@@ -15,7 +15,7 @@
 - {doc}`architektur`: wie die Bibliothek aufgebaut ist und welche Module es gibt.
 - {doc}`api/index`: alle Module, Klassen und Funktionen.
 - [Hauslabor](https://aeberspaecher.github.io/homesweethome/hauslabor/): ein Haus im Browser durchrechnen, ein Beispielhaus oder
-  das eigene. Schieberegler zeigen sofort, was Dämmung, Lüftung und Heizung bewirken. Unter „Planen“ rechnet die Bibliothek
+  das eigene. Schieberegler zeigen sofort, was Dämmung, Lüftung und Heizung bewirken. Unter „Umbauen“ und „Fragen“ rechnet die Bibliothek
   Sanierungsfahrplan, Heizungsvergleich, hydraulischen Abgleich, Wärmepumpe mit Photovoltaik, Warmwasser, Sommerhitze,
   Behaglichkeit, Schimmel, Innendämmung, Lüftung und Keller, wertet eigene Messdaten aus und druckt einen Bericht. Dazu
   gibt es Grundrisse mit Heizlast, eine 3D-Ansicht und eine Aufbau-Werkstatt für Wände und Dächer.

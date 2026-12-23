@@ -190,15 +190,15 @@ kühl, mittel, mild) als Kalibrierung und für das Jahresdiagramm, dazu die sche
 Heizlast je Raum, die Schichtaufbauten der Hüllbauteile, die Heizkörper und der Abgleich der Heizkreise) schreibt `scripts/make_hauslabor_data.py`;
 nach Änderungen an den Beispielhäusern neu laufen lassen.
 
-Die Abschnitte stehen nach Häufigkeit der Nutzung: Regler, Planen, Heizkörper, Grundrisse und Bauteile,
-Aufbau-Werkstatt, Jahr, Varianten, Kosten über die Jahre, Gebäudedatei. Die Leiste oben bleibt beim Rollen stehen,
-am Rechner auch das Bild des Hauses mit den Kennzahlen. „Haus“ und „Mehr“ klappen in der Leiste die selteneren Abschnitte auf.
-Sie nennt auch das geladene Haus und seinen Stand („Bestand“ oder „geändert“), am Handy in einer eigenen Zeile; der Link führt zur Hausauswahl.
-Jedes Thema mit eigener Überschrift ist ein eigener Abschnitt (`section.band`) auf dunklerem Grund, der als Streifen
-dazwischen steht. Alle Abschnitte unter den Reglern lassen sich einklappen; unter der Überschrift steht dann die wichtigste
-Zahl (`brief` in `index.html`, Absatz `kz-…`). Bis 860 px Breite starten nur Regler, Hinweise und „Planen“ offen, am Rechner
-alles außer Werkstatt, Kosten und Editor. Was man selbst auf- oder zuklappt, merkt sich der Browser; Sprünge aus Leiste,
-Hinweisen, Hilfe und Adresse öffnen ihren Abschnitt nur für diesen Besuch. Farben stehen als `light-dark()` in `:root`:
+Die Seite hat vier **Ansichten**: Haus, Umbauen, Fragen und Bericht, am Handy als Leiste unten, am Rechner links. Dahinter liegen
+Seiten: je Abschnitt (`#werkstatt`, `#heizflaechen` …) und je Werkzeug (`#t-hb` …) eine. `ansichten.js` zeigt immer nur eine davon;
+`data-seite="haus umbauen"` an einem Element nennt die Seiten, auf denen es steht. Die Adresse nennt die Seite oder eine Stelle darauf
+(`#hl-box`), deshalb gehen Links, Lesezeichen, die Zurück-Taste und die Adressen der früheren langen Seite (`OLD`).
+Skripte wechseln mit `ANSICHT.open(id)`, das Ereignis `seite` meldet jeden Wechsel (die Werkstatt rechnet erst dann). Eine neue Seite braucht einen Eintrag in `PAGES` und einen Link aus einer Ansicht (getestet).
+Die Zeilen unter „Mein Haus“ und „Weiter damit“ zeigen die wichtigste Zahl ihrer Seite (`brief` in `index.html`, `kz-…`).
+Der Streifen oben führt zurück zur Ansicht und nennt das geladene Haus und seinen Stand („Bestand“ oder „geändert“); der Link führt zur
+Hausauswahl unter „Angaben“. Die Aufbau-Werkstatt ist aus Haus, Umbauen und Fragen direkt verlinkt.
+Die Fragen und Überschriften der Werkzeuge stehen in `QUESTION` in `werkzeuge.js`, die Gruppen in `hilfe.js`. Farben stehen als `light-dark()` in `:root`:
 Neue Zeichnungen nehmen diese Variablen, damit sie auch im dunklen Theme lesbar sind.
 Ein Knopf oder Link mit `data-go="hb"` öffnet von überall das Werkzeug mit diesem Schlüssel, die Adresse `#t-hb` tut dasselbe.
 
@@ -220,7 +220,7 @@ erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutze
 Eigene Häuser liegen nur im `localStorage` des Browsers (`hauslabor-eigen`), Varianten, Raumtemperaturen und der
 Abgleichfaktor je Haus in weiteren Einträgen unter demselben Schlüssel. „Dieses Haus löschen“ räumt sie alle ab
 (`deleteOwn`); wer je Haus etwas Neues speichert, nimmt den Eintrag dort in die Liste auf. So stehen auch die Angaben
-unter „Planen“ je Haus in `hauslabor-werkzeuge` (`keep` und `recall` in `werkzeuge.js`, jedes Feld mit einer `id` ist dabei).
+der Werkzeuge je Haus in `hauslabor-werkzeuge` (`keep` und `recall` in `werkzeuge.js`, jedes Feld mit einer `id` ist dabei).
 
 Energiepreise gibt es nur einmal (`PRICES` in `index.html`, gespeichert in `hauslabor-preise`): Gas wie auf der Rechnung,
 also je kWh Brennwert, Strom für die Wärmepumpe und Haushaltsstrom. Startwerte für Gas und Wärmepumpenstrom sind die aus
@@ -257,7 +257,7 @@ Außenkanten ohne Bauteil und Bauteile ohne Außenkante, meist eine falsche Himm
 Dieselben Flächen zeichnet `plotting.plot_building_3d` als Explosionsansicht für Notebooks und Büchlein, mit den Farben
 von `plot_floor_plans`; verdeckte Flächen entfernt ein Tiefenpuffer in NumPy.
 
-Der Abschnitt „Planen“ (`werkzeuge.js`) stellt der Gebäudedatei Planungsfragen. Er ruft
+Die Werkzeuge (`werkzeuge.js`) stellen der Gebäudedatei Planungsfragen. Sie rufen
 `browser.tool` auf, das die Funktionen von `homesweethome.planning` anbietet; die Datei selbst
 fragt nur ab und zeichnet. Die Werkzeuge sind nach Fragen gruppiert (Sanieren, Heizen, Sommer und
 Behaglichkeit, Feuchte und Lüften, Prüfen und Messen, Bericht). Ein neues Werkzeug bekommt eine Zeile in `LIST`

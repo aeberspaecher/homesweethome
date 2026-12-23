@@ -51,9 +51,9 @@ function close() {
   from = null;
 }
 function go() {
-  const t = get(now), el = $(t.at || "t-" + t.tool), sec = el.closest("section.band");
-  if (sec && sec._open) sec._open();
-  if (t.tool) window.HL.openTool(t.tool); else window.HL.showGroup(t.g);
+  const t = get(now), el = $(t.at || "t-" + t.tool);
+  if (t.tool) window.HL.openTool(t.tool); else window.ANSICHT.open(t.at);
+  const sec = el.closest("section.band");
   for (const id of t.open || []) $(id).open = true;
   if (matchMedia("(max-width:859px)").matches) size(true);        // the sheet would hide the place
   const seen = el.getClientRects().length ? el : $("tools-missing").getClientRects().length && t.tool ? $("tools-missing") : sec;
@@ -86,11 +86,12 @@ function button(id) {
   return b;
 }
 const heading = text => [...document.querySelectorAll("main h2")].find(h => h.textContent.trim() === text);
-// beside the headings of the sections, which the page folds, and inside those of the tools
-for (const [h, id] of [[$("j-title"), "jahr"], [heading("Kosten über die Jahre"), "kosten"], [heading("Planen"), "planen"], [heading("Grundrisse"), "grundrisse"],
+// beside the headings of the sections and inside those of the tools
+for (const [h, id] of [[$("j-title"), "jahr"], [heading("Kosten über die Jahre"), "kosten"], [heading("Was möchten Sie wissen?"), "planen"], [heading("Räume"), "grundrisse"],
   [heading("Heizkörper und Heizkreise"), "heizflaechen"], [heading("Aufbau-Werkstatt"), "werkstatt"], [heading("Varianten vergleichen"), "varianten"], [heading("Gebäudedatei bearbeiten"), "editor"],
-  [heading("Bauteile und Materialien"), "bauteile"], [heading("Heizwärme je Monat"), "verluste"]]) if (h) {
-  h.style.flex = "0 1 auto"; h.after(button(id));
+  [heading("Bauteile und Materialien"), "bauteile"], [heading("Heizwärme je Monat"), "verluste"], [heading("Was möchten Sie ändern?"), "regler"], [$("hw-title"), "hinweise"]]) if (h) {
+  const row = document.createElement("div");
+  row.className = "titel"; h.replaceWith(row); row.append(h, button(id));
 }
 for (const p of document.querySelectorAll("#panels > .tool")) { const id = p.id.slice(2); if (get(id)) p.querySelector("h3").append(button(id)); }
 // at the top of forms that unfold
@@ -104,7 +105,6 @@ line($("hf-body"), [["heizkoerper", "Hilfe zum Formular"], ["bypass", "Heizkörp
 line($("quick-form"), [["eigenes-haus", "Drei Wege zum eigenen Haus"]]);
 line($("v3-body"), [["dreid", "Hilfe zur 3D-Ansicht"]]);
 line($("hl-box").querySelector(".hl-body"), [["heizlast", "Hilfe zur Heizlast"]]);
-document.querySelector(".top .ctl").prepend(Object.assign(document.createElement("div"), {className: "h-line", innerHTML: `<button type="button" class="h-link" data-hilfe="regler">? Regler und Kennzahlen</button>`}));
 
 const fromHash = () => { const m = /^#hilfe(?:=([\w-]+))?$/.exec(location.hash); if (m) { open(m[1] || ""); if (get(now)?.at || get(now)?.tool) go(); } };
 addEventListener("hashchange", fromHash);

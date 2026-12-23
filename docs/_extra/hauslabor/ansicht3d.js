@@ -129,7 +129,7 @@ function build() {
   scene = {faces, clear, solid, glass, lines, floor, pal, mid: [0, 0, (z0 + z1) / 2], R: Math.hypot(X, Y, (z1 - z0) / 2),
            labels: m.labels.map(l => ({...l, q: put(l.p, l.level)})), dirty: true};
   $("v3-lo").textContent = pal.text[0]; $("v3-hi").textContent = pal.text[1]; $("v3-bar").style.background = pal.css;
-  $("v3-key").textContent = mode === "u" ? "U-Werte wie oben eingestellt, Schieberegler und Werkstatt eingerechnet. Grau: ohne U-Wert."
+  $("v3-key").textContent = mode === "u" ? "U-Werte wie unter „Umbauen“ eingestellt, Schieberegler und Werkstatt eingerechnet. Grau: ohne U-Wert."
     : mode === "load" ? "Heizlast je Quadratmeter Raumfläche im Bestand, wie im Grundriss. Blau: Fenster, braun: Türen, grau: unbeheizt."
     : "Raumtemperatur für die Heizlast; bei unbeheizten Räumen stellt sie sich ein. Weiß: Fenster, braun: Türen.";
 }
@@ -322,7 +322,7 @@ function update() {
   if (!ok) {
     scene = null;
     $("v3-note").textContent = m ? "Dieser Browser zeigt keine 3D-Grafik (WebGL fehlt oder ist abgeschaltet)."
-      : "Zu diesem Haus fehlt das 3D-Modell, weil es mit einer älteren Fassung gerechnet wurde. Öffnen Sie die Gebäudedatei noch einmal oder rechnen Sie das Haus im Editor unten neu.";
+      : "Zu diesem Haus fehlt das 3D-Modell, weil es mit einer älteren Fassung gerechnet wurde. Öffnen Sie die Gebäudedatei noch einmal oder rechnen Sie das Haus unter „Gebäudedatei“ neu.";
     return;
   }
   if (fresh) { sel = picked = null; view = {...HOME}; $("v3-lift").value = 0; }
@@ -337,8 +337,6 @@ function update() {
   redraw();
 }
 box.addEventListener("toggle", update);
-$("jump-3d").addEventListener("click", () => { box.open = true; });
-if (location.hash === "#v3-box") box.open = true;
 window.HL.on3d = update;
 update();
 })();

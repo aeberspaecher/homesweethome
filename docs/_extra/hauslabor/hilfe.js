@@ -1,7 +1,7 @@
 // Help of the Hauslabor: the only copy of the texts. The page shows them in a window beside the forms
 // (hilfefenster.js), hilfe.html shows all of them for reading in a tab of its own. A topic has an id, a
 // group, a title, search words that are not in the text, the place on the page it belongs to
-// (at: id of an element, tool: a tool under "Planen", open: ids of <details> to unfold) and its text.
+// (at: id of an element, tool: a tool with a page of its own, open: ids of <details> to unfold) and its text.
 // The group of a tool topic is also its group under "Planen": this is the only place that names it.
 window.HILFE = (() => {
 "use strict";
@@ -20,21 +20,26 @@ const TOOL_GROUPS = [["sanieren", "Sanieren", "Was lohnt sich am Haus, und in we
   ["feuchte", "Feuchte und Lüften", "Bleibt es trocken, oder droht Schimmel?"],
   ["messen", "Prüfen und Messen", "Wie gut passt die Rechnung zu Ihrem Haus?"],
   ["bericht", "Bericht", "Alles Gerechnete zum Ausdrucken."]];
-const GROUPS = [["wie", "Wie geht das?"], ["oben", "Oben: Haus und Regler"], ["planen", "Planen"], ...TOOL_GROUPS.map(([k, t]) => [k, "Planen: " + t]), ["haus", "Grundrisse, Bauteile, Heizkörper"], ["selbst", "Selbst eingeben"], ["rest", "Nachschlagen"]];
+const GROUPS = [["wie", "Wie geht das?"], ["oben", "Haus und Umbauen"], ["planen", "Fragen"], ...TOOL_GROUPS.map(([k, t]) => [k, {sanieren: "Umbauen: Fahrplan und kleine Hebel", bericht: "Bericht"}[k] || "Fragen: " + t]), ["haus", "Räume, Bauteile, Heizkörper"], ["selbst", "Selbst eingeben"], ["rest", "Nachschlagen"]];
 const TOPICS = [
 // ---- how to ----------------------------------------------------------------------------------------------
-{id: "start", g: "wie", t: "Erste Schritte", at: "haus-wahl", k: "anfangen einführung überblick", b: `
-  <p>Die Seite hat zwei Teile. Oben drehen Sie an Reglern und sehen die Wirkung sofort. Unter „Planen“ rechnet die Bibliothek das ganze Haus Raum für Raum, das dauert etwas länger.</p>
-  <ol><li>Wählen Sie bei „Haus“ ein Beispielhaus, das Ihrem ähnelt, oder ${L("eigenes-haus", "legen Sie Ihr eigenes an")}.</li>
-  <li>Klicken Sie auf „Neue Fenster“ oder „Rundum saniert“, oder ziehen Sie einen Regler. Heizlast, Heizwärme, Kosten und CO₂ ändern sich mit.</li>
+{id: "start", g: "wie", t: "Erste Schritte", at: "haus", k: "anfangen einführung überblick", b: `
+  <p>Das Hauslabor hat vier Ansichten. Am Handy stehen sie unten, am Rechner links.</p>
+  <ul><li><b>Haus:</b> Kennzahlen, Warnungen und alles, was zum Haus gehört: Räume, Bauteile, Heizkörper, Jahr, Angaben.</li>
+  <li><b>Umbauen:</b> Regler ziehen und die Wirkung sofort sehen, dazu Werkstatt, Fahrplan, Varianten und Kosten.</li>
+  <li><b>Fragen:</b> Jede Frage hat eine eigene Seite. Hier rechnet die Bibliothek das Haus Raum für Raum, das dauert etwas länger.</li>
+  <li><b>Bericht:</b> alles Gerechnete zum Ausdrucken.</li></ul>
+  <ol><li>Wählen Sie unter „Haus“ bei „Angaben“ ein Beispielhaus, das Ihrem ähnelt, oder ${L("eigenes-haus", "legen Sie Ihr eigenes an")}.</li>
+  <li>Klicken Sie unter „Umbauen“ auf „Neue Fenster“ oder „Rundum saniert“, oder ziehen Sie einen Regler. Heizlast, Heizwärme, Kosten und CO₂ ändern sich mit.</li>
   <li>Gefällt Ihnen eine Einstellung, ${L("varianten", "speichern Sie sie als Variante")}.</li>
-  <li>Öffnen Sie dann unter „Planen“ ein Werkzeug, zum Beispiel den ${L("plan", "Sanierungsfahrplan")}, und klicken Sie auf „Rechnen“.</li></ol>
+  <li>Öffnen Sie dann den ${L("plan", "Sanierungsfahrplan")} oder eine der Fragen und klicken Sie auf „Rechnen“.</li></ol>
+  <p>Oben steht immer das geladene Haus, daneben führt ‹ zurück zur Ansicht. Die Zurück-Taste des Browsers geht auch.</p>
   <p>Hinter jedem <b class="h-q">?</b> steht die Hilfe zu dieser Stelle. Das Fenster bleibt offen, während Sie weiterarbeiten.</p>`},
 {id: "eigenes-haus", g: "wie", t: "Eigenes Haus anlegen", at: "quick-box", open: ["quick-box"], k: "anbau neu baujahr öffnen laden yaml json löschen", b: `
   <p>Es gibt drei Wege. Der erste reicht für den Anfang.</p>
-  <ol><li><b>In zwei Minuten:</b> „Eigenes Haus in zwei Minuten anlegen“ aufklappen, Baujahr, Länge, Tiefe und Geschosse eintragen, dann „Haus anlegen und rechnen“. U-Werte kommen pauschal aus dem Baujahr. Es entsteht ein Raum je Geschoss. Für einen Anbau das Häkchen setzen, eine Skizze zeigt seine Lage.</li>
+  <ol><li><b>In zwei Minuten:</b> Unter „Angaben“ den Kasten „Eigenes Haus in zwei Minuten anlegen“ aufklappen, Baujahr, Länge, Tiefe und Geschosse eintragen, dann „Haus anlegen und rechnen“. U-Werte kommen pauschal aus dem Baujahr. Es entsteht ein Raum je Geschoss. Für einen Anbau das Häkchen setzen, eine Skizze zeigt seine Lage.</li>
   <li><b>Vorhandene Datei:</b> „Gebäudedatei öffnen“ nimmt YAML und JSON.</li>
-  <li><b>Raum für Raum:</b> Unten bei ${L("editor", "Gebäudedatei bearbeiten")} ein Beispiel laden und ändern. Das ist der Weg für Dachschrägen, einzelne Zimmer und genaue Schichten.</li></ol>
+  <li><b>Raum für Raum:</b> Bei ${L("editor", "Gebäudedatei bearbeiten")} ein Beispiel laden und ändern. Das ist der Weg für Dachschrägen, einzelne Zimmer und genaue Schichten.</li></ol>
   <p>Das Haus steht danach in der Auswahl „Haus“. „Dieses Haus löschen“ erscheint nur bei eigenen Häusern und fragt noch einmal nach.</p>
   <p class="h-tip">Maße sind Außenmaße. Wie man sie aufnimmt, steht in ${NB("001", "Mein Haus erfassen")}.</p>`},
 {id: "bypass", g: "wie", t: "Heizkörper an den Bypass eines Hahnblocks hängen", tool: "hb", at: "hf-box", open: ["hf-box"], k: "heizkreis einrohr einrohrventil steigleitung obergeschoss kreislauf anhängen verbinden", b: `
@@ -42,7 +47,7 @@ const TOPICS = [
   <p><b>Das Wichtigste:</b> Im Formular ist die Reihenfolge das Rohr. Alles, was im selben Strang <em>nach</em> dem Hahnblock steht, hängt an seinem Bypass. In der Skizze kann man nichts anklicken oder ziehen, sie zeichnet nur mit.</p>
   <img class="h-schema" src="schema_hahnblock.svg" alt="Hydraulikschema: Im 1. Obergeschoss sitzt ein Heizkörper am Hahnblock, der Bypass speist zwei Heizkörper im 2. Obergeschoss">
   <p>Beispiel: Ein Heizkörper im 1. Obergeschoss sitzt am Hahnblock, der Bypass speist das 2. Obergeschoss.</p>
-  <ol><li>Unter „Planen“ bei „Heizen“ das Werkzeug „Hydraulischer Abgleich“ wählen und „Heizkörper und Stränge eintragen“ aufklappen.</li>
+  <ol><li>Unter „Fragen“ bei „Heizen“ die Frage „Bekommt jeder Heizkörper genug Wasser?“ öffnen und „Heizkörper und Stränge eintragen“ aufklappen.</li>
   <li>Stehen die Heizkörper schon in einem anderen Strang, dort mit ✕ löschen. Sonst zählen sie doppelt.</li>
   <li>Im Heizkreis der Heizkörper auf „Weiteren Strang anlegen“ klicken und ihm einen Namen geben, etwa „Hahnblock und 2. OG“.</li>
   <li>In der ersten Zeile den Raum im 1. OG wählen und „Anschluss“ auf „Hahnblock“ stellen. „Anteil Heizkörper“ und „kvs Hahnblock“ stehen im Datenblatt, voreingestellt sind übliche Werte.</li>
@@ -77,28 +82,28 @@ const TOPICS = [
   <p class="h-tip">Ein Raum darf mehrere Heizkörper haben, dann hat er mehrere Zeilen. Mehr dazu in ${NB(402, "Heizkörper und Heizkreise im Haus")}.</p>`},
 {id: "speichern", g: "wie", t: "Speichern, sichern, weitergeben", at: "editor", k: "daten datenschutz backup export gerät handy browser privat link pdf", b: `
   <p>Alles bleibt in diesem Browser auf diesem Gerät. Niemand sonst sieht Ihr Haus. Auf einem anderen Gerät ist es deshalb auch nicht da, und wer die Browserdaten löscht, löscht das Haus mit.</p>
-  <ul><li><b>Haus sichern oder mitnehmen:</b> unten bei „Gebäudedatei bearbeiten“ auf „YAML herunterladen“ klicken. Am anderen Gerät mit „Gebäudedatei öffnen“ laden.</li>
-  <li><b>Varianten, eigene Raumtemperaturen, die Angaben unter „Planen“ und der Abgleich mit dem Verbrauch</b> stehen nicht in der Datei.</li>
+  <ul><li><b>Haus sichern oder mitnehmen:</b> unter „Haus“ bei „Gebäudedatei“ auf „YAML herunterladen“ klicken. Am anderen Gerät mit „Gebäudedatei öffnen“ laden.</li>
+  <li><b>Varianten, eigene Raumtemperaturen, die Angaben in den Formularen und der Abgleich mit dem Verbrauch</b> stehen nicht in der Datei.</li>
   <li><b>Einstellung verschicken:</b> „Link kopieren“ bei den Varianten. Das geht nur mit Beispielhäusern.</li>
   <li><b>Ergebnisse als PDF:</b> der ${L("report", "Bericht")}.</li></ul>`},
 // ---- top ---------------------------------------------------------------------------------------------------
-{id: "regler", g: "oben", t: "Regler und Kennzahlen", at: "haus-wahl", k: "hausschnitt u-wert luftwechsel raumtemperatur vorlauf gas wärmepumpe klimajahr preis wärmerückgewinnung co2 heizlast heizwärme", b: `
+{id: "regler", g: "oben", t: "Regler und Kennzahlen", at: "umbauen", k: "hausschnitt u-wert luftwechsel raumtemperatur vorlauf gas wärmepumpe klimajahr preis wärmerückgewinnung co2 heizlast heizwärme", b: `
   <p>Der Hausschnitt zeigt, wie viel Wärme am kältesten Tag durch welches Bauteil geht. Je dicker der Pfeil, desto mehr.</p>
   <h4>Einstellen</h4>
-  <ul><li><b>Heizung und Klimajahr</b> gelten für alle Zahlen oben. Das Klimajahr gilt auch unter „Planen“.</li>
+  <ul><li><b>Heizung und Klimajahr</b> stehen unter „Haus“ bei „Angaben“. Sie gelten für alle Kennzahlen, das Klimajahr auch für die Fragen.</li>
   <li><b>Knöpfe</b> wie „Dach gedämmt“ stellen mehrere Regler auf einmal. „Bestand“ führt zurück.</li>
   <li><b>U-Werte:</b> kleiner heißt besser gedämmt. Wie viele Zentimeter Dämmung das sind, steht bei den ${L("bauteile", "Bauteilen")}.</li>
   <li><b>Luftwechsel:</b> wie oft je Stunde frische Luft das Haus füllt. Mit dem Häkchen für die Lüftungsanlage holt sie 80 % der Wärme zurück.</li>
   <li><b>Vorlauf bei Normkälte:</b> zählt nur für die Wärmepumpe. Je kühler das Heizwasser, desto weniger Strom.</li>
-  <li><b>Leere Nachbarhäuser:</b> erscheint nur bei Reihenhäusern. Solange nebenan geheizt wird, verliert die Trennwand keine Wärme. Die Werkzeuge unter „Planen“ rechnen mit dem, was in der Gebäudedatei steht (<code>to: neighbour</code>, für ein leeres Haus mit <code>b_u: 0.7</code>).</li>
-  <li><b>Preise:</b> gelten auf der ganzen Seite. Beim Gas zählt der Preis von der Rechnung. Er gilt je kWh Brennwert, die Seite rechnet ihn auf den Heizwert um.</li>
+  <li><b>Leere Nachbarhäuser:</b> erscheint nur bei Reihenhäusern. Solange nebenan geheizt wird, verliert die Trennwand keine Wärme. Fahrplan und Fragen rechnen mit dem, was in der Gebäudedatei steht (<code>to: neighbour</code>, für ein leeres Haus mit <code>b_u: 0.7</code>).</li>
+  <li><b>Preise:</b> stehen ebenfalls bei „Angaben“ und gelten überall. Beim Gas zählt der Preis von der Rechnung. Er gilt je kWh Brennwert, die Seite rechnet ihn auf den Heizwert um.</li>
   <li><b>„Diese Einstellung im Fahrplan rechnen“</b> übernimmt die Regler als Maßnahmen in den ${L("plan", "Sanierungsfahrplan")}.</li></ul>
   <h4>Ablesen</h4>
   <ul><li><b>Leiste am oberen Rand:</b> Sie nennt immer das geladene Haus und ob es im Bestand gezeigt wird oder die Regler geändert sind. Antippen führt zur Hausauswahl.</li>
   <li><b>Heizlast:</b> Leistung am kältesten Tag, danach richtet sich die Größe der Heizung.</li>
   <li><b>Heizwärme:</b> was die Räume in einem Jahr brauchen, ohne Warmwasser.</li>
   <li><b>Energiekosten und CO₂:</b> mit Warmwasser. Darunter steht der Unterschied zum Bestand.</li></ul>
-  <p class="h-tip">Die Regler ändern nichts an den Werkzeugen unter „Planen“. Dort zählt die Gebäudedatei.</p>`},
+  <p class="h-tip">Die Regler ändern nichts an Fahrplan und Fragen. Dort zählt die Gebäudedatei.</p>`},
 {id: "hinweise", g: "oben", t: "Warnungen und Hinweise", at: "hw-title", k: "warnung schimmel asbest förderung gesetz pflicht denkmal balkenkopf fehler achtung problem", b: `
   <p>Das Hauslabor prüft das Haus und Ihre Einstellung auf typische Fallen beim Sanieren. Die Liste ändert sich mit jedem Regler. Ein Klick auf eine Zeile zeigt, was das Problem ist und was Sie tun können.</p>
   <ul><li><b>Achtung:</b> Es droht ein Schaden, oder ein Raum wird nicht warm.</li>
@@ -108,7 +113,7 @@ const TOPICS = [
   <p class="h-tip">Mit <code>year: 1965</code> in der ${L("editor", "Gebäudedatei")} kennt die Prüfung das Baujahr und kann vor Asbest warnen. „Eigenes Haus anlegen“ trägt es selbst ein. Keine Liste ist vollständig, sie ersetzt keine Fachplanung.</p>`},
 {id: "verluste", g: "oben", t: "Wohin die Wärme geht, Heizwärme je Monat", at: "t-bars", k: "balken transmission lüftung monat", b: `
   <p>Links steht für jedes Bauteil, wie viel Wärme es am kältesten Tag verliert, das größte zuerst. Dort lohnt sich der erste Blick. Rechts steht die Heizwärme je Monat in MWh.</p>
-  <p>Beides folgt den Reglern oben. Mit der Wärmepumpe steht unter den Monaten auch die Jahresarbeitszahl und ab welcher Arbeitszahl Strom so teuer ist wie Gas.</p>`},
+  <p>Beides folgt den Reglern unter „Umbauen“. Mit der Wärmepumpe steht unter den Monaten auch die Jahresarbeitszahl und ab welcher Arbeitszahl Strom so teuer ist wie Gas.</p>`},
 {id: "jahr", g: "oben", t: "Das Jahr in Stunden und Behaglichkeit", at: "j-title", k: "simulation temperatur sommer behaglichkeitsfeld feuchte überhitzung", b: `
   <p>Hier ist das Haus Stunde für Stunde durch ein Jahr gerechnet, und zwar im Bestand.</p>
   <ul><li><b>Oben:</b> Heizwärme je Tag. Grau ist der Bestand, die rote Linie Ihre Einstellung.</li>
@@ -117,19 +122,19 @@ const TOPICS = [
   <li><b>„Behaglichkeit aus Temperatur und Feuchte“</b> aufklappen: Je dunkler ein Kästchen, desto mehr Stunden. Im grünen Feld fühlen sich die meisten wohl. Hintergrund in ${NB(340, "Thermische Behaglichkeit")}.</li></ul>
   <p class="h-tip">Was Sonnenschutz und Nachtlüftung bringen, rechnet ${L("summer", "Sommerhitze")}. Jeden Raum einzeln zeigt ${L("comfort", "Behaglichkeit nach Raum und Zeit")}.</p>`},
 {id: "varianten", g: "oben", t: "Varianten vergleichen", at: "v-name", k: "speichern laden link teilen", b: `
-  <ol><li>Oben die Regler einstellen.</li><li>Einen Namen eintippen und auf „Einstellung speichern“ klicken.</li><li>Nächste Einstellung wählen und wieder speichern. Die Tabelle stellt alle nebeneinander.</li></ol>
+  <ol><li>Unter „Umbauen“ die Regler einstellen.</li><li>Einen Namen eintippen und auf „Einstellung speichern“ klicken.</li><li>Nächste Einstellung wählen und wieder speichern. Die Tabelle stellt alle nebeneinander.</li></ol>
   <p>„Laden“ stellt die Regler zurück, ✕ löscht die Variante. Varianten gehören zu dem Haus, das gerade gewählt ist. „Link kopieren“ verpackt die aktuelle Einstellung in einen Link, bei eigenen Häusern geht das nicht.</p>`},
 {id: "kosten", g: "oben", t: "Kosten über die Jahre", at: "k-inv", k: "amortisation investition förderung co2-preis teuerung", b: `
   <p>Lohnt sich Ihre Einstellung? Grau ist der Bestand mit Gaskessel, rot Ihre Einstellung samt Investition. Wo Rot unter Grau fällt, hat sie sich bezahlt gemacht.</p>
-  <ol><li>Oben Regler und Heizung einstellen, auch die Preise für Gas, Strom und CO₂.</li><li>Investition und Förderung eintragen.</li><li>Preissteigerung und Zahl der Jahre wählen.</li></ol>
+  <ol><li>Unter „Umbauen“ die Regler einstellen, bei „Angaben“ Heizung und Preise für Gas, Strom und CO₂.</li><li>Investition und Förderung eintragen.</li><li>Preissteigerung und Zahl der Jahre wählen.</li></ol>
   <p>Die Investition müssen Sie selbst eintragen, sie folgt nicht aus den Reglern. Kosten je Maßnahme schätzt der ${L("plan", "Sanierungsfahrplan")}.</p>`},
 // ---- planning tools ------------------------------------------------------------------------------------------
-{id: "planen", g: "planen", t: "So funktioniert „Planen“", at: "werkzeuge", k: "werkzeuge python laden saniert heute", b: `
-  <p>Oben wählen Sie, worum es geht, darunter das Werkzeug. Angaben prüfen, dann den Knopf darunter drücken. Beim ersten Mal lädt die Seite Python, etwa 30 MB. Am Handy also besser im WLAN.</p>
+{id: "planen", g: "planen", t: "So funktionieren die Fragen", at: "fragen", k: "werkzeuge python laden saniert heute", b: `
+  <p>Frage antippen oder oben danach suchen. Angaben prüfen, dann den Knopf darunter drücken. Beim ersten Mal lädt die Seite Python, etwa 30 MB. Am Handy also besser im WLAN.</p>
   <ul><li><b>Gerechnet wird:</b> „Haus heute“ oder „Haus nach den Maßnahmen“. Die Zeile mit dem blauen Strich nennt Haus, Maßnahmen und Klimajahr und was hier nicht mitzählt. Über jedem Ergebnis und im Bericht steht dieselbe Zeile noch einmal, so wie sie beim Rechnen galt. Mit den Maßnahmen sind die Häkchen im ${L("plan", "Sanierungsfahrplan")} gemeint. So sehen Sie etwa, welche Wärmepumpe nach der Sanierung passt.</li>
   <li>Ändern Sie eine Angabe, bleibt das alte Ergebnis blass stehen, bis Sie neu rechnen.</li>
   <li>Ihre Angaben bleiben für jedes Haus in diesem Browser gespeichert, auch nach dem Neuladen. Die Ergebnisse rechnen Sie dann neu.</li>
-  <li>Es zählt die Gebäudedatei, nicht die Regler. „Diese Einstellung im Fahrplan rechnen“ unter den Kennzahlen macht aus den Reglern und aus Bauteilen der Aufbau-Werkstatt Maßnahmen. Wählen Sie dann „nach den Maßnahmen“, rechnen auch die anderen Werkzeuge damit.</li></ul>`},
+  <li>Es zählt die Gebäudedatei, nicht die Regler. „Diese Einstellung im Fahrplan rechnen“ unter „Umbauen“ macht aus den Reglern und aus Bauteilen der Aufbau-Werkstatt Maßnahmen. Wählen Sie dann „nach den Maßnahmen“, rechnen auch die anderen Werkzeuge damit.</li></ul>`},
 {id: "plan", g: "sanieren", t: "Sanierungsfahrplan", tool: "plan", k: "maßnahmen reihenfolge förderung isfp beg kfw kosten", b: `
   <p>Welche Maßnahme bringt was, was kostet sie, und in welcher Reihenfolge?</p>
   <ol><li>Maßnahmen anhaken, Zielwerte und Kosten prüfen. Die Kosten sind grobe Annahmen, Angebote sind besser.</li>
@@ -137,7 +142,7 @@ const TOPICS = [
   <li>Mit ↑ und ↓ sortieren und auf „Fahrplan rechnen“ klicken.</li>
   <li>Oder „Beste Reihenfolge suchen“: Das geht mit zwei bis sechs Maßnahmen und sortiert die Tabelle um.</li></ol>
   <p><b>Lesen:</b> Jede Zeile zeigt das Haus, nachdem auch dieser Schritt erledigt ist. Die farbige Tabelle nennt den Vorlauf, den jeder Raum braucht. Der höchste Wert einer Spalte bestimmt ihn für das ganze Haus. Braucht am Ende nur ein Raum viel mehr als die anderen, steht das darüber: Dort lohnt ein größerer Heizkörper.</p>
-  <p>Gas- und Strompreis gelten überall auf der Seite, egal wo Sie sie ändern. Der CO₂-Preis kommt von oben. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
+  <p>Gas- und Strompreis gelten überall auf der Seite, egal wo Sie sie ändern. Der CO₂-Preis steht unter „Haus“ bei „Angaben“. „Mit iSFP“ heißt, dass ein geförderter individueller Sanierungsfahrplan vorliegt.</p>
   <p class="h-tip">Mehr in ${NB(600, "Sanierungsfahrplan")} und ${NB(610, "Wirtschaftlichkeit und Förderung")}.</p>`},
 {id: "heat", g: "heizen", t: "Heizungen im Vergleich", tool: "heat", k: "gaskessel wärmepumpe hybrid pellets fernwärme heizungstausch kfw 458 förderung biotreppe co2-preis amortisation lohnt", b: `
   <p>Der alte Kessel muss raus. Was kostet welche neue Heizung in Ihrem Haus über die Jahre, und wie viel CO₂ verursacht sie?</p>
@@ -178,7 +183,7 @@ const TOPICS = [
   <ol><li>Zuerst die ${L("heizkoerper", "Heizkörper und Stränge eintragen")}. Ohne sie rechnet das Werkzeug mit einem Vorschlag, und dann sagt die Liste wenig über Ihr Haus.</li>
   <li>„Auslegung suchen“ klicken. Die Felder dürfen bleiben, wie sie sind. Wer schon ein Gerät im Blick hat, wählt es bei „Gerät“ aus; den Vergleich dazu macht ${L("wpv", "Wärmepumpen vergleichen")}.</li>
   <li>In der Liste einen Umbau ansehen. Darunter steht, was zu tun ist, Raum für Raum.</li>
-  <li>„Als eigenes Haus übernehmen“ legt ein neues Haus mit dem Umbau an, etwa „Mein Haus, WP 55 °C“. Es ist sofort oben ausgewählt und in diesem Browser gespeichert, das bisherige Haus bleibt. Ein Kasten nennt den nächsten Schritt: ${L("hb", "Hydraulischer Abgleich")} rechnet Ventile und Pumpe dazu.</li></ol>
+  <li>„Als eigenes Haus übernehmen“ legt ein neues Haus mit dem Umbau an, etwa „Mein Haus, WP 55 °C“. Es ist sofort ausgewählt und in diesem Browser gespeichert, das bisherige Haus bleibt. Ein Kasten nennt den nächsten Schritt: ${L("hb", "Hydraulischer Abgleich")} rechnet Ventile und Pumpe dazu.</li></ol>
   <h4>So wird gesucht</h4>
   <ul><li><b>Heizkörper:</b> Für jeden Vorlauf bekommt jeder Raum den billigsten Eingriff, mit dem er warm wird: nichts, Verkleidung ab, Typ 22 oder 33 am selben Platz, breiterer Heizkörper. Wo ein dickerer Typ vorgeschlagen ist, steht dabei, welcher längere Heizkörper dasselbe leistet.</li>
   <li><b>Rohre und Pumpe:</b> Jede Lösung wird abgeglichen. Zu enge Rohre werden ersetzt. Ein Trennspeicher kommt nur dazu, wenn das Wasser oder der Druck sonst nicht reicht.</li>
@@ -314,12 +319,12 @@ const TOPICS = [
   <li><b>Sonnenstrahlung</b> macht es genauer. Stündliche Werte für Stationen in ganz Deutschland gibt es kostenlos beim <a href="https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/" target="_blank">Deutschen Wetterdienst</a>, auch die Außentemperatur. Die Zip-Datei entpacken und die Datei „produkt_…“ öffnen.</li>
   <li>Eine Nachtabsenkung während der Messung hilft, weil sie zeigt, wie viel das Haus speichert.</li></ul>
   <p><b>Lesen:</b> Rote Marken heißen, dass die Messung noch zu kurz oder zu unruhig ist. Neben jedem Ergebnis steht, was die Gebäudedatei annimmt.</p>
-  <p class="h-tip">Die Dateien werden nicht gespeichert. „Oben mit diesem U-Wert rechnen“ stellt nur den Regler oben. Der Kasten danach bietet an, die Einstellung als Variante zu speichern. Hintergrund in ${NB(101, "U-Wert messen")} und ${NB(331, "Hausmodell aus Messdaten")}.</p>`},
+  <p class="h-tip">Die Dateien werden nicht gespeichert. „Mit diesem U-Wert rechnen“ stellt nur den Regler unter „Umbauen“. Der Kasten danach bietet an, die Einstellung als Variante zu speichern. Hintergrund in ${NB(101, "U-Wert messen")} und ${NB(331, "Hausmodell aus Messdaten")}.</p>`},
 {id: "report", g: "bericht", t: "Bericht drucken", tool: "report", k: "pdf drucken energieberater export", b: `
   <ol><li>Titel, Bearbeiter und Anmerkungen eintragen, wenn Sie mögen.</li>
   <li>„Fehlendes rechnen“ rechnet alle Werkzeuge mit den Angaben, die gerade dort stehen. Das dauert eine Weile. Den Verbrauch müssen Sie selbst eintragen.</li>
   <li>„Bericht drucken“ öffnet den Druckdialog. Dort lässt sich der Bericht als PDF speichern.</li></ol>
-  <p>Der Bericht enthält Grundrisse, Bauteile, Heizlast je Raum und jedes gerechnete Werkzeug mit Erklärung. Die Regler oben wirken nur auf den Teil „Worauf zu achten ist“.</p>`},
+  <p>Der Bericht enthält Grundrisse, Bauteile, Heizlast je Raum und jedes gerechnete Werkzeug mit Erklärung. Die Regler unter „Umbauen“ wirken nur auf den Teil „Worauf zu achten ist“.</p>`},
 {id: "hebel", g: "sanieren", t: "Kleine Hebel", tool: "hebel", k: "sparen ohne sanierung duschkopf rohre dämmen nachtabsenkung", b: `
   <p>Was bringt es, ohne große Sanierung: ein Grad weniger, Rohre dämmen, neue Pumpe, Duschkopf? Heizung, Personen, Rohrlängen und Preise eintragen, dann „Kleine Hebel rechnen“.</p>
   <p><b>Lesen:</b> Oben steht, was eine eingesparte Kilowattstunde am wenigsten kostet. Jeder Hebel ist allein gerechnet, der erste Satz nennt die Ersparnis aller zusammen.</p>`},
@@ -331,48 +336,48 @@ const TOPICS = [
 {id: "dreid", g: "haus", t: "Das Haus in 3D", at: "v3-box", open: ["v3-box"], k: "drehen zoomen webgl modell", b: `
   <p>Gut, um zu prüfen, ob das Haus richtig eingegeben ist.</p>
   <ul><li><b>Drehen:</b> ziehen. Am Handy waagerecht mit einem Finger, kippen und vergrößern mit zweien. Mit der Tastatur gehen die Pfeiltasten, + und −.</li>
-  <li><b>Färben</b> nach Heizlast, U-Wert (mit den Reglern von oben) oder Temperatur.</li><li><b>Antippen</b> zeigt das Bauteil.</li>
+  <li><b>Färben</b> nach Heizlast, U-Wert (mit den Reglern unter „Umbauen“) oder Temperatur.</li><li><b>Antippen</b> zeigt das Bauteil.</li>
   <li><b>Hineinsehen:</b> „Geschosse auseinanderziehen“ oder „Dachraum und Keller“ abwählen.</li></ul>
   <p>Fenster sitzen auf der richtigen Wand, aber gleichmäßig verteilt. Ein roter Hinweis nennt Wände, die nicht zusammenpassen, meist wegen einer falschen Himmelsrichtung.</p>`},
 {id: "heizlast", g: "haus", t: "Heizlast Raum für Raum", at: "hl-box", open: ["hl-box"], k: "din en 12831 raumtemperatur transmission normtemperatur", b: `
   <p>Die Tabelle zeigt für jeden Raum den Verlust durch Bauteile (Φ<sub>T</sub>) und mit der Luft (Φ<sub>V</sub>). Ein Klick auf eine Zeile zeigt die ganze Rechnung.</p>
-  <p>In der Spalte θ können Sie jede Raumtemperatur ändern. Das wirkt auch auf Grundriss, 3D-Ansicht und ${L("heizflaechen", "Heizkörper")}, nicht auf die Kosten oben. „Normtemperaturen“ setzt alles zurück.</p>
+  <p>In der Spalte θ können Sie jede Raumtemperatur ändern. Das wirkt auch auf Grundriss, 3D-Ansicht und ${L("heizflaechen", "Heizkörper")}, nicht auf die Kosten. „Normtemperaturen“ setzt alles zurück.</p>
   <p class="h-tip">Mehr in ${NB(300, "Heizlast nach DIN EN 12831-1")}.</p>`},
 {id: "bauteile", g: "haus", t: "Bauteile und Materialien", at: "parts", k: "schichten dämmdicke tauwasser oberfläche wand dach", b: `
-  <p>Jede Karte zeigt einen Aufbau, innen links, außen rechts, maßstäblich. Senken Sie oben einen U-Wert, erscheint gestrichelt die Dämmung, die das ungefähr braucht.</p>
+  <p>Jede Karte zeigt einen Aufbau, innen links, außen rechts, maßstäblich. Senken Sie unter „Umbauen“ einen U-Wert, erscheint gestrichelt die Dämmung, die das ungefähr braucht.</p>
   <ul><li><b>Marken:</b> ob in der Wand Tauwasser ausfällt und wie warm die Oberfläche innen bei Kälte ist. Rot heißt Problem.</li>
   <li><b>„In der Werkstatt öffnen“</b> lädt den Aufbau in die ${L("werkstatt", "Aufbau-Werkstatt")}.</li></ul>`},
 {id: "heizflaechen", g: "haus", t: "Heizkörper und Heizkreise ansehen", at: "heizflaechen", k: "kritischer raum normleistung vorlauf reicht", b: `
-  <p>Welchen Vorlauf braucht jeder Raum am kältesten Tag, und reichen seine Heizkörper beim eingestellten Vorlauf? Die Tabelle folgt den Reglern oben.</p>
+  <p>Welchen Vorlauf braucht jeder Raum am kältesten Tag, und reichen seine Heizkörper beim eingestellten Vorlauf? Die Tabelle folgt den Reglern unter „Umbauen“.</p>
   <ul><li><b>Fett</b> steht der kritische Raum. Er bestimmt den Vorlauf für das ganze Haus, dort hilft ein größerer Heizkörper zuerst.</li>
   <li><b>„reicht“ oder Prozent:</b> 80 % heißt, der Raum bekommt nur vier Fünftel seiner Wärme.</li>
   <li><b>Schema:</b> Wasser je Heizkörper und Ventilwert k<sub>v</sub>, gerechnet für das Haus heute.</li></ul>
   <p>Die Tabelle fehlt, solange das Haus keine Heizkörper hat. „Hydraulischen Abgleich rechnen“ führt zum Werkzeug mit Volumenströmen, Ventilen und Pumpe. ${L("heizkoerper", "So tragen Sie welche ein")}.</p>`},
 // ---- own input ------------------------------------------------------------------------------------------------
-{id: "werkstatt", g: "selbst", t: "Aufbau-Werkstatt", at: "werkstatt", k: "schicht dampfbremse glaser u-wert dämmung lattung ziegel phasenverschiebung sd-wert", b: `
-  <p>Hier bauen Sie eine Wand oder ein Dach um und sehen sofort U-Wert, Tauwasser, Schimmelgefahr und Hitzeschutz.</p>
+{id: "werkstatt", g: "selbst", t: "Aufbau-Werkstatt", at: "werkstatt", k: "schicht tauwasser schimmel feuchte dampfbremse glaser u-wert dämmung lattung ziegel phasenverschiebung sd-wert", b: `
+  <p>Zu finden unter „Haus“, unter „Umbauen“ und bei den Fragen zur Feuchte. Hier bauen Sie eine Wand oder ein Dach um und sehen sofort U-Wert, Tauwasser, Schimmelgefahr und Hitzeschutz.</p>
   <ol><li>Bauteil wählen. „Wärmestrom“ und „Außen“ stimmen meist schon.</li>
   <li>Material und Dicke ändern. Die Schichten stehen von innen nach außen, ↑ schiebt nach innen, ✕ entfernt.</li>
   <li>„Schicht hinzufügen“ hängt außen eine an. „Balkenlage hinzufügen“ ist für Sparren oder Ständer mit Dämmung dazwischen. Dort stehen auch Balkenbreite und Achsabstand in cm.</li>
   <li>„Vorlagen“ setzt eine fertige Innenbekleidung vor den Aufbau oder zeichnet eine Ziegeldeckung ein.</li>
-  <li>„Ins Haus übernehmen“ stellt den Regler oben auf den neuen Wert. Der Kasten danach bietet an, die Einstellung als Variante zu speichern, sonst geht sie beim Wechsel des Hauses verloren. „Zurücksetzen“ holt den alten Aufbau zurück.</li></ol>
+  <li>„Ins Haus übernehmen“ stellt den Regler unter „Umbauen“ auf den neuen Wert. Der Kasten danach bietet an, die Einstellung als Variante zu speichern, sonst geht sie beim Wechsel des Hauses verloren. „Zurücksetzen“ holt den alten Aufbau zurück.</li></ol>
   <p><b>Lesen:</b> Im rechten Bild fällt Tauwasser aus, wo der blaue Dampfdruck die rote Sättigungslinie berührt. Unter dem Bild steht, ob es im Sommer wieder trocknet.</p>
-  <p class="h-tip">Die Werkzeuge unter „Planen“ kennen den neuen Aufbau nicht. Dafür muss er in die ${L("editor", "Gebäudedatei")}. Zum Tauwasser: ${NB(110, "Tauwasser und Glaser-Verfahren")}.</p>`},
+  <p class="h-tip">Fahrplan und Fragen kennen den neuen Aufbau nicht. Dafür muss er in die ${L("editor", "Gebäudedatei")}. Zum Tauwasser: ${NB(110, "Tauwasser und Glaser-Verfahren")}.</p>`},
 {id: "editor", g: "selbst", t: "Gebäudedatei bearbeiten", at: "editor", k: "yaml json format räume text herunterladen", b: `
   <p>Die Gebäudedatei beschreibt das ganze Haus als Text: Standort, Aufbauten, Räume mit Flächen, Heizung.</p>
   <ol><li>Bei „Vorlage“ ein Beispiel laden oder das eigene Haus aus „In zwei Minuten“ weiterschreiben.</li>
-  <li>Text ändern. Einrückungen gehören zum Format, bitte Leerzeichen statt Tabulator.</li><li>„Rechnen“ klicken. Fehler und Hinweise stehen rot darunter. Klappt es, ist das Haus oben ausgewählt und gespeichert. Ein eigenes Haus mit demselben Namen wird dabei aktualisiert.</li></ol>
+  <li>Text ändern. Einrückungen gehören zum Format, bitte Leerzeichen statt Tabulator.</li><li>„Rechnen“ klicken. Fehler und Hinweise stehen rot darunter. Klappt es, ist das Haus ausgewählt und gespeichert. Ein eigenes Haus mit demselben Namen wird dabei aktualisiert.</li></ol>
   <p>Farben helfen beim Lesen: Schlüssel blau, Zahlen rot, Texte grün, Kommentare grau. Sieht der Rest der Datei plötzlich anders aus, fehlt meist eine Klammer oder ein Anführungszeichen.</p>
   <p>„YAML herunterladen“ sichert den Text, „Ergebnis als JSON speichern“ das gerechnete Haus.</p>
-  <p class="h-tip">Im Feld steht der zuletzt gerechnete Text. Er wechselt nicht mit, wenn Sie oben ein anderes Haus wählen. Jede Angabe erklärt die Seite <a href="../gebaeudedatei.html" target="_blank">Die Gebäudedatei</a>.</p>`},
+  <p class="h-tip">Im Feld steht der zuletzt gerechnete Text. Er wechselt nicht mit, wenn Sie ein anderes Haus wählen. Jede Angabe erklärt die Seite <a href="../gebaeudedatei.html" target="_blank">Die Gebäudedatei</a>.</p>`},
 // ---- reference --------------------------------------------------------------------------------------------------
 {id: "probleme", g: "rest", t: "Wenn etwas nicht klappt", k: "fehler hängt langsam leer geht nicht", b: `
   <ul><li><b>„Python ließ sich nicht laden“:</b> Es braucht einmal eine Internetverbindung zu cdn.jsdelivr.net. Verbindung prüfen, dann den Knopf noch einmal drücken.</li>
   <li><b>Die Seite steht einige Sekunden still:</b> Sie rechnet, das ist normal, am Handy dauert es länger.</li>
-  <li><b>„Zu diesem Haus fehlt die Gebäudedatei“:</b> Das Haus stammt aus einer älteren Fassung oder aus <code>save_house</code>. YAML-Datei neu öffnen oder im Editor rechnen.</li>
+  <li><b>„Zu diesem Haus fehlt die Gebäudedatei“:</b> Das Haus stammt aus einer älteren Fassung oder aus <code>save_house</code>. YAML-Datei neu öffnen oder unter „Gebäudedatei“ rechnen.</li>
   <li><b>Das Ergebnis ist weg:</b> Eine Angabe, das Haus oder das Klimajahr hat sich geändert. Neu rechnen.</li>
-  <li><b>Regler ändern, aber „Planen“ bleibt gleich:</b> Das ist Absicht, siehe ${L("planen", "So funktioniert „Planen“")}.</li>
-  <li><b>Ein Abschnitt zeigt nur die Überschrift:</b> Er ist eingeklappt. Ein Tipp auf die Überschrift klappt ihn auf. Am Handy starten alle Abschnitte so, außer Reglern, Hinweisen und „Planen“; unter der Überschrift steht die wichtigste Zahl.</li>
+  <li><b>Regler ändern, aber Fahrplan und Fragen bleiben gleich:</b> Das ist Absicht, siehe ${L("planen", "So funktionieren die Fragen")}.</li>
+  <li><b>Eine Stelle von früher ist nicht zu finden:</b> Alles hat jetzt eine eigene Seite. Die Suche unter „Fragen“ und die Suche in dieser Hilfe führen hin, alte Links gehen weiter.</li>
   <li><b>Das eigene Haus fehlt:</b> Es liegt nur in dem Browser, in dem Sie es angelegt haben, siehe ${L("speichern", "Speichern")}.</li></ul>`},
 {id: "begriffe", g: "rest", t: "Begriffe", k: "glossar abkürzung wörterbuch", b: ""},
 ];
@@ -428,5 +433,5 @@ function list(q = "") {
   if (q.trim()) { const r = search(q); return r.length ? `<ul class="h-list">${r.map(link).join("")}</ul>` : `<p>Nichts gefunden. Versuchen Sie ein kürzeres Wort.</p>`; }
   return GROUPS.map(([g, t]) => `<h3>${t}</h3><ul class="h-list">${topicsOf(g).map(link).join("")}</ul>`).join("");
 }
-return {GROUPS, TOOL_GROUPS, TOPICS, WORDS, list, get: id => TOPICS.find(t => t.id === id)};
+return {GROUPS, TOOL_GROUPS, TOPICS, WORDS, fold, list, get: id => TOPICS.find(t => t.id === id)};
 })();

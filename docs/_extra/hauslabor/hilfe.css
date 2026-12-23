@@ -16,7 +16,7 @@
 .h-btn::after{content:"";position:absolute;inset:-9px}
 .h-btn:hover,.h-btn[aria-expanded=true]{background:var(--cold);color:var(--bg)}
 h2>.h-btn,h3>.h-btn{margin-left:8px}
-.jump a.h-nav{border:1.5px solid var(--cold);border-radius:999px;padding:5px 14px;margin:2px 0;text-decoration:none}
+.kopf a.h-nav{border:1.5px solid var(--cold);border-radius:999px;padding:0 13px;min-height:36px;text-decoration:none}@media(max-width:600px){.kopf .h-nav span{display:none}}
 .h-line{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .h-link{min-height:40px;padding:4px 12px;font-size:14px;border-color:var(--cold);color:var(--cold);background:transparent}
 #hilfe-win{position:fixed;z-index:30;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 0 24px rgb(0 0 0/.18);right:0;top:0;bottom:0;width:min(420px,100vw)}
@@ -36,5 +36,5 @@ h2>.h-btn,h3>.h-btn{margin-left:8px}
 body.h-open{padding-bottom:62vh}
 body.h-open .minibar{display:none}
 .h-btn{width:32px;height:32px}}
-@media print{#hilfe-win,.h-btn,.jump a.h-nav{border:1.5px solid var(--cold);border-radius:999px;padding:5px 14px;margin:2px 0;text-decoration:none}
+@media print{#hilfe-win,.h-btn{display:none!important}
 .h-line{display:none!important}body.h-open{padding:0!important}}
