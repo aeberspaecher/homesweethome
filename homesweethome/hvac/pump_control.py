@@ -169,6 +169,8 @@ def valve_pressure(balance, circuits, head, share):
         if c.name not in circuits:
             continue
         for s in c.strands:
+            if s.ring:                          # the bypasses stay open, no valve gets the whole head
+                continue
             rows = [balance.row(t.emitter) for t in s.taps]
             q = share*np.array([r.flow for r in rows])*M3H
             pipes = _path_losses(s, q)
@@ -237,8 +239,12 @@ def season_factor(curve, theta_e, demand, gas, flow_ratio=None):
 def rooms_to_keep_open(balance, flow):
     """The fewest emitters that together take at least `flow` (m^3/h) at design, largest first.
 
-    Returns a list of names, or None if all together take less.
+    Returns a list of names, or None if all together take less. One-pipe rings let their water pass with all
+    thermostats closed, so it counts without any emitter.
     """
+    flow = flow - sum(g.flow for g in balance.rings.values())
+    if flow <= 0:
+        return []
     rows = sorted((r for r in balance.rows if not r.onepipe), key=lambda r: -r.flow)
     total = np.cumsum([r.flow for r in rows])
     if not len(rows) or total[-1] < flow:

@@ -10,14 +10,14 @@ import yaml
 from homesweethome.browser import design_file, tool
 from homesweethome.building import example, from_dict
 from homesweethome.constants import PIPE_FRICTION_OLD
-from homesweethome.heat_pump_design import (COSTS, SPREAD, TOLERANCE, WIDER_MAX, Option, apply_design, choose_radiators,
+from homesweethome.heat_pump_design import (COSTS, SPREAD, THETA_HP, TOLERANCE, WIDER_MAX, Option, apply_design, choose_radiators,
                                             heat_pump_design, hydraulics, longer_radiator, options, radiator_cost, search)
 from homesweethome.heatload import heat_load
 from homesweethome.hvac import Emitter
 from homesweethome.hvac.placement import heat_pump_balance, segments
 from homesweethome.planning import default_measures
 
-HOUSES = ("einfamilienhaus_1965", "einfamilienhaus_1995", "siedlungshaus_1928", "stadthaus_1905")
+HOUSES = ("einfamilienhaus_1965", "einfamilienhaus_1995", "siedlungshaus_1928", "stadthaus_1905", "fertighaus_1975")
 
 
 def _text(name):
@@ -127,7 +127,7 @@ def test_every_design_heats_every_room(found, name):
     s = found[name]
     assert s.small and s.cheap
     assert s.small.theta_v <= s.theta_max + TOLERANCE
-    assert s.cheap.total == min(d.total for d in s.designs)
+    assert s.cheap.total == min(d.total for d in s.designs if d.theta_v <= THETA_HP + TOLERANCE)
     assert s.cheap.invest <= s.small.invest
     for d in s.designs:
         assert not any(r.short for r in d.result.balance.rows)

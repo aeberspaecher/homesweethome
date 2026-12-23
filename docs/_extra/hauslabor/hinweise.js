@@ -93,6 +93,16 @@ function hints(h, st, x) {
     `Die Fenster haben U ${de(st.fenster, 1)}. Wer sie später tauscht, muss an die fertige Dämmung heran, und sie sitzen dann tief in der Wand.`,
     ["Fenster und Fassade zusammen planen. Neue Fenster sitzen am besten vorn, in einer Ebene mit der Dämmung.", "Sonst wenigstens die Anschlüsse für den späteren Tausch vorbereiten."], [["plan", "Sanierungsfahrplan"]]);
 
+  // ---- timber panel houses: moisture in the wall, pollutants ----
+  const panel = of("wand").filter(c => c.light_frame);
+  if (panel.some(better)) add("holztafel", panel.some(c => better(c) && inside(c)) ? "achtung" : "pruefen", true, "Holztafelwand dämmen: Das Holz muss trocken bleiben",
+    `In dieser Wand (${label(panel[0])}) steckt ein Holzgerippe hinter einer Folie. Die Folie ist an Steckdosen, Stößen und Fenstern selten dicht. Dort zieht im Winter feuchte Raumluft hinein, und das kann das Holz faulen lassen. Dämmung außen hält das Holz warm und hilft, Dämmung innen macht es kälter.`,
+    ["Vorher eine Platte öffnen und das Holz ansehen, vor allem unten an der Schwelle und unter den Fenstern.", "Außen Dämmung und Putz wählen, die Wasserdampf durchlassen, etwa Mineralwolle oder Holzfaser. Hartschaum schließt das Holz zwischen zwei dichten Schichten ein.",
+      "Undichte Stellen innen abdichten und mit einem Blower-Door-Test prüfen."], [["#werkstatt", "Aufbau-Werkstatt"]]);
+  if (panel.length && h.year && h.year < L.prefab_year) add("raumluft", "pruefen", false, "Älteres Fertighaus: Raumluft prüfen lassen",
+    `In Fertighäusern der 1960er- bis 1980er-Jahre stecken oft Formaldehyd in den Spanplatten und Holzschutzmittel wie PCP im Holz (hier Baujahr ${h.year}). Muffiger Geruch ist ein typisches Zeichen für deren Abbauprodukte.`,
+    ["Vor Kauf oder Sanierung Raumluft und Staub von einem unabhängigen Labor messen lassen.", "Erst messen, dann abdichten: In einem dichteren Haus sammeln sich Schadstoffe stärker an, wenn niemand mehr lüftet.", "Bei belasteten Häusern die Kosten der Sanierung mit Abriss und Neubau vergleichen."], [["air", "Lüftung prüfen"]]);
+
   // ---- condensation in the components as they are, or as built in the workshop ----
   const wet = [], tight = [];
   for (const c of all) {
@@ -127,6 +137,11 @@ function hints(h, st, x) {
     `Die Heizlast sinkt um ${de(100 * (1 - x.load))} %. Bleibt die alte Heizkurve, läuft die Heizung zu heiß, und ein Teil der Ersparnis verpufft.`,
     ["Heizkurve senken und einen hydraulischen Abgleich machen lassen.", "Eine neue Heizung erst nach dem Dämmen auslegen, sonst wird sie zu groß."], [["hb", "Hydraulischer Abgleich"]]);
 
+  const ring = ((h.heating && h.heating.circuits) || []).some(c => (c.rows || []).some(r => r.share));
+  if (wp && ring) add("einrohr", "pruefen", true, "Einrohrheizung: Die letzten Heizkörper bekommen kühleres Wasser",
+    "Alle Heizkörper eines Rings hängen nacheinander am selben Rohr. Eine Wärmepumpe möchte viel Wasser mit wenig Spreizung, doch dafür sind solche Ringe oft zu eng, und die Pumpe im Gerät ist zu schwach. Mit mehr Spreizung bleiben die letzten Räume kühl.",
+    ["Im Abgleich mehrere Spreizungen vergleichen und auf den Pumpendruck achten.", "Zuerst dämmen und den Heizkörper am Ende des Rings vergrößern.", "Reicht das nicht, die Ringe teilen oder auf zwei Rohre umbauen lassen."], [["hb", "Hydraulischer Abgleich"], ["wpa", "Wärmepumpe auslegen"]]);
+
   // ---- summer ----
   const year = h.years && h.years[st.klima || "mittel"], o = year && year.overheating;
   if (o && o.Kh > o.limit) add("sommerhitze", "pruefen", false, `Im Sommer zu heiß: ${o.room}`,
@@ -146,10 +161,13 @@ function hints(h, st, x) {
       ["Die Bedingung „gilt nur mit Förderzusage“ in den Vertrag schreiben lassen.", "Für Dämmung und Fenster früh eine Energieeffizienz-Expertin oder einen Experten einbinden."], [["plan", "Sanierungsfahrplan"]]);
   }
   const touched = all.filter(better), old = touched.filter(c => (c.layers || []).some(l => (l.parts || []).some(p => WET.includes(p.key))));
+  // cement boards hung in front of the wall: they go before new insulation
+  const boards = touched.filter(c => c.group === "wand" && h.year && h.year <= L.asbestos_year && (c.cladding || []).some(l => /Faserzement/.test(l.name)));
   if (touched.length && (h.year && h.year <= L.asbestos_year || old.length)) add("schadstoffe", "pruefen", true, "Vor dem Öffnen auf Schadstoffe prüfen",
     (h.year && h.year <= L.asbestos_year ? `In Häusern, die vor Ende Oktober 1993 begonnen wurden (hier Baujahr ${h.year}), kann Asbest stecken, auch in Putz, Spachtelmasse und Fliesenkleber. ` : "")
-    + (old.length ? `Hier liegen alte Schüttungen oder Platten: ${list(old.map(label))}. Sie können belastet sein.` : ""),
-    ["Vor dem Bohren, Schleifen oder Abreißen eine Probe untersuchen lassen.", "Der Firma vor Beginn das Baujahr und bekannte Schadstoffe schriftlich nennen. Das ist auch für Privatleute Pflicht (GefStoffV § 5a)."]);
+    + (old.length ? `Hier liegen alte Schüttungen oder Platten: ${list(old.map(label))}. Sie können belastet sein.` : "")
+    + (boards.length ? ` Außen hängen Faserzementplatten (${list(boards.map(label))}). Aus dieser Zeit sind sie fast immer Asbestzement und müssen vor dem Dämmen herunter.` : ""),
+    [...(boards.length ? ["Asbestplatten nicht bohren, schleifen, brechen oder mit Hochdruck reinigen. Abnehmen darf sie nur ein Betrieb mit Sachkunde nach TRGS 519."] : []), "Vor dem Bohren, Schleifen oder Abreißen eine Probe untersuchen lassen.", "Der Firma vor Beginn das Baujahr und bekannte Schadstoffe schriftlich nennen. Das ist auch für Privatleute Pflicht (GefStoffV § 5a)."]);
   const attic = new Set(elements.filter(e => e.to === "unheated").map(e => e.construction.replace(/ \(\w+\)$/, "")));
   const top = of("dach").filter(c => attic.has(c.name) && U(c) > L.u_top_ceiling + 0.005);
   if (top.length) add("nachruestpflicht", "pruefen", false, `Dämmpflicht möglich: ${list(top.map(label))}`,

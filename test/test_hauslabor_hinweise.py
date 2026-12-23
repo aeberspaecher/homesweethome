@@ -183,3 +183,16 @@ const s = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.st
                                     capture_output=True, text=True, check=True).stdout)
     assert out[0] == {"room": "Bad", "theta_v": 63, "rest": 50, "always": False} and out[1]["always"]
     assert out[2:] == [None, None, None]          # close together, cool anyway, only one room
+
+
+def test_prefabricated_house_of_1975():
+    h = "fertighaus_1975"
+    now = hints(h)
+    assert "raumluft" in now and "1975" in now["raumluft"]["why"] and not {"holztafel", "einrohr"} & set(now)
+    wall = hints(h, wand=0.2)
+    assert wall["holztafel"]["level"] == "pruefen" and "Asbestzement" in wall["schadstoffe"]["why"]
+    assert any("TRGS 519" in t for t in wall["schadstoffe"]["todo"])
+    assert "Asbestzement" not in hints(h, dach=0.14)["schadstoffe"]["why"]      # the boards hang on the wall only
+    assert "einrohr" in hints(h, heat="wp")
+    # other houses: no panels, no rings
+    assert not {"holztafel", "raumluft", "einrohr"} & set(hints("einfamilienhaus_1965", wand=0.2, heat="wp"))

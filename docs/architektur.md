@@ -28,7 +28,8 @@ gelesen mit `homesweethome.building.load` bzw. `from_dict`. Das Beispielhaus
 liegt in `homesweethome/data/buildings/einfamilienhaus_1965.yaml`, ein Altbau von 1928 mit
 ausgebautem Dach in `siedlungshaus_1928.yaml` (Notebook 302 (Altbau mit ausgebautem Dach)), ein Haus mit niedrigerem Anbau und L-förmigem
 Wohn-Ess-Bereich zum Üben in `einfamilienhaus_1995.yaml` (Notebook 303 (Übungshaus 1995 mit Anbau)), ein Reihenmittelhaus mit
-denkmalgeschützter Fassade in `stadthaus_1905.yaml` (Notebook 304 (Stadthaus 1905 mit geschützter Fassade)); ein eigenes
+denkmalgeschützter Fassade in `stadthaus_1905.yaml` (Notebook 304 (Stadthaus 1905 mit geschützter Fassade)), ein Bungalow
+aus Holztafeln mit Einrohrheizung in `fertighaus_1975.yaml` (Notebook 305 (Fertighaus 1975 mit Einrohrheizung)); ein eigenes
 Haus legt `homesweethome.typology.quick_house` aus Baujahr und Grundriss an
 (Notebook 001 (Mein Haus erfassen)). Ein Ausschnitt:
 
@@ -71,12 +72,14 @@ Nachbar beheizt: Die Wand verliert keine Wärme und zählt nicht zur Hüllfläch
 halbe Dicke speichert aber in der Simulation mit. Mit `b_u: 0.7`
 (`constants.B_U_EMPTY_NEIGHBOUR`, eine Abschätzung) steht das Haus nebenan leer und kalt.
 
-Zwei freiwillige Angaben an einem Aufbau beschreiben alte Häuser:
+Drei freiwillige Angaben an einem Aufbau beschreiben alte Häuser:
 
 - `protected: true`: Die Fassade darf außen nicht verändert werden. `planning` dämmt
   sie innen und arbeitet Kastenfenster auf (`glazing: kasten_saniert`).
 - `joist_ends: true`: In der Wand liegen hölzerne Balkenköpfe. Ihre Feuchte rechnet die
   Bibliothek nicht; die Angabe ist für Hinweise da.
+- `light_frame: true`: Holztafelwand eines Fertighauses. `planning` nimmt vor dem Dämmen
+  außen die alte Bekleidung ab, und das Hauslabor weist auf Folie, Fugen und Schadstoffe hin.
 
 ### Räume, die keine Rechtecke sind
 
@@ -176,7 +179,11 @@ heating:
 - **Reihenfolge:** Ein Strang zählt die Heizkörper so auf, wie der Vorlauf sie erreicht. Davon hängen
   Druckverlust und Ventileinstellung ab, nicht die Heizlast. `layout: tichelmann` führt den Rücklauf in
   gleicher Richtung weiter; woran man das im Bestand erkennt, steht im Buch im Kapitel „Hydraulik“. Den Druck in Vor- und
-  Rücklauf entlang eines Strangs gibt `Balance.pressure_profile`. Vollständige Einrohrringe kennt das Format nicht.
+  Rücklauf entlang eines Strangs gibt `Balance.pressure_profile`.
+- **Einrohrring:** `layout: einrohr` hängt alle Heizkörper eines Strangs nacheinander an ein Rohr, jeden an einen Hahnblock
+  (`onepipe`, Vorgabe 0,35). Hinter dem letzten geht das Rohr über `home` Meter zurück. Durch alle fließt dasselbe Wasser; seine Menge folgt
+  aus der Spreizung des Heizkreises. Wie viel kühler es bei jedem Heizkörper ankommt, gibt `hvac.system.ring_drops`; der nötige
+  Vorlauf (`renovation.supply_by_room`) rechnet damit.
 - **Einrohr-Hahnblock:** `{emitter: Kind, length: 6, d: 0.02, onepipe: 0.35, kvs: 1.6}` hängt einen Heizkörper in den Vorlauf.
   Der Anteil `onepipe` fließt durch ihn, der Rest durch den Bypass, und beides speist die Heizkörper dahinter mit
   kühlerem Wasser. So lässt sich die Bestandsanlage aus Kapitel 10 des Buchs beschreiben. Ein solcher Strang behält seine Richtung, wenn

@@ -1679,8 +1679,10 @@ function drawParts(h, st) {
 // ---- emitters (DIN EN 442) and heating circuits ------------------------------
 const SPREAD = 7, DT_N = 10 / Math.log(55 / 45);
 const roomOutput = (r, tv) => {       // W of the emitters on the generator's supply temperature
-  const a = tv - r.theta, b = a - SPREAD;
-  return b > 0 ? r.emitters.reduce((q, e) => q + (e.mixed ? 0 : e.phi_n * Math.pow(SPREAD / Math.log(a / b) / DT_N, e.n)), 0) : 0;
+  return r.emitters.reduce((q, e) => {  // on a one-pipe ring cooler water and an own spread, see ringDrops
+    const own = Math.max(e.own ?? SPREAD, 1e-6), a = tv - (e.drop || 0) - r.theta, b = a - own;
+    return q + (e.mixed || b <= 0 ? 0 : e.phi_n * Math.pow(own / Math.log(a / b) / DT_N, e.n));
+  }, 0);
 };
 function roomSupply(r, phi) {         // supply temperature that gives phi; null: only mixed circuits
   if (r.emitters.every(e => e.mixed)) return null;
@@ -1689,13 +1691,27 @@ function roomSupply(r, phi) {         // supply temperature that gives phi; null
   for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (roomOutput(r, m) + r.fixed < phi) lo = m; else hi = m; }
   return hi;
 }
+// one-pipe rings: how much colder the water arrives at an emitter and how much it cools there, as
+// hvac.system.ring_drops; name -> {drop, own}
+function ringDrops(z, phiOf) {
+  const out = {}, room = {};
+  for (const r of z.rooms) for (const e of r.emitters) room[e.name] = phiOf[r.name] * e.phi_n / r.emitters.reduce((a, q) => a + q.phi_n, 0);
+  for (const c of z.circuits) for (const st of new Set(c.rows.filter(r => r.share).map(r => r.strand))) {
+    const rows = c.rows.filter(r => r.strand === st), all = rows.reduce((a, r) => a + Math.max(0, room[r.emitter] || 0), 0);
+    let before = 0;
+    for (const r of rows) { const d = all > 0 ? SPREAD * Math.max(0, room[r.emitter] || 0) / all : 0; out[r.emitter] = {drop: before, own: d / r.share}; before += d; }
+  }
+  return out;
+}
 // every room with emitters: its load as set and the supply temperature it needs
 function heatingRows(h, m) {
   const f = m.phi / ref.phi, dt = s.ti - base.ti;
   // room temperatures set in the heat load box: its temperatures and loads per room
   const own = typeof hlCompute === "function" && h.heatload ? hlCompute(h.heatload, hlTemps(s.house)).rooms : [];
-  return h.heating.rooms.map(r0 => {
-    const o = own.find(x => x.name === r0.name) || {t: r0.theta, phi: r0.phi};
+  const now = r0 => own.find(x => x.name === r0.name) || {t: r0.theta, phi: r0.phi};
+  const drops = ringDrops(h.heating, Object.fromEntries(h.heating.rooms.map(r => [r.name, now(r).phi * f])));
+  return h.heating.rooms.map(r1 => {
+    const r0 = {...r1, emitters: r1.emitters.map(e => ({...e, ...drops[e.name]}))}, o = now(r0);
     const r = {...r0, theta: o.t + dt}, phi = o.phi * f;
     return {r, phi, tv: roomSupply(r, phi), out: roomOutput(r, s.vl) + r.fixed};
   });
@@ -1726,9 +1742,9 @@ function drawHeating(h, m) {
     const strands = [...new Set(c.rows.map(r => r.strand))];
     const n = Math.max(...strands.map(st => c.rows.filter(r => r.strand === st).length)), dx = 128, W = 40 + dx * n;
     const g = strands.map((st, j) => {
-      const rs = c.rows.filter(r => r.strand === st), y = 22 + 128 * j, xe = 40 + dx * (rs.length - 1) + 22;
+      const rs = c.rows.filter(r => r.strand === st), y = 22 + 128 * j, xe = 40 + dx * (rs.length - 1) + (rs[0].share ? 64 : 22);
       return `<text x="0" y="${y - 8}" font-size="13" font-weight="600" fill="var(--ink)">${esc(st)}</text>
-        <path d="M0 ${y}H${xe}" stroke="var(--brick)" stroke-width="4"/><path d="M0 ${y + 52}H${xe}" stroke="var(--cold)" stroke-width="4"/>`
+        <path d="M0 ${y}H${xe}" stroke="var(--brick)" stroke-width="4"/><path d="M0 ${y + 52}H${xe}${rs[0].share ? `V${y}` : ""}" fill="none" stroke="var(--cold)" stroke-width="4"/>`
         + rs.map((r, i) => {
           const x = 40 + dx * i + 20;
           // a one-pipe block gives its water back to the supply

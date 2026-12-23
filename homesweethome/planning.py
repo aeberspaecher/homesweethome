@@ -264,6 +264,8 @@ def insulate(construction, U_new):
     a = construction.assembly
     if a is None:
         return replace(construction, U=float(U_new))
+    if construction.light_frame:                 # the old cladding has to go first
+        a = replace(a, cladding=[])
     db = default_db()
 
     def with_layer(d):
@@ -298,11 +300,12 @@ def _new_window(construction, glazing):
 
 def _radiator_factors(building, radiators, theta_v, spread=7.0):
     """Room -> factor on its emitters so that theta_v is enough at the design point."""
-    from .hvac.system import split_by_circuit
-    out = {}
-    for r in heat_load(building).rooms:
+    from .hvac.system import ring_drops, ring_output, split_by_circuit
+    out, rooms = {}, heat_load(building).rooms
+    drops = ring_drops(building, {r.name: r.phi_HL for r in rooms}, spread)
+    for r in rooms:
         direct, fixed = split_by_circuit(building, building.room(r.name), _emitters(radiators[r.name]))
-        have = fixed + sum(e.output(theta_v, theta_v - spread, r.theta) for e in direct)
+        have = fixed + sum(float(ring_output(e, theta_v, r.theta, drops, spread)) for e in direct)
         if direct and have > 0 and r.phi_HL > have:
             out[r.name] = float(r.phi_HL/have)
     return out
@@ -929,7 +932,8 @@ def _pump_control(o, building, climate, gas, run, spread, available, pump_head, 
                       "valve": _r(valve_pressure(o.balance, direct, circuits, 0.25)/1000)}
     keep = None
     if not gas and not o.separator and o.flow_min > 0:
-        keep = {"share": _r(o.flow_min/o.flow_circuits, 2), "rooms": rooms_to_keep_open(o.balance, o.flow_min)}
+        rooms = rooms_to_keep_open(o.balance, o.flow_min)
+        keep = None if rooms == [] else {"share": _r(o.flow_min/o.flow_circuits, 2), "rooms": rooms}
     return {"hours": hours, "heat": _r(heat, 0), "pumps": [_pump_result(p, o.balance, hours) for p in pumps],
             "spreads": rows, "separator": mixing, "today": today, "keep_open": keep}
 
@@ -953,7 +957,9 @@ def _circuit_rows(o):
                              "length": _r(t.length), "underfloor": bool(r.emitter.area),
                              "theta_v": _r(r.theta_v), "phi_out": _r(r.phi_out, 0), "onepipe": _r(t.onepipe, 2),
                              "buoyancy": _r(buoyancy(c.theta_v, r.theta_r, o.heights[t.emitter]), 0)})
-            strands.append({"name": s.name, "layout": s.layout, "rows": taps})
+            g = o.balance.rings.get((c.name, s.name))
+            strands.append({"name": s.name, "layout": s.layout, "rows": taps, "ring": None if g is None else {
+                "flow": lph(g.flow), "theta_r": _r(g.theta_r), "dp": _r(g.dp/1000), "kv": _r(g.kv, 2)}})
         circuits.append({"name": c.name, "theta_v": _r(c.theta_v), "mixed": c.mixed,
                          "head": _r(o.balance.head[c.name], 2), "flow": lph(o.balance.flow[c.name]), "strands": strands})
     return circuits
@@ -1003,7 +1009,7 @@ def heat_pump_circuits(building, radiators=None, climate="mittel", floor=None, p
         theta_r, theta_r_hp, dp_line, dp_needed, dp_available (kPa), line_length (m), line_d (mm);
         pressure (`placement.fill_pressure`), tight, loud (names of emitters), pipes (segments with too
         much friction), short (names), cold_rooms (heated rooms without emitter and their heat load); circuits (name, theta_v, mixed, head in m, flow, strands
-        of rows with emitter, floor, phi, phi_out (W it gives), onepipe (share, 0 without block), theta_v, theta_r, flow, dp_valve in kPa, kv, buoyancy in Pa, d in mm, length);
+        with ring (flow, theta_r, dp in kPa and k_v of its valve; None unless it is a one-pipe ring) and rows with emitter, floor, phi, phi_out (W it gives), onepipe (share, 0 without block), theta_v, theta_r, flow, dp_valve in kPa, kv, buoyancy in Pa, d in mm, length);
         floors (the same house with the unit in every storey: head of the circuits without mixer in m,
         dp_needed in kPa, highest friction R in Pa/m and where, pre-charge, line_length and number of loud valves), levels (storey -> m) and curve (theta_v, flow, dp_needed
         over the supply temperature, and the return theta_r). source and boiler (None for a heat pump): dew

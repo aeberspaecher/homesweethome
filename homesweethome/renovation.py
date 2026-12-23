@@ -43,7 +43,7 @@ from .heatload import heat_load
 from .hvac.emitters import Emitter
 from .hvac.heat_pump import HeatPump, seasonal_performance
 from .hvac.heating_curve import HeatingCurve
-from .hvac.system import room_supply, split_by_circuit
+from .hvac.system import ring_drops, split_by_circuit, supply_on_rings
 from .simulation import simulate
 
 
@@ -194,14 +194,17 @@ def supply_by_room(building, radiators=None, spread=7.0):
     dict
         Room -> temperature. Emitters on a mixed circuit of the building keep
         that circuit's temperature and only take their share off the heat load
-        (`hvac.system.split_by_circuit`); a room heated by them alone is left out.
+        (`hvac.system.split_by_circuit`); a room heated by them alone is left out. On a one-pipe
+        ring the water gets colder from room to room (`hvac.system.ring_drops`); the
+        temperature is that at the start of the ring.
     """
     radiators = default_radiators(building) if radiators is None else radiators
-    need = {}
-    for r in heat_load(building).rooms:
+    rooms = heat_load(building).rooms
+    need, drops = {}, ring_drops(building, {r.name: r.phi_HL for r in rooms}, spread)
+    for r in rooms:
         direct, fixed = split_by_circuit(building, building.room(r.name), _emitters(radiators[r.name]))
         if direct:
-            need[r.name] = room_supply(r.phi_HL - fixed, r.theta, direct, spread)
+            need[r.name] = supply_on_rings(r.phi_HL - fixed, building.room(r.name), direct, drops, spread)
     return need
 
 

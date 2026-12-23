@@ -7,7 +7,7 @@ window.HILFE = (() => {
 "use strict";
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
-  300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 304: "304_stadthaus_1905", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
+  300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 304: "304_stadthaus_1905", 305: "305_fertighaus_1975", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
   401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 415: "415_speicher_und_takten", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 621: "621_keller_und_sockel"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
@@ -54,6 +54,12 @@ const TOPICS = [
   <li>Ein Hahnblock als letzter im Strang. Dahinter muss mindestens ein Heizkörper kommen.</li>
   <li>Ein Hahnblock an einer Fußbodenheizung oder in einem Strang mit Tichelmann-Rücklauf.</li></ul>
   <p class="h-tip">Die Anlage aus dem ${BOOK} (Kapitel „Hydraulik“, Abschnitt „Eine untypische Bestandsanlage“) hat zusätzlich eine Weiche. Dafür gibt es oben im Formular ein Häkchen. Durchgerechnet ist sie in ${NB(401, "Hydraulik und Pumpen")}.</p>`},
+{id: "einrohr", g: "wie", t: "Einrohrheizung eintragen und verstehen", tool: "hb", at: "hf-box", open: ["hf-box"], k: "einrohrring ring bypass spreizung letzte heizkörper kalt fertighaus", b: `
+  <p>Bei einer Einrohrheizung hängen alle Heizkörper nacheinander an einem einzigen Rohr. Jeder gibt sein abgekühltes Wasser in dasselbe Rohr zurück, der nächste bekommt also kühleres.</p>
+  <ol><li>Im Strang bei „Rücklauf“ <b>Einrohrring (nur ein Rohr)</b> wählen.</li>
+  <li>Die Heizkörper in der Reihenfolge des Wassers eintragen, dazu die Länge des Rohrs vom letzten zurück zum Gerät.</li>
+  <li>Am Heizkörper steht der Anteil des Wassers, der durch ihn fließt. Üblich sind 30 bis 50 %, im Zweifel 35 % lassen.</li></ol>
+  <p><b>Lesen:</b> Mehr Spreizung heißt weniger Wasser und kältere letzte Räume, weniger Spreizung heißt viel mehr Pumpendruck. Beispiel: das Fertighaus 1975 und ${NB(305, "Fertighaus 1975 mit Einrohrheizung")}.</p>`},
 {id: "heizkoerper", g: "wie", t: "Heizkörper und Stränge eintragen", tool: "hb", at: "hf-box", open: ["hf-box"], k: "formular heizkreis mischer weiche trennspeicher tichelmann fußbodenheizung rohr durchmesser kvs vorlauf rücklauf", b: `
   <p>Das Formular beschreibt Ihre Heizung so, wie das Wasser fließt. Hat das Haus noch keine Heizkörper, steht dort ein Vorschlag, den Sie ändern.</p>
   <ul><li><b>Heizkreis:</b> alles, was dieselbe Vorlauftemperatur bekommt. „Eigener Mischer“ ankreuzen, wenn er kühleres Wasser bekommt als die anderen, meist bei der Fußbodenheizung.</li>

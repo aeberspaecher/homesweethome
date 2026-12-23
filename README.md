@@ -73,6 +73,7 @@ print(glaser(wand).summary())
 | 302 | [Altbau mit ausgebautem Dach](notebooks/302_altbau_mit_dachgeschoss.ipynb) |
 | 303 | [Übungshaus 1995 mit Anbau](notebooks/303_uebungshaus_1995.ipynb) |
 | 304 | [Stadthaus 1905 mit geschützter Fassade](notebooks/304_stadthaus_1905.ipynb) |
+| 305 | [Fertighaus 1975 mit Einrohrheizung](notebooks/305_fertighaus_1975.ipynb) |
 | 310 | [Gebäude als RC-Netzwerk](notebooks/310_gebaeude_rc_netzwerk.ipynb) |
 | 311 | [Sommerlicher Wärmeschutz](notebooks/311_sommerlicher_waermeschutz.ipynb) |
 | 320 | [Luftdichtheit](notebooks/320_luftdichtheit.ipynb) |

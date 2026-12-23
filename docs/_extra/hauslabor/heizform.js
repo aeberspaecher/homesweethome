@@ -47,7 +47,7 @@ const RETURN_HELP = `<details class="hl" id="hf-return" style="margin:12px 0"><s
   <li><b>Rohrdicke:</b> Vorn ist der Vorlauf dick und der Rücklauf dünn, hinten umgekehrt. Beim üblichen Strang sind beide Rohre an jeder Stelle gleich dick.</li>
   <li><b>Drittes Rohr:</b> Daneben läuft ein dickes Heizungsrohr ohne Abzweig zurück. Geht die Leitung als Ring um das Haus, fehlt es.</li>
   <li><b>Probe im Heizbetrieb:</b> Alle Ventile öffnen, dann den letzten Heizkörper schließen und warten. Werden dort beide Rohre kühl, kehrt der Rücklauf um. Bleibt der Rücklauf warm, läuft er weiter.</li></ul>
-  <p>Hängen beide Anschlüsse eines Heizkörpers an demselben Rohr, ist es eine Einrohrheizung, nicht Tichelmann.</p>
+  <p>Hängen beide Anschlüsse eines Heizkörpers an demselben Rohr, ist es eine Einrohrheizung, nicht Tichelmann. Dafür „Einrohrring (nur ein Rohr)“ wählen.</p>
   <p class="note">Tichelmann macht die Wege gleich lang, nicht den Bedarf gleich groß. Ventile voreinstellen muss man meist trotzdem. Gerechnet wird mit einem dritten Rohr so lang wie der ganze Vorlauf. Endet Ihr Ring am Gerät, braucht die Pumpe etwas weniger, die Ventilwerte bleiben gleich. Mehr dazu steht im Büchlein im Kapitel „Hydraulik“ und in Notebook 402 (Heizkörper und Heizkreise im Haus).</p></div></details>`;
 
 $("hf-body").innerHTML = `<p class="note" style="margin-top:0">Gehen Sie vom Gerät aus das Rohr entlang und tragen Sie die Heizkörper in der Reihenfolge ein, in der das Wasser sie erreicht. Steht das Gerät mitten im Haus, beginnt dort meist ein Strang nach oben und einer nach unten.</p>
@@ -71,10 +71,10 @@ const btn = (what, t, name, off = false) => `<button type="button" class="mini" 
 // what a one-pipe block means for the rows behind it, said where it is chosen
 const BY_HELP = `<button type="button" class="mini" data-hilfe="bypass">Hilfe</button>`;
 const blockNote = (s, k) => !s.rows[k].onepipe ? "" : s.layout === "tichelmann" ? `<p class="warn">Ein Hahnblock geht nicht zusammen mit einem Tichelmann-Rücklauf. ${BY_HELP}</p>`
-  : k === s.rows.length - 1 ? `<p class="warn">Hinter dem Hahnblock fehlt noch ein Heizkörper, den sein Bypass speist: „+ Heizkörper ans Ende“. ${BY_HELP}</p>`
+  : s.layout === "einrohr" ? "" : k === s.rows.length - 1 ? `<p class="warn">Hinter dem Hahnblock fehlt noch ein Heizkörper, den sein Bypass speist: „+ Heizkörper ans Ende“. ${BY_HELP}</p>`
   : `<p class="note hf-by">↳ Alles ab hier hängt am Bypass dieses Hahnblocks. ${BY_HELP}</p>`;
 
-function rowHtml(x, at, n) {
+function rowHtml(x, at, n, ring) {
   const k = kindOf(x.spec), i = +at.split(".")[2];
   return `<div class="hf-row" data-at="${at}"><b class="hf-n">${i + 1}</b>
     <label style="width:10em">Raum<select data-f="room">${form.rooms.map(r => `<option${r.name === x.room ? " selected" : ""} value="${esc(r.name)}">${esc(r.name)}</option>`).join("")}</select></label>
@@ -83,7 +83,7 @@ function rowHtml(x, at, n) {
     ${k.key === "f" ? "" : installSelect(x.spec.installation)}
     ${input(i ? "Rohr davor, m" : "Rohr ab Gerät, m", "length", round(x.length, 2), 'min="0" max="200" step="any"', 8.5)}
     ${input("Rohr innen, mm", "d", round(x.d * 1000, 1), 'min="6" max="100" step="any"', 7.5)}
-    ${k.key === "f" ? "" : `<label style="width:9.6em">Anschluss<select data-f="block"><option value="">Zweirohr</option><option value="1"${x.onepipe ? " selected" : ""}>Hahnblock</option></select></label>`}
+    ${k.key === "f" || ring ? "" : `<label style="width:9.6em">Anschluss<select data-f="block"><option value="">Zweirohr</option><option value="1"${x.onepipe ? " selected" : ""}>Hahnblock</option></select></label>`}
     ${x.onepipe ? input("Anteil Heizkörper, %", "onepipe", round(100 * x.onepipe, 1), 'min="5" max="90" step="any"', 10) + input("kvs Hahnblock, m³/h", "kvs", round(x.kvs, 2), 'min="0.2" max="10" step="any"', 10) : ""}
     <span class="hf-b">${btn("up", "↑", "früher am Strang", !i)}${btn("down", "↓", "später am Strang", i === n - 1)}${btn("copy", "+", "darunter noch einen einfügen")}${btn("del", "✕", "Heizkörper löschen")}</span></div>`;
 }
@@ -94,8 +94,8 @@ function draw() {
     <div class="hf-row"><label style="width:12em">Name<input type="text" data-f="name" maxlength="40" value="${esc(c.name)}"></label>${input("Vorlauf, °C", "theta_v", round(c.theta_v, 1), 'min="25" max="95" step="any"', 7)}${input("Rücklauf, °C", "theta_r", round(c.theta_r, 1), 'min="20" max="90" step="any"', 7)}
       <label class="chk"><input type="checkbox" data-f="mixed"${c.mixed ? " checked" : ""}> eigener Mischer</label>${form.circuits.length > 1 ? `<span class="hf-b">${btn("delcircuit", "✕", "Heizkreis löschen")}</span>` : ""}</div>
     ${c.strands.map((s, j) => `<div class="hf-s" data-at="${i}.${j}"><div class="hf-row"><label style="width:14em">Strang<input type="text" data-f="name" maxlength="40" value="${esc(s.name)}"></label>
-        <label style="width:14em">Rücklauf<select data-f="layout"><option value="zweirohr">kehrt um (üblich)</option><option value="tichelmann"${s.layout === "tichelmann" ? " selected" : ""}>läuft weiter (Tichelmann)</option></select></label><span class="hf-b">${btn("delstrand", "✕", "Strang löschen")}</span></div>
-      ${s.rows.map((x, k) => rowHtml(x, `${i}.${j}.${k}`, s.rows.length) + blockNote(s, k)).join("")}
+        <label style="width:14em">Rücklauf<select data-f="layout"><option value="zweirohr">kehrt um (üblich)</option><option value="tichelmann"${s.layout === "tichelmann" ? " selected" : ""}>läuft weiter (Tichelmann)</option><option value="einrohr"${s.layout === "einrohr" ? " selected" : ""}>Einrohrring (nur ein Rohr)</option></select></label>${s.layout === "einrohr" ? input("Rohr zurück, m", "home", round(s.home ?? s.rows[0]?.length ?? 5, 2), 'min="0" max="200" step="any"', 8.5) : ""}<span class="hf-b">${btn("delstrand", "✕", "Strang löschen")}</span></div>
+      ${s.rows.map((x, k) => rowHtml(x, `${i}.${j}.${k}`, s.rows.length, s.layout === "einrohr") + blockNote(s, k)).join("")}
       <button type="button" class="mini" data-do="row">+ Heizkörper ans Ende</button></div>`).join("")}
     <div class="ws-btns"><button type="button" data-do="strand">Weiteren Strang anlegen</button></div></fieldset>`).join("");
   preview();
@@ -160,8 +160,12 @@ $("hf-body").addEventListener("change", e => {
   if (!f || !form) return;
   if (f === "mixed") circuit(p).mixed = e.target.checked;
   else if (f === "layout") {
-    strand(p).layout = e.target.value;
-    if (!strand(p).rows.some(x => x.onepipe)) { preview(); return; }
+    const s = strand(p), was = s.layout;
+    s.layout = e.target.value;
+    // in a one-pipe ring every radiator hangs on a block; back to two pipes, none does
+    if (s.layout === "einrohr") for (const x of s.rows) { if (!x.onepipe) Object.assign(x, {onepipe: 0.35, kvs: 1.6}); }
+    else if (was === "einrohr") for (const x of s.rows) x.onepipe = 0;
+    else if (!s.rows.some(x => x.onepipe)) { preview(); return; }
     draw(); $("hf-body").querySelector(`[data-at="${p.c}.${p.s}"] [data-f="layout"]`)?.focus();      // the note at the block changes
   }
   else if (f === "room") { row(p).room = e.target.value; row(p).name = ""; preview(); }
@@ -174,9 +178,9 @@ $("hf-body").addEventListener("change", e => {
 });
 function focus(p, f) { $("hf-body").querySelector(`[data-at="${p.c}.${p.s}.${p.r}"] [data-f="${f}"]`)?.focus(); }
 // the next room without radiator, else the one before
-function nextRow(like) {
+function nextRow(like, ring = false) {
   const used = new Set(form.circuits.flatMap(c => c.strands.flatMap(s => s.rows.map(x => x.room)))), r = form.rooms.find(q => !used.has(q.name));
-  return {room: r ? r.name : like ? like.room : form.rooms[0].name, name: "", length: 4, d: like ? like.d : 0.016,
+  return {room: r ? r.name : like ? like.room : form.rooms[0].name, name: "", length: 4, d: like ? like.d : 0.016, ...(ring ? {onepipe: 0.35, kvs: 1.6} : {}),
     spec: like && like.spec.kind === "fussbodenheizung" ? {...like.spec} : like ? JSON.parse(JSON.stringify(like.spec)) : KINDS[3].make()};
 }
 $("hf-body").addEventListener("click", e => {
@@ -185,8 +189,8 @@ $("hf-body").addEventListener("click", e => {
   const p = at(b), what = b.dataset.do, rows = p.s !== null && p.s !== undefined ? strand(p).rows : null;
   let goal = null;
   if (what === "up" || what === "down") { const q = p.r + (what === "up" ? -1 : 1); [rows[p.r], rows[q]] = [rows[q], rows[p.r]]; goal = {...p, r: q}; }
-  else if (what === "copy") { rows.splice(p.r + 1, 0, nextRow(rows[p.r])); goal = {...p, r: p.r + 1}; }
-  else if (what === "row") { rows.push(nextRow(rows[rows.length - 1])); goal = {...p, r: rows.length - 1}; }
+  else if (what === "copy") { rows.splice(p.r + 1, 0, nextRow(rows[p.r], strand(p).layout === "einrohr")); goal = {...p, r: p.r + 1}; }
+  else if (what === "row") { rows.push(nextRow(rows[rows.length - 1], strand(p).layout === "einrohr")); goal = {...p, r: rows.length - 1}; }
   else if (what === "del") rows.splice(p.r, 1);
   else if (what === "strand") circuit(p).strands.push({name: `Strang ${circuit(p).strands.length + 1}`, layout: "zweirohr", rows: [nextRow(null)]});
   else if (what === "delstrand") circuit(p).strands.splice(p.s, 1);
@@ -203,7 +207,7 @@ $("hf-move").addEventListener("click", () => work(async () => {
   if (to === from) { info(`Die Stränge beginnen schon im ${floorName(to)}.`); return; }
   form.generator = from;
   try { form = await call("reroute", to); } catch (e) { form.generator = to; throw e; }
-  info(`Die Stränge sind im ${floorName(to)} aufgeteilt, die Rohre bleiben dieselben.${form.circuits.some(c => c.strands.some(s => s.rows.some(x => x.onepipe))) ? " Stränge mit Hahnblock behalten ihre Richtung und bekommen eine längere Zuleitung." : ""} Bitte prüfen, ob das bei Ihnen so ist.`);
+  info(`Die Stränge sind im ${floorName(to)} aufgeteilt, die Rohre bleiben dieselben.${form.circuits.some(c => c.strands.some(s => s.rows.some(x => x.onepipe))) ? " Einrohrringe und Stränge mit Hahnblock behalten ihre Richtung und bekommen eine längere Zuleitung." : ""} Bitte prüfen, ob das bei Ihnen so ist.`);
 }));
 $("hf-draft").addEventListener("click", () => work(async () => { form = await call("suggest", $("hf-gen").value); draft(); }));
 $("hf-save").addEventListener("click", () => work(async () => {

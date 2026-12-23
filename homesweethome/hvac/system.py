@@ -51,8 +51,16 @@ generator elsewhere.
 pipe: all water for the emitters behind it passes the block, the share ``onepipe`` (``true``: the
 usual one, `constants.ONEPIPE_SHARE`) through the radiator, the rest through the bypass. The emitters behind
 it get the mixture, which is cooler. The block needs an emitter behind it and a ``zweirohr``
-strand; in a complete one-pipe ring the last radiator would have to go back to the return, which is
-not modelled.
+strand.
+
+**One-pipe ring** (Einrohrheizung). ``layout: einrohr`` puts every radiator of the strand on such a block; behind
+the last one the pipe goes home to the return, over ``home`` metres (default: as long as the first
+segment). The same water passes all blocks, so its flow is no sum of radiator flows: it is what carries
+the heat of the ring at the spread of the circuit, theta_v - theta_r, or more if a radiator would stay
+too cold with its share. A valve in the pipe home balances the rings against each other. With
+the heat Phi_k of the radiators the supply at radiator k has fallen by the part of the spread that
+the radiators before it have used up, spread sum_{j<k} Phi_j/sum Phi_j (`ring_drops`). So the spread, which
+hardly matters for a two-pipe system, decides about the last rooms of a ring.
 
 **Hydraulic separator.** ``separator: true`` in ``heating`` stands for a separator (Weiche) or a buffer in
 parallel between the generator and the circuits. The balancing of the circuits does not change; the
@@ -87,7 +95,7 @@ DIN EN 1264-2:2021, Water based surface embedded heating and cooling systems.
 """
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from scipy.optimize import brentq
@@ -101,7 +109,7 @@ KV_CLOSED = 2e-3
 #: Longest loop of an underfloor heating, m (longer ones are split; common practice).
 LOOP_MAX = 100.0
 LOOP_DIAMETER = 0.012
-LAYOUTS = ("zweirohr", "tichelmann")
+LAYOUTS = ("zweirohr", "tichelmann", "einrohr")
 
 
 # --- description ----------------------------------------------------------------------
@@ -125,7 +133,8 @@ class Strand:
     """A pair of pipes that passes the emitters `taps` in this order.
 
     The connection of a radiator to the strand has `branch_length` (m, supply and
-    return together) and `branch_d`; underfloor heating uses its own loops instead.
+    return together) and `branch_d`; underfloor heating uses its own loops instead. `home` is the pipe
+    from the last radiator of a one-pipe ring (layout "einrohr") back to the generator, m.
     """
 
     taps: list
@@ -133,6 +142,17 @@ class Strand:
     layout: str = "zweirohr"
     branch_length: float = 3.0
     branch_d: float = 0.013
+    home: float = None
+
+    @property
+    def ring(self):
+        """True for a complete one-pipe ring."""
+        return self.layout == "einrohr"
+
+    @property
+    def home_pipe(self):
+        """Pipe from the last radiator of a ring back to the generator."""
+        return Pipe(self.taps[0].length if self.home is None else self.home, self.taps[-1].d)
 
 
 @dataclass
@@ -248,7 +268,7 @@ def system_from_dict(data):
         for st in c.get("strands") or []:
             st = dict(st)
             label = st.get("name", f"Strang {len(strands) + 1}")
-            _known(st, ("name", "d", "layout", "branch_length", "branch_d", "emitters"), f"{name}, {label}")
+            _known(st, ("name", "d", "layout", "branch_length", "branch_d", "home", "emitters"), f"{name}, {label}")
             layout = st.get("layout", "zweirohr")
             if layout not in LAYOUTS:
                 raise ValueError(f"{name}, {label}: layout {layout!r}; known: {', '.join(LAYOUTS)}")
@@ -256,13 +276,17 @@ def system_from_dict(data):
             for item in st.get("emitters") or []:
                 taps.append(_tap(item, d, f"{name}, {label}"))
                 d = taps[-1].d
-            if any(t.onepipe for t in taps):
+            if layout == "einrohr":
+                taps = [t if t.onepipe else replace(t, onepipe=ONEPIPE_SHARE) for t in taps]
+            elif "home" in st:
+                raise ValueError(f"{name}, {label}: home belongs to the layout 'einrohr'")
+            elif any(t.onepipe for t in taps):
                 if layout != "zweirohr":
                     raise ValueError(f"{name}, {label}: a one-pipe block needs the layout 'zweirohr'")
                 if taps[-1].onepipe:
                     raise ValueError(f"{name}, {label}: {taps[-1].emitter!r} on a one-pipe block needs an emitter behind it")
             strands.append(Strand(taps, label, layout, **{k: float(st[k]) for k in
-                                                          ("branch_length", "branch_d") if k in st}))
+                                                          ("branch_length", "branch_d", "home") if k in st}))
         tv, tr = float(_need(c, "theta_v", name)), float(_need(c, "theta_r", name))
         if tr >= tv:
             raise ValueError(f"{name}: theta_r must be below theta_v")
@@ -325,6 +349,71 @@ def room_supply(phi, theta_i, emitters, spread=7.0):
         return sum(e.output(tv, tv - spread, theta_i) for e in emitters) - phi
 
     return brentq(f, theta_i + spread + 1e-9, 1000.0, xtol=1e-8)
+
+
+def ring_drops(building, loads, spread=7.0):
+    """What the radiators of the one-pipe rings get if a ring cools by `spread` (K) at the design point.
+
+    Parameters
+    ----------
+    building : homesweethome.building.Building
+    loads : dict
+        Room -> heat load in W; several emitters of a room share it by their rated output.
+    spread : float
+        Supply minus return temperature of the ring, K.
+
+    Returns
+    -------
+    dict
+        Emitter -> (drop, own spread) in K: how much colder than the supply of the circuit the water arrives,
+        and how much it cools in the radiator, which gets only its share of the water.
+    """
+    out, phi = {}, {}
+    if building.heating is None:
+        return out
+    for r in building.rooms:
+        rated = sum(e.phi_n for e in r.emitters)
+        for e in r.emitters:
+            phi[e.name] = max(loads.get(r.name, 0.0), 0.0)*e.phi_n/rated if rated > 0 else 0.0
+    for c in building.heating.circuits:
+        for s in c.strands:
+            total = sum(phi.get(t.emitter, 0.0) for t in s.taps) if s.ring else 0.0
+            before = 0.0
+            for t in s.taps if total > 0 else ():
+                mine = phi.get(t.emitter, 0.0)/total*spread
+                out[t.emitter] = (before, mine/t.onepipe)
+                before += mine
+    return out
+
+
+def ring_output(emitter, theta_v, theta_i, drops, spread=7.0):
+    """Heat in W of an emitter if its circuit runs at theta_v (degC, number or array).
+
+    Supply and spread are those of `drops` (`ring_drops`) if it hangs on a one-pipe ring; 0 where the
+    water is too cold for them.
+    """
+    drop, own = drops.get(emitter.name, (0.0, spread))
+    own = max(own, 1e-6)
+    tv = np.asarray(theta_v, float) - drop
+    warm = tv - own > theta_i
+    safe = np.where(warm, tv, theta_i + own + 1.0)
+    return np.where(warm, emitter.output(safe, safe - own, theta_i), 0.0)
+
+
+def supply_on_rings(phi, room, emitters, drops, spread=7.0):
+    """Supply temperature of the circuit in degC at which the emitters of a room give phi (W).
+
+    As `room_supply`, but an emitter on a one-pipe ring gets the cooler water of `drops`
+    (`ring_drops`). Emitters that do not bear a name of the room's own count as hanging at
+    the place of the room's first one.
+    """
+    first = next((e.name for e in room.emitters if e.name in drops), None)
+    if phi <= 0 or first is None:
+        return room_supply(phi, room.theta, emitters, spread)
+    own = {e.name for e in room.emitters}
+    at = {e.name: drops.get(e.name, (0.0, spread)) if e.name in own else drops[first] for e in emitters}
+    return brentq(lambda tv: sum(float(ring_output(e, tv, room.theta, at, spread)) for e in emitters) - phi,
+                  room.theta, 1000.0, xtol=1e-8)
 
 
 def split_by_circuit(building, room, emitters=None):
@@ -400,20 +489,23 @@ def _tichelmann_return(taps):
     return [Pipe(taps[k + 1].length, taps[n - 1 - k].d) for k in range(n - 1)]
 
 
-def supply_flows(strand, flows):
+def supply_flows(strand, flows, ring=None):
     """Flow in the supply segment before each tap.
 
     `flows` are those through the emitters; the water of a radiator on a one-pipe block goes on to the
-    emitters behind it and is not counted twice.
+    emitters behind it and is not counted twice. In a one-pipe ring the same water, `ring`, passes everywhere.
     """
+    if strand.ring:
+        return np.full(len(strand.taps), float(ring))
     q = np.array([0.0 if t.onepipe else f for t, f in zip(strand.taps, flows, strict=True)])
     return np.cumsum(q[::-1])[::-1]
 
 
-def _strand_flows(strand, emitters, phi, theta_i, theta_v):
+def _strand_flows(strand, emitters, phi, theta_i, theta_v, spread):
     """Flows (m^3/s) that give every emitter of a strand its heat, with what follows from them.
 
-    Returns a list of (flow, supply temperature, phi_max, return temperature, heat given) per tap.
+    Returns a list of (flow, supply temperature, phi_max, return temperature, heat given) per tap, and the
+    water of a one-pipe ring (None for other strands), which cools by `spread` (K) unless a radiator needs more.
     """
     W, n = RHO_WATER*CP_WATER, len(strand.taps)
     tv = np.full(n, float(theta_v))
@@ -430,13 +522,15 @@ def _strand_flows(strand, emitters, phi, theta_i, theta_v):
             q[k] = min(phi[k], top[k])/(W*(tv[k] - back))
         return q, top, tr
 
+    ring = None
     for _ in range(200):
         q, top, tr = demand()
         out = np.minimum(phi, top)
         if not blocks:
             break
-        behind = np.zeros(n)
-        for b in reversed(blocks):
+        if strand.ring:
+            ring = max(out.sum()/(W*spread), max(q[b]/strand.taps[b].onepipe for b in blocks))
+        for b in reversed(blocks) if ring is None else ():
             free = [k for k in range(b + 1, n) if k not in blocks]
             total, need = q[free].sum(), q[b]/strand.taps[b].onepipe
             if total < need:
@@ -448,7 +542,7 @@ def _strand_flows(strand, emitters, phi, theta_i, theta_v):
                 tr[k] = brentq(lambda t, e=e, f=flow, k=k: float(e.output(tv[k], t, theta_i[k])) - f*W*(tv[k] - t),
                                low, tv[k] - 1e-9)
                 out[k] = flow*W*(tv[k] - tr[k])
-        behind = supply_flows(strand, q)
+        behind = supply_flows(strand, q, ring)
         new = np.full(n, float(theta_v))
         for b in blocks:
             new[b + 1:] -= out[b]/(W*behind[b]) if behind[b] > 0 else 0.0
@@ -457,26 +551,47 @@ def _strand_flows(strand, emitters, phi, theta_i, theta_v):
         tv = 0.5*(tv + new)
     else:
         raise ValueError(f"{strand.name}: the flows behind the one-pipe block do not converge")
-    return list(zip(q, tv, top, tr, out, strict=True))
+    return list(zip(q, tv, top, tr, out, strict=True)), ring
 
 
-def _line_losses(strand, flows):
-    """Pressure loss (Pa) in the supply up to every tap and in the return from every tap, flows in m^3/s."""
+def _line_losses(strand, flows, ring=None):
+    """Pressure loss (Pa) in the supply up to every tap and in the return from every tap, flows in m^3/s.
+
+    The taps of a one-pipe ring have no return of their own, it counts as 0.
+    """
     taps = strand.taps
-    behind = supply_flows(strand, flows)
+    behind = supply_flows(strand, flows, ring)
     supply = np.cumsum([Pipe(t.length, t.d).dp(q) for t, q in zip(taps, behind, strict=True)])
-    if strand.layout == "zweirohr":
+    if strand.layout != "tichelmann":
         block = np.array([Valve(t.kvs).dp(q) if t.onepipe else 0.0 for t, q in zip(taps, behind, strict=True)])
-        return supply + np.cumsum(block) - block, supply             # a block burdens the taps behind it
+        there = supply + np.cumsum(block) - block                    # a block burdens the taps behind it
+        return there, np.zeros(len(taps)) if strand.ring else supply
     before = np.cumsum(flows)                       # return collected up to tap k
     back = np.array([p.dp(q) for p, q in zip(_tichelmann_return(taps), before[:-1], strict=True)] + [0.0])
     home = Pipe(sum(t.length for t in taps), taps[0].d).dp(before[-1])
     return supply, np.cumsum(back[::-1])[::-1] + home
 
 
-def _path_losses(strand, flows):
+def _path_losses(strand, flows, ring=None):
     """Pressure loss (Pa) in the pipes of the strand to every tap and back, flows in m^3/s."""
-    return np.sum(_line_losses(strand, flows), axis=0)
+    return np.sum(_line_losses(strand, flows, ring), axis=0)
+
+
+def _ring_loss(strand, ring):
+    """Pressure loss (Pa) of a whole one-pipe ring with all blocks and the pipe home, flow in m^3/s."""
+    there, _ = _line_losses(strand, None, ring)
+    return float(there[-1] + Valve(strand.taps[-1].kvs).dp(ring) + strand.home_pipe.dp(ring))
+
+
+@dataclass
+class Ring:
+    """A one-pipe ring after the balancing: flow (m^3/h), return (degC), pressure losses (Pa), k_v of its valve."""
+
+    flow: float
+    theta_r: float
+    dp: float
+    dp_valve: float
+    kv: float
 
 
 @dataclass
@@ -488,6 +603,7 @@ class Balance:
     head: dict
     flow: dict
     kvs: dict            # mixing valves
+    rings: dict = field(default_factory=dict)       # (circuit, strand) -> Ring
 
     def row(self, emitter):
         """The row of an emitter by name."""
@@ -508,11 +624,18 @@ class Balance:
         supply, back : ndarray
             Pressure in supply and return at these places, Pa, above the return at the start of the
             strand. Their difference is what the emitter with its valve has to use up. The return of a
-            Tichelmann strand begins at the first tap, so its value at x = 0 is nan.
+            Tichelmann strand begins at the first tap, so its value at x = 0 is nan. A one-pipe ring has
+            only the one pipe, `back` is nan.
         """
-        s = next((s for c in self.building.heating.circuits for s in c.strands if s.name == strand), None)
+        c, s = next(((c, s) for c in self.building.heating.circuits for s in c.strands if s.name == strand),
+                    (None, None))
         if s is None:
             raise KeyError(f"no strand {strand!r}")
+        if s.ring:
+            g = self.rings[c.name, s.name]
+            there, _ = _line_losses(s, None, g.flow*M3H)
+            x = np.concatenate([[0.0], np.cumsum([t.length for t in s.taps])])
+            return x, g.dp + g.dp_valve - np.concatenate([[0.0], there]), np.full(len(x), np.nan)
         rows = [self.row(t.emitter) for t in s.taps]
         there, home = _line_losses(s, np.array([r.flow*M3H for r in rows]))
         start = next(r.dp_path + r.dp_valve for r in rows if not r.onepipe)
@@ -547,6 +670,10 @@ class Balance:
                 strand = (r.circuit, r.strand)
                 out.append(f"-- {r.circuit}, {r.strand} (Pumpe {self.head[r.circuit]:.2f} m, "
                            f"{1000*self.flow[r.circuit]:.0f} l/h)")
+                if strand in self.rings:
+                    g = self.rings[strand]
+                    out.append(f"   Einrohrring: {1000*g.flow:.0f} l/h, Rücklauf {g.theta_r:.1f} °C, "
+                               f"{g.dp/1000:.1f} kPa, Strangventil k_v {g.kv:.2f}")
             out.append(f"{r.emitter.name:18s} {r.emitter.description:{w}s} {r.phi:6.0f} {r.theta_r:8.1f} "
                        f"{1000*r.flow:8.0f} {r.dp_path/1000:10.2f} {r.dp_valve/1000:12.2f} {r.kv:6.3f}"
                        + (f"  Hahnblock, Vorlauf {r.theta_v:.1f} °C" if r.onepipe else "")
@@ -609,11 +736,13 @@ class Balance:
                                        Valve(max(r.kv, KV_CLOSED) if kv is None else kv), emitter=r.emitter,
                                        theta_room=r.theta_i)
                     prev = last if k == 0 else f"{s.taps[k-1].emitter}:r"
-                    if not tich:
+                    if not (tich or s.ring):
                         net.add_branch(f"RL {n}", f"{n}:r", prev, Pipe(t.length, t.d))
-                    elif k > 0:
+                    elif tich and k > 0:
                         net.add_branch(f"RL {n}", prev, f"{n}:r", _tichelmann_return(s.taps)[k - 1])
                     a = f"{n}:o" if t.onepipe else f"{n}:v"
+                if s.ring:
+                    net.add_branch(f"RL {s.name}", a, last, s.home_pipe, Valve(self.rings[c.name, s.name].kv))
                 if tich:
                     net.add_branch(f"RL {s.name}", f"{s.taps[-1].emitter}:r", last,
                                    Pipe(sum(t.length for t in s.taps), s.taps[0].d))
@@ -643,7 +772,9 @@ class Balance:
                 y = -dy*row
                 for k, t in enumerate(s.taps):
                     x = 5.4 + dx*k
-                    nodes[f"{t.emitter}:v"], nodes[f"{t.emitter}:r"] = (x, y + 2), (x, y)
+                    nodes[f"{t.emitter}:v"] = (x, y + 2)
+                    if not s.ring:
+                        nodes[f"{t.emitter}:r"] = (x, y)
                     if t.onepipe:
                         nodes[f"{t.emitter}:o"] = (x + 1.6, y + 2)
                         paths[t.emitter] = [(x, y + 0.9), (x + 1.6, y + 0.9)]
@@ -654,6 +785,9 @@ class Balance:
                     xe = 5.4 + dx*(len(s.taps) - 1) + 0.9
                     end = [(3.4, y - 0.6), (3.4, nodes[last][1])]
                     paths[f"RL {s.name}"] = [(xe, y), (xe, y - 0.6)] + end
+                elif s.ring:
+                    xe = 5.4 + dx*(len(s.taps) - 1) + 2.4
+                    paths[f"RL {s.name}"] = [(xe, y + 2), (xe, y)] + ([(3.4, y), (3.4, nodes[last][1])] if j else [])
                 elif j:
                     paths[f"RL {n0}"] = [(3.4, y), (3.4, nodes[last][1])]
                 row += 1
@@ -682,7 +816,6 @@ def balance(building, heat_load=None, theta_v=None, dp_valve=VALVE_DP_MIN):
     Balance
     """
     import copy
-    from dataclasses import replace
 
     from ..heatload import heat_load as _heat_load
     if building.heating is None:
@@ -710,25 +843,32 @@ def balance(building, heat_load=None, theta_v=None, dp_valve=VALVE_DP_MIN):
             room_of[e.name], em_of[e.name] = r, e
         for n, o in out.items():
             share[n] = max(load.get(r.name, 0.0), 0.0)*o/sum(out.values())    # warm neighbours: no heat needed
-    rows, heads, flows, kvs = [], {}, {}, {}
+    rows, heads, flows, kvs, rings = [], {}, {}, {}, {}
     for c in system.circuits:
-        found = []
+        found, water = [], {}
         for s in c.strands:
             taps = [(em_of[t.emitter], room_of[t.emitter], share[t.emitter]) for t in s.taps]
             if any(r.theta >= c.theta_v for _, r, _ in taps):
                 cold = next(e.name for e, r, _ in taps if r.theta >= c.theta_v)
                 raise ValueError(f"{cold}: circuit {c.name} at {c.theta_v:g} degC is no warmer than the room")
-            state = _strand_flows(s, [e for e, _, _ in taps], np.array([p for *_, p in taps]),
-                                  [r.theta for _, r, _ in taps], c.theta_v)
+            state, ring = _strand_flows(s, [e for e, _, _ in taps], np.array([p for *_, p in taps]),
+                                        [r.theta for _, r, _ in taps], c.theta_v, c.theta_v - c.theta_r)
+            if ring is not None:
+                water[s.name] = (s, ring, sum(x[4] for x in state))
             Q = np.array([x[0] for x in state])
-            behind = supply_flows(s, Q)
-            dp = _path_losses(s, Q) + [0.0 if t.onepipe else _branch_pipe(s, e).dp(q)
+            behind = supply_flows(s, Q, ring)
+            dp = _path_losses(s, Q, ring) + [0.0 if t.onepipe else _branch_pipe(s, e).dp(q)
                                        for t, (e, *_), q in zip(s.taps, taps, Q, strict=True)]
             found += list(zip([s]*len(taps), s.taps, taps, state, behind, dp, strict=True))
         if not found:
             raise ValueError(f"circuit {c.name} has no emitters")
-        total = sum(x[0] for _, t, _, x, *_ in found if not t.onepipe)
-        available = max(p for _, t, *_, p in found if not t.onepipe) + dp_valve
+        total = sum(x[0] for _, t, _, x, *_ in found if not t.onepipe) + sum(q for _, q, _ in water.values())
+        loss = {n: _ring_loss(s, q) for n, (s, q, _) in water.items()}
+        available = max([p for _, t, *_, p in found if not t.onepipe] + list(loss.values())) + dp_valve
+        for n, (_, q, heat) in water.items():
+            dv = available - loss[n]
+            rings[c.name, n] = Ring(q/M3H, c.theta_v - (heat/(RHO_WATER*CP_WATER*q) if q > 0 else 0.0), loss[n], dv,
+                                    q/M3H/math.sqrt(dv/1e5))
         # the mixing valve takes as much as the worst radiator valve (valve authority)
         kvs[c.name] = total/M3H/math.sqrt(dp_valve/1e5) if c.mixed else None
         heads[c.name] = (available + (dp_valve if c.mixed else 0.0))/(RHO_WATER*G)
@@ -742,7 +882,7 @@ def balance(building, heat_load=None, theta_v=None, dp_valve=VALVE_DP_MIN):
                 kv = q/M3H/math.sqrt(dv/1e5)
             rows.append(BalanceRow(e, room.name, room.theta, c.name, s.name, phi, phi_max, tr, q/M3H, p, dv, kv,
                                    tv, out, bool(t.onepipe)))
-    return Balance(building, rows, heads, flows, kvs)
+    return Balance(building, rows, heads, flows, kvs, rings)
 
 
 def floor_overload(building, heat_load=None):
