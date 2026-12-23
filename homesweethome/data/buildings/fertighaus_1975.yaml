@@ -1,0 +1,210 @@
+# Fünftes Beispielhaus: Fertighaus von 1975, Bungalow in Holztafelbauweise auf einem Betonkeller.
+# 13,0 m (Ost-West) x 9,0 m (Nord-Süd), ein Geschoss mit 2,5 m Raumhöhe, flach geneigtes Dach mit
+# kaltem Dachraum, unbeheizter Keller. Erfundenes Haus mit typischer Bauweise der Zeit. Was es zu
+# finden gibt:
+# - Wände und Decken sind leicht. Der Winter ist harmloser als beim gemauerten Haus von 1965, der Sommer nicht.
+# - Außen hängen Asbestzementplatten mit Luftspalt dahinter. Dämmen heißt hier: zuerst die Platten
+#   fachgerecht entfernen, dann von außen dämmen.
+# - Die Folie innen hält den Dampf auf, aber nur, wo sie dicht ist. An Stößen, Steckdosen und Fenstern
+#   zieht feuchte Luft ins Holz.
+# - Spanplatten und Holzschutzmittel der Zeit können die Raumluft belasten (light_frame und year steuern
+#   die Hinweise dazu im Hauslabor).
+# - Einrohrheizung mit zwei Ringen: Das Wasser wird von Heizkörper zu Heizkörper kühler. Im Kind 2, ganz am
+#   Ende, hängt seit einer Renovierung ein kleinerer Heizkörper.
+# Quellen: Außenwand U 0,5 bis 0,8, hinterlüftete Bekleidung aus Asbestzement, Decke mit 40 bis 60 mm
+# Mineralwolle, Isolierglas U 2,6 bis 2,8 (fertighaus.de, Alte Fertighäuser zusätzlich wärmedämmen); Holztafelwand
+# 0,50 und Holzdecke 0,60 für 1969 bis 1978 (BAnz AT 04.12.2020 B1, Tabelle 2). n50 ist geschätzt.
+# Umrisse: Innenmaße in m, x nach Osten, y nach Norden, Nullpunkt an der Südwestecke außen. Hüllflächen in
+# Außenmaßen (Höhe 2,75 m), geteilt in der Mitte der Innenwände; Innenwände in Innenmaßen mit ihren Türen.
+name: Fertighaus 1975 (Bestand)
+year: 1975
+location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5, latitude: 51.0, longitude: 10.0}
+n50: 7.0
+shielding: moderate
+delta_U_tb: 0.10
+assemblies:
+  aussenwand:
+    name: Holztafelwand mit 6 cm Mineralwolle
+    light_frame: true          # Holztafel: Folie innen, Holz in der Wand
+    outside: ventilated
+    layers:
+      - [gipskarton, 0.0095]
+      - [spanplatte, 0.013]
+      - [pe_folie, 0.0002]
+      - {d: 0.06, frame: nadelholz, infill: steinwolle_040, frame_width: 0.06, spacing: 0.625}
+      - [spanplatte, 0.013]
+    cladding:                  # nur gezeichnet, zählt nicht im U-Wert
+      - {d: 0.024, frame: nadelholz, frame_width: 0.05, spacing: 0.625}
+      - [faserzement, 0.006]
+  innenwand:
+    name: Leichte Trennwand, Spanplatte auf Holzständern
+    outside: unheated          # R_si auf beiden Seiten
+    layers:
+      - [gipskarton, 0.0095]
+      - [spanplatte, 0.013]
+      - {d: 0.06, frame: nadelholz, infill: steinwolle_040, frame_width: 0.06, spacing: 0.625}
+      - [spanplatte, 0.013]
+      - [gipskarton, 0.0095]
+  fenster:
+    window: {width: 1.6, height: 1.3, glazing: zweifach_luft, frame: holz_alt, spacer: aluminium}
+  tuer: {U: 2.9}
+  oberste_decke:
+    name: Untergurte der Dachbinder mit 6 cm Mineralwolle
+    heat_flow: up
+    layers:
+      - [gipskarton, 0.0095]
+      - [spanplatte, 0.013]
+      - [pe_folie, 0.0002]
+      - {d: 0.06, frame: nadelholz, infill: steinwolle_040, frame_width: 0.05, spacing: 0.80}
+  kellerdecke:
+    name: Stahlbetondecke mit schwimmendem Estrich
+    heat_flow: down
+    layers: [[zementestrich, 0.05], [pe_folie, 0.0002], [eps_t_045, 0.03], [stahlbeton, 0.16]]
+rooms:
+  - name: Wohnen-Essen
+    use: wohnen
+    floor: EG
+    height: 2.5
+    outline: [[0.12, 0.12], [6.42, 0.12], [6.42, 4.92], [0.12, 4.92]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.0}   # am Westfenster
+      - {type: 22, height: 0.6, length: 1.6}   # am Südfenster
+    elements:
+      - {assembly: aussenwand, area: 11.19, to: outside, orientation: S}
+      - {assembly: fenster, area: 6.60, to: outside, orientation: S, name: terrassenfenster}
+      - {assembly: aussenwand, area: 11.07, to: outside, orientation: W}
+      - {assembly: fenster, area: 2.60, to: outside, orientation: W}
+      - {assembly: innenwand, area: 12.00, to: Schlafen}
+      - {assembly: innenwand, area: 8.75, to: Küche}
+      - {assembly: innenwand, area: 6.75, to: Flur}
+      - {assembly: oberste_decke, area: 32.16, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: kellerdecke, area: 32.16, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Schlafen
+    use: schlafen
+    floor: EG
+    height: 2.5
+    outline: [[6.52, 0.12], [9.92, 0.12], [9.92, 4.92], [6.52, 4.92]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.0}
+    elements:
+      - {assembly: aussenwand, area: 7.03, to: outside, orientation: S}
+      - {assembly: fenster, area: 2.60, to: outside, orientation: S}
+      - {assembly: innenwand, area: 12.00, to: Wohnen-Essen}
+      - {assembly: innenwand, area: 12.00, to: Kind 1}
+      - {assembly: innenwand, area: 8.50, to: Flur}
+      - {assembly: oberste_decke, area: 17.40, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: kellerdecke, area: 17.40, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Kind 1
+    use: kind
+    floor: EG
+    height: 2.5
+    outline: [[10.02, 0.12], [12.88, 0.12], [12.88, 4.92], [10.02, 4.92]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.4}
+    elements:
+      - {assembly: aussenwand, area: 6.25, to: outside, orientation: S}
+      - {assembly: fenster, area: 2.08, to: outside, orientation: S}
+      - {assembly: aussenwand, area: 12.11, to: outside, orientation: E}
+      - {assembly: fenster, area: 1.56, to: outside, orientation: E}
+      - {assembly: innenwand, area: 12.00, to: Schlafen}
+      - {assembly: innenwand, area: 7.15, to: Kind 2}
+      - {assembly: oberste_decke, area: 15.06, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: kellerdecke, area: 15.06, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Küche
+    use: kueche
+    floor: EG
+    height: 2.5
+    outline: [[0.12, 5.02], [3.62, 5.02], [3.62, 8.88], [0.12, 8.88]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.2}
+    elements:
+      - {assembly: aussenwand, area: 8.53, to: outside, orientation: N}
+      - {assembly: fenster, area: 1.56, to: outside, orientation: N}
+      - {assembly: aussenwand, area: 9.78, to: outside, orientation: W}
+      - {assembly: fenster, area: 1.30, to: outside, orientation: W}
+      - {assembly: innenwand, area: 8.75, to: Wohnen-Essen}
+      - {assembly: innenwand, area: 9.65, to: Flur}
+      - {assembly: oberste_decke, area: 14.79, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: kellerdecke, area: 14.79, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Flur
+    use: flur
+    floor: EG
+    height: 2.5
+    outline: [[3.72, 5.02], [9.92, 5.02], [9.92, 6.42], [5.72, 6.42], [5.72, 8.88], [3.72, 8.88]]
+    emitters:
+      - {type: 22, height: 0.6, length: 0.8}
+    elements:
+      - {assembly: aussenwand, area: 2.88, to: outside, orientation: N}
+      - {assembly: tuer, area: 2.10, to: outside, orientation: N, name: haustuer, opening: true}
+      - {assembly: fenster, area: 0.80, to: outside, orientation: N}
+      - {assembly: innenwand, area: 6.75, to: Wohnen-Essen}
+      - {assembly: innenwand, area: 8.50, to: Schlafen}
+      - {assembly: innenwand, area: 9.65, to: Küche}
+      - {assembly: innenwand, area: 9.40, to: WC}
+      - {assembly: innenwand, area: 6.50, to: Bad}
+      - {assembly: innenwand, area: 3.50, to: Kind 2}
+      - {assembly: oberste_decke, area: 14.76, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: kellerdecke, area: 14.76, to: unheated, b_u: 0.5, tilt: 0}
+  - name: WC
+    use: wc
+    floor: EG
+    height: 2.5
+    outline: [[5.82, 6.52], [7.22, 6.52], [7.22, 8.88], [5.82, 8.88]]
+    emitters:
+      - {type: 11, height: 0.6, length: 0.6}
+    elements:
+      - {assembly: aussenwand, area: 3.62, to: outside, orientation: N}
+      - {assembly: fenster, area: 0.50, to: outside, orientation: N}
+      - {assembly: innenwand, area: 9.40, to: Flur}
+      - {assembly: innenwand, area: 5.90, to: Bad}
+      - {assembly: oberste_decke, area: 3.80, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: kellerdecke, area: 3.80, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Bad
+    use: bad
+    floor: EG
+    height: 2.5
+    outline: [[7.32, 6.52], [9.92, 6.52], [9.92, 8.88], [7.32, 8.88]]
+    emitters:
+      - {type: 22, height: 0.6, length: 1.2}
+    elements:
+      - {assembly: aussenwand, area: 6.43, to: outside, orientation: N}
+      - {assembly: fenster, area: 1.00, to: outside, orientation: N}
+      - {assembly: innenwand, area: 6.50, to: Flur}
+      - {assembly: innenwand, area: 5.90, to: WC}
+      - {assembly: innenwand, area: 5.90, to: Kind 2}
+      - {assembly: oberste_decke, area: 6.83, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: kellerdecke, area: 6.83, to: unheated, b_u: 0.5, tilt: 0}
+  - name: Kind 2
+    use: kind
+    floor: EG
+    height: 2.5
+    outline: [[10.02, 5.02], [12.88, 5.02], [12.88, 8.88], [10.02, 8.88]]
+    emitters:
+      - {type: 11, height: 0.6, length: 1.4}
+    elements:
+      - {assembly: aussenwand, area: 8.33, to: outside, orientation: N}
+      - {assembly: aussenwand, area: 9.52, to: outside, orientation: E}
+      - {assembly: fenster, area: 1.56, to: outside, orientation: E}
+      - {assembly: innenwand, area: 7.15, to: Kind 1}
+      - {assembly: innenwand, area: 3.50, to: Flur}
+      - {assembly: innenwand, area: 5.90, to: Bad}
+      - {assembly: oberste_decke, area: 12.21, to: unheated, b_u: 0.9, tilt: 0}
+      - {assembly: kellerdecke, area: 12.21, to: unheated, b_u: 0.5, tilt: 0}
+# Einrohrheizung: Jeder Heizkörper sitzt mit einem Hahnblock im selben Rohr. 35 % des Wassers gehen durch den
+# Heizkörper, der Rest daran vorbei, dahinter fließt beides kühler weiter. Beide Ringe laufen an der Kellerdecke.
+# Je Ring [Name, Rohrlänge ab dem vorigen in m, ggf. Innendurchmesser], home: Rohr vom letzten zurück zum Kessel.
+heating:
+  generator: KG
+  circuits:
+    - name: Heizkörper
+      theta_v: 75
+      theta_r: 60
+      strands:
+        - name: Ring Süd
+          layout: einrohr
+          home: 14.0
+          emitters: [[Wohnen-Essen 1, 9.0, 0.016], [Wohnen-Essen 2, 6.0], [Schlafen, 5.0], [Kind 1, 4.0]]
+        - name: Ring Nord
+          layout: einrohr
+          home: 10.0
+          emitters: [[Küche, 7.0, 0.016], [Flur, 4.0], [WC, 3.0], [Bad, 3.0], [Kind 2, 5.0]]

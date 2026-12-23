@@ -69,7 +69,8 @@ from .hvac.heating_curve import HeatingCurve
 from .hvac.hydraulics import G, M3H, Pipe
 from .hvac.placement import floor_levels, heat_pump_balance, segments
 from .hvac.pump_control import rooms_to_keep_open, system_pumps
-from .hvac.system import circuit_problems, rooms_without_emitter, split_by_circuit
+from .hvac.system import (circuit_problems, ring_drops, ring_output, rooms_without_emitter, split_by_circuit,
+                          supply_on_rings)
 from .planning import COSTS as PLANNING_COSTS
 from .planning import _circuit_rows, _r, _year, heat_pump_size
 from .simulation import simulate
@@ -250,8 +251,9 @@ def choose_radiators(building, thetas, costs=None, load=None):
         (str) that cannot be heated with any option.
     """
     thetas = np.asarray(thetas, float)
-    rooms = []
-    for r in (load or heat_load(building)).rooms:
+    rooms, load = [], load or heat_load(building)
+    drops = ring_drops(building, {r.name: r.phi_HL for r in load.rooms}, SPREAD)
+    for r in load.rooms:
         direct, fixed = split_by_circuit(building, building.room(r.name))
         if not direct:
             continue
@@ -259,7 +261,7 @@ def choose_radiators(building, thetas, costs=None, load=None):
         # few and cheap changes first, so that the first sufficient combination is the choice
         combos.sort(key=lambda c: (round(sum(o.cost for o in c), 6), sum(o.action != "bleibt" for o in c),
                                    -sum(o.emitter.phi_n for o in c)))
-        heat = np.array([sum(o.emitter.output(thetas, thetas - SPREAD, r.theta) for o in c) for c in combos])
+        heat = np.array([sum(ring_output(o.emitter, thetas, r.theta, drops, SPREAD) for o in c) for c in combos])
         rooms.append((r.name, combos, heat >= r.phi_HL - fixed - 1e-6))
     out = []
     for k in range(len(thetas)):
@@ -511,11 +513,6 @@ def _thin(designs, most):
     return [designs[k] for k in sorted(must)]
 
 
-def _emitter_need(emitters, phi, theta_i, spread):
-    from .hvac.system import room_supply
-    return _r(room_supply(phi, theta_i, emitters, spread)) if emitters else None
-
-
 def _longer(emitter, option, costs):
     o = longer_radiator(emitter, option, costs)
     return None if o is None else {"new": o.emitter.description, "cost": _r(o.cost, 0)}
@@ -525,17 +522,18 @@ def _as_dict(d, s, load, costs=None):
     o, b = d.result, s.building
     curve = HeatingCurve(o.theta_v, o.theta_v - d.spread, b.location.theta_e, 20.0)
     te = np.array([b.location.theta_e, -5.0, 0.0, 5.0, 10.0])
-    rooms = []
+    rooms, drops = [], ring_drops(b, {r.name: r.phi_HL for r in load.rooms}, d.spread)
+    need = lambda r, emitters, phi: _r(supply_on_rings(phi, b.room(r.name), emitters, drops, d.spread))
     for r in load.rooms:
         direct, fixed = split_by_circuit(b, b.room(r.name))
         if not direct:
             continue
         new = [d.choice[e.name].emitter for e in direct]
         swapped = any(d.choice[e.name].cost for e in direct)
-        gap = r.phi_HL - fixed - sum(e.output(o.theta_v, o.theta_v - d.spread, r.theta) for e in direct)
+        gap = r.phi_HL - fixed - sum(float(ring_output(e, o.theta_v, r.theta, drops, d.spread)) for e in direct)
         rooms.append({"room": r.name, "phi": _r(r.phi_HL, 0), "theta": _r(r.theta),
-                      "theta_before": _emitter_need(direct, r.phi_HL - fixed, r.theta, d.spread),
-                      "theta_after": _emitter_need(new, r.phi_HL - fixed, r.theta, d.spread),
+                      "theta_before": need(r, direct, r.phi_HL - fixed),
+                      "theta_after": need(r, new, r.phi_HL - fixed),
                       # heat that an electric heater would have to add on the coldest day if the old radiator stayed
                       "gap": _r(max(gap, 0.0), 0) if swapped and b.room(r.name).use == "bad" else None,
                       "emitters": [{"name": e.name, "old": e.description, "new": d.choice[e.name].emitter.description,

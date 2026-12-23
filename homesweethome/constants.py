@@ -520,6 +520,10 @@ DRYING_RESERVE = {"dach": 0.250, "wand": 0.100}
 #: Last construction year in which asbestos has to be expected; it was banned on
 #: 31.10.1993 (GefStoffV § 5a asks for the date of the start of construction from 1993 on).
 ASBESTOS_LAST_YEAR = 1993
+#: Timber panel houses built before this year: wood preservatives with PCP were usual until it was banned in
+#: 1989 (Umweltbundesamt, Pentachlorphenol), and DIN 68800 asked for treated structural timber from 1956 to
+#: 1989 (Verbraucherzentrale NRW, Fertighaus aus den 70er Jahren).
+PREFAB_POLLUTANTS_YEAR = 1990
 #: Highest supply temperature on the coldest day that is advised for a heat pump in an existing
 #: house, degC (rule of thumb, as in Notebook 410 (Wärmepumpe im Bestand)).
 HP_SUPPLY_ADVISED = 55.0

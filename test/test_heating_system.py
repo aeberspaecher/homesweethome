@@ -176,7 +176,7 @@ def test_check_and_bad_input():
     with pytest.raises(ValueError, match="no emitter"):
         balance(b)
     with pytest.raises(ValueError, match="layout"):
-        house("einrohr")
+        house("ringleitung")
     with pytest.raises(ValueError, match="theta_r"):
         system_from_dict({"circuits": [{"theta_v": 50, "theta_r": 50}]})
     with pytest.raises(ValueError, match="no heating circuits"):

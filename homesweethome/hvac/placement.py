@@ -43,7 +43,7 @@ import numpy as np
 from ..constants import (CP_WATER, FILL_RESERVE, HP_LINE, HP_MIN_FLOW, PIPE_FRICTION_MAX, PRECHARGE_MIN,
                          PRECHARGE_RESERVE, RHO_WATER, SAFETY_VALVE, VALVE_DP_MAX, VALVE_FLOW_MIN, VALVE_KV_MIN)
 from .hydraulics import M3H, Pipe, G, separator_mixing
-from .system import Tap, balance, room_supply, split_by_circuit, supply_flows
+from .system import Tap, balance, ring_drops, split_by_circuit, supply_flows, supply_on_rings
 
 #: Height of a cellar that is not described by rooms, m (floor to floor).
 CELLAR_HEIGHT = 2.5
@@ -95,7 +95,9 @@ def _split(strand, z, z0, zf):
     """The parts of a strand seen from a generator at height zf instead of z0 (z: heights of the taps)."""
     taps = strand.taps
     if any(t.onepipe for t in taps):             # a one-pipe block works in one direction only
-        return [("", replace(strand, taps=[replace(taps[0], length=taps[0].length + abs(zf - z0))] + taps[1:]))]
+        home = None if strand.home is None else strand.home + abs(zf - z0)
+        return [("", replace(strand, home=home,
+                             taps=[replace(taps[0], length=taps[0].length + abs(zf - z0))] + taps[1:]))]
     before = [z0] + z[:-1]
     hit = next((k for k, (a, b) in enumerate(zip(before, z, strict=True))
                 if min(a, b) <= zf <= max(a, b) and a != b), None)
@@ -171,7 +173,8 @@ def segments(result):
     out = []
     for c in result.building.heating.circuits:
         for s in c.strands:
-            behind = supply_flows(s, [flow[t.emitter] for t in s.taps])
+            ring = result.rings[c.name, s.name].flow if s.ring else None
+            behind = supply_flows(s, [flow[t.emitter] for t in s.taps], ring)
             for t, q in zip(s.taps, behind, strict=True):
                 out.append({"circuit": c.name, "strand": s.name, "emitter": t.emitter, "length": t.length, "d": t.d,
                             "flow": float(q), "v": float(q*M3H/(np.pi*t.d**2/4)),
@@ -314,11 +317,11 @@ def heat_pump_balance(building, floor=None, spread=7.0, theta_v=None, flow_min=N
         raise ValueError("the building has no heating circuits (key 'heating')")
     hl = heat_load or _heat_load(b)
     b = move_generator(b, floor or generator_floor(b))
-    need = {}
+    need, drops = {}, ring_drops(b, {r.name: r.phi_HL for r in hl.rooms}, spread)
     for r in hl.rooms:
         direct, fixed = split_by_circuit(b, b.room(r.name))
         if direct:
-            need[r.name] = room_supply(r.phi_HL - fixed, r.theta, direct, spread)
+            need[r.name] = supply_on_rings(r.phi_HL - fixed, b.room(r.name), direct, drops, spread)
     room = max(need, key=need.get) if need else ""
     mixed = [c.theta_v for c in b.heating.circuits if c.mixed]
     given = theta_v is not None
@@ -338,9 +341,12 @@ def heat_pump_balance(building, floor=None, spread=7.0, theta_v=None, flow_min=N
 
     warm = {c.name for c in b.heating.circuits if c.mixed}
     out, res = run(tv)
-    if not given and any(r.onepipe for r in res.rows):       # the rooms behind a one-pipe block get cooler water
+    # the rooms behind a one-pipe block get cooler water; for whole rings `need` has that already
+    ring = {t.emitter for c in b.heating.circuits for s in c.strands if s.ring for t in s.taps}
+    if not given and any(r.onepipe and r.emitter.name not in ring for r in res.rows):
         for _ in range(100):
-            miss = {r.room: need[r.room] - r.theta_v for r in res.rows if r.circuit not in warm and r.phi > 0}
+            miss = {r.room: need[r.room] - r.theta_v for r in res.rows
+                    if r.circuit not in warm and r.phi > 0 and r.emitter.name not in ring}
             worst = max(miss, key=miss.get)
             if miss[worst] < 0.02:
                 break

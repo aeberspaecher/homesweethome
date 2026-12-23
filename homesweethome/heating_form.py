@@ -25,7 +25,7 @@ import math
 import numpy as np
 
 from .building import from_dict
-from .constants import CP_WATER, ONEPIPE_KVS, RHO_WATER
+from .constants import CP_WATER, ONEPIPE_KVS, ONEPIPE_SHARE, RHO_WATER
 from .heatload import heat_load
 from .hvac.emitters import Emitter, radiator_catalogue
 from .hvac.hydraulics import Pipe
@@ -62,6 +62,7 @@ def _form(building, system, specs, drafted=False):
     circuits = [{
         "name": c.name, "theta_v": c.theta_v, "theta_r": c.theta_r, "mixed": c.mixed,
         "strands": [{"name": s.name, "layout": s.layout, "branch_length": s.branch_length, "branch_d": s.branch_d,
+                     "home": None if not s.ring else round(s.home if s.home is not None else s.taps[0].length, 2),
                      "rows": [{"room": specs[t.emitter][0], "name": specs[t.emitter][1], "spec": specs[t.emitter][2],
                                "length": round(t.length, 2), "d": t.d, "onepipe": t.onepipe, "kvs": t.kvs} for t in s.taps if t.emitter in specs]}
                     for s in c.strands]} for c in (system.circuits if system else [])]
@@ -240,13 +241,15 @@ def write_form(data, form):
                        _number(row.get("d"), f"{where}: Der Innendurchmesser", 6, 100, "mm", 1000)]
                 taps.append(tap)
                 placed.append((tap, room, str(row.get("name") or "").strip(), spec))
+                if s.get("layout") == "einrohr" and not row.get("onepipe"):
+                    row = {**row, "onepipe": ONEPIPE_SHARE}
                 if row.get("onepipe"):
                     if spec.get("kind") == "fussbodenheizung":
                         raise ValueError(f"{where}: Am Hahnblock hängt nur ein Heizkörper, keine Fußbodenheizung.")
-                    if k == len(s["rows"]):
+                    if k == len(s["rows"]) and s.get("layout") != "einrohr":
                         raise ValueError(f"{where}: Hinter dem Hahnblock fehlt der Rest des Strangs. "
                                          "Sein Bypass muss mindestens einen weiteren Heizkörper speisen.")
-                    if s.get("layout", "zweirohr") != "zweirohr":
+                    if s.get("layout") == "tichelmann":
                         raise ValueError(f"{where}: Ein Hahnblock geht nicht zusammen mit einem Tichelmann-Rücklauf.")
                     taps[-1] += [_number(row["onepipe"], f"{where}: Der Heizkörperanteil", 5, 90, "%", 100),
                                  _number(row.get("kvs", ONEPIPE_KVS), f"{where}: Der kvs-Wert des Hahnblocks", 0.2, 10, "m³/h")]
@@ -256,6 +259,8 @@ def write_form(data, form):
             for key, default in (("branch_length", 3.0), ("branch_d", 0.013)):
                 if s.get(key, default) != default:
                     strand[key] = float(s[key])
+            if s.get("layout") == "einrohr" and s.get("home") not in (None, ""):
+                strand["home"] = _number(s["home"], f"{label}: Das Rohr zurück", 0, 200, "m")
             strands.append({**strand, "emitters": taps})
         if strands:
             circuits.append({"name": name, "theta_v": tv, "theta_r": tr, **({"mixed": True} if c.get("mixed") else {}),

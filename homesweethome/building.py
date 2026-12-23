@@ -99,7 +99,8 @@ for an empty house)::
 
 **Listed facades and timber joists.** An assembly may say ``protected: true`` (the outside must stay as it
 is, so `planning.insulate` puts the insulation inside) and ``joist_ends: true`` (the ends of
-timber joists lie in this wall). The heat load uses neither.
+timber joists lie in this wall). ``light_frame: true`` marks a timber panel wall (Holztafelbau): insulation
+goes outside in place of the old cladding, and the Hauslabor warns of moisture and pollutants. The heat load uses none of them.
 
 ``volume`` replaces area times height in the ventilation loss and the air
 capacity; `sloped_room_volume` computes it from knee wall height, pitch and
@@ -162,7 +163,7 @@ class Construction:
     `g` is the solar energy transmittance of the whole window (frame included)
     of a window given only by its U-value; it makes the construction a window.
     `protected` marks a facade that must not change outside (listed building),
-    `joist_ends` a wall that holds the ends of timber joists.
+    `joist_ends` a wall that holds the ends of timber joists, `light_frame` a timber panel wall.
     """
 
     name: str
@@ -173,6 +174,7 @@ class Construction:
     g: float = None
     protected: bool = False
     joist_ends: bool = False
+    light_frame: bool = False
 
     @property
     def g_w(self):
@@ -505,6 +507,7 @@ def _layers(items, db):
 def _construction(name, spec, db):
     c = _plain_construction(name, spec, db)
     c.protected, c.joist_ends = bool(spec.get("protected")), bool(spec.get("joist_ends"))
+    c.light_frame = bool(spec.get("light_frame"))
     return c
 
 

@@ -176,7 +176,7 @@ def heating_data(building, hl=None):
         emitters (name, label, phi_n in W, n, mixed). circuits: name, theta_v,
         theta_r, mixed, head (m), flow (m^3/h) and rows in the order of the
         strands (emitter, strand, theta_r, flow in l/h, dp_valve in Pa, kv,
-        short, onepipe); empty without circuits or if `system.circuit_problems` finds any. levels: the
+        short, onepipe, share of the water on a one-pipe ring, else 0); empty without circuits or if `system.circuit_problems` finds any. levels: the
         storeys from bottom to top; generator: the storey of the heat generator, "" if unknown.
     """
     from .hvac.placement import floor_levels
@@ -197,13 +197,15 @@ def heating_data(building, hl=None):
     circuits = []
     if building.heating is not None and not circuit_problems(building):
         b = balance(building, hl)
+        ring = {t.emitter: t.onepipe for c in building.heating.circuits for s in c.strands if s.ring for t in s.taps}
         for c in building.heating.circuits:
             circuits.append({
                 "name": c.name, "theta_v": c.theta_v, "theta_r": c.theta_r, "mixed": c.mixed,
                 "head": round(float(b.head[c.name]), 2), "flow": round(float(b.flow[c.name]), 3),
                 "rows": [{"emitter": r.emitter.name, "strand": r.strand, "theta_r": round(float(r.theta_r), 1),
                           "flow": round(1000*float(r.flow)), "dp_valve": round(float(r.dp_valve)),
-                          "kv": round(float(r.kv), 3), "short": bool(r.short), "onepipe": r.onepipe}
+                          "kv": round(float(r.kv), 3), "short": bool(r.short), "onepipe": r.onepipe,
+                          "share": ring.get(r.emitter.name, 0)}
                          for r in b.rows if r.circuit == c.name]})
     return {"rooms": rooms, "circuits": circuits, "levels": list(floor_levels(building)),
             "generator": building.heating.generator if building.heating is not None else ""}
@@ -549,7 +551,7 @@ def constructions(building):
         cladding (name and d of the layers outside the ventilated cavity,
         which do not count), or,
         for windows, glazing, frame, U_g, U_f and g. Plain U-values have
-        neither. Every entry has protected and joist_ends (as in the building file) and spec, the
+        neither. Every entry has protected, joist_ends and light_frame (as in the building file) and spec, the
         construction as in the YAML file.
     """
     out = {}
@@ -562,7 +564,7 @@ def constructions(building):
             key = c.base or c.name
             if key not in out:
                 d = {"name": key, "label": LABELS.get(key, key.replace("_", " ").capitalize()), "group": g, "U": round(c.U, 3), "area": 0.0, "orientations": {},
-                     "protected": c.protected, "joist_ends": c.joist_ends}
+                     "protected": c.protected, "joist_ends": c.joist_ends, "light_frame": c.light_frame}
                 if c.assembly is not None:
                     a = c.assembly
                     d["layers"] = [_layer(l, a.heat_flow) for l in a.layers]

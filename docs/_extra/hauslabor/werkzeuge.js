@@ -206,7 +206,7 @@ $("quick-form").innerHTML = `<p class="note" style="margin-top:0">Ein Raum je Ge
   ${select("qa-floor", "Boden oder Kellerdecke", [])}
   </div><div id="qa-sketch"></div>
   <p class="note">Wo Anbau und Haus sich berühren, rechnet das Modell eine Wand zwischen zwei beheizten Räumen. Darüber bleibt die Hauswand Außenwand.</p></div>
-  <p class="note">Ein ausgebautes Dachgeschoss mit Schrägen kennt diese Kurzform nicht. Dafür ist das Siedlungshaus 1928 im Editor unten die bessere Vorlage, für ein Reihenhaus zwischen beheizten Nachbarn das Stadthaus 1905.</p>
+  <p class="note">Ein ausgebautes Dachgeschoss mit Schrägen kennt diese Kurzform nicht. Dafür ist das Siedlungshaus 1928 im Editor unten die bessere Vorlage, für ein Reihenhaus zwischen beheizten Nachbarn das Stadthaus 1905, für ein Haus aus Holztafeln das Fertighaus 1975.</p>
   <button type="button" id="q-go">Haus anlegen und rechnen</button><p class="py-status"></p><p class="warn" id="q-err"></p>`;
 quickOptions();
 for (const id of ["q-year", "q-wyear", "q-rkind", "q-fkind"]) $(id).addEventListener("change", quickOptions);
@@ -1181,7 +1181,8 @@ function riserDiagram(r) {
     let px = start - 26, py = yu, prev = r.floor;
     trunk = Math.max(trunk, px);
     // Tichelmann: the return begins at the first radiator and comes home from the last one in a third pipe
-    const tich = s.layout === "tichelmann" && s.rows.length > 1;
+    // one-pipe ring: no return along the way, the same pipe comes home from the last radiator
+    const tich = s.layout === "tichelmann" && s.rows.length > 1, ring = s.layout === "einrohr";
     let home = `M${px + 8} ${yu + 1}`;
     // from the main pipe down to the feed of this storey, or straight into the riser
     if (s.rows.length && s.rows[0].floor === r.floor) body += pipe(`M${px} ${yu - 5}V${yu + 12}`, "var(--brick)", 3) + pipe(`M${px + 8} ${yu + 1}V${yu + 22}`, "var(--cold)", 3);
@@ -1190,8 +1191,8 @@ function riserDiagram(r) {
       if (i) x += dx;
       // supply on top, return below, both along the ceiling line of the storey
       const cx = x + 30, wr = tich && i ? Math.max(1.5, s.rows[s.rows.length - i].d / 5) : w;     // the Tichelmann return grows
-      if (t.floor !== prev) { const rx = i ? cx - dx / 2 - 6 : px; body += pipe(`M${px} ${i ? py + 12 : yu - 5}H${rx}V${y + 12}H${cx - 8}`, col, w) + (tich && !i ? "" : pipe(`M${px + (i ? 16 : 8)} ${i ? py + 22 : yu + 1}H${rx + 8}V${y + 22}H${cx + 8}`, "var(--cold)", wr)); if (tich) home += `${i ? `H${rx + 16}` : ""}V${y + 30}`; }
-      else { body += pipe(`M${px} ${y + 12}H${cx - 8}`, col, w) + (tich && !i ? "" : pipe(`M${px + (i ? 16 : 8)} ${y + 22}H${cx + 8}`, "var(--cold)", wr)); if (tich && !i) home += `V${y + 30}`; }
+      if (t.floor !== prev) { const rx = i ? cx - dx / 2 - 6 : px; body += pipe(`M${px} ${i ? py + 12 : yu - 5}H${rx}V${y + 12}H${cx - 8}`, col, w) + (ring || tich && !i ? "" : pipe(`M${px + (i ? 16 : 8)} ${i ? py + 22 : yu + 1}H${rx + 8}V${y + 22}H${cx + 8}`, "var(--cold)", wr)); if (tich || ring) home += `${i ? `H${rx + 16}` : ""}V${y + 30}`; }
+      else { body += pipe(`M${px} ${y + 12}H${cx - 8}`, col, w) + (ring || tich && !i ? "" : pipe(`M${px + (i ? 16 : 8)} ${y + 22}H${cx + 8}`, "var(--cold)", wr)); if ((tich || ring) && !i) home += `V${y + 30}`; }
       // the radiator on a one-pipe block gives its water back to the supply, which goes on behind it
       body += t.onepipe ? pipe(`M${cx - 8} ${y + 36}V${y + 12}H${cx + 8}V${y + 36}`, "var(--brick)", 2.5) + `<circle cx="${cx}" cy="${y + 12}" r="4.5" fill="var(--panel)" stroke="var(--brick)" stroke-width="2"/>`
         : pipe(`M${cx - 8} ${y + 12}V${y + 36}`, "var(--brick)", 2) + pipe(`M${cx + 8} ${y + 22}V${y + 36}`, "var(--cold)", 2);
@@ -1201,6 +1202,7 @@ function riserDiagram(r) {
       body += `<text x="${cx}" y="${y + 68}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">${esc(t.emitter.replace(/^Zimmer /, "").replace(/ Heizkörper$/, " HK"))}</text>
         ${t.sub ? t.sub.map((z, q) => `<text x="${cx}" y="${y + 82 + 14 * q}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${esc(z)}</text>`).join("") : `<text x="${cx}" y="${y + 82}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${fmt(t.flow)} l/h</text>${t.onepipe ? `<text x="${cx}" y="${y + 96}" text-anchor="middle" font-size="11.5" fill="var(--mute)">Hahnblock ${fmt(100 * t.onepipe)} %</text>` : `<text x="${cx}" y="${y + 96}" text-anchor="middle" font-size="11.5" fill="var(--mute)">k<tspan font-size="8.5" dy="2">v</tspan><tspan dy="-2"> ${t.flow ? fmt(t.kv, 2) : "zu"}</tspan></text>`}`}`;
       if (tich && i === s.rows.length - 1) body = pipe(`${home}H${cx + 8}V${y + 22}`, "var(--cold)", Math.max(1.5, s.rows[0].d / 5)) + body;
+      if (ring && i === s.rows.length - 1) body = pipe(`${home}H${cx + 32}V${y + 12}H${cx + 8}`, "var(--cold)", w) + body;
       px = cx - 8; py = y; prev = t.floor; wide = Math.max(wide, x + dx);
     });
   }
@@ -1306,8 +1308,14 @@ TOOLS.hb = {title: "Hydraulischer Abgleich",
     const here = r.floors.find(f => f.floor === r.floor), best = r.floors.reduce((p, q) => q.head < p.head ? q : p), high = r.floors.reduce((p, q) => q.head > p.head ? q : p);
     const up = r.circuits.flatMap(k => k.strands.flatMap(s => s.rows)).filter(t => t.flow > 0), bu = up.reduce((m, t) => Math.max(m, Math.abs(t.buoyancy)), 0);
     const todo = [];
-    const all = r.circuits.flatMap(k => k.strands.map(s => s.rows)), blocks = all.flatMap(rows => rows.map((t, i) => ({t, rest: rows.slice(i + 1)})).filter(x => x.t.onepipe));
+    const rings = r.circuits.flatMap(k => k.strands.filter(s => s.ring).map(s => ({s, tv: k.theta_v}))), onlyRings = rings.length > 0 && r.circuits.every(k => k.strands.every(s => s.ring));
+    const all = r.circuits.flatMap(k => k.strands.filter(s => !s.ring).map(s => s.rows)), blocks = all.flatMap(rows => rows.map((t, i) => ({t, rest: rows.slice(i + 1)})).filter(x => x.t.onepipe));
     if (r.separator_file) todo.push(`Die Weiche trennt das Gerät von den Heizkreisen. Diese nehmen ${fmt(r.flow_circuits)} l/h, und so viel muss auch das Gerät fördern. ${r.theta_mixed < r.theta_v - 0.15 ? `Läuft es nur mit ${gas && !r.flow_min ? "der Nennumlaufmenge (20 K Spreizung)" : "seinem Mindestvolumenstrom"} von ${fmt(r.flow_unit)} l/h, mischt sich Rücklauf in den Vorlauf: Hinter der Weiche bleiben ${fmt(r.theta_mixed, 1)} statt ${fmt(r.theta_v, 1)} °C.` : `${gas && !r.flow_min ? "Seine Nennumlaufmenge" : "Sein Mindestvolumenstrom"} von ${fmt(r.flow_unit)} l/h reicht dafür.`}`);
+    for (const {s, tv} of rings) {
+      const last = s.rows[s.rows.length - 1];
+      todo.push(`${esc(s.name)} ist ein Einrohrring: Alle Heizkörper hängen nacheinander am selben Wasser, ${fmt(s.ring.flow)} l/h. Es startet mit ${fmt(tv, 1)} °C, bei ${esc(last.emitter)} am Ende kommen noch ${fmt(last.theta_v, 1)} °C an, zurück gehen ${fmt(s.ring.theta_r, 1)} °C. Der Ring braucht ${fmt(s.ring.dp)} kPa Druck.`);
+    }
+    if (rings.length) todo.push(`Bei einer Einrohrheizung zählt die Spreizung doppelt: Weniger Spreizung hält die letzten Räume warm, braucht aber mehr Wasser und viel mehr Pumpendruck. Oft hilft am meisten ein größerer Heizkörper am Ende des Rings.`);
     for (const {t, rest} of blocks) {
       const hot = rest.filter(q => q.phi_out > 1.05 * q.phi + 5), tv = rest[0].theta_v;
       todo.push(`Am Hahnblock von ${esc(t.emitter)} fließen höchstens ${fmt(100 * t.onepipe)} % des Wassers durch den Heizkörper. Dahinter kommen nur noch ${fmt(tv, 1)} °C an.${hot.length ? ` Damit ${esc(t.emitter)} warm wird, muss mehr Wasser durch den Strang, als die Räume dahinter brauchen. ${names(hot.map(q => q.emitter))} geben dann mehr Wärme ab als nötig. Schließen dort die Thermostate, wird es in ${esc(t.emitter)} zu kalt.` : ""}`);
@@ -1318,10 +1326,10 @@ TOOLS.hb = {title: "Hydraulischer Abgleich",
     if (much) todo.push(`Die Heizkreise nehmen ${fmt(r.flow_circuits)} l/h. Durch ein Wandgerät dieser Größe passen etwa ${fmt(r.flow_max)} l/h. Mit mehr Spreizung oder etwas mehr Vorlauf sinkt die Menge und auch der Rücklauf. Eine Weiche ginge auch, sie kann aber den Rücklauf anheben.`);
     else if (!okQ) todo.push(`Die Heizkreise nehmen am kältesten Tag nur ${fmt(r.flow_circuits)} l/h, ${dev} braucht mindestens ${fmt(r.flow_min)} l/h. Dafür gibt es drei Wege: einen Trennspeicher oder eine hydraulische Weiche, einige Ventile weiter offen als für den Raum nötig, oder größere Heizkörper und dafür weniger Vorlauf.`);
     else if (gas && !r.separator_file && !r.flow_min) todo.push(`Durch den Kessel fließen am kältesten Tag ${fmt(r.flow_circuits)} l/h, bis etwa ${fmt(r.flow_max)} l/h kommt er ohne Weiche aus. Schließen viele Thermostate, hält bei Wandgeräten meist ein eingebautes Überströmventil das Wasser in Bewegung. Steht im Datenblatt ein Mindestvolumenstrom, oben eintragen.`);
-    else if (!r.separator_file) todo.push(`Das Wasser reicht am kältesten Tag: ${fmt(r.flow_circuits)} l/h bei mindestens ${fmt(r.flow_min)} l/h. Schließen Thermostatventile, wird es weniger. Deshalb sollten genug Heizkörper immer offen bleiben.`);
+    else if (!r.separator_file) todo.push(`Das Wasser reicht am kältesten Tag: ${fmt(r.flow_circuits)} l/h bei mindestens ${fmt(r.flow_min)} l/h. ${onlyRings ? "In den Einrohrringen fließt es auch weiter, wenn Thermostate schließen." : "Schließen Thermostatventile, wird es weniger. Deshalb sollten genug Heizkörper immer offen bleiben."}`);
     if (gas && r.spread_circuits > r.spread + 1) todo.push(`Rechnerisch kühlt das Wasser um ${fmt(r.spread_circuits, 1)} K ab, mehr als die gewünschten ${fmt(r.spread, 1)} K. Dem Brennwert hilft das. Manche Kessel begrenzen die Spreizung, die Grenze steht im Datenblatt.`);
     else if (okQ && !gas && r.spread_circuits > r.spread + 1) todo.push(`Rechnerisch kühlt das Wasser um ${fmt(r.spread_circuits, 1)} K ab, gewünscht sind ${fmt(r.spread, 1)} K. Heizkörper mit Reserve brauchen wenig Wasser. Ob das Gerät diese Spreizung mitmacht, steht im Datenblatt. Für ${fmt(r.spread, 1)} K wären es ${fmt(r.flow_design)} l/h.`);
-    if (!okP) todo.push(`Die Pumpe des Geräts schafft ${fmt(r.dp_available)} kPa, nötig sind ${fmt(r.dp_needed)} kPa. Dann helfen ${gas ? "eine Weiche" : "ein Trennspeicher"} mit eigener Heizkreispumpe, dickere Rohre oder etwas mehr Vorlauf.`);
+    if (!okP) todo.push(`Die Pumpe des Geräts schafft ${fmt(r.dp_available)} kPa, nötig sind ${fmt(r.dp_needed)} kPa. Dann helfen ${gas ? "eine Weiche" : "ein Trennspeicher"} mit eigener Heizkreispumpe, dickere Rohre oder ${rings.length ? "mehr Spreizung und dafür wärmerer Vorlauf" : "etwas mehr Vorlauf"}.`);
     if (r.pipes.length) { const p = r.pipes.reduce((m, q) => q.R > m.R ? q : m); todo.push(`Eng sind ${r.pipes.length} Rohrstücke, am engsten das vor ${esc(p.emitter)} (${fmt(p.d)} mm innen, ${fmt(p.flow)} l/h, ${fmt(p.R)} Pa je Meter). Üblich sind höchstens 150 Pa je Meter.`); }
     if (r.loud.length) todo.push(`Diese Ventile müssen mehr als 20 kPa abbauen und könnten pfeifen: ${names(r.loud)}. Ein Differenzdruckregler am Strang oder Ventile mit eigenem Durchflussregler beheben das.`);
     if (r.tight.length) todo.push(`Kaum einstellbar, weil fast kein Wasser nötig ist: ${names(r.tight)}.`);
