@@ -142,6 +142,7 @@ homesweethome/
 ├── lattice.py          2D-RC-Netz eines Sparrenfelds, Grenzfälle = ISO-6946-Grenzwerte
 ├── details.py         Detailkatalog: Ecke, Deckenauflager, Balkon, Fensterlaibung 
 ├── building.py        Gebäude, Räume, Bauteile, YAML-Format, Raum-Graph            
+├── file_check.py      Hinweise auf überlesene und unplausible Einträge der Gebäudedatei
 ├── typology.py        Pauschal-U-Werte nach Baualter (BAnz AT 04.12.2020 B1), quick_house
 ├── model3d.py         Flächen im Raum für die 3D-Ansicht: Umrisse in Außenmaßen, Dachformen, Prüfhinweise
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370)

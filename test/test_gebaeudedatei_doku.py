@@ -21,7 +21,8 @@ PAGE = (ROOT/"docs"/"gebaeudedatei.md").read_text(encoding="utf-8")
 BLOCKS = [yaml.safe_load(b) for b in re.findall(r"^```yaml\n(.*?)^```", PAGE, re.M | re.S)]
 CODE = set(re.findall(r"`([^`\n]+)`", PAGE))
 #: name in the class -> key in the file, for the fields that differ; None: not in the file
-FILE_KEY = {"air_volume": "volume", "constructions": "assemblies", "construction": "assembly"}
+FILE_KEY = {"air_volume": "volume", "constructions": "assemblies", "construction": "assembly",
+            "file_issues": None}
 
 
 def test_every_example_loads():
@@ -63,7 +64,7 @@ def test_example_house_adds_up():
 
 
 def test_page_names_every_key():
-    keys = {FILE_KEY.get(f.name, f.name) for c in (Building, Room, Element, Location) for f in dataclasses.fields(c)}
+    keys = {FILE_KEY.get(f.name, f.name) for c in (Building, Room, Element, Location) for f in dataclasses.fields(c)} - {None}
     keys |= {f.name for f in dataclasses.fields(windows.Window)} | devices.KEYS
     keys |= {"count", "layers", "window", "U", "g", "heat_flow", "outside", "cladding", "infill", "spacing", "grid"}
     assert {k for k in keys if k not in CODE} == set()

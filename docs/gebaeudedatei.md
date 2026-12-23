@@ -320,7 +320,7 @@ Stehen `U` und `layers` im selben Aufbau, gilt nur `U`.
 | `abstell` | 15 | 0,5 |
 | `keller` (beheizt) | 10 | 0,5 |
 
-Das sind Raumarten für die Norm-Heizlast nach DIN EN 12831-1. Ein unbekanntes Wort rechnet ohne Meldung mit 20 °C und 0,5 /h.
+Das sind Raumarten für die Norm-Heizlast nach DIN EN 12831-1. Ein unbekanntes Wort rechnet mit 20 °C und 0,5 /h, und das Programm weist darauf hin.
 
 ### Umriss (`outline`)
 
@@ -647,7 +647,8 @@ Was fehlt, nimmt die Rechnung an und nennt es im Ergebnis. Mehr in Notebook 414 
 ## Prüfen und häufige Fehler
 
 `Building.check()` und das Hauslabor nach „Rechnen“ melden unbekannte Nachbarräume, fehlende `b_u`, Raumflächen, die mehr als 5 % vom Umriss abweichen, beheizte Räume ohne Heizkörper (wenn andere einen haben)
-und Heizkörper, die an keinem oder an zwei Strängen hängen.
+und Heizkörper, die an keinem oder an zwei Strängen hängen. Dazu kommen Hinweise auf Einträge, die überlesen werden oder unplausibel sind (Tabelle „Fehler mit Hinweis“).
+In Python gibt `load` diese Hinweise auch als Warnung aus. Im Hauslabor stehen sie unter dem Textfeld der Gebäudedatei.
 
 **Fehler mit Meldung**
 
@@ -660,20 +661,32 @@ und Heizkörper, die an keinem oder an zwei Strängen hängen.
 | `too many values to unpack` | Komma statt Punkt in einer Schicht: `[vollziegel, 0,365]` |
 | `element to 'unheated' needs b_u` | Temperaturfaktor fehlt |
 | `ground floor needs a perimeter` | `ground` in der obersten Ebene fehlt |
-| `expected string … got 'int'` | Geschoss als Zahl. `floor: "0"` schreiben. |
+| `the diameter 0 m is not positive` | Komma statt Punkt beim Rohrdurchmesser: `[Bad, 5, 0,016]` |
 
-**Fehler ohne Meldung.** Hier rechnet das Programm weiter, aber mit falschen Werten:
+**Fehler mit Hinweis.** Hier rechnet das Programm weiter, aber mit falschen Werten. Die Hinweise sagen, wo der Fehler steht:
+
+| Eintrag | Was ohne Korrektur passiert |
+|---|---|
+| Tippfehler in der obersten Ebene (`n_50`), in `ground`, in einem Aufbau (`heatflow`) oder in einer Schicht | wird überlesen, es gilt die Vorgabe |
+| `infil` statt `infill` | Luft statt Dämmung zwischen den Balken |
+| `U` und `layers` im selben Aufbau | nur `U` gilt |
+| unbekanntes `use` | 20 °C und 0,5 /h |
+| `g: 60` statt `g: 0.60` | hundertfache Sonne |
+| Schichtdicke in cm oder mm (`[eps_035, 16]`) | Schicht mit 16 m Dicke |
+| Rohrdurchmesser in mm (`d: 16`) | Rohr mit 16 m Durchmesser, praktisch kein Druckverlust |
+| `b_u` kleiner als 0 oder größer als 1 | unbeheizter Raum wärmer als innen oder kälter als draußen |
+| Himmelsrichtung `O` statt `E`, oder `NO` (YAML liest das als „nein“) | die Heizlast stimmt, die Simulation bricht ab oder rechnet falsch |
+| `orientation` fehlt an einem Fenster | Fenster nach Süden |
+| `tilt: 0` fehlt am Dach | Sonne wie auf einer senkrechten Wand |
+| Innenwand nur in einem der beiden Räume oder mit Flächen, die um mehr als 10 % abweichen | Heizlast eines der Räume falsch |
+| Name eines Aufbaus der Hülle, den das Hauslabor nicht kennt (Hinweis nur im Hauslabor) | Fläche fehlt bei Reglern, Maßnahmen und Feuchteprüfung |
+
+**Fehler ohne Meldung.** Diese kann das Programm nicht erkennen:
 
 | Eintrag | Was passiert |
 |---|---|
-| Tippfehler in der obersten Ebene (`n_50`) oder in einem Aufbau (`heatflow`) | wird überlesen, es gilt die Vorgabe |
-| `infil` statt `infill` | Luft statt Dämmung zwischen den Balken |
-| unbekanntes `use` | 20 °C und 0,5 /h |
-| `g: 60` statt `g: 0.60` | hundertfache Sonne |
-| Rohrdurchmesser in mm (`d: 16`) | Rohr mit 16 m Durchmesser, praktisch kein Druckverlust |
-| Innenwand nur in einem der beiden Räume | Heizlast des anderen Raums falsch |
 | Fenster nicht von der Wand abgezogen | Fläche zählt doppelt |
-| `tilt: 0` fehlt an Dach oder Decke | Sonne wie auf einer senkrechten Wand |
+| Zahl verschrieben, aber noch plausibel | alles rechnet mit dem falschen Wert |
 
 Drei Proben, die fast alles finden: Ergeben Außenwände und Fenster zusammen Umfang mal Höhe des Hauses? Sieht der Grundriss
 im Hauslabor aus wie das Haus? Passt die Heizlast zum Verbrauch, siehe Notebook 330 (Energiesignatur aus dem Verbrauch)?

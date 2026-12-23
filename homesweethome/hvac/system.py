@@ -245,6 +245,8 @@ def _tap(item, d, where):
     if not isinstance(item, dict):
         if len(item) not in (2, 3):
             raise ValueError(f"{where}: emitters are [name, length] or [name, length, d]")
+        if len(item) == 3 and not float(item[2]) > 0:       # [Bad, 5, 0] is what is left of a decimal comma
+            raise ValueError(f"{where}, {item[0]}: the diameter {item[2]} m is not positive")
         return Tap(str(item[0]), float(item[1]), float(item[2]) if len(item) == 3 else d)
     _known(item, ("emitter", "length", "d", "onepipe", "kvs"), where)
     name = str(_need(item, "emitter", where))
