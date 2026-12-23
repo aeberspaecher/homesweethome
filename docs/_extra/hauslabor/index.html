@@ -119,16 +119,24 @@ body:not([data-ort=haus],[data-ort=jahr]) main{background:none}body:not([data-or
 .ws-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
 .ws-top label,.cost label{display:block;font-weight:600;font-size:14px}
 .ws-top select,.ws-top input,.cost input,.cost select{width:100%;margin-top:4px}
-.ws-row{display:grid;grid-template-columns:18px minmax(0,2.2fr) 6.5em minmax(0,1.6fr) auto;gap:8px;align-items:center;margin:6px 0}
-@media(max-width:700px){.ws-row{grid-template-columns:18px minmax(0,1fr) 6em;}.ws-row .fr,.ws-row .mv{grid-column:2/-1}}
-.ws-row s{display:block;width:18px;height:36px;border-radius:3px;border:1px solid var(--line);text-decoration:none}
-.ws-row select,.ws-row input{width:100%;min-height:40px}
-.ws-row .fr{display:grid;grid-template-columns:minmax(0,1fr) 5em 5em;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
-.ws-row .mv{display:flex;gap:4px}
-.ws-row .mv button{min-height:40px;min-width:40px;padding:4px}
+/* workshop: the cut through the component stays in view while its layers are changed below (phone) or beside it */
+.ws-kopf{position:sticky;top:var(--kopf);z-index:12;background:var(--panel);margin:0 calc(-1*max(4vw,16px)) 12px;padding:8px max(4vw,16px) 10px;border-bottom:1px solid var(--line)}
+@media(max-height:520px){.ws-kopf{position:static}}
+#ws-bild{display:block;width:100%;max-height:24vh}#ws-bild[hidden]{display:none}#ws-bild rect[data-l]{cursor:pointer}
+.ws-zahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}.ws-zahl b{display:block;font-size:18px;font-weight:800;line-height:1.25}.ws-zahl span{display:block;font-size:13px;line-height:1.3;color:var(--mute)}
+.ws-zahl .schlecht{color:var(--brick)}.ws-kopf.alt .ws-zahl{opacity:.45}.ws-kopf .py-status:empty{display:none}
+@media(min-width:861px){.ws-lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:start}.ws-kopf{top:calc(var(--kopf) + 16px);margin:0;padding:0;border:0}#ws-bild{max-height:44vh}.ws-zahl b{font-size:24px}.ws-zahl span{font-size:14px}}
+.ws-row{border-top:1px solid var(--line)}.ws-row:first-child{border-top:0}
+.ws-row>button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:52px;padding:8px 14px;border:0;border-radius:0;background:none;text-align:left;font-weight:400}
+.ws-row>button:hover{background:color-mix(in srgb,var(--brick) 7%,transparent)}.ws-row>button:focus-visible{outline-offset:-3px}
+.ws-row s{display:block;width:24px;height:30px;border-radius:4px;border:1px solid var(--mute);text-decoration:none}.ws-row b{grid-column:3;white-space:nowrap}#ws-apply{background:var(--brick);border-color:var(--brick);color:var(--on-brick)}@media(max-width:860px){#ws-tpl button{padding:8px 10px;font-size:15px}}
+.ws-ed{padding:4px 14px 14px;background:var(--bg);display:grid;gap:12px}.ws-ed label{display:block;font-weight:600;font-size:14px}.ws-ed select,.ws-ed input[type=number]{width:100%;margin-top:4px}
+.ws-ed input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brick)}.ws-ed .dick{display:grid;grid-template-columns:minmax(0,1fr) 6.5em;gap:14px;align-items:end}
+.ws-ed .fr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ws-ed .fr>label:first-child{grid-column:1/-1}
+.ws-ed .qu{grid-column:1/-1;display:flex;align-items:center;gap:8px}.ws-ed .qu input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--brick)}
+#ws-layers>.liste{margin-bottom:12px}#ws-tpl [hidden]{display:none}
 .ws-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-#ws-tpl{align-items:center}#ws-tpl[hidden]{display:none}
-.ws-row .fr .qu{grid-column:1/-1;display:flex;align-items:center;gap:6px}.ws-row .fr .qu input{width:20px;min-height:24px;margin:0;flex:none}
+
 .ws-res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:10px}
 @media(max-width:860px){.ws-res{grid-template-columns:minmax(0,1fr)}}
 #ws-temp,#ws-glaser{max-width:560px}
@@ -522,25 +530,35 @@ body.druck{background:#fff}
 </div></section>
 <section class="band" id="werkstatt" data-seite="werkstatt"><div class="wrap">
   <h2>Aufbau-Werkstatt</h2>
-  <p class="lede">Schichten tauschen, dicker machen, Dampfbremse einziehen: Die Bibliothek rechnet U-Wert (DIN EN ISO 6946), Tauwasser nach Glaser (DIN 4108-3) und Schimmelgefahr (DIN 4108-2) hier im Browser, dazu für den Sommer Phasenverschiebung und Dämpfung (DIN EN ISO 13786). Beim ersten Mal lädt die Seite dafür Python (einmalig etwa 30 MB).</p>
-  <div class="ws-top">
-    <label>Bauteil<select id="ws-c"></select></label>
+  <p class="lede">Eine Schicht antippen, um Material und Dicke zu ändern. U-Wert, Tauwasser und Schimmelgefahr rechnen sofort mit. Beim ersten Mal lädt die Seite dafür Python (einmalig etwa 30 MB).</p>
+  <div class="ws-top" style="max-width:420px"><label>Bauteil<select id="ws-c"></select></label></div>
+  <div class="ws-lab">
+  <div class="ws-kopf" id="ws-kopf">
+    <svg id="ws-bild" viewBox="0 0 640 232" role="img" aria-label="Schnitt durch das Bauteil mit Temperaturverlauf"></svg>
+    <div class="ws-zahl" id="ws-zahl"></div>
+    <p class="py-status"></p>
+  </div>
+  <div>
+  <div class="ws-btns" id="ws-tpl" role="group" aria-label="Vorlagen" style="margin-top:0"><button type="button" id="ws-reset">Bestand</button><button type="button" data-t="aussen">16 cm außen</button><button type="button" data-t="innen">6 cm innen</button><button type="button" data-t="wolle">Mineralwolle innen</button><button type="button" data-t="bremse">mit Dampfbremse</button><button type="button" data-t="luft">Gipskarton, 3 cm Luft</button><button type="button" data-t="daemm">Gipskarton, 6 cm Dämmung</button><button type="button" data-t="ziegel">Ziegeldeckung einzeichnen</button></div>
+  <div id="ws-layers"></div>
+  <p class="note" id="ws-clad" hidden></p>
+  <div class="ws-btns"><button type="button" id="ws-in">+ Schicht innen</button><button type="button" id="ws-add">+ Schicht außen</button><button type="button" id="ws-addf">+ Balkenlage außen</button></div>
+  <details class="hl" id="ws-lage"><summary>Lage des Bauteils <span id="ws-lage-sum"></span></summary><div class="hl-body"><div class="ws-top">
     <label>Wärmestrom<select id="ws-hf"><option value="horizontal">horizontal (Wand)</option><option value="up">nach oben (Dach, Decke)</option><option value="down">nach unten (Boden)</option></select></label>
     <label>Außen<select id="ws-out"><option value="air">Außenluft</option><option value="ventilated">belüftete Ebene</option><option value="unheated">unbeheizter Raum</option><option value="ground">Erdreich</option></select></label>
-  </div>
-  <div id="ws-layers"></div>
-  <div class="ws-btns"><button type="button" id="ws-add">Schicht hinzufügen</button><button type="button" id="ws-addf">Balkenlage hinzufügen</button>
-    <button type="button" id="ws-reset">Zurücksetzen</button><button type="button" id="ws-apply">Ins Haus übernehmen</button></div>
+  </div></div></details>
+  <div class="ws-btns"><button type="button" class="go" id="ws-apply">Ins Haus übernehmen</button></div>
   <div class="guide" id="weiter-ws" role="status" hidden></div>
-  <div class="ws-btns" id="ws-tpl" role="group" aria-label="Vorlagen"><span>Vorlagen:</span><button type="button" data-t="luft">Gipskarton auf Lattung, 3 cm Luft</button><button type="button" data-t="daemm">Gipskarton auf Lattung, 6 cm gedämmt</button><button type="button" data-t="ziegel">Ziegeldeckung einzeichnen</button></div>
-  <p class="note" id="ws-clad" hidden></p>
-  <p class="py-status"></p>
+  </div>
+  </div>
+  <h3 style="margin:22px 0 0">Genauer</h3>
+  <p class="verdict" id="ws-verdict"></p>
   <div class="figs" id="ws-figs"></div>
-  <div class="ws-res">
+  <div class="ws-res" id="ws-kurven">
     <div><h3>Temperatur bei 20 °C innen und −5 °C außen</h3><svg id="ws-temp" viewBox="0 0 520 260" role="img" aria-label="Temperaturverlauf"></svg></div>
     <div><h3>Dampfdruck (Glaser, Tauperiode)</h3><svg id="ws-glaser" viewBox="0 0 520 260" role="img" aria-label="Glaser-Diagramm"></svg></div>
   </div>
-  <p class="verdict" id="ws-verdict"></p>
+  <p class="note">Gerechnet wird nach DIN EN ISO 6946 (U-Wert), DIN 4108-3 (Tauwasser nach Glaser), DIN 4108-2 (Schimmel) und DIN EN ISO 13786 (Phasenverschiebung und Dämpfung).</p>
   <div class="tool" id="ws-dyn" hidden></div>
   <p class="weiter"><span>Mit Schlagregen über Jahre:</span><button type="button" data-go="inner">Innendämmung über Jahre</button></p>
 </div></section>
@@ -1294,8 +1312,8 @@ function wsOpen(name) {
   const cs = wsConstructions();
   const c = cs.find(x => x.name === name) || cs[0];
   const over = s.over && c && s.over[c.name];
-  ws = c ? {name: c.name, group: c.group, kind: c.kind, spec: clone(over ? over.spec : c.spec), result: null}
-         : {name: null, spec: {heat_flow: "horizontal", outside: "air", layers: [["kalkputz", 0.015], ["vollziegel", 0.24]]}, result: null};
+  ws = c ? {name: c.name, group: c.group, kind: c.kind, spec: clone(over ? over.spec : c.spec), result: null, open: -1}
+         : {name: null, spec: {heat_flow: "horizontal", outside: "air", layers: [["kalkputz", 0.015], ["vollziegel", 0.24]]}, result: null, open: -1};
   wsForm();
   wsCompute();
 }
@@ -1305,15 +1323,18 @@ function wsFill() {
 function wsForm() {
   if (ws.name) $("ws-c").value = ws.name;
   const sp = ws.spec, layered = !!sp.layers;
-  $("ws-hf").disabled = $("ws-out").disabled = !layered;
-  $("ws-add").hidden = $("ws-addf").hidden = $("ws-tpl").hidden = !layered;
+  $("ws-kurven").style.display = layered ? "" : "none";
+  $("ws-lage").hidden = $("ws-in").hidden = $("ws-add").hidden = $("ws-addf").hidden = !layered;
+  const wall = layered && wsWall();
+  for (const b of $("ws-tpl").querySelectorAll("[data-t]")) b.hidden = !layered || (!wall && ["aussen", "innen", "wolle", "bremse"].includes(b.dataset.t));
   const clad = layered ? specCladding(sp) : [];
   $("ws-clad").hidden = !clad.length;
   $("ws-clad").textContent = clad.length ? `Außen davor, belüftet: ${clad.map(l => `${l.name} (${fmt(100 * l.d, 1)} cm)`).join(", ")}. Zählt nicht im U-Wert.` : "";
   const tz = $("ws-tpl").querySelector('[data-t="ziegel"]');
   tz.hidden = !layered || (sp.heat_flow !== "up" && !clad.length) || sp.outside === "unheated" || sp.outside === "ground";
   tz.textContent = clad.length ? "Deckung entfernen" : "Ziegeldeckung einzeichnen";
-  if (layered) { $("ws-hf").value = sp.heat_flow || "horizontal"; $("ws-out").value = sp.outside || "air"; }
+  if (layered) { $("ws-hf").value = sp.heat_flow || "horizontal"; $("ws-out").value = sp.outside || "air"; $("ws-lage-sum").textContent = "· " + $("ws-hf").selectedOptions[0].text + ", außen " + $("ws-out").selectedOptions[0].text; }
+  wsBild();
   if (sp.window) {
     const w = sp.window;
     $("ws-layers").innerHTML = `<div class="ws-top">
@@ -1340,44 +1361,109 @@ function wsForm() {
     });
     return;
   }
-  const main = wsGrids(sp.layers);
-  $("ws-layers").innerHTML = sp.layers.map((l, i) => {
-    const frame = !Array.isArray(l) && l.frame, air = !Array.isArray(l) && l.air;
-    const key = Array.isArray(l) ? l[0] : frame ? l.infill : l.material, d = Array.isArray(l) ? l[1] : l.d;
-    const col = air ? "#ffffff" : (MAT[key] || {}).colour || "#ddd";
-    return `<div class="ws-row" data-i="${i}"><s style="background:${esc(col)}"></s>
-      ${air ? `<span>Ruhende Luftschicht</span>` : `<select data-k="mat" aria-label="Material Schicht ${i + 1}">${matOptions}</select>`}
-      <input type="number" data-k="d" value="${+(100 * d).toFixed(2)}" min="0.01" max="100" step="0.5" aria-label="Dicke in cm">
-      <div class="fr">${frame ? `<select data-k="frame" aria-label="Balken">${matOptions}</select><input type="number" data-k="fw" value="${+(100 * l.frame_width).toFixed(1)}" step="1" min="1" aria-label="Balkenbreite cm" title="Balkenbreite, cm"><input type="number" data-k="sp" value="${+(100 * l.spacing).toFixed(1)}" step="5" min="10" aria-label="Achsabstand cm" title="Achsabstand, cm">${main && l !== main ? `<label class="qu"><input type="checkbox" data-k="quer"${l.grid !== main.grid ? " checked" : ""}>quer zur dicksten Holzlage</label>` : ""}` : `<span>${i === 0 ? "innen" : i === sp.layers.length - 1 ? "außen" : ""}</span>`}</div>
-      <div class="mv"><button type="button" data-k="up" aria-label="nach innen">↑</button><button type="button" data-k="down" aria-label="nach außen">↓</button><button type="button" data-k="del" aria-label="Schicht entfernen">✕</button></div></div>`;
+  const main = wsGrids(sp.layers), last = sp.layers.length - 1;
+  if (ws.open > last) ws.open = -1;
+  $("ws-layers").innerHTML = `<h3 class="lt">Schichten, von innen nach außen</h3><div class="liste">` + specLayers(sp).map((q, i) => {
+    const l = sp.layers[i], frame = !Array.isArray(l) && l.frame, cm = +(100 * q.d).toFixed(2), on = i === ws.open;
+    return `<div class="ws-row" data-i="${i}"><button type="button" aria-expanded="${on}"><s style="background:${esc(wsColour(q))}"></s><span>${esc(q.name)}</span><b>${wsCm(q.d)}</b></button>${!on ? "" : `<div class="ws-ed">
+      ${q.air ? `<p class="note" style="margin:0">Ruhende Luftschicht</p>` : `<label>${frame ? "Zwischen den Hölzern" : "Material"}<select data-k="mat">${matOptions}</select></label>`}
+      <div class="dick">${cm >= 0.5 ? `<label>Dicke<input type="range" data-k="r" min="0.5" max="${Math.max(40, Math.ceil(cm))}" step="0.5" value="${cm}"></label>` : `<span class="note" style="margin:0">Folie oder dünne Lage</span>`}<label>${cm >= 0.5 ? "cm" : "Dicke, cm"}<input type="number" data-k="d" value="${cm}" min="0.01" max="100" step="any"></label></div>
+      ${frame ? `<div class="fr"><label>Hölzer<select data-k="frame">${matOptions}</select></label><label>Balkenbreite, cm<input type="number" data-k="fw" value="${+(100 * l.frame_width).toFixed(1)}" step="any" min="1"></label><label>Achsabstand, cm<input type="number" data-k="sp" value="${+(100 * l.spacing).toFixed(1)}" step="any" min="10"></label>${main && l !== main ? `<label class="qu"><input type="checkbox" data-k="quer"${l.grid !== main.grid ? " checked" : ""}>quer zur dicksten Holzlage</label>` : ""}</div>` : ""}
+      <div class="ws-btns" style="margin:0"><button type="button" data-k="up"${i ? "" : " disabled"}>↑ nach innen</button><button type="button" data-k="down"${i < last ? "" : " disabled"}>↓ nach außen</button><button type="button" data-k="del"${last ? "" : " disabled"}>Entfernen</button></div></div>`}</div>`;
+  }).join("") + "</div>";
+  const row = $("ws-layers").querySelector(".ws-ed")?.parentElement;
+  if (!row) return;
+  const i = ws.open, l = sp.layers[i], get = k => row.querySelector(`[data-k="${k}"]`);
+  if (get("mat")) get("mat").value = Array.isArray(l) ? l[0] : l.frame ? l.infill : l.material;
+  if (get("frame")) get("frame").value = l.frame;
+  row.addEventListener("input", e => {
+    const k = e.target.dataset.k, v = e.target.value;
+    if (k === "mat") { if (Array.isArray(l)) l[0] = v; else if (l.frame) l.infill = v; else l.material = v; }
+    if (k === "frame") l.frame = v;
+    if (k === "d" || k === "r") {
+      const d = +v / 100, other = get(k === "d" ? "r" : "d");
+      if (!(d > 0)) return;
+      if (Array.isArray(l)) l[1] = d; else l.d = d;
+      if (other) other.value = v;
+    }
+    if (k === "fw" && +v > 0) l.frame_width = +v / 100;
+    if (k === "sp" && +v > 0) l.spacing = +v / 100;
+    if (k === "quer") l.grid = e.target.checked ? [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].find(g => g !== main.grid) : main.grid;
+    const q = specLayers(sp)[i];                     // the line above the fields; the form stays, so the slider keeps the finger
+    row.querySelector("s").style.background = wsColour(q); row.querySelector("button span").textContent = q.name; row.querySelector("button b").textContent = wsCm(q.d);
+    wsBild(); wsCompute();
+  });
+  row.addEventListener("click", e => {
+    const k = e.target.dataset.k, L = sp.layers;
+    if (k === "up" && i > 0) { [L[i - 1], L[i]] = [L[i], L[i - 1]]; ws.open = i - 1; }
+    else if (k === "down" && i < last) { [L[i + 1], L[i]] = [L[i], L[i + 1]]; ws.open = i + 1; }
+    else if (k === "del" && last) { L.splice(i, 1); ws.open = -1; }
+    else return;
+    wsForm(); wsCompute();
+    $("ws-layers").querySelectorAll(".ws-row>button")[ws.open < 0 ? Math.min(i, L.length - 1) : ws.open].focus({preventScroll: true});
+  });
+}
+const wsCm = d => fmt(100 * d, d < 0.001 ? 2 : Math.abs(1000 * d - Math.round(1000 * d)) > 1e-6 ? 2 : Math.round(1000 * d) % 10 ? 1 : 0) + " cm";
+const wsColour = q => q.air ? "#ffffff" : q.parts.reduce((a, b) => (b.share > a.share ? b : a), {share: -1}).colour || "#ddd";
+// open the fields of one layer, or close them
+function wsPick(i) {
+  ws.open = ws.open === i ? -1 : i;
+  wsForm();
+  $("ws-layers").querySelectorAll(".ws-row>button")[i]?.focus({preventScroll: true});
+}
+// the cut: layers to scale (thin ones wide enough to see and to tap), temperature and condensate of the last result
+function wsBild() {
+  const svg = $("ws-bild"), lay = specLayers(ws.spec), r = ws.result;
+  svg.toggleAttribute("hidden", !lay.length);
+  if (!lay.length) return;
+  const D = lay.reduce((a, l) => a + l.d, 0), w = lay.map(l => Math.max(l.d, 0.035 * D)), k = 520 / w.reduce((a, b) => a + b, 0), X = [60], y = t => 30 + (20 - t) * 6;
+  for (const b of w) X.push(X[X.length - 1] + b * k);
+  let out = lay.map((l, i) => {
+    const at = `x="${X[i].toFixed(1)}" y="14" width="${(w[i] * k).toFixed(1)}" height="188"`, wood = l.parts.length > 1 ? l.parts[0] : null;
+    return `<rect data-l="${i}" ${at} fill="${esc(wsColour(l))}" stroke="#5c5048" stroke-width="1.5"><title>${esc(l.name)}, ${wsCm(l.d)}</title></rect>`
+      + (wood ? `<rect x="${X[i].toFixed(1)}" y="150" width="${(w[i] * k).toFixed(1)}" height="52" fill="${esc(wood.colour || "#ddd")}" stroke="#5c5048" stroke-width="1.5" pointer-events="none"/>` : "");
   }).join("");
-  for (const row of $("ws-layers").querySelectorAll(".ws-row")) {
-    const i = +row.dataset.i, l = sp.layers[i];
-    const sel = row.querySelector('[data-k="mat"]'); if (sel) sel.value = Array.isArray(l) ? l[0] : l.frame ? l.infill : l.material;
-    const fr = row.querySelector('[data-k="frame"]'); if (fr) fr.value = l.frame;
-    row.addEventListener("input", e => {
-      const k = e.target.dataset.k, v = e.target.value;
-      if (k === "mat") { if (Array.isArray(l)) l[0] = v; else if (l.frame) l.infill = v; else l.material = v; row.querySelector("s").style.background = (MAT[v] || {}).colour; }
-      if (k === "frame") l.frame = v;
-      if (k === "d") { const d = +v / 100; if (!(d > 0)) return; if (Array.isArray(l)) l[1] = d; else l.d = d; }
-      if (k === "fw" && +v > 0) l.frame_width = +v / 100;
-      if (k === "sp" && +v > 0) l.spacing = +v / 100;
-      if (k === "quer") l.grid = e.target.checked ? [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].find(g => g !== main.grid) : main.grid;
-      wsCompute();
-    });
-    row.addEventListener("click", e => {
-      const k = e.target.dataset && e.target.dataset.k;
-      if (k === "up" && i > 0) [sp.layers[i - 1], sp.layers[i]] = [sp.layers[i], sp.layers[i - 1]];
-      else if (k === "down" && i < sp.layers.length - 1) [sp.layers[i + 1], sp.layers[i]] = [sp.layers[i], sp.layers[i + 1]];
-      else if (k === "del" && sp.layers.length > 1) sp.layers.splice(i, 1);
-      else return;
-      wsForm(); wsCompute();
-    });
+  if (lay[ws.open]) out += `<rect x="${X[ws.open].toFixed(1)}" y="14" width="${(w[ws.open] * k).toFixed(1)}" height="188" fill="none" stroke="var(--brick)" stroke-width="6" pointer-events="none"/>`;
+  if (r && r.profile && r.layers.length === lay.length) {
+    const p = r.profile, at = v => { const j = p.x.findIndex(q => q >= v - 1e-9), n = j < 0 ? p.x.length - 1 : j; return n && p.x[n] > p.x[n - 1] ? p.theta[n - 1] + (p.theta[n] - p.theta[n - 1]) * (v - p.x[n - 1]) / (p.x[n] - p.x[n - 1]) : p.theta[n]; };
+    const B = [0];
+    for (const l of r.layers) B.push(B[B.length - 1] + l.d);
+    const line = [[0, y(p.theta_i)], [40, y(p.theta_i)], ...B.map((v, i) => [X[i], y(at(v))]), [600, y(p.theta_e)], [640, y(p.theta_e)]].map(q => q.map(v => v.toFixed(1)).join(",")).join(" ");
+    out += ["#fff,9", "#b5452b,5"].map(c => `<polyline points="${line}" fill="none" stroke="${c.split(",")[0]}" stroke-width="${c.split(",")[1]}" stroke-linejoin="round" pointer-events="none"/>`).join("");
+    for (const z of r.moisture?.glaser.zones || []) {
+      const v = (z.x_in + z.x_out) / 2, i = Math.min(lay.length - 1, Math.max(0, B.findIndex(b => b >= v - 1e-9) - 1)), x = X[i] + (v - B[i]) / (B[i + 1] - B[i]) * w[i] * k;
+      out += [56, 96, 136].map(t => `<path d="M${x.toFixed(1)} ${t}c-9 13-11 17-11 22a11 11 0 0 0 22 0c0-5-2-9-11-22z" fill="#1f6fb0" stroke="#fff" stroke-width="2" pointer-events="none"/>`).join("");
+    }
   }
+  svg.innerHTML = out + `<g font-size="20" fill="var(--ink)"><text x="0" y="226">innen 20 °C</text><text x="640" y="226" text-anchor="end">außen −5 °C</text></g>`;
+}
+// the three figures below the cut
+function wsZahlen() {
+  const r = ws.result, m = r && r.moisture, U0 = wsConstructions().find(q => q.name === ws.name)?.U;
+  const f = (b, t, bad) => `<div><b${bad ? ' class="schlecht"' : ""}>${b}</b><span>${t}</span></div>`;
+  $("ws-kopf").classList.remove("alt");
+  if (!r || r.error) { $("ws-zahl").innerHTML = r ? f("Fehler", esc(r.error), true) : f("…", "U-Wert, W/m²K") + f("…", "innen an der Oberfläche") + f("…", "Tauwasser"); return; }
+  const g = m && m.glaser, dew = g && g.condensation;
+  $("ws-zahl").innerHTML = f(fmt(r.U, 2), "U-Wert, W/m²K" + (U0 && Math.abs(r.U / U0 - 1) > 0.005 ? `<br>Bestand ${fmt(U0, 2)}` : ""))
+    + (!m ? "" : f(fmt(m.mould.theta_si, 1) + " °C", m.mould.passed ? "innen an der Oberfläche" : "innen, Schimmel möglich", !m.mould.passed)
+    + f(!dew ? "trocken" : g.passed ? "trocknet wieder" : "Tauwasser", !dew ? "im Aufbau" : `${g.mass < 0.001 ? "unter 1" : fmt(1000 * g.mass)} g/m² ${g.passed ? "Tauwasser im Winter" : g.mass > g.evaporation ? "im Winter, trocknet nicht ganz" : "im Winter, zu viel"}`, dew && !g.passed));
+}
+// walls with layers and outside air take the ready measures; these start from the layers of today
+function wsWall() {
+  const c = wsConstructions().find(q => q.name === ws.name);
+  return !!c && !!c.spec.layers && c.group === "wand" && (c.spec.outside || "air") === "air";
 }
 // templates: plasterboard on battens (still air or insulated), tiles on battens
 function wsTemplate(t) {
   const sp = ws.spec, L = sp.layers, key = l => Array.isArray(l) ? l[0] : l.material;
+  ws.open = -1;
+  const set = {aussen: [[], [["eps_035", 0.16], ["silikatputz", 0.01]]], innen: [[["kalkputz", 0.01], ["calciumsilikat", 0.06]], []],
+    wolle: [[["gipskarton", 0.0125], ["mineralwolle_035", 0.06]], []], bremse: [[["gipskarton", 0.0125], ["dampfbremse_var", 0.0002], ["mineralwolle_035", 0.06]], []]}[t];
+  if (set) {
+    ws.spec = clone(wsConstructions().find(q => q.name === ws.name).spec);
+    ws.spec.layers = [...set[0], ...ws.spec.layers, ...set[1]];
+    return;
+  }
   if (t === "ziegel") {
     if (sp.cladding) { delete sp.cladding; return; }
     sp.outside = "ventilated";
@@ -1399,6 +1485,7 @@ function wsTemplate(t) {
 }
 function wsCompute() {
   clearTimeout(wsTimer);
+  if (ws.result) $("ws-kopf").classList.add("alt"); else wsZahlen();
   wsTimer = setTimeout(async () => {
     const seq = ++wsSeq;
     let hb;
@@ -1412,12 +1499,12 @@ function wsCompute() {
 function wsDraw() {
   const r = ws.result, c = wsConstructions().find(x => x.name === ws.name);
   if (!r) return;
+  wsBild(); wsZahlen();
   if (c && r.dynamic && JSON.stringify(ws.spec) === JSON.stringify(c.spec)) ws.dyn0 = r.dynamic;
   window.HL.drawDynamic?.(r, ws.dyn0);
   if (r.error) { $("ws-figs").innerHTML = ""; $("ws-verdict").textContent = "Fehler: " + r.error; $("ws-temp").innerHTML = $("ws-glaser").innerHTML = ""; return; }
   const fig = (v, t, sub = "") => `<div class="fig"><b>${v}</b><span>${t}</span><small>${sub}</small></div>`;
-  const U0 = c ? c.U : null;
-  let figs = fig(fmt(r.U, 2), "U-Wert, W/m²K", U0 && Math.abs(r.U / U0 - 1) > 0.005 ? `Bestand ${fmt(U0, 2)}` : "");
+  let figs = "";
   if (r.thickness != null) figs += fig(fmt(100 * r.thickness, 1) + " cm", "Dicke") + fig(fmt(r.mass) + " kg/m²", "Flächenmasse")
     + fig(fmt(r.sd, r.sd < 10 ? 2 : 0) + " m", "s<sub>d</sub> gesamt");
   else if (r.U_g != null) figs += fig(fmt(r.U_g, 1), "U<sub>g</sub> Glas") + fig(fmt(r.U_f, 1), "U<sub>f</sub> Rahmen") + fig(fmt(r.g, 2), "g-Wert");
@@ -1985,8 +2072,11 @@ $("ws-c").addEventListener("change", e => { wsActive = true; wsOpen(e.target.val
 $("ws-hf").addEventListener("change", e => { ws.spec.heat_flow = e.target.value; wsForm(); wsCompute(); });
 $("ws-out").addEventListener("change", e => { ws.spec.outside = e.target.value; if (e.target.value !== "ventilated") delete ws.spec.cladding; wsForm(); wsCompute(); });
 $("ws-tpl").addEventListener("click", e => { const t = e.target.dataset && e.target.dataset.t; if (t) { wsTemplate(t); wsForm(); wsCompute(); } });
-$("ws-add").addEventListener("click", () => { ws.spec.layers.push(["mineralwolle_035", 0.10]); wsForm(); wsCompute(); });
-$("ws-addf").addEventListener("click", () => { ws.spec.layers.push({d: 0.16, frame: "nadelholz", infill: "holzfaser_038", frame_width: 0.06, spacing: 0.625}); wsForm(); wsCompute(); });
+$("ws-add").addEventListener("click", () => { ws.spec.layers.push(["mineralwolle_035", 0.10]); ws.open = ws.spec.layers.length - 1; wsForm(); wsCompute(); });
+$("ws-in").addEventListener("click", () => { ws.spec.layers.unshift(["mineralwolle_035", 0.06]); ws.open = 0; wsForm(); wsCompute(); });
+$("ws-layers").addEventListener("click", e => { const b = e.target.closest(".ws-row>button"); if (b) wsPick(+b.parentElement.dataset.i); });
+$("ws-bild").addEventListener("click", e => { if (e.target.dataset.l) wsPick(+e.target.dataset.l); });
+$("ws-addf").addEventListener("click", () => { ws.spec.layers.push({d: 0.16, frame: "nadelholz", infill: "holzfaser_038", frame_width: 0.06, spacing: 0.625}); ws.open = ws.spec.layers.length - 1; wsForm(); wsCompute(); });
 $("ws-reset").addEventListener("click", () => { if (s.over && ws.name) { delete s.over[ws.name]; } wsActive = true; wsOpen(ws && ws.name); render(); });
 $("ws-apply").addEventListener("click", wsApply);
 // opening the page of the workshop starts it

@@ -117,6 +117,15 @@ def test_the_workshop_is_one_tap_away_from_every_view():
     assert 'ANSICHT.open("werkstatt")' in INDEX                          # button at a construction
 
 
+def test_templates_of_the_workshop_use_known_materials():
+    known = {m["key"] for m in _data()["catalogue"]["materials"]}
+    body = re.search(r"^function wsTemplate\(t\) \{.*?^\}", INDEX, re.M | re.S).group(0)
+    used = set(re.findall(r'\["(\w+)", 0\.\d+\]', body))
+    assert {"eps_035", "calciumsilikat", "dampfbremse_var"} <= used <= known
+    for t in ("aussen", "innen", "wolle", "bremse", "luft", "daemm", "ziegel"):
+        assert f'data-t="{t}"' in INDEX, t
+
+
 def test_addresses_of_the_former_long_page_still_work():
     old = dict(re.findall(r'(\w+): "([\w-]+)"', re.search(r"^const OLD = \{(.*?)\}", VIEWS, re.M).group(1)))
     for name in ("regler", "werkzeuge", "heizflaechen", "haus-info", "bauteile", "werkstatt", "jahr", "varianten", "kosten-jahre", "editor", "hinweise",

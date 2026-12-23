@@ -356,12 +356,12 @@ const TOPICS = [
 // ---- own input ------------------------------------------------------------------------------------------------
 {id: "werkstatt", g: "selbst", t: "Aufbau-Werkstatt", at: "werkstatt", k: "schicht tauwasser schimmel feuchte dampfbremse glaser u-wert dämmung lattung ziegel phasenverschiebung sd-wert", b: `
   <p>Zu finden unter „Haus“, unter „Umbauen“ und bei den Fragen zur Feuchte. Hier bauen Sie eine Wand oder ein Dach um und sehen sofort U-Wert, Tauwasser, Schimmelgefahr und Hitzeschutz.</p>
-  <ol><li>Bauteil wählen. „Wärmestrom“ und „Außen“ stimmen meist schon.</li>
-  <li>Material und Dicke ändern. Die Schichten stehen von innen nach außen, ↑ schiebt nach innen, ✕ entfernt.</li>
-  <li>„Schicht hinzufügen“ hängt außen eine an. „Balkenlage hinzufügen“ ist für Sparren oder Ständer mit Dämmung dazwischen. Dort stehen auch Balkenbreite und Achsabstand in cm.</li>
-  <li>„Vorlagen“ setzt eine fertige Innenbekleidung vor den Aufbau oder zeichnet eine Ziegeldeckung ein.</li>
-  <li>„Ins Haus übernehmen“ stellt den Regler unter „Umbauen“ auf den neuen Wert. Der Kasten danach bietet an, die Einstellung als Variante zu speichern, sonst geht sie beim Wechsel des Hauses verloren. „Zurücksetzen“ holt den alten Aufbau zurück.</li></ol>
-  <p><b>Lesen:</b> Im rechten Bild fällt Tauwasser aus, wo der blaue Dampfdruck die rote Sättigungslinie berührt. Unter dem Bild steht, ob es im Sommer wieder trocknet.</p>
+  <ol><li>Bauteil wählen. „Lage des Bauteils“ stimmt meist schon.</li>
+  <li>Eine Vorlage antippen, etwa „16 cm außen“ oder „Mineralwolle innen“. Sie beginnt beim heutigen Aufbau. „Bestand“ holt ihn zurück. Die Vorlagen mit Gipskarton auf Lattung setzen eine Bekleidung vor den gezeigten Aufbau.</li>
+  <li>Oder eine Schicht antippen, in der Liste oder im Bild. Dann Material und Dicke ändern, mit ↑ und ↓ verschieben oder entfernen.</li>
+  <li>„+ Schicht innen“ und „+ Schicht außen“ hängen eine an. „+ Balkenlage außen“ ist für Sparren oder Ständer mit Dämmung dazwischen. Dort stehen auch Balkenbreite und Achsabstand in cm.</li>
+  <li>„Ins Haus übernehmen“ stellt den Regler unter „Umbauen“ auf den neuen Wert. Der Kasten danach bietet an, die Einstellung als Variante zu speichern, sonst geht sie beim Wechsel des Hauses verloren.</li></ol>
+  <p><b>Lesen:</b> Das Bild zeigt den Schnitt mit dem Temperaturverlauf an einem kalten Tag. Tropfen stehen dort, wo Tauwasser ausfällt. Darunter steht, wie viel es ist und ob es im Sommer wieder trocknet. „Genauer“ zeigt Dampfdruck und Hitzeschutz.</p>
   <p class="h-tip">Fahrplan und Fragen kennen den neuen Aufbau nicht. Dafür muss er in die ${L("editor", "Gebäudedatei")}. Zum Tauwasser: ${NB(110, "Tauwasser und Glaser-Verfahren")}.</p>`},
 {id: "editor", g: "selbst", t: "Gebäudedatei bearbeiten", at: "editor", k: "yaml json format räume text herunterladen", b: `
   <p>Die Gebäudedatei beschreibt das ganze Haus als Text: Standort, Aufbauten, Räume mit Flächen, Heizung.</p>
