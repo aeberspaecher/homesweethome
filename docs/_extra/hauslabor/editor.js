@@ -33,7 +33,25 @@ function tokens(text) {
 }
 const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const html = text => tokens(text).map(([k, t]) => k ? `<span class="y-${k}">${esc(t)}</span>` : t).join("");
-window.EDITOR = {tokens, html};
+// ---- a building as YAML, for houses without a text of their own ------------------------------------------------
+// Short lists and mappings stay on one line, as in the example files. Text that YAML could read as something else is quoted.
+const PLAIN = /^[A-Za-zÄÖÜäöüß](?:[\wÄÖÜäöüß.()\/²³-]| (?! |$))*$/, RESERVED = /^(?:y|n|yes|no|on|off|true|false|null)$/i;
+const scalar = v => typeof v === "string" ? PLAIN.test(v) && !RESERVED.test(v) ? v : JSON.stringify(v)
+  : typeof v === "number" ? String(v).replace(/^(-?\d+)e/, "$1.0e") : String(v);        // PyYAML wants a point before the e
+const flow = v => Array.isArray(v) ? `[${v.map(flow).join(", ")}]` : v && typeof v === "object" ? `{${Object.entries(v).map(([k, x]) => `${scalar(k)}: ${flow(x)}`).join(", ")}}` : scalar(v);
+function block(v, pad) {               // lines of a list or mapping, indented by pad
+  const item = (head, x) => {
+    const line = flow(x), leaf = !x || typeof x !== "object";
+    return leaf || pad.length + head.length + line.length < 110 && (pad || Array.isArray(x)) ? [`${pad}${head} ${line}`] : [`${pad}${head}`, ...block(x, pad + "  ")];
+  };
+  return Array.isArray(v) ? v.flatMap(x => {
+    const [first, ...rest] = item("-", x);
+    return first === pad + "-" ? [`${pad}- ${rest[0].slice(pad.length + 2)}`, ...rest.slice(1)] : [first, ...rest];
+  }) : Object.entries(v).flatMap(([k, x]) => item(scalar(k) + ":", x));
+}
+const yaml = v => block(v, "").join("\n") + "\n";
+
+window.EDITOR = {tokens, html, yaml};
 if (typeof document === "undefined") return;
 
 const ta = document.getElementById("ed-text"), pre = document.getElementById("ed-farben");

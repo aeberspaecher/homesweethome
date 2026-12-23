@@ -1237,14 +1237,14 @@ function deleteOwn(key) {
 // the building file with another name in it
 function named(text, h) {
   const line = "name: " + JSON.stringify(h.label), old = text.match(/^name:.*$/m);
-  if (text.trim().startsWith("{") || old && /^name:\s*([>|]|$)/.test(old[0])) return JSON.stringify(h.source, null, 1);
+  if (text.trim().startsWith("{") || old && /^name:\s*([>|]|$)/.test(old[0])) return window.EDITOR.yaml(h.source);
   return old ? text.replace(old[0], () => line) : line + "\n" + text;
 }
 function relabel(h, label) {
-  if (h.label === label) return;
+  const same = h.label === label;
   h.label = label;
   if (h.source && typeof h.source === "object") h.source.name = label;
-  if (h.text) h.text = named(h.text, h);
+  if (h.text && !same) h.text = named(h.text, h);
 }
 function renameOwn(key, name) {
   name = name.trim().slice(0, 60).trim();
@@ -1271,7 +1271,7 @@ async function copyHouse(key) {
 async function textOf(key) {
   if (!H[key].own) return (await bundle()).yaml[key] ?? "";
   const h = RAW[key];
-  return h.text || (h.source ? JSON.stringify(h.source, null, 1) : "");
+  return h.source && !(h.text && !h.text.trim().startsWith("{")) ? window.EDITOR.yaml(h.source) : h.text || "";
 }
 const fileName = key => houseName(H[key]).toLowerCase().replace(/[äöüß]/g, c => ({ä: "ae", ö: "oe", ü: "ue", ß: "ss"})[c]).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "haus";
 function saveText(key, text) { download(fileName(key) + (text.trim().startsWith("{") ? ".json" : ".yaml"), text, "text/yaml"); }

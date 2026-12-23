@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from homesweethome.building import Construction
 from homesweethome.heating_comparison import GAS_HS_HI, PRICES
@@ -226,3 +227,18 @@ def test_the_editor_and_the_saved_file_belong_to_the_selected_house():
     assert re.search(r"^async function saveHouse\(key\) \{\n  const text = await textOf\(key\);", INDEX, re.M)
     for name in ("werkzeuge.js", "heizform.js"):
         assert '$("ed-text").value =' not in (PAGE/name).read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_a_house_without_text_is_written_as_yaml():
+    js = """global.window = {}; require(process.argv[1]);
+const t = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.stringify(t.map(window.EDITOR.yaml)));"""
+    folder = PAGE.parents[2]/"homesweethome"/"data"/"buildings"
+    houses = [yaml.safe_load(f.read_text(encoding="utf-8")) for f in sorted(folder.glob("*.yaml"))]
+    odd = {"name": "Haus #1: \"alt\"", "no": "yes", "3": ["1e3", "12:30", "2020-01-01", "", " a ", "a\nb", "- x", "Bad, WC", None, True],
+           "x": [1e-7, 1.5e-9, 1e21, -3, [], {}], "tief": {"a": [{"lang": "wort "*30, "b": [[1, 2], {"c": []}]}, ["w"*120]]}}
+    houses.append(odd)
+    out = subprocess.run(["node", "-e", js, str(PAGE/"editor.js")], input=json.dumps(houses), capture_output=True, text=True, check=True)
+    texts = json.loads(out.stdout)
+    assert [yaml.safe_load(t) for t in texts] == json.loads(json.dumps(houses))
+    assert all(not t.startswith("{") for t in texts)
