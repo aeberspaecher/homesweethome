@@ -182,8 +182,8 @@ def test_taking_over_a_house_says_what_comes_next():
     page = (PAGE/"index.html").read_text(encoding="utf-8")
     tools = (PAGE/"werkzeuge.js").read_text(encoding="utf-8")
     # every way to a new house ends in the box with one highlighted next step, and replaces no other house
-    assert page.count("guideHouse(NEXT_PLAN)") == 2 and tools.count("HL.guideHouse(") == 2
-    assert page.count("fresh: true") + tools.count("fresh: true") == 3
+    assert page.count("guideHouse(NEXT_PLAN)") == 2 and tools.count("HL.guideHouse(") == 3
+    assert page.count("fresh: true") + tools.count("fresh: true") == 4
     box = page[page.index("function guideHouse"):page.index("const NEXT_PLAN")]
     assert box.count('class="haupt"') == 1
     # the next step is a tool that exists

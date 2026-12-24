@@ -208,6 +208,21 @@ const TOPICS = [
   <li><b>Bad:</b> Es braucht 24 °C und hat wenig Platz für Heizkörper. Darum steht dort auch, wie viel ein elektrischer Zusatz leisten müsste.</li>
   <li><b>Förderung:</b> Die Kosten sind ohne Zuschuss gerechnet. Der Umbau zählt bei der KfW zusammen mit der Wärmepumpe, bis zur Kostengrenze.</li></ul>
   <p class="h-tip">Mit „nach den Maßnahmen“ sehen Sie, wie viele Heizkörper nach dem Dämmen bleiben dürfen. Hintergrund in ${NB(413, "Wärmepumpe mit wenig Aufwand")}.</p>`},
+{id: "topo", g: "heizen", t: "Rohre neu ordnen (experimentell)", tool: "topo", k: "topologie verrohrung strang umhängen hahnblock weiche ausbauen steigstrang durchbruch decke rohrnetz verbastelt umbau einrohr zweirohr rohrweg", b: `
+  <p>Sind die Heizkörper ungünstig angeschlossen? Das Werkzeug sucht eine bessere Verrohrung, die möglichst viele alte Rohre weiter nutzt. Es ist ein Versuch: Nehmen Sie das Ergebnis als Idee für das Gespräch mit dem Heizungsbauer.</p>
+  <ol><li>Zuerst die ${L("heizkoerper", "Heizkörper und Stränge eintragen")}, in der Reihenfolge der Rohre. Einen Hahnblock und eine Weiche auch.</li>
+  <li>Eintragen, was Sie wissen: Wo steht das Gerät, wo gehen Rohre durch die Decke, was kann die Pumpe? Was leer bleibt, nimmt die Rechnung an.</li>
+  <li>„Bessere Verrohrung suchen“ klicken. Das dauert bis zu einer Minute.</li>
+  <li>„Womit gerechnet ist“ lesen. Dort steht jede Annahme. Passt eine nicht, oben den richtigen Wert eintragen und neu rechnen.</li></ol>
+  <h4>So wird gesucht</h4>
+  <ul><li><b>Schritte:</b> Strang teilen, zwei Strangenden tauschen, einen Heizkörper umhängen, einen Strang von hinten speisen, Hahnblock durch T-Stücke ersetzen, Weiche aus- oder einbauen.</li>
+  <li><b>Rohrwege:</b> Alte Rohre kosten fast nichts, neue nach Länge. Ein neuer Durchbruch ist teuer, neben alten Rohren durch die Decke zu gehen ist billig.</li>
+  <li><b>Prüfung:</b> Jeder Heizkörper muss sein Wasser bekommen, kein Rohr darf rauschen, und die Pumpe muss es schaffen. Zu enge Rohre werden ersetzt.</li></ul>
+  <h4>Lesen</h4>
+  <ul><li><b>Heute, hergerichtet, neu:</b> Die mittlere Spalte zeigt, was allein Abgleich, richtige Einstellung und die nötigsten Rohre bringen. Der Unterschied zur letzten Spalte ist der Nutzen der neuen Verrohrung.</li>
+  <li><b>Heizleistung:</b> Wärme, die am kältesten Tag in den Räumen ankommt, bei gleichem Vorlauf vorher und nachher.</li>
+  <li><b>Vorlauf heute:</b> Ohne Ihre Angabe rechnet das Werkzeug, als wäre die Heizung heute schon richtig eingestellt. Meist ist sie heißer, dann ist die Ersparnis größer.</li></ul>
+  <p class="h-tip">Oft lautet die Antwort: Die alte Verrohrung ist gut genug. Dann genügt der ${L("hb", "Hydraulische Abgleich")}. Einen kühleren Vorlauf für die Wärmepumpe sucht ${L("wpa", "Wärmepumpe auslegen")}.</p>`},
 {id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät heizungspumpe betriebsart proportionaldruck konstantdruck weiche überströmventil", b: `
   <p>Bekommt jeder Heizkörper das Wasser, das er braucht? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel.</p>
   <ol><li>Hat das Haus noch keine Heizkörper, rechnet das Werkzeug mit einem Vorschlag. Für echte Einstellwerte ${L("heizkoerper", "Heizkörper und Stränge eintragen")}.</li>

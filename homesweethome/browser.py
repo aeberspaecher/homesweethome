@@ -25,6 +25,7 @@ Python objects:
   of `homesweethome.heating_comparison`
   (gas, heat pump, hybrid, pellets, district heating) or of `homesweethome.heat_pump_design`
   (a heat pump with little work) for a building file,
+  other ways to connect the radiators with `homesweethome.heating_topology` (experimental),
   a night setback of every heating circuit with `homesweethome.night_setback`,
   or evaluates the user's own measurements with `homesweethome.field_data`.
 * `design_file` writes a design of the heat pump tool into the building file.
@@ -285,7 +286,7 @@ def tool(name, text, params="{}"):
         (`homesweethome.comfort_map`), "cellar_year" (`homesweethome.cellar`),
         "hot_water" (`homesweethome.dhw`), "compare_heating"
         (`homesweethome.heating_comparison`), "heat_pump_design"
-        (`homesweethome.heat_pump_design`), "heat_pump_units"
+        (`homesweethome.heat_pump_design`), "heating_topology" (`homesweethome.heating_topology`), "heat_pump_units"
         (`homesweethome.heat_pump_comparison`), "night_setback"
         (`homesweethome.night_setback`), "wall_from_data", "house_from_data" or
         "example_files" (`homesweethome.field_data`), or for the roadmap "plan_state" (evaluates one
@@ -306,7 +307,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import cellar, comfort_map, dhw, field_data, heat_pump_comparison, heat_pump_design, heating_comparison, night_setback, planning, thermal_response
+    from . import cellar, comfort_map, dhw, field_data, heat_pump_comparison, heat_pump_design, heating_comparison, heating_topology, night_setback, planning, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -329,6 +330,7 @@ def tool(name, text, params="{}"):
         module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
                   "comfort_year": comfort_map, "hot_water": dhw,
                   "compare_heating": heating_comparison, "heat_pump_design": heat_pump_design,
+                  "heating_topology": heating_topology,
                   "heat_pump_units": heat_pump_comparison, "night_setback": night_setback,
                   **dict.fromkeys(("wall_from_data", "house_from_data", "example_files"), field_data),
                   **dict.fromkeys(("summer", "cold_corners", "heat_load_range", "consumption_check", "heat_pump_check",
@@ -336,12 +338,12 @@ def tool(name, text, params="{}"):
         if module is None:
             raise ValueError(f"unknown tool {name!r}")
         b, renovated = _building(text), p.pop("renovated", None)
-        if name == "heat_pump_design" and renovated:         # it chooses the radiators itself
+        if renovated and (name == "heat_pump_design" or name == "heating_topology" and p.get("theta")):   # they choose the radiators
             renovated = [m for m in renovated if m["key"] != "heizkoerper"]
         if renovated:
             b, radiators = _renovated(text, renovated)
             if name in ("heat_pump_check", "heat_pump_circuits", "heating_schematic", "heat_pump_units", "cooling_down", "compare_heating",
-                        "night_setback"):
+                        "night_setback", "heating_topology"):
                 p["radiators"] = radiators
         return json.dumps(_clean(getattr(module, name)(b, **p)), ensure_ascii=False)
     except KeyError as err:
@@ -371,14 +373,15 @@ def heat_pump_file(text):
 
 
 def design_file(text, change):
-    """The building file with a design of "heat_pump_design" carried out (`heat_pump_design.apply_design`).
+    """The building file with a design of "heat_pump_design" or a proposal of "heating_topology" carried out
+    (`heat_pump_design.apply_design`, `heating_topology.apply_topology`).
 
     Parameters
     ----------
     text : str
         The building as YAML or JSON.
     change : str
-        JSON of the entry "change" of the design.
+        JSON of the entry "change" of the design or proposal.
 
     Returns
     -------
@@ -387,8 +390,11 @@ def design_file(text, change):
     """
     from .heat_pump_design import apply_design
     from .heating_form import to_yaml
+    from .heating_topology import apply_topology
     try:
-        return json.dumps({"yaml": to_yaml(apply_design(_parse(text), json.loads(change)))}, ensure_ascii=False)
+        change = json.loads(change)
+        apply = apply_topology if "strands" in change else apply_design
+        return json.dumps({"yaml": to_yaml(apply(_parse(text), change))}, ensure_ascii=False)
     except KeyError as err:
         return json.dumps({"error": f"Unbekannter Name {err}."}, ensure_ascii=False)
     except (ValueError, TypeError) as err:
