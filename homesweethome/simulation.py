@@ -453,8 +453,7 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
              internal_gains=3.0, radiant_fraction=0.5, shading=None, shading_threshold=200.0,
              night_ventilation=None, night_hours=(23, 6), night_threshold=23.0,
              setback=None, shutters=None, shutter_hours=(19, 7), schedule=None,
-             max_power=None, warmup_days=14, model=None, store_states=False, theta0=None, emitters=None,
-             **model_options):
+             max_power=None, warmup_days=14, model=None, store_states=False, theta0=None, **model_options):
     """Hourly simulation of a building over the climate data.
 
     Parameters
@@ -504,10 +503,6 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
         of the first hour (before the warm-up).
     store_states : bool
         Keep the temperatures of all nodes (`SimulationResult.states`).
-    emitters : object, optional
-        Heat emitters that cannot give any power at any time, such as `homesweethome.night_setback.CircuitEmitters`.
-        ``emitters.bounds(k, theta_air)`` returns the least and the largest power of every room in W for step k,
-        ``emitters.give(k, power)`` takes note of what the rooms got. Replaces `max_power`.
     **model_options
         Passed to `BuildingModel`.
 
@@ -623,12 +618,7 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
             T_free = y - GN @ np.linalg.solve(M, y[m.ia[N]])
             G = G0 - GN @ np.linalg.solve(M, G0[m.ia[N]])
         Gaa = G[m.ia]
-        if emitters is None:
-            P = _control(T_free[m.ia], Gaa, heated, th_h_k[k], cooled, th_c, p_max[k] if p_series else p_max)
-        else:
-            least, most = emitters.bounds(k, T[m.ia])
-            P = least + _control(T_free[m.ia] + Gaa @ least, Gaa, heated, th_h_k[k], cooled, th_c, most - least)
-            emitters.give(k, np.maximum(P, 0.0))
+        P = _control(T_free[m.ia], Gaa, heated, th_h_k[k], cooled, th_c, p_max[k] if p_series else p_max)
         T = T_free + G @ P if np.any(P) else T_free
         if step >= n_warm:
             out_air[k] = T[m.ia]
@@ -640,6 +630,113 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
                 states[k] = T
     return SimulationResult(m, hour, th_e, out_air, out_mass, out_heat, out_cool, q_sol, q_int,
                             out_night, states)
+
+
+def simulate_emitters(model, climate, emitters, runs, internal_gains=3.0, radiant_fraction=0.5, warmup_days=14):
+    """Simulate a building whose heat emitters cannot give any power at any time, for several controls at once.
+
+    The house, the weather and the gains are the same in all runs, so one loop over the hours with arrays serves them
+    all. That is many times faster than one `simulate` after the other, above all in the browser, where every call of
+    NumPy is dear.
+
+    Parameters
+    ----------
+    model : BuildingModel
+    climate : ClimateData
+    emitters : object
+        For example `homesweethome.night_setback.CircuitEmitters`. ``emitters.bounds(k, theta_air)`` returns the least
+        and the largest power of every room in step k in W, ``emitters.give(k, power)`` takes note of what the rooms
+        got. All arrays have the shape (runs, rooms).
+    runs : int
+    internal_gains, radiant_fraction, warmup_days
+        As in `simulate`.
+
+    Returns
+    -------
+    ndarray, shape (hours, runs, rooms)
+        Air temperature, degC.
+    """
+    m, dt = model, HOUR
+    U, irr = m.boundary_temperatures(climate)
+    nt = U.shape[1]
+    gains = np.outer(np.ones(nt), internal_gains*np.array([r.area for r in m.rooms]))
+    I_w = m.window_irradiance(irr)
+    for w, I in zip(m.windows, I_w if I_w is not None else [], strict=True):
+        gains[:, w.room] += w.g*w.area*I
+    rf = np.where(m.has_mass, radiant_fraction, 0.0)
+    F = np.zeros((m.n, nt))
+    np.add.at(F, m.ia, ((1 - rf)*gains).T)
+    np.add.at(F, m.im, (rf*gains).T)
+    F = (F + m.BT @ U).T
+    AinvT = np.linalg.inv(np.diag(m.C/dt) + m.K).T
+    storage, GT = m.C/dt, AinvT[m.ia]                   # GT: nodes warmed by 1 W to each room
+    control = _BoundedControl(AinvT[np.ix_(m.ia, m.ia)].T, [r.theta for r in m.rooms], [r.heated for r in m.rooms], runs)
+
+    n_warm = min(warmup_days*24, nt)
+    T = np.linalg.solve(m.K, F[nt - n_warm])
+    T[m.ia] = np.maximum(T[m.ia], np.where([r.heated for r in m.rooms], [r.theta for r in m.rooms], -np.inf))
+    T = np.tile(T, (runs, 1))
+    out = np.zeros((nt, runs, len(m.rooms)))
+    for step, k in enumerate(np.r_[np.arange(nt - n_warm, nt), np.arange(nt)]):
+        T_free = (storage*T + F[k]) @ AinvT
+        least, most = emitters.bounds(k, T[:, m.ia])
+        P = control(T_free[:, m.ia], least, most)
+        emitters.give(k, P)
+        T = T_free + P @ GT
+        if step >= n_warm:
+            out[k] = T[:, m.ia]
+    return out
+
+
+class _BoundedControl:
+    """Powers between bounds that bring the rooms to their set points, for several runs at once.
+
+    Wanted is least <= P <= most with T = T_free + G P at the set point where P lies between its bounds, not below it
+    where P is least (thermostat shut) and not above it where P is most (valve open). Which rooms are where is guessed
+    from the hour before and corrected until it fits (primal-dual active set method). The inverse matrices of the sets that occur are
+    kept, there are few of them.
+    """
+
+    def __init__(self, G, set_point, heated, runs):
+        self.G, self.set, self.heated = np.asarray(G), np.asarray(set_point, float), np.asarray(heated, bool)
+        self.free = np.zeros((runs, len(self.set)), dtype=bool)         # at the set point
+        self.high = np.zeros_like(self.free)                            # valve open; neither: shut
+        self._known, self._inverse = {}, None
+
+    def _inverses(self):
+        out = []
+        for f in self.free:
+            key = f.tobytes()
+            if key not in self._known:
+                M = np.eye(len(f))
+                M[np.ix_(f, f)] = self.G[np.ix_(f, f)]
+                self._known[key] = np.linalg.inv(M)
+            out.append(self._known[key])
+        return np.array(out)
+
+    def __call__(self, T_free, least, most):
+        G, goal = self.G, self.set
+        most = np.where(self.heated, most, least)
+        for _ in range(4*len(goal) + 4):
+            if self._inverse is None:
+                self._inverse = self._inverses()
+            free, high = self.free, self.high
+            P = np.where(high, most, least)
+            P[free] = 0.0
+            rest = np.where(free, goal - T_free - P @ G.T, P)
+            P = np.matmul(self._inverse, rest[..., None])[..., 0]
+            T = T_free + P @ G.T
+            up = free & (P > most + 1e-6)
+            leave = up | free & (P < least - 1e-6)
+            enter = ~free & np.where(high, T > goal + 1e-6, (T < goal - 1e-6) & (most > least))
+            if not (leave | enter).any():
+                return np.maximum(P, 0.0)
+            self.free, self.high = (free & ~leave) | enter, (high & ~enter) | up
+            self._inverse = None
+        # going round in circles: one run after the other, room by room
+        everywhere = np.zeros(len(goal), dtype=bool)
+        return np.maximum([a + _control(t + G @ a, G, self.heated, goal, everywhere, goal, b - a)
+                           for t, a, b in zip(T_free, least, most, strict=True)], 0.0)
 
 
 def _control(Tf, Gaa, heated, th_h, cooled, th_c, p_max, tol=1e-9):
