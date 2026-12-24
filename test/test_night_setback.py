@@ -65,7 +65,7 @@ def test_emitters_follow_their_water_and_keep_the_energy(study):
         assert np.all(lo <= hi + 1e-9)
         e.give(k, hi)
         given += e.phi
-    full = e._most(e.supply[0][0] - 20.0)
+    full = e._most(e.at_emitters(e.supply[0][0]) - 20.0)
     assert e.phi == pytest.approx(full, rel=1e-6)
     for k in range(200, 400):                         # valves shut: the heat of the body comes out
         lo, _ = e.bounds(k, rooms)
@@ -82,7 +82,7 @@ def test_return_carries_the_heat_away(study):
     for k in range(100):
         e.give(k, e.bounds(k, rooms)[1])
     back = e.back(np.full((100, len(study.names)), 60.0))[-1]
-    arrives = e.supply[0][-1]
+    arrives = e.at_emitters(e.supply[0][-1])
     W = RHO_WATER*CP_WATER*M3H*np.array([r.flow for r in e.rows])
     assert W*(arrives - back) == pytest.approx(e.water[-1], rel=1e-3)
 
@@ -97,6 +97,42 @@ def test_without_setback_the_rooms_stay_warm(study, base):
 def test_nothing_lowered_changes_nothing(study, base):
     s = ns.SetbackStudy(example("siedlungshaus_1928"), boost=0.0)
     assert s.run({0: 0.0, 1: 0.0})["cost"] == pytest.approx(base["cost"], rel=1e-9)
+
+
+def test_runs_at_once_are_those_one_after_the_other(study, base):
+    plans = [{}, {0: 10.0}, {0: None}, {0: 15.0, 1: None}]
+    for plan, x in zip(plans, study.runs(plans), strict=True):
+        y = base if not plan else study.run(plan)
+        assert x["cost"] == pytest.approx(y["cost"], rel=1e-9)
+        assert x["theta"] == pytest.approx(y["theta"], abs=1e-6)
+
+
+def test_bounded_control_keeps_the_set_points_as_far_as_the_power_goes():
+    from homesweethome.simulation import _BoundedControl
+    rng = np.random.default_rng(1)
+    n, runs = 5, 7
+    K = np.diag(rng.uniform(5, 20, n))                  # losses and links between the rooms, W/K
+    for i in range(n - 1):
+        g = rng.uniform(5, 30)
+        K[i, i], K[i + 1, i + 1], K[i, i + 1], K[i + 1, i] = K[i, i] + g, K[i + 1, i + 1] + g, -g, -g
+    G, goal, heated = np.linalg.inv(K), np.full(n, 20.0), np.array([True]*4 + [False])
+    control = _BoundedControl(G, goal, heated, runs)
+    for _ in range(50):
+        free = rng.uniform(5, 23, (runs, n))
+        least = rng.uniform(0, 60, (runs, n))*(rng.random((runs, n)) < 0.5)
+        most = least + rng.uniform(0, 400, (runs, n))
+        P = control(free, least, most)
+        T = (free + P @ G.T)[:, heated]
+        p, lo, hi = P[:, heated], least[:, heated], most[:, heated]
+        assert np.all(p >= lo - 1e-4) and np.all(p <= hi + 1e-4)
+        assert np.all(T[p > lo + 1e-3] < 20 + 1e-4)                  # warmer only with the valve shut
+        assert np.all(T[p < hi - 1e-3] > 20 - 1e-4)                  # cooler only with the valve open
+        assert np.allclose(P[:, ~heated], least[:, ~heated])
+
+
+def test_return_from_the_log_mean():
+    for a, b in ((30.0, 20.0), (30.0, 29.9), (40.0, 0.5)):
+        assert a*ns._return_share((a - b)/np.log(a/b)/a) == pytest.approx(b, rel=1e-4)
 
 
 def test_a_cooler_house_loses_less(house):

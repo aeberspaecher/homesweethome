@@ -35,7 +35,6 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.optimize import least_squares
-from scipy.signal import lfilter
 
 HOUR = 3600.0
 
@@ -99,6 +98,7 @@ class RC2:
         -------
         theta_i, theta_m : ndarray
         """
+        from scipy.signal import lfilter      # slow to load in the browser, few tools need it
         te = np.asarray(theta_e, float)
         ph = np.asarray(phi_h, float)
         I = np.zeros_like(te) if irradiance is None else np.asarray(irradiance, float)

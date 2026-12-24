@@ -45,6 +45,8 @@ Examples
 [0.0, 0.5, 1.0, 0.5, 0.0]
 """
 
+from itertools import pairwise
+
 import numpy as np
 
 from .constants import (BOILER_APPROACH, CP_WATER, ELECTRICITY_PRICE, EMITTER_LAG, GAS_HS_HI, GAS_PRICE_HS,
@@ -58,7 +60,7 @@ from .hvac.placement import heat_pump_balance
 from .hvac.pump_control import circuit_kind, system_pumps
 from .hvac.system import circuit_problems
 from .planning import _r, _year, heat_pump_size
-from .simulation import BuildingModel, simulate, time_constant
+from .simulation import BuildingModel, simulate, simulate_emitters, time_constant
 
 #: Daily mean of the outside temperature above which the circuits rest, degC.
 HEATING_LIMIT = 15.0
@@ -120,24 +122,34 @@ def _log_mean(a, b):
     return np.where(np.abs(a - b) < 1e-9*a, a, x)
 
 
+#: -ln of the excess of the return over that of the supply, and the log mean over the excess of the supply.
+_X = np.r_[0.0, np.geomspace(1e-4, 700.0, 6000)]
+_Y = np.r_[1.0, -np.expm1(-_X[1:])/_X[1:]]
+
+
+def _return_share(mean):
+    """Excess of the return over that of the supply for their log mean over that of the supply."""
+    return np.exp(-np.interp(-np.asarray(mean), -_Y, _X))
+
+
 class CircuitEmitters:
-    """The emitters of balanced circuits as heat source of `simulation.simulate`.
+    """The emitters of balanced circuits as heat source of `simulation.simulate_emitters`.
 
     Parameters
     ----------
     balance : homesweethome.hvac.system.Balance
     room_names : list of str
         Rooms of the simulation.
-    supply_day, supply_night : ndarray, shape (hours, circuits)
+    supply_day, supply_night : ndarray, shape (hours, circuits) or (hours, runs, circuits)
         Supply temperature outside and during the setback, degC.
-    day, night : ndarray, shape (hours, circuits)
+    day, night : ndarray, same shape
         Share of the hour in which the circuit runs with either; what is missing to 1 it is off.
 
     Attributes
     ----------
-    water : ndarray, shape (hours, emitters)
+    water : ndarray, shape (hours, emitters) or (hours, runs, emitters)
         Heat in W the water has given, filled by the simulation.
-    room_temperature : ndarray, shape (hours, emitters)
+    room_temperature : ndarray, same shape
         Temperature of the room at the start of the hour, degC.
     """
 
@@ -160,13 +172,18 @@ class CircuitEmitters:
         self.theta_i = np.array([r.theta_i for r in rows])
         self.excess = np.arange(0.0, self.TOP + self.STEP, self.STEP)
         self.table = self.output(self.excess[:, None]*np.ones(len(rows)))
-        at = lambda s: self.theta_i + (s[:, self.circuit] - self.theta_i)*self.arrives
-        self.supply = at(supply_day), at(supply_night)
-        self.share = day[:, self.circuit], night[:, self.circuit]
-        self.water = np.zeros((len(day), len(rows)))
-        self.room_temperature = np.zeros_like(self.water)
-        self.phi = np.zeros(len(rows))
+        self.supply, self.share = (supply_day, supply_night), (day, night)
+        self._used = [w.reshape(len(w), -1).any(axis=1) for w in self.share]
+        shape = np.shape(day)[:-1] + (len(rows),)
+        self.water, self.room_temperature = np.zeros(shape), np.zeros(shape)
+        self.phi = np.zeros(shape[1:])
+        self.to_room = np.zeros((len(rows), self.n_rooms))
+        self.to_room[np.arange(len(rows)), self.room] = 1.0
         self._columns = np.arange(len(rows))
+
+    def at_emitters(self, supply):
+        """Supply temperature at every emitter for that of the circuits (last axis), degC."""
+        return self.theta_i + (supply[..., self.circuit] - self.theta_i)*self.arrives
 
     def output(self, excess):
         """Heat in W the emitters take from their full flow for the excess of the supply over the room, K."""
@@ -175,39 +192,39 @@ class CircuitEmitters:
         return self.W*s
 
     def _most(self, excess):
-        x = np.clip(excess/self.STEP, 0.0, len(self.excess) - 1.001)
+        x = np.minimum(np.maximum(excess/self.STEP, 0.0), len(self.excess) - 1.001)
         i = x.astype(int)
         lo, hi = self.table[i, self._columns], self.table[i + 1, self._columns]
         return lo + (x - i)*(hi - lo)
 
     def bounds(self, k, theta_air):
         """Least and largest power of every room in step k, W."""
-        T = theta_air[self.room]
+        T = theta_air[..., self.room]
         self.room_temperature[k] = T
-        water = sum(w[k]*self._most(s[k] - T) for s, w in zip(self.supply, self.share, strict=True))
+        water = 0.0
+        for s, w, used in zip(self.supply, self.share, self._used, strict=True):
+            if used[k]:
+                water = water + w[k][..., self.circuit]*self._most(self.at_emitters(s[k]) - T)
         x = 1.0/self.lag
         self._least, self._range = self.phi/(1 + x), x*water/(1 + x)
-        return (np.bincount(self.room, self._least, self.n_rooms),
-                np.bincount(self.room, self._least + self._range, self.n_rooms))
+        self._rooms = self._least @ self.to_room, self._range @ self.to_room
+        return self._rooms[0], self._rooms[0] + self._rooms[1]
 
     def give(self, k, power):
         """Share the power of the rooms (W) among their emitters and note what the water gave."""
-        least = np.bincount(self.room, self._least, self.n_rooms)
-        span = np.bincount(self.room, self._range, self.n_rooms)
-        f = np.clip((power - least)/np.maximum(span, 1e-9), 0.0, 1.0)
-        new = self._least + f[self.room]*self._range
+        least, span = self._rooms
+        f = np.minimum(np.maximum((power - least)/np.maximum(span, 1e-9), 0.0), 1.0)
+        new = self._least + f[..., self.room]*self._range
         water = new + self.lag*(new - self.phi)
         self.water[k] = np.where(water > 0.01, water, 0.0)          # below: rounding with the valve shut
         self.phi = new
 
-    def back(self, supply):
+    def back(self, supply, run=...):
         """Return temperature of every emitter and hour, degC, for the supply (hours, circuits) and the heat given."""
-        T = self.room_temperature
-        a = np.maximum(self.theta_i + (supply[:, self.circuit] - self.theta_i)*self.arrives - T, 0.01)
-        mean = self.dt_n*(self.water/self.phi_n)**(1/self.n)
+        T, water = self.room_temperature[:, run], self.water[:, run]
+        a = np.maximum(self.at_emitters(supply) - T, 0.01)
         # thermostats throttle: with less heat the water leaves cooler
-        b = _by_halves(lambda b: _log_mean(a, b) - mean, np.zeros_like(a), a)
-        return T + np.where(self.water > 0, b, 0.0)
+        return T + np.where(water > 0, a*_return_share(self.dt_n*(water/self.phi_n)**(1/self.n)/a), 0.0)
 
 
 # --- house with controller ------------------------------------------------------------------------------------
@@ -288,45 +305,52 @@ class SetbackStudy:
         return OFFSETS["warm" if self.circuits[j].theta_v >= 48.0 else "cool"]
 
     def run(self, setbacks=None):
-        """Simulate a year.
+        """Simulate a year; see `runs`."""
+        return self.runs([setbacks])[0]
+
+    def runs(self, plans):
+        """Simulate a year for several plans at once.
 
         Parameters
         ----------
-        setbacks : dict, optional
+        plans : list of dict
             Index of a circuit -> K by which its supply is lowered at night, or None: switched off.
 
         Returns
         -------
-        dict
+        list of dict
             energy (kWh of gas, H_s, or electricity of the heat pump), pumps (kWh), cost (EUR), heat (kWh), spf or
             eta (`factor`), backup (kWh), theta (hours, rooms), supply (hours, circuits; nan while off).
         """
-        setbacks = setbacks or {}
         n, m = self.curve.shape
-        day, low = self.curve.copy(), self.curve.copy()
-        run_day, run_low = np.ones((n, m)), np.zeros((n, m))
-        for j, K in setbacks.items():
-            run_day[:, j] = 1 - self.night
-            run_low[:, j] = 0.0 if K is None else self.night
-            low[:, j] = np.maximum(self.curve[:, j] - (K or 0.0), 20.0)
-            day[:, j] += self.boosts[j]*np.minimum(self.morning/np.maximum(1 - self.night, 1e-9), 1.0)
-        run_day *= self.season[:, None]
-        run_low *= self.season[:, None]
+        shape = (n, len(plans), m)
+        day = np.broadcast_to(self.curve[:, None], shape).copy()
+        low, run_day, run_low = day.copy(), np.ones(shape), np.zeros(shape)
+        for i, plan in enumerate(plans):
+            for j, K in (plan or {}).items():
+                run_day[:, i, j] = 1 - self.night
+                run_low[:, i, j] = 0.0 if K is None else self.night
+                low[:, i, j] = np.maximum(self.curve[:, j] - (K or 0.0), 20.0)
+                day[:, i, j] += self.boosts[j]*np.minimum(self.morning/np.maximum(1 - self.night, 1e-9), 1.0)
+        run_day *= self.season[:, None, None]
+        run_low *= self.season[:, None, None]
         emitters = CircuitEmitters(self.balance, self.rooms, day, low, run_day, run_low)
-        sim = simulate(self.model, self.year, internal_gains=self.gains, emitters=emitters)
+        theta = simulate_emitters(self.model, self.year, emitters, len(plans), internal_gains=self.gains)
         running = run_day + run_low
         with np.errstate(invalid="ignore", divide="ignore"):
             supply = np.where(running > 0, (run_day*day + run_low*low)/running, np.nan)
-        heat = np.zeros((n, m))
-        np.add.at(heat.T, emitters.circuit, emitters.water.T)
+        return [self._account(emitters, i, theta[:, i], supply[:, i], running[:, i]) for i in range(len(plans))]
+
+    def _account(self, emitters, i, theta, supply, running):
+        """Energy and cost of run i of the simulated emitters."""
+        water, known = emitters.water[:, i], np.nan_to_num(supply, nan=20.0)
+        heat = np.stack([water[:, emitters.circuit == j].sum(axis=1) for j in range(len(self.names))], axis=1)
         demand = heat.sum(axis=1)
-        need = np.where(heat > 0, np.nan_to_num(supply, nan=20.0), 20.0)
-        top = need.max(axis=1)
-        out = {"heat": demand.sum()/1000, "theta": sim.theta_air, "supply": supply, "demand": demand, "backup": 0.0}
+        top = np.where(heat > 0, known, 20.0).max(axis=1)
+        out = {"heat": demand.sum()/1000, "theta": theta, "supply": supply, "demand": demand, "backup": 0.0}
         if self.gas:
-            back = emitters.back(np.nan_to_num(supply, nan=20.0))
             # water of the generator that brings each part of the heat, at the common supply
-            flow = emitters.water/np.maximum(top[:, None] - back, 0.1)
+            flow = water/np.maximum(top[:, None] - emitters.back(known, i), 0.1)
             total = flow.sum(axis=1)
             mixed = top - np.where(total > 0, demand/np.maximum(total, 1e-9), 0.0)
             fuel = np.where(demand > 0, demand/boiler_efficiency(mixed, BOILER_APPROACH), 0.0).sum()/1000
@@ -453,7 +477,13 @@ def night_setback(building, radiators=None, climate="mittel", source="gas", star
         raise ValueError("Der eigene Wert muss zwischen 0 und 50 K liegen.")
     study = SetbackStudy(building, radiators, climate, source, start, end, boost, cold_limit, theta_v, spread, power,
                          gas, electricity, household_price)
-    base = study.run()
+    # all steps, and between them the middles of which one may be shown, in one go
+    wanted = {j: list(dict.fromkeys([*study.offsets(j), *(() if offset is None else (offset,)), None,
+                                     *((a + b)/2 for a, b in pairwise((0.0, *study.offsets(j))))]))
+              for j in range(len(study.circuits)) if study.rooms_of[j]}
+    plans = [(j, K) for j, Ks in wanted.items() for K in Ks]
+    base, *results = study.runs([{}, *({j: K} for j, K in plans)])
+    results = dict(zip(plans, results, strict=True))
 
     def compare(x, comfort, n=1):
         saving = base["cost"] - x["cost"]
@@ -479,7 +509,7 @@ def night_setback(building, radiators=None, climate="mittel", source="gas", star
 
         def calculate(K, j=j, found=found):
             if K not in found:
-                x = study.run({j: K})
+                x = results[j, K]
                 found[K] = {"offset": K} | compare(x, study.comfort(base, x, j)) | {"night": night(x, j)}
 
         steps = study.offsets(j)
