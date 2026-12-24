@@ -145,6 +145,7 @@ homesweethome/
 ├── file_check.py      Hinweise auf überlesene und unplausible Einträge der Gebäudedatei
 ├── typology.py        Pauschal-U-Werte nach Baualter (BAnz AT 04.12.2020 B1), quick_house
 ├── model3d.py         Flächen im Raum für die 3D-Ansicht: Umrisse in Außenmaßen, Dachformen, Prüfhinweise
+├── heating3d.py       Heizkreise im Raum: Erzeuger, Heizkörper, Rohre mit Wassertemperatur (Skizze)
 ├── heatload.py        Raumheizlast (Verfahren nach DIN EN 12831-1, Erdreich ISO 13370)
 ├── uncertainty.py     Monte-Carlo-Unsicherheit der Heizlast, Rangkorrelation (JCGM 101)
 ├── identification.py  2R2C-Grey-Box-Modell des Hauses aus Messdaten (Madsen, Bacher)
@@ -259,12 +260,17 @@ Hebel auf die Wärmepumpe um, der Fahrplan beginnt mit ihr. Wer danach von Hand 
 das alte Ergebnis blass stehen (`stale`). Kennt ein Haus keine Heizkörper, rechnet der hydraulische Abgleich mit dem
 Vorschlag aus `heating_form` und sagt das dazu.
 
-Unter den Grundrissen lässt sich „Das Haus in 3D“ aufklappen (`ansicht3d.js`). Die Flächen rechnet
+Neben der Hausauswahl, auf den Seiten „Haus“ und „Häuser“, steht das Haus in 3D (`ansicht3d.js`; es ist eine Ansicht,
+die mit der Seite umzieht). Die Flächen rechnet
 `model3d.building_3d`: Raumumrisse auf Außenmaße geweitet, Geschosse gestapelt, Dachschrägen aus Neigung, Kniestock und
 Raumhöhe. Die Seite zeichnet sie mit WebGL, ohne Zusatzbibliothek, gefärbt nach Heizlast, U-Wert (mit den Reglern)
 oder Temperatur. Was die Datei nicht sagt, ist vereinfacht: Fenster sitzen gleichmäßig verteilt auf der Außenwand ihrer
 Himmelsrichtung, über einer obersten Decke steht ein angenommenes Satteldach. Bei Häusern mit Umrissen nennt die Ansicht
 Außenkanten ohne Bauteil und Bauteile ohne Außenkante, meist eine falsche Himmelsrichtung.
+Der Knopf „Heizkreis“ macht das Haus gläsern und zeigt darin, was `heating3d.heating_3d` liefert: Erzeuger, Heizkörper und
+Rohre in der Farbe ihrer Wassertemperatur nach `hvac.system.balance`. Raum, Strangfolge und Geschoss des Erzeugers
+(`generator`, sonst das unterste) stehen in der Datei. Der Platz im Raum und der Weg der Rohre sind eine Skizze. Ohne Heizkreise
+gibt es den Knopf nicht.
 Dieselben Flächen zeichnet `plotting.plot_building_3d` als Explosionsansicht für Notebooks und Büchlein, mit den Farben
 von `plot_floor_plans`; verdeckte Flächen entfernt ein Tiefenpuffer in NumPy.
 

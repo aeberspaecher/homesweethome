@@ -103,7 +103,7 @@ const line = (el, ids) => {
 };
 line($("hf-body"), [["heizkoerper", "Hilfe zum Formular"], ["bypass", "Heizkörper am Bypass eines Hahnblocks"]]);
 line($("quick-form"), [["eigenes-haus", "Drei Wege zum eigenen Haus"]]);
-line($("v3-body"), [["dreid", "Hilfe zur 3D-Ansicht"]]);
+line($("v3-more").querySelector(".hl-body"), [["dreid", "Hilfe zur 3D-Ansicht"]]);
 line($("hl-box").querySelector(".hl-body"), [["heizlast", "Hilfe zur Heizlast"]]);
 
 const fromHash = () => { const m = /^#hilfe(?:=([\w-]+))?$/.exec(location.hash); if (m) { open(m[1] || ""); if (get(now)?.at || get(now)?.tool) go(); } };

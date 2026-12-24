@@ -359,12 +359,14 @@ const TOPICS = [
   <p>Je dunkler ein Raum, desto mehr Heizleistung braucht er je Quadratmeter. Blau sind Fenster, der Pfeil zeigt nach Norden, gestrichelt sind niedrigere Gebäudeteile.</p>
   <p>Ein Klick auf einen Raum öffnet die ${L("heizlast", "Rechnung seiner Heizlast")}.</p>
   <p>Steht „Schema“ am Geschoss, kennt die Datei keine Raumumrisse. Dann stimmen nur Fläche und Himmelsrichtung. Mit <code>outline</code> in der Gebäudedatei wird der Plan maßstäblich.</p>`},
-{id: "dreid", g: "haus", t: "Das Haus in 3D", at: "v3-box", open: ["v3-box"], k: "drehen zoomen webgl modell", b: `
-  <p>Gut, um zu prüfen, ob das Haus richtig eingegeben ist.</p>
+{id: "dreid", g: "haus", t: "Das Haus in 3D", at: "v3-box", k: "drehen zoomen webgl modell heizkreis rohre vorlauf rücklauf strang", b: `
+  <p>Steht neben der Hausauswahl. Gut, um zu prüfen, ob das Haus richtig eingegeben ist, und um zu sehen, wie das Wasser der Heizung durchs Haus läuft.</p>
   <ul><li><b>Drehen:</b> ziehen. Am Handy waagerecht mit einem Finger, kippen und vergrößern mit zweien. Mit der Tastatur gehen die Pfeiltasten, + und −.</li>
-  <li><b>Färben</b> nach Heizlast, U-Wert (mit den Reglern unter „Umbauen“) oder Temperatur.</li><li><b>Antippen</b> zeigt das Bauteil.</li>
+  <li><b>Färben</b> nach Heizlast, U-Wert (mit den Reglern unter „Umbauen“) oder Temperatur.</li><li><b>Heizkreis:</b> Das Haus wird gläsern. Rohre und Heizkörper haben die Farbe ihrer Wassertemperatur am kältesten Tag, rot ist heiß, blau kühler. Den Knopf gibt es nur, wenn Heizkreise in der Gebäudedatei stehen.</li>
+  <li><b>Antippen</b> zeigt das Bauteil, beim Heizkreis Vorlauf, Rücklauf und Durchfluss des Heizkörpers. Sein Strang tritt hervor.</li>
   <li><b>Hineinsehen:</b> „Geschosse auseinanderziehen“ oder „Dachraum und Keller“ abwählen.</li></ul>
-  <p>Fenster sitzen auf der richtigen Wand, aber gleichmäßig verteilt. Ein roter Hinweis nennt Wände, die nicht zusammenpassen, meist wegen einer falschen Himmelsrichtung.</p>`},
+  <p>Fenster sitzen auf der richtigen Wand, aber gleichmäßig verteilt. Ein roter Hinweis nennt Wände, die nicht zusammenpassen, meist wegen einer falschen Himmelsrichtung.</p>
+  <p>Der Heizkreis ist eine Skizze: Heizkörper hängen unter den Fenstern ihres Raums, die Rohre folgen der Reihenfolge der Stränge. Das Geschoss des Kessels oder der Inneneinheit steht als <code>generator</code> in der Gebäudedatei.</p>`},
 {id: "heizlast", g: "haus", t: "Heizlast Raum für Raum", at: "hl-box", open: ["hl-box"], k: "din en 12831 raumtemperatur transmission normtemperatur", b: `
   <p>Die Tabelle zeigt für jeden Raum den Verlust durch Bauteile (Φ<sub>T</sub>) und mit der Luft (Φ<sub>V</sub>). Ein Klick auf eine Zeile zeigt die ganze Rechnung.</p>
   <p>In der Spalte θ können Sie jede Raumtemperatur ändern. Das wirkt auch auf Grundriss, 3D-Ansicht und ${L("heizflaechen", "Heizkörper")}, nicht auf die Kosten. „Normtemperaturen“ setzt alles zurück.</p>
