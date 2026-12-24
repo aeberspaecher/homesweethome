@@ -293,6 +293,7 @@ const LIST = [
   ["heat", "Heizungen im Vergleich"],
   ["wpv", "Wärmepumpen vergleichen"],
   ["wpa", "Wärmepumpe auslegen"],
+  ["topo", "Rohre neu ordnen (experimentell)"],
   ["hb", "Hydraulischer Abgleich"],
   ["hp", "Wärmepumpe und PV"],
   ["dhw", "Warmwasser und Zirkulation"],
@@ -313,6 +314,7 @@ const LIST = [
 // the question a tool answers: its line in the list of questions and the heading of its page
 const QUESTION = {plan: "Was lohnt sich, und in welcher Reihenfolge?", hebel: "Was spare ich ohne Umbau?", heat: "Welche Heizung passt?",
   wpv: "Welches Gerät braucht am wenigsten Strom?", wpa: "Was braucht mein Haus für eine Wärmepumpe?", hb: "Bekommt jeder Heizkörper genug Wasser?",
+  topo: "Geht es mit anderen Rohrwegen besser?",
   hp: "Wärmepumpe mit PV: Größe, Schall, Strom?", dhw: "Was kostet mein Warmwasser?", night: "Lohnt sich die Nachtabsenkung?", cold: "Wie schnell kühlt das Haus aus?",
   summer: "Welche Zimmer werden zu heiß?", week: "Was hilft in einer Hitzewoche?", comfort: "Wann und wo ist es behaglich?",
   mould: "Schimmelt es in den Ecken?", inner: "Verträgt die Wand eine Innendämmung?", air: "Reicht die Lüftung nach dem Fenstertausch?",
@@ -325,7 +327,7 @@ const AS_IS = ["plan", "hebel", "use", "data", "dhw", "cellar"];          // too
 // a price of the common set (HL.cents), shown in every form that uses it: a change counts everywhere
 const PRICE = {gas: ["Gas, ct/kWh", "wie auf der Rechnung, mit CO₂-Preis"], wp: ["Strom für die Wärmepumpe, ct/kWh", ""], haus: ["Haushaltsstrom, ct/kWh", ""]};
 const priceField = (id, k, hint = PRICE[k][1]) => field(id, PRICE[k][0], `<input type="number" id="${id}" data-price="${k}" value="${window.HL.cents(k)}" min="1" max="100" step="0.1" inputmode="decimal">`, hint);
-const PRICE_USERS = {gas: ["plan", "hebel", "heat", "dhw", "hb", "night"], wp: ["plan", "hebel", "heat", "dhw", "hb", "wpa", "wpv", "night"], haus: ["hebel", "hp", "hb", "dhw", "wpa", "night"]};
+const PRICE_USERS = {gas: ["plan", "hebel", "heat", "dhw", "hb", "night", "topo"], wp: ["plan", "hebel", "heat", "dhw", "hb", "wpa", "wpv", "night", "topo"], haus: ["hebel", "hp", "hb", "dhw", "wpa", "night", "topo"]};
 // the list under "Fragen"; what has its home in another view is found here only by searching
 const qRow = (href, t, small) => `<a href="#${href}"><b>${t}</b><small>${small}</small></a>`;
 function drawQuestions(q = "") {
@@ -435,6 +437,19 @@ $("panels").innerHTML =
      <details class="hl mehr"><summary>Gerät und weitere Kosten <span>· übliche Werte sind eingetragen</span></summary><div class="hl-body"><div class="ws-top">${field("wpa-kw", "Leistung bei A2/W35, kW", `<input type="number" id="wpa-kw" min="1" max="100" step="0.5" placeholder="Vorschlag">`, "leer: Vorschlag der Rechnung")}
      ${number("wpa-max", "Höchster Vorlauf des Geräts, °C", 70, 40, 80, 1, "Datenblatt; mit Propan (R290) meist 70 bis 75, sonst 55 bis 60")}${field("wpa-q", "Mindestvolumenstrom, l/h", `<input type="number" id="wpa-q" min="50" max="10000" step="10" placeholder="80 je kW">`, "Datenblatt")}${number("wpa-h", "Restförderhöhe der Pumpe, m", 4.6, 0.5, 15, 0.1, "Datenblatt")}
      ${number("wpa-an", "Anschluss versetzen, €", 300, 0, 10000, 50, "für breitere Heizkörper")}${number("wpa-ro", "Neue Rohre, € je m Weg", 120, 0, 2000, 10, "Vor- und Rücklauf, auf der Wand")}${number("wpa-sp", "Trennspeicher mit Pumpe, €", 2000, 0, 20000, 100)}${number("wpa-ab", "Hydraulischer Abgleich, €", 1000, 0, 10000, 50)}${number("wpa-y", "Betrachtete Jahre", 20, 1, 40, 1)}</div></div></details>`, "Auslegung suchen") +
+  panel("topo", `Rohre neu ordnen <span class="badge bad" style="vertical-align:middle">experimentell</span>`, "Lassen sich die Heizkörper besser anschließen, mit möglichst vielen alten Rohren? Die Suche hängt Heizkörper um, teilt Stränge und prüft, ob es Hahnblock und Weiche noch braucht. Das Geschoss wechseln neue Rohre am liebsten dort, wo schon welche durch die Decke gehen.",
+    `<p class="note">Lassen Sie leer, was Sie nicht wissen. Dann nimmt die Rechnung einen üblichen Wert an und nennt ihn im Ergebnis.</p>
+     <div class="ws-top">${select("tp-src", "Wärmeerzeuger", [["waermepumpe", "Wärmepumpe"], ["gas", "Gas-Brennwertkessel"]], "waermepumpe")}
+     ${field("tp-tv", "Gewünschter Vorlauf, °C", `<input type="number" id="tp-tv" min="35" max="75" step="1" placeholder="Heizkörper bleiben">`, "am kältesten Tag; zu kleine Heizkörper werden dafür getauscht")}
+     ${field("tp-now", "Vorlauf heute, °C", `<input type="number" id="tp-now" min="30" max="90" step="0.5" placeholder="unbekannt">`, "am kältesten Tag, abgelesen am Gerät oder aus der Heizkurve")}
+     <label for="tp-room">Das Gerät steht im Raum<select id="tp-room"></select></label></div>
+     <div class="ws-top" id="tp-risers"></div>
+     <details class="hl mehr"><summary>Pumpe und Kosten <span>· übliche Werte sind eingetragen</span></summary><div class="hl-body"><div class="ws-top">${field("tp-pf", "Größte Wassermenge der Gerätepumpe, l/h", `<input type="number" id="tp-pf" min="50" max="10000" step="10" placeholder="unbekannt">`, "Datenblatt oder Anzeige am Gerät")}
+     ${field("tp-ph", "Restförderhöhe der Gerätepumpe, m", `<input type="number" id="tp-ph" min="0.5" max="15" step="0.1" placeholder="unbekannt">`, "Datenblatt; 100 mbar sind 1 m")}${field("tp-q", "Mindestwassermenge, l/h", `<input type="number" id="tp-q" min="50" max="10000" step="10" placeholder="80 je kW">`, "Datenblatt der Wärmepumpe")}
+     ${field("tp-pw", "Leistung aller Heizungspumpen heute, W", `<input type="number" id="tp-pw" min="1" max="1000" step="1" placeholder="unbekannt">`, "Display oder Typenschild")}
+     ${number("tp-ro", "Neue Rohre, € je m Weg", 120, 0, 2000, 10, "Vor- und Rücklauf, auf der Wand")}${number("tp-lo", "Neuer Durchbruch in der Decke, €", 600, 0, 10000, 50)}${number("tp-max", "Höchstens für Rohrarbeiten, €", 5000, 0, 50000, 500, "ohne Abgleich und Heizkörper")}${number("tp-y", "Betrachtete Jahre", 20, 1, 40, 1)}
+     ${priceField("tp-gas", "gas")}${priceField("tp-wp", "wp")}${priceField("tp-haus", "haus", "für die Pumpen")}</div></div></details>
+     <details class="hl mehr"><summary>Räume ohne neue Rohre <span>· sonst darf jeder welche bekommen</span></summary><div class="hl-body"><p class="note">Zum Beispiel frisch renovierte Räume. Der eigene Heizkörper darin darf trotzdem angeschlossen werden.</p><div class="ws-top" id="tp-closed"></div></div></details>`, "Bessere Verrohrung suchen") +
   panel("hb", "Hydraulischer Abgleich", "Bekommt jeder Heizkörper das Wasser, das er braucht? Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel im Geschoss Ihrer Wahl.",
     `<details class="hl" id="hf-box"><summary>Heizkörper und Stränge eintragen <span id="hf-hint"></span></summary><div class="hl-body" id="hf-body"></div></details>
      <div class="ws-top">${select("hb-src", "Wärmeerzeuger", [["waermepumpe", "Wärmepumpe"], ["gas", "Gas-Brennwertkessel"]], "waermepumpe", "setzt übliche Werte ein")}
@@ -541,7 +556,7 @@ function invalidate(ids = LIST.map(([k]) => k), away = false) {
   drawHeatingView();
 }
 $("zu").addEventListener("change", () => pumpFollows());
-$("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "wpv", "wpa", "hb", "air"]));
+$("zu").addEventListener("change", () => invalidate(["summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "wpv", "wpa", "topo", "hb", "air"]));
 
 // ---- roadmap ---------------------------------------------------------------------------
 let ms = [];
@@ -581,7 +596,7 @@ $("m-table").addEventListener("click", e => {
   drawMeasures(); invalidate(["plan"]); keep();
   $("m-table").querySelector(`button[data-m="${b.dataset.m}"][data-i="${j}"]`)?.focus();
 });
-function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "wpv", "wpa", "hb", "air"] : ["plan"]); }
+function measuresChanged() { invalidate(val("zu") === "saniert" ? ["plan", "summer", "week", "comfort", "cold", "mould", "inner", "range", "heat", "hp", "wpv", "wpa", "topo", "hb", "air"] : ["plan"]); }
 for (const id of ["m-gap", "m-hor", "m-sub", "m-isfp"]) $(id).addEventListener("change", () => invalidate(["plan"]));
 
 const plannerParams = () => {
@@ -1709,6 +1724,16 @@ $("t-wpa").addEventListener("click", async e => {
   finally { pyStatus(""); b.disabled = false; }
 });
 
+// a proposal of "Rohre neu ordnen" as a house of its own
+async function adoptTopology(yaml, p, r) {
+  const bare = window.HL.houseName(window.HL.house()).replace(/, neue Rohre( \(\d+\))?$/, ""), end = ", neue Rohre", pump = r.source === "waermepumpe";
+  const unit = {power: r.power, spread: p.state.spread, flow_min: numOf("tp-q"), head: numOf("tp-ph")};
+  if (!await window.HL.analyseText(yaml, {fresh: true, rebuilt: true, name: bare.slice(0, 56 - end.length).trim() + end, ...(pump ? {start: {heat: "wp", vl: p.state.theta_v}} : {})})) throw new Error($("ed-warn").textContent || "Das Haus ließ sich nicht rechnen.");
+  if (pump) { pumpForms(unit); keep(); drawConfig(); }
+  window.HL.guideHouse({go: "hb", run: true, label: "Hydraulischen Abgleich rechnen", why: "Der hydraulische Abgleich rechnet Ventilwerte und Pumpeneinstellung für die neue Verrohrung."},
+    `Eingetragen sind die neuen Stränge${r.radiators.length ? ", die neuen Heizkörper" : ""} und ${fmt(p.state.theta_v)} °C Vorlauf.`);
+}
+
 // ---- hot water and circulation ---------------------------------------------------------------------------
 const PUMP_HOURS = {24: [...Array(24).keys()], 16: [...Array(16).keys()].map(h => h + 6), 6: [6, 7, 8, 18, 19, 20]};
 const clockButtons = [...$("wa-uhr").querySelectorAll("[data-h]")], pumpHours = () => clockButtons.filter(b => b.getAttribute("aria-pressed") === "true").map(b => +b.dataset.h);
@@ -1904,12 +1929,13 @@ const READ = {
   hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
   wpv: "Was machen verschiedene Wärmepumpen in diesem Haus? Alle bekommen dieselbe Wärme zu liefern, mit derselben Heizkurve und demselben Wetter. Die Balken zeigen den Strom im Jahr. Ein kurzer Balken ist gut, ein langes rotes Stück heißt: Das Gerät ist zu klein, oder das Wasser muss heißer sein, als es kann.",
   wpa: "Was muss sich an der alten Heizung ändern, damit eine Wärmepumpe gut läuft? Die Liste reicht vom kleinsten bis zum größten Umbau. Jeder nimmt die billigsten Eingriffe, mit denen alle Räume warm werden. Kühleres Wasser spart Strom, kostet aber mehr Heizkörper. Darunter steht der ausgewählte Umbau im Einzelnen.",
+  topo: "Experimentell: Lassen sich die Heizkörper besser anschließen und dabei möglichst viele alte Rohre weiter nutzen? Verglichen werden drei Zustände: die Heizung heute, die alten Rohre nur hergerichtet und abgeglichen, und die neue Verrohrung. So sieht man, was der Umbau selbst bringt. Die Tabelle am Ende nennt alle Annahmen.",
   hb: "Bekommt jeder Heizkörper das Wasser, das er braucht, und passt es zum Wärmeerzeuger? Eine Wärmepumpe braucht viel Wasser und wenig Vorlauf, ein Brennwertkessel einen kühlen Rücklauf. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Gerät zu den Heizkörpern kommt und wie viel jeder bekommt. Danach steht, wie die Heizungspumpe einzustellen ist und was Spreizung, Brennwert, Arbeitszahl und Weiche damit zu tun haben.",
   dhw: "Wie viel der Wärme für das Warmwasser kommt am Hahn an? Speicher und Rohre sind Tag und Nacht warm und geben Wärme ab, vor allem, wenn eine Zirkulationspumpe das Wasser im Kreis führt. Zu kalt darf es aber auch nicht sein: Zwischen 25 und 45 °C vermehren sich Legionellen.",
   cellar: "Wann trocknet Lüften den Keller, und wann holt es Wasser hinein? Die erste Tabelle zeigt, wie feucht die Außenluft wäre, wenn sie im Keller abgekühlt oder erwärmt ist. Blau heißt feucht. Das Bild zeigt die Feuchte an der kältesten Kellerwand je nach Lüftungsgewohnheit. Über 80 % kann Schimmel wachsen.",
   air: "Reicht die Luft, die durch Fugen strömt, um das Haus trocken zu halten, auch wenn niemand lüftet? Im ersten Bild ist Schimmel möglich, wo eine farbige Linie über der gestrichelten liegt.",
 };
-const NAME = {plan: "Sanierungsfahrplan und Kosten", hebel: "Kleine Hebel ohne Sanierung", summer: "Hitze im Sommer", week: "Hitzewoche", comfort: "Behaglichkeit nach Raum und Zeit", night: "Nachtabsenkung je Heizkreis", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", inner: "Innendämmung über mehrere Jahre", range: "Sicherheit der Heizlast",
+const NAME = {plan: "Sanierungsfahrplan und Kosten", hebel: "Kleine Hebel ohne Sanierung", summer: "Hitze im Sommer", week: "Hitzewoche", comfort: "Behaglichkeit nach Raum und Zeit", night: "Nachtabsenkung je Heizkreis", topo: "Rohre neu ordnen (experimentell)", cold: "Auskühlen und Aufheizen", mould: "Schimmel an Ecken und Anschlüssen", inner: "Innendämmung über mehrere Jahre", range: "Sicherheit der Heizlast",
   use: "Rechnung und Verbrauch", data: "Eigene Messungen", heat: "Heizungen im Vergleich", hp: "Wärmepumpe und Photovoltaik", wpv: "Wärmepumpen im selben Haus", wpa: "Wärmepumpe mit wenig Aufwand auslegen", hb: "Hydraulischer Abgleich", dhw: "Warmwasser und Zirkulation", air: "Lüftung und Feuchte", cellar: "Keller lüften"};
 // one line per tool for the first page
 const SUM = {
@@ -1929,6 +1955,7 @@ const SUM = {
   heat(r) { const S = [...r.systems].sort((a, b) => a.total - b.total); return `Über ${r.years.length} Jahre kostet mit Anschaffung, Förderung, Energie und Wartung: ${S.map(s => `${s.label} ${fmt(s.total / 1000)} Tsd. €`).join(", ")}.`; },
   hp: r => `Eine Wärmepumpe mit ${fmt(r.power, 1)} kW erreicht die Jahresarbeitszahl ${fmt(r.spf_total, 1)} bei ${fmt(r.theta_v)} °C Vorlauf am kältesten Tag.`,
   wpv: r => wpvText(r),
+  topo: r => "Experimentell. " + (r.drafted ? "Mit vorgeschlagenen, nicht mit den echten Heizkörpern gerechnet. " : "") + TOOLS.topo.verdict(r),
   wpa: r => (r.drafted ? "Mit vorgeschlagenen, nicht mit den echten Heizkörpern gerechnet. " : "") + wpaText(r),
   hb: r => (r.drafted ? "Mit vorgeschlagenen, nicht mit den echten Heizkörpern gerechnet. " : "") + (r.source === "gas" ? `Mit Gaskessel und ${fmt(r.theta_v)} °C Vorlauf nehmen die Heizkreise ${fmt(r.flow_circuits)} l/h, das Wasser kommt am kältesten Tag mit ${fmt(r.theta_r_hp)} °C zurück. ${fmt(100 * r.boiler.condensing)} % der Wärme fallen mit Kondensation an.` : `Die Heizkreise nehmen bei ${fmt(r.theta_v)} °C Vorlauf ${fmt(r.flow_circuits)} l/h, die Wärmepumpe braucht mindestens ${fmt(r.flow_min)} l/h${r.separator && !r.separator_file ? ". Ein Trennspeicher oder mehr offene Heizkörper sind nötig" : ""}.`) + r.control.pumps.filter(p => p.ok && p.mode !== "flow").map(p => ` ${esc(pumpName(p))}: ${PUMP_MODE[p.mode]}, ${fmt(p.setting, 1)} m (${watts(p)}).`).join(""),
   dhw: r => `Speicher und Rohre verlieren ${kwh(r.heat - r.useful)} im Jahr, am Hahn kommen ${kwh(r.useful)} an. Warmwasser kostet ${fmt(r.cost)} € im Jahr.${r.levers.length && r.levers[0].euro > 0 ? ` Am meisten spart: ${esc(r.levers[0].label)} (${fmt(r.levers[0].euro)} € im Jahr).` : ""}`,
@@ -1947,6 +1974,7 @@ const BRIEF = {
   cold: r => r.outage.hours16 === null ? "Bleibt tagelang über 16 °C" : `Nach ${hrs(r.outage.hours16)} auf 16 °C`,
   heat(r) { const s = r.systems.reduce((a, b) => b.total < a.total ? b : a); return `Am günstigsten: ${s.label}`; },
   wpa(r) { const d = r.designs.find(x => x.tags.includes("guenstig")) || r.designs[0]; return `${effort(d)}, ${fmt(d.theta_v)} °C Vorlauf`; },
+  topo(r) { const p = r.proposals[0]; return p && p.worth ? `Neue Verrohrung für ${eur(p.state.invest)}` : "Die heutige Verrohrung kann bleiben"; },
   wpv(r) { const u = r.units.find(x => x.unmet < 1); return u ? `Am sparsamsten: ${u.name}` : "Kein Gerät reicht allein"; },
   hp: r => `${fmt(r.power, 1)} kW, Jahresarbeitszahl ${fmt(r.spf_total, 1)}`,
 };
@@ -2113,7 +2141,7 @@ function recall() {
     if (el.type === "checkbox") el.checked = !!v;
     else if (el.tagName !== "SELECT" || [...el.options].some(o => o.value === v)) el.value = v;
   }
-  hbSource(); pumpForm(); cellarNow(); unitForm();
+  hbSource(); pumpForm(); cellarNow(); unitForm(); window.HL.onTopologyForm?.();
   if (val("wa-z") === "eigen" && Array.isArray(old.clock)) for (const b of clockButtons) b.setAttribute("aria-pressed", String(old.clock.includes(+b.dataset.h)));
   // measures by key: the file may have changed since
   if (Array.isArray(old.ms)) {
@@ -2184,6 +2212,7 @@ window.HL.onRender = () => {
   $("hf-hint").textContent = hasCircuits() ? "(aus der Gebäudedatei)" : "(noch nicht eingetragen, gerechnet wird mit einem Vorschlag)";
   window.HL.onHeatingHouse?.();
   window.HL.onMeasureHouse?.();
+  window.HL.onTopologyHouse?.();
   // what belongs to one house never carries over to the next
   for (const id of ["hb-tv", "hb-kw", "hb-q", "hb-ph", "hb-pw", "ns-tv"]) $(id).value = "";
   $("wa-h").value = $("lv-h").value = $("ns-src").value = $("hb-src").value = st.heat === "wp" ? "waermepumpe" : "gas";
@@ -2196,8 +2225,8 @@ window.HL.onRender = () => {
 };
 show("plan");
 window.HL.onRender();
-// for tools with a file of their own (messdaten.js)
-const kit = {TOOLS, ask, out, invalidate, axes, field, number, select, fig, badge, curve, key, readout, hrs};
+// for tools with a file of their own (messdaten.js, topologie.js)
+const kit = {TOOLS, ask, out, invalidate, axes, field, number, select, fig, badge, curve, key, readout, hrs, climate, renovated, hasCircuits, eur, readable, recall, adopt: adoptTopology};
 $("t-hb").addEventListener("click", e => { if (e.target.id === "hb-form") $("hz-edit").click(); });
 // buttons elsewhere on the page that lead to a tool; addresses like #t-hb are read in ansichten.js
 function go(id, now) {

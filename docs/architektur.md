@@ -155,6 +155,7 @@ homesweethome/
 ├── renovation.py      Sanierungsfahrplan: Maßnahmen, Zustände, Reihenfolgen, Kennzahlen
 ├── planning.py        Planungsfragen an ein Haus: Fahrplan, Sommer, Ecken, Spanne, Verbrauch, WP, Lüftung, kleine Hebel
 ├── heat_pump_design.py Wärmepumpe im Bestand mit wenig Aufwand: Heizkörper, Rohre, Pumpe, Trennspeicher suchen
+├── heating_topology.py Experimentell: Heizkörper anders anschließen, möglichst auf alten Rohren; Nutzen und Annahmen
 ├── heat_pump_comparison.py Mehrere Wärmepumpen im selben Haus: Strom, Bivalenzpunkt, ungedeckter Bedarf, Takten
 ├── heating_comparison.py Gaskessel, Wärmepumpe, Hybrid, Pellets und Fernwärme über die Jahre: Kosten, Förderung, CO₂
 ├── thermal_response.py Hitzewoche mit Wärmebilanz, Auskühlen und Nachtabsenkung, Bauteil am heißen Tag
@@ -301,6 +302,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Hydraulikschema im Heizungs-PDF | `heating_schematic` | `hvac.schematic.draw_network` mit dem abgeglichenen Netz aus `hvac.system`; die Seite lädt dafür matplotlib nach |
 | Wärmepumpen vergleichen | `heat_pump_comparison.heat_pump_units`; `browser.heat_pump_file` prüft eine eigene Gerätedatei | `hvac.devices`, `hvac.heat_pump`, `hvac.storage`, `simulation` in allen drei Klimajahren; Rechnung aus Notebook 414 (Wärmepumpen im Vergleich) und Notebook 415 (Speicher und Takten) |
 | Wärmepumpe auslegen | `heat_pump_design.heat_pump_design`, mit `unit` für ein Gerät aus `hvac.devices`; `browser.design_file` übernimmt eine Lösung als eigenes Haus | `hvac.placement`, `hvac.system`, `hvac.heat_pump`, `simulation`; braucht `heating`; Rechnung aus Notebook 413 (Wärmepumpe mit wenig Aufwand) |
+| Rohre neu ordnen (experimentell) | `heating_topology.heating_topology`; `browser.design_file` übernimmt einen Vorschlag als eigenes Haus | `hvac.placement`, `hvac.system`, `hvac.pump_control`, `heating3d` (Plätze), `heat_pump_design` (Heizkörper für einen gewünschten Vorlauf); braucht `heating` |
 | Warmwasser und Zirkulation | `dhw.hot_water` | `dhw` (Speicher, Rohr über den Tag), `hvac.heat_pump`, DVGW W 551; hängt nicht an der Hülle |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
 | Keller lüften | `cellar.cellar_year`; die Sofortantwort `cellar.airing_now` steht auch in `keller.js` | `moisture`, Wasserbilanz mit speichernden Wänden |
@@ -327,6 +329,16 @@ nicht reicht, kommt ein Trennspeicher dazu. Gezeigt werden die Lösungen, zu den
 sparsamere gibt; hervorgehoben sind der kleinste Umbau für den gewünschten Vorlauf und die über die Jahre günstigste. Die Kosten (`heat_pump_design.COSTS`) sind
 grobe Richtwerte und lassen sich im Formular ändern. Die Hülle bleibt, wie sie ist. Das Schema dazu ist das der Heizkreise des Hauses
 mit der gewählten Lösung.
+
+„Rohre neu ordnen“ (`topologie.js`, Rechnung in `heating_topology.py`) ist experimentell. Eine Strahlsuche ändert die Topologie Schritt für
+Schritt: Strang teilen, Enden tauschen, Heizkörper umhängen, von hinten speisen, Hahnblock durch T-Stücke ersetzen, Weiche aus- oder einbauen.
+Für jede sucht der Algorithmus von Dijkstra die Rohrwege über alte Rohre (je einmal nutzbar) und neue, wobei ein Wechsel des Geschosses neben
+vorhandenen Rohren billig und ein neuer Durchbruch teuer ist. Eine Schätzung mit festen Wassermengen siebt vor, die besten werden mit
+`heat_pump_balance` abgeglichen. Verglichen werden drei Zustände: heute, die alte Verrohrung hergerichtet, die neue. So steht beim Nutzen (Euro, Heizleistung
+bei gleichem Vorlauf, Vorlauf, Pumpenstrom) nur das auf dem Konto der Rohre, was sie wirklich bringen. Die Gebäudedatei nennt weder den Platz der
+Heizkörper noch die Deckendurchgänge; was das Formular nicht erfragt oder leer bleibt, wird angenommen und in `assumptions` mit Wert, Herkunft und Grund ausgegeben.
+Grenzen: ein Heizkreis ohne Mischer, keine verzweigten Rohre, alle Heizkörper bleiben an ihrem Platz. Vorher und nachher stehen als Strangschema,
+im Grundriss und auf Wunsch als Hydraulikschema (`heating_schematic`) da.
 
 Eigene Messdaten (`messdaten.js`) bleiben im Speicher der Seite. `logger.read_series` liest Dateien von Loggern, Home
 Assistant und Wetterdienst und rät, was jede Spalte misst, `field_data.hourly` bringt sie auf gemeinsame Stundenmittel und
