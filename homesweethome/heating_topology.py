@@ -1,7 +1,7 @@
 """Experimental: other ways to connect the radiators of a house, with as much of the old pipework as possible.
 
-`homesweethome.heat_pump_design` leaves the strands as they are and changes radiators and pipe diameters.
-Here the *topology* changes: which radiator hangs on which strand and in which order,
+`homesweethome.heat_pump_design` leaves the strands as they are and changes radiators and pipe diameters
+(unless it is told to look here as well, see `joint_search`). Here the *topology* changes: which radiator hangs on which strand and in which order,
 whether a one-pipe valve block or a hydraulic separator is needed at all. The radiators stay, or are first chosen
 for a wanted supply temperature (`heat_pump_design.choose_radiators`), the same ones for every topology.
 
@@ -19,11 +19,16 @@ and serve only rings.
 the friction follows from sums. The best few are balanced with `hvac.placement.heat_pump_balance`. A topology
 works if every emitter gets its water, the friction stays below `constants.PIPE_FRICTION_OLD` in old and
 `constants.PIPE_FRICTION_MAX` in new pipes (narrow ones are replaced) and the pumps manage it. Cost of the work and
-energy over the years (`hvac.pump_control.season_factor`) decide.
+energy over the years decide: a heat pump as in `heat_pump_design` (`heat_pump_year`, hour by hour with its back-up heater), a boiler
+with `hvac.pump_control.season_factor`.
 
 **Benefit.** The proposal is compared with the system of today and with the same system merely balanced and set
 right, so that the saving of the settings is not credited to the pipework. The heat that arrives is compared at the same
-supply temperature.
+supply temperature. If the generator changes (`today_source`), today runs on the old one, the two others on the new one with its price, less
+the subsidy (`heating_comparison.device_cost`). The change to a heat pump is what makes better pipework pay: cooler and more water.
+
+**Together with the radiators** (`joint_search`). The search above keeps one set of radiators. For a heat pump the supply temperature,
+radiators and pipes depend on each other: the few best topologies get a full `heat_pump_design.search` each, and all designs compete.
 
 **What is not known** is asked for or assumed; `heating_topology` returns the list of all assumptions. The largest one:
 the building file does not say where radiators and pipes are, `heating3d` sketches it. Branched pipes (a tee that
@@ -43,9 +48,10 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from .constants import (BOILER_HEAD, BOILER_MAX_FLOW, ELECTRICITY_PRICE, GAS_PRICE, HP_ELECTRICITY_PRICE, HP_HEAD, HP_MIN_FLOW,
-                        ONEPIPE_SHARE, PIPE_FRICTION_MAX, PIPE_FRICTION_OLD, RHO_WATER, VALVE_DP_MIN)
+                        KFW458_SPF_MIN, ONEPIPE_SHARE, PIPE_FRICTION_MAX, PIPE_FRICTION_OLD, RHO_WATER, VALVE_DP_MIN)
+from .heating_comparison import HEATINGS, device_cost
 from .heat_pump_design import COSTS as DESIGN_COSTS
-from .heat_pump_design import _with_choice, choose_radiators
+from .heat_pump_design import THETA_HP, _with_choice, choose_radiators, heat_pump_year
 from .heatload import heat_load
 from .heating3d import _Space, _within
 from .heating_form import DIAMETERS
@@ -135,12 +141,22 @@ class Rating:
     total: float
     supply: float          # at the generator, degC
     back: float
-    factor: float
+    year: dict             # of the generator, see `Topologies.season`
     new: list
     exchanged: dict        # emitter -> (length, old d, new d)
     unused: list
     result: object
     homes: dict
+
+
+class _Raised:
+    """Heating curve at the generator in front of a separator through which it sends only `ratio` of the water."""
+
+    def __init__(self, curve, ratio):
+        self.curve, self.ratio, self.theta_i = curve, ratio, curve.theta_i
+
+    def supply(self, theta_e):
+        return separator_temperatures(*self.curve.supply_return(theta_e), self.ratio, 1.0)[0]
 
 
 class Topologies:
@@ -170,18 +186,25 @@ class Topologies:
     climate : str
     theta : float, optional
         Wanted supply temperature, degC, for which radiators are replaced.
+    power, theta_hp : float, optional
+        Size of the heat pump at A2/W35 in kW and its highest supply temperature, degC.
+    unit : homesweethome.hvac.heat_pump.HeatPump, optional
+        A product in place of the average heat pump.
+    like : Topologies, optional
+        Of the same house and climate, whose heat load and simulated year are used again.
     """
 
     def __init__(self, building, source="waermepumpe", costs=None, prices=(HP_ELECTRICITY_PRICE, ELECTRICITY_PRICE), years=20,
                  pump_flow=None, pump_head=None, flow_min=None, room=None, risers=None, closed=(), max_work=5000.0,
-                 climate="mittel", theta=None):
+                 climate="mittel", theta=None, power=None, theta_hp=THETA_HP, unit=None, like=None):
         self.b, self.gas, self.costs = building, source == "gas", {**COSTS, **(costs or {})}
         self.before = building
         self.prices, self.years, self.max_work, self.closed = prices, years, max_work, set(closed)
-        self.hl = heat_load(building)
+        self.hl = like.hl if like else heat_load(building)
         self.te = building.location.theta_e
-        self._year(climate)
-        self.power = self.hl.phi_HL/1000 if self.gas else heat_pump_size(self.sim, self.hl.phi_HL, self.te)
+        self._year(climate, like)
+        self.theta_hp, self.unit = theta_hp, unit
+        self.power = power if power is not None else self.hl.phi_HL/1000 if self.gas else heat_pump_size(self.sim, self.hl.phi_HL, self.te)
         self.head = pump_head if pump_head is not None else BOILER_HEAD if self.gas else HP_HEAD
         self.flow_max = pump_flow if pump_flow is not None else \
             next(q for p, q in BOILER_MAX_FLOW if self.power <= p) if self.gas else None
@@ -199,12 +222,12 @@ class Topologies:
         self.tried, self._ways, self._ratings, self._flow, self._factors = 0, {}, {}, {}, {}
 
     # --- what stays the same ----------------------------------------------------------------------------
-    def _year(self, climate):
-        self.sim = simulate(self.b, _year(climate))
+    def _year(self, climate, like=None):
+        self.sim = like.sim if like else simulate(self.b, _year(climate))
         te = np.asarray(self.sim.theta_e)
         on = te < HeatingCurve(50, 40, self.te, 20.0).heating_limit
         self.cold, self.hours = te[on], int(on.sum())
-        self.heat = float(self.sim.phi_heat[on].sum()/1000)
+        self.heat = float(self.sim.phi_heat.sum()/1000)
         self.demand = HeatingCurve(50, 40, self.te, 20.0).load(self.cold)
 
     def _radiators(self, theta):
@@ -462,14 +485,21 @@ class Topologies:
                                  flow_min=self.flow_min, line_length=0.0 if self.gas else None)
 
     def season(self, o, spread=None):
-        """Supply and return at the generator (degC) on the coldest day and its efficiency or performance factor."""
+        """Supply and return at the generator (degC) on the coldest day and its year: a dict with W (kWh/a), spf
+        (or efficiency), spf_total (with hot water, None for a boiler) and backup_share."""
         ratio = None
         if o.separator:
             ratio = 1.0 if not self.flow_max else min(1.0, self.flow_max/o.flow_circuits)
         tv, tr = o.theta_v, o.theta_r if o.separator else o.theta_r_hp
-        key = (round(tv, 1), round(tr, 1), ratio)
+        key = (round(tv, 2), round(tr, 2), spread, ratio)
         if key not in self._factors:
-            self._factors[key] = season_factor(HeatingCurve(tv, tr, self.te, 20.0), self.cold, self.demand, self.gas, ratio)
+            curve = HeatingCurve(tv, tr if self.gas or spread is None else tv - spread, self.te, 20.0)
+            if self.gas:
+                f = season_factor(curve, self.cold, self.demand, True, ratio)
+                self._factors[key] = {"W": self.heat/f, "spf": f, "spf_total": None, "backup_share": 0.0}
+            else:
+                self._factors[key] = heat_pump_year(self.sim, curve if ratio is None else _Raised(curve, ratio), self.b.heated_area,
+                                                    self.power, self.theta_hp, self.unit)
         if ratio is not None:
             tv, tr = separator_temperatures(tv, tr, ratio, 1.0)
         return float(tv), float(tr), self._factors[key]
@@ -573,11 +603,11 @@ class Topologies:
         invest = sum(items.values())
         if topo != self.start and self._effort(items) > self.max_work:
             return None
-        supply, back, factor = self.season(o)
+        supply, back, year = self.season(o, spread)
         pumps = sum(p.energy(self.hours) for p in system_pumps(o, self.gas))
-        energy = self.heat/factor
+        energy = year["W"]
         running = energy*self.prices[0] + pumps*self.prices[1]
-        return Rating(topo, spread, items, invest, energy, pumps, running, invest + self.years*running, supply, back, factor, new,
+        return Rating(topo, spread, items, invest, energy, pumps, running, invest + self.years*running, supply, back, year, new,
                       exchanged, unused, o, homes)
 
     def problems(self, o, separator):
@@ -733,25 +763,29 @@ def _changes(T, r):
     return out, order
 
 
-def _state(T, o, separator, spread, energy, pumps, invest, supply, back, factor, heat):
-    """One column of the comparison before and after."""
+def _state(T, o, separator, spread, pumps, invest, supply, back, year, heat, device=None):
+    """One column of the comparison before and after; `device` as from `heating_comparison.device_cost`, if the generator changes."""
+    energy = year["W"]
+    care = device["maintenance"] if device else 0.0
+    net = device["net"] - device["work"] if device else 0.0              # price of the device less the subsidy for it and the work
     running = energy*T.prices[0] + (pumps or 0.0)*T.prices[1]
     return {"supply": _r(supply), "back": _r(back), "theta_v": _r(o.theta_v), "spread": _r(spread), "flow": _r(1000*o.flow_circuits, 0),
-            "heat": _r(sum(heat.values()), 0), "factor": _r(factor, 3), "energy": _r(energy, 0), "pumps": None if pumps is None else _r(pumps, 0),
+            "heat": _r(sum(heat.values()), 0), "factor": _r(year["spf"], 3), "spf_total": None if year["spf_total"] is None else _r(year["spf_total"], 2), "backup_share": _r(year["backup_share"], 3), "source": "gas" if T.gas else "waermepumpe", "energy": _r(energy, 0), "pumps": None if pumps is None else _r(pumps, 0),
             "energy_cost": _r(energy*T.prices[0], 0), "pumps_cost": _r((pumps or 0.0)*T.prices[1], 0),
-            "running": _r(running, 0), "invest": _r(invest, 0), "total": _r(invest + T.years*running, 0), "problems": T.problems(o, separator)}
+            "running": _r(running, 0), "invest": _r(invest, 0), "device": None if device is None else {k: _r(v, 2 if k == "rate" else 0) if k != "label" else v for k, v in device.items()} | {"paid": _r(net, 0)},
+            "total": _r(invest + net + T.years*(running + care), 0), "problems": T.problems(o, separator)}
 
 
-def _today(T, spread, theta_today, pump_power):
+def _today(T, spread, theta_today, pump_power, device=None):
     """The system as it is: balanced, nothing replaced, with the supply and pump power that were read off, if given."""
     o = T.balance(T.before, spread)
     need = o.theta_v
     if theta_today is not None:
         o = T.balance(T.before, spread, theta_today)
-    supply, back, factor = T.season(o)
+    supply, back, year = T.season(o, spread)
     own = system_pumps(o, T.gas)
     pumps = pump_power*T.hours/1000 if pump_power is not None else sum(p.energy(T.hours) for p in own) if all(p.ok for p in own) else None
-    return o, need, _state(T, o, T.start.separator, spread, T.heat/factor, pumps, 0.0, supply, back, factor, T.arriving(o, T.start.separator))
+    return o, need, _state(T, o, T.start.separator, spread, pumps, 0.0, supply, back, year, T.arriving(o, T.start.separator), device)
 
 
 def _drawing(T, r=None):
@@ -775,15 +809,122 @@ def _drawing(T, r=None):
     return out
 
 
-def _change(T, r):
-    """What `apply_topology` needs."""
-    o, name = r.result, T.main.name
+def _change(T, o, spread, choice):
+    """What `apply_topology` needs: balance, spread and the options of the radiators."""
+    name = T.main.name
     main = next(c for c in o.building.heating.circuits if c.name == name)
-    return {"circuit": name, "theta_v": _r(o.theta_v), "theta_r": _r(o.theta_v - r.spread), "separator": bool(r.topo.separator),
-            "emitters": {k: {"free": True} if x.action == "frei" else x.spec for k, x in T.choice.items() if x.action != "bleibt"},
+    return {"circuit": name, "theta_v": _r(o.theta_v), "theta_r": _r(o.theta_v - spread), "separator": bool(o.building.heating.separator),
+            "emitters": {k: {"free": True} if x.action == "frei" else x.spec for k, x in choice.items() if x.action != "bleibt"},
             "strands": [{"name": s.name, "layout": s.layout, "home": None if s.home is None else _r(s.home, 2), "branch_length": s.branch_length, "branch_d": s.branch_d,
                          "taps": [{"emitter": t.emitter, "length": _r(t.length, 2), "d": t.d, "onepipe": t.onepipe, "kvs": t.kvs} for t in s.taps]}
                         for s in main.strands]}
+
+
+# --- together with the radiators of a heat pump ------------------------------------------------------------------
+class Way:
+    """Another way to connect the radiators as `heat_pump_design.search` needs it: building, cost (EUR) and fresh (emitters behind new pipes)."""
+
+    def __init__(self, T, topo, rated):
+        self.T, self.topo = T, topo
+        pipes, self.homes, self.new, self.unused, single = T.route(topo)
+        self.fresh = frozenset(e for p in pipes.values() for e, _, d in p if not d)
+        found = {t.emitter: t.d for c in rated.result.building.heating.circuits if c.name == T.main.name for s in c.strands for t in s.taps}
+        self.building = T.building(topo, pipes, self.homes, {e: found[e] for e in self.fresh})
+        self.items = T._work(topo, self.new, single, {})
+        self.cost = T._effort(self.items)
+
+    def rating(self, d):
+        """The `Rating` of a design, for the words and the drawing."""
+        swapped = {p["emitter"]: (p["length"], p["old"], p["new"]) for p in d.pipes}
+        return Rating(self.topo, d.spread, self.items, d.invest, d.electricity, d.pumps, d.running, d.total, d.theta_v, d.result.theta_r, {},
+                      self.new, swapped, self.unused, d.result, self.homes)
+
+    def as_dict(self, d):
+        """cost, changes (without radiators, exchanged pipes and balancing, which the design names), strands, new_length, kept, drawing."""
+        r = self.rating(d)
+        changes, strands = _changes(self.T, r)
+        free = sum(e.length for e in self.unused) + sum(x[0] for x in r.exchanged.values())
+        return {"cost": _r(self.cost, 0), "changes": [c for c in changes if c["kind"] in ("hahnblock", "weiche", "neu", "still")], "strands": strands,
+                "new_length": _r(sum(w.length for w in self.new)), "kept": _r(max(0.0, 1.0 - free/self.T.old_length), 2), "drawing": _drawing(self.T, r),
+                "touched": sorted({w.b if w.a == GENERATOR else w.a for w in self.new} | (self.T.start.blocks - self.topo.blocks))}
+
+    def change(self, d):
+        return _change(self.T, d.result, d.spread, d.choice)
+
+
+def ways(building, first, theta_max, power, head, flow_min, theta_hp, unit, prices, years, costs=None, most=3, **options):
+    """Topologies worth a search of their own for radiators: (`Topologies`, list of `Way`, number looked at).
+
+    Two searches as in `heating_topology`, with the radiators of today and with those for `theta_max`. Of each the best two that
+    beat the topology of today over the years are taken, so a house with good pipework costs no more time.
+    """
+    keys = dict(costs=costs, prices=prices, years=years, pump_head=head, flow_min=flow_min, power=power, theta_hp=theta_hp, unit=unit, **options)
+    T = Topologies(building, like=first, **keys)
+    topos, tried = {}, 0
+    for theta in (None, theta_max):
+        try:
+            S = T if theta is None else Topologies(building, like=first, theta=theta, **keys)
+        except ValueError:                                                     # no radiators for this supply
+            continue
+        found = S.search()
+        tried += S.tried
+        keep = next((r for r in found if r.topo == S.start), None)
+        good = sorted((r for r in found if r.topo != S.start and (keep is None or r.total < keep.total - 1.0)), key=lambda r: r.total)
+        for r in list({r.topo: r for r in reversed(good)}.values())[::-1][:2]:
+            topos.setdefault(r.topo, r)
+    return T, [Way(T, t, r) for t, r in list(topos.items())[:most]], tried
+
+
+def joint_search(building, keys, room=None, risers=None, closed=(), max_work=5000.0, costs=None):
+    """Supply temperature, radiators and pipes of a heat pump together (experimental).
+
+    `heat_pump_design.search` runs for the strands of today and for each of the `ways`; all designs compete.
+
+    Parameters
+    ----------
+    building : Building
+    keys : dict
+        Keywords of `heat_pump_design.search`.
+    room, risers, closed, max_work
+        As in `heating_topology`.
+    costs : dict, optional
+        Replaces entries of `COSTS`.
+
+    Returns
+    -------
+    (heat_pump_design.Search, dict)
+        The search with the common Pareto front, and tried, ways, small, cheap, plans, places and today as `heat_pump_design` returns them.
+    """
+    from .heat_pump_design import _front, search
+    if set(costs or {}) - set(COSTS) or any(not float(v) >= 0 for v in (costs or {}).values()) or not float(max_work) >= 0:
+        raise ValueError("Kosten dürfen nicht negativ oder unbekannt sein.")
+    s = search(building, **keys)
+    c = {**DESIGN_COSTS, **(keys.get("costs") or {})}
+    own = {"rohr": c["rohr"], "weiche_neu": c["speicher"], "druckregler": c["druckregler"], "abgleich": c["abgleich"], **(costs or {})}
+    pump_price = keys["household_price"] if keys.get("household_price") is not None else keys["price"]
+    T, found, tried = ways(building, s, keys["theta_max"], s.power, keys["head"], keys["flow_min"], keys["theta_hp"], keys["unit"],
+                           (keys["price"], pump_price), keys["years"], own, room=room or None, risers={k: v for k, v in (risers or {}).items() if v},
+                           closed=closed or (), max_work=float(max_work))
+    old, every, limit = s, list(s.every), s.limit
+    for w in found:
+        try:
+            x = search(w.building, **{**keys, "power": None if keys["unit"] else s.power}, like=s, way=w)
+        except ValueError:
+            continue
+        every += x.every
+        limit = min(limit, x.limit, key=lambda t: 1e3 if t[0] is None else t[0])
+    was = (old.small, old.cheap)
+    front, small, cheap = _front(every, keys["theta_max"], keys["theta_hp"])
+    gain = lambda a, b: None if a is None or b is None else {"total": _r(a.total - b.total, 0), "invest": _r(a.invest - b.invest, 0),
+                                                            "running": _r(a.running - b.running, 0), "other": b.way is not None}
+    return replace(s, designs=front, small=small, cheap=cheap, limit=limit, every=every), {
+        "tried": tried, "ways": len(found), "small": gain(was[0], small), "cheap": gain(was[1], cheap), **_places(T), "today": {"drawing": _drawing(T)}}
+
+
+def _places(T):
+    """Floor plans (storey -> rooms with their outline) and places of the radiators for the page."""
+    return {"plans": {f: [{"name": n, "poly": [[_r(x, 2), _r(y, 2)] for x, y in p.poly]} for n, p in plan.items()] for f, plan in T.plans.items()},
+            "places": {n: [_r(x, 2), _r(y, 2), f] for n, (x, y, f) in T.at.items() if n in T.tap or n == GENERATOR}}
 
 
 def _assumptions(T, given):
@@ -825,9 +966,22 @@ def _assumptions(T, given):
     return out
 
 
+def _device_assumptions(new, old, source, devices, today_price, before):
+    euro = lambda x: f"{x:,.0f}".replace(",", ".") + " €"
+    row = lambda key, what, value, why, given=False: {"key": key, "what": what, "value": value, "origin": "angegeben" if given else "angenommen", "why": why}
+    out = [row("device", f"Neues Gerät ({new['label']})", f"{euro(new['invest'])}, Wartung {euro(new['maintenance'])} im Jahr", "Mit Einbau, grober Richtwert.",
+               HEATINGS[source]["invest"] != new["invest"]),
+           row("old_device", f"Altes Gerät ({old['label']})", f"Wartung {euro(old['maintenance'])} im Jahr", "Läuft im Vergleich ohne Reparatur weiter.")]
+    if new["rate"]:
+        out.append(row("funding", "Förderung (KfW 458)", f"{100*new['rate']:.0f} %".replace(".", ","), "Wie im Werkzeug „Heizungen im Vergleich“ eingestellt."))
+    out.append(row("today_price", "Energiepreise", "bleiben gleich", "Der CO₂-Preis dürfte Gas verteuern. „Heizungen im Vergleich“ rechnet das mit."))
+    return out + [row("old_pump", "Pumpe des alten Geräts", "übliche Werte", "Wassermenge und Förderhöhe oben gelten für das neue Gerät.")]
+
+
 def heating_topology(building, source="waermepumpe", radiators=None, climate="mittel", price=None, household_price=ELECTRICITY_PRICE,
                      years=20, costs=None, pump_flow=None, pump_head=None, flow_min=None, room=None, risers=None, closed=(),
-                     theta=None, theta_today=None, pump_power=None, max_work=5000.0, most=4):
+                     theta=None, theta_today=None, pump_power=None, max_work=5000.0, most=4,
+                     today_source=None, today_price=None, devices=None, funding=None):
     """Experimental search for a better topology, as a dict for the Hauslabor page.
 
     Everything that is None is assumed; the assumptions are part of the result.
@@ -863,6 +1017,15 @@ def heating_topology(building, source="waermepumpe", radiators=None, climate="mi
         Largest cost of the pipework without balancing, EUR.
     most : int
         Largest number of proposals.
+    today_source : {"waermepumpe", "gas"}, optional
+        Generator of today, if `source` replaces it; default the same one, which stays. pump_flow, pump_head and flow_min then belong to
+        the new one, theta_today and pump_power to that of today.
+    today_price : float, optional
+        Its energy, EUR/kWh.
+    devices : dict, optional
+        Source -> {"invest", "maintenance"} in place of `heating_comparison.HEATINGS`.
+    funding : dict, optional
+        Further keywords of `heating_comparison.device_cost`: subsidy, date, owner_occupier, ...
 
     Returns
     -------
@@ -876,7 +1039,9 @@ def heating_topology(building, source="waermepumpe", radiators=None, climate="mi
         `apply_topology`) and benefit: heat (W more at the same supply), heat_topology (the part that the pipes bring, not new radiators), supply (K), running, energy_cost, pumps_cost (EUR/a saved
         against today), settings (part of `running` that balancing alone brings), invest_extra and avoided (EUR against `keep`), payback (years or None), total
         (EUR over the years against today) and rooms (heat before and after). A state has supply, back (generator), theta_v, flow,
-        heat, factor, energy, pumps, energy_cost, pumps_cost, running, invest, total, problems;
+        heat, source, factor, spf_total (with hot water), backup_share, energy, pumps, energy_cost, pumps_cost, running, invest, total, problems and
+        device (`heating_comparison.device_cost` with paid, the price less the subsidy for device and work; None if the generator stays);
+        switched (does the generator change), renew (EUR for a new device of the old kind, None if it stays), spf_min (for the subsidy);
         plans (storey -> rooms with their outline), places, risers, mixers (names of mixing circuits that are no longer
         needed) and assumptions.
     """
@@ -889,8 +1054,16 @@ def heating_topology(building, source="waermepumpe", radiators=None, climate="mi
         raise ValueError("Die Heizkreise passen nicht zu den Räumen: " + "; ".join(issues))
     given = lambda v: None if v in (None, "") else float(v)
     pump_flow, pump_head, flow_min, theta, theta_today, pump_power = map(given, (pump_flow, pump_head, flow_min, theta, theta_today, pump_power))
-    price = (GAS_PRICE if source == "gas" else HP_ELECTRICITY_PRICE) if price is None else float(price)
-    if any(v is not None and not v > 0 for v in (pump_flow, pump_head, flow_min, pump_power, price, float(household_price))):
+    before = today_source or source
+    if before not in SOURCES:
+        raise ValueError(f"Unbekannter Wärmeerzeuger {before!r}.")
+    switched, tariff = before != source, {"gas": GAS_PRICE, "waermepumpe": HP_ELECTRICITY_PRICE}
+    price = tariff[source] if price is None else float(price)
+    today_price = price if not switched else tariff[before] if today_price is None else float(today_price)
+    if set(devices or {}) - set(SOURCES):
+        raise ValueError("Unbekannter Wärmeerzeuger in den Gerätekosten.")
+    cost_of = lambda key, work=0.0: device_cost(key, work, **(devices or {}).get(key, {}), **(funding or {}))
+    if any(v is not None and not v > 0 for v in (pump_flow, pump_head, flow_min, pump_power, price, today_price, float(household_price))):
         raise ValueError("Wassermenge, Förderhöhe, Leistung und Preise müssen größer als null sein.")
     if theta_today is not None and not 30 <= theta_today <= 90:
         raise ValueError("Der Vorlauf heute muss zwischen 30 und 90 °C liegen.")
@@ -916,13 +1089,19 @@ def heating_topology(building, source="waermepumpe", radiators=None, climate="mi
         if not front or r.invest < min(x.invest for x in front) - 1.0:
             front.append(r)
     front = front[:most]
-    spread = keep.spread if keep else 15.0 if T.gas else 7.0
-    o, need, today = _today(T, spread, theta_today, pump_power)
+    old = T if not switched else Topologies(T.before, before, costs, (today_price, float(household_price)), int(years), room=room or None,
+                                            climate=climate, like=T)
+    usual = keep if not switched else old.best(old.start)               # today is set as well as it can be
+    spread = usual.spread if usual else 15.0 if old.gas else 7.0
+    o, need, today = _today(old, spread, theta_today, pump_power, {**cost_of(before), "invest": 0.0, "net": 0.0, "work": 0.0, "subsidy": 0.0, "rate": 0.0} if switched else None)
     names = {r.name: r for r in T.hl.rooms}
 
     def as_dict(r):
         supply_heat = T.arriving(r.result, r.topo.separator)
-        state = _state(T, r.result, r.topo.separator, r.spread, r.energy, r.pumps, r.invest, r.supply, r.back, r.factor, supply_heat)
+        state = _state(T, r.result, r.topo.separator, r.spread, r.pumps, r.invest, r.supply, r.back, r.year, supply_heat,
+                       cost_of(source, r.invest) if switched else None)
+        care = state["device"]["maintenance"] - today["device"]["maintenance"] if switched else 0.0
+        spent = state["invest"] + (state["device"]["paid"] if switched else 0.0)
         same = T.balance(T.before, r.spread, r.result.theta_v)                    # today with the supply of the proposal
         cooler = T.arriving(same, T.start.separator)
         swapped = cooler if not T.choice else T.arriving(T.balance(T.b, r.spread, r.result.theta_v), T.start.separator)
@@ -940,7 +1119,7 @@ def heating_topology(building, source="waermepumpe", radiators=None, climate="mi
         return {"tags": [], "worth": r in better, "state": state, "items": {k: _r(v, 0) for k, v in r.items.items()}, "changes": changes, "strands": strands,
                 "new_length": _r(sum(w.length for w in r.new)), "exchanged": _r(sum(x[0] for x in r.exchanged.values())),
                 "kept": _r(max(0.0, 1.0 - free/T.old_length), 2), "beside": sum(w.beside for w in r.new), "holes": sum(w.holes for w in r.new),
-                "circuits": _circuit_rows(r.result), "drawing": _drawing(T, r), "change": _change(T, r),
+                "circuits": _circuit_rows(r.result), "drawing": _drawing(T, r), "change": _change(T, r.result, r.spread, T.choice),
                 "touched": sorted({w.b if w.a == GENERATOR else w.a for w in r.new} | set(r.exchanged) | (T.start.blocks - r.topo.blocks)),
                 "mixers": [c.name for c in r.result.building.heating.circuits if c.mixed and r.result.theta_v <= c.theta_v + 2.0],
                 "benefit": {"heat": _r(sum(supply_heat.values()) - sum(cooler.values()), 0),
@@ -949,7 +1128,7 @@ def heating_topology(building, source="waermepumpe", radiators=None, climate="mi
                             "pumps_cost": _r(today["pumps_cost"] - state["pumps_cost"], 0) if today["pumps"] is not None else None,
                             "settings": None if only is None else _r(only, 0), "topology": _r(gain, 0),
                             "invest_extra": None if keep is None else _r(extra, 0),
-                            "payback": _r(state["invest"]/saved) if saved > 0.5 and state["invest"]/saved <= 100 else None,
+                            "payback": _r(spent/(saved - care)) if saved - care > 0.5 and spent/(saved - care) <= 100 else None,
                             "total": _r(today["total"] - state["total"], 0), "against_keep": None if keep is None else _r(keep.total - r.total, 0),
                             "rooms": [{"room": k, "need": _r(names[k].phi_HL, 0) if k in names else None, "before": _r(a, 0), "after": _r(b, 0)}
                                       for k, (a, b) in rooms.items()]}}
@@ -961,18 +1140,16 @@ def heating_topology(building, source="waermepumpe", radiators=None, climate="mi
     asked = {"room": room, "pump_flow": pump_flow, "pump_head": pump_head, "flow_min": flow_min, "theta": theta, "theta_today": theta_today,
              "pump_power": pump_power, "closed": closed, "costs": "rohr" in (costs or {}), "holes": "durchbruch_neu" in (costs or {})}
     old_strands = [{"name": s.name, "emitters": [t.emitter for t in s.taps], "ring": s.ring, "same": True} for s in T.main.strands]
-    old = {e.name: e.description for x in building.rooms for e in x.emitters}
-    return {"radiators": [{"name": k, "old": old.get(k, ""), "new": x.emitter.description, "cost": _r(x.cost, 0)} for k, x in T.choice.items() if x.action != "bleibt"],
-            "tried": T.tried, "source": source, "phi_HL": _r(T.hl.phi_HL, 0), "power": _r(T.power), "years": int(years), "hours": T.hours,
+    names_old = {e.name: e.description for x in building.rooms for e in x.emitters}
+    return {"radiators": [{"name": k, "old": names_old.get(k, ""), "new": x.emitter.description, "cost": _r(x.cost, 0)} for k, x in T.choice.items() if x.action != "bleibt"],
+            "tried": T.tried, "source": source, "switched": switched, "renew": _r(cost_of(before)["net"], 0) if switched else None, "spf_min": KFW458_SPF_MIN, "phi_HL": _r(T.hl.phi_HL, 0), "power": _r(T.power), "years": int(years), "hours": T.hours,
             "floor": T.floor, "levels": {k: _r(v) for k, v in T.levels.items()}, "separator_file": bool(T.start.separator),
-            "prices": {"energy": price, "electricity": float(household_price)}, "circuit": T.main.name, "fixed": [c.name for c in T.fixed],
+            "prices": {"energy": price, "today": today_price, "electricity": float(household_price)}, "circuit": T.main.name, "fixed": [c.name for c in T.fixed],
             "blocks": sorted(T.start.blocks), "old_length": _r(T.old_length),
             "today": {"state": today, "theta_need": _r(need), "room": o.room, "circuits": _circuit_rows(o), "strands": old_strands, "drawing": _drawing(T),
                       "narrow": [{"emitter": s["emitter"], "R": _r(s["R"], 0)} for s in segments(o.balance) if s["R"] > PIPE_FRICTION_OLD and s["emitter"] in T.tap]},
             "keep": None if keep is None else as_dict(keep), "why": why, "proposals": proposals,
-            "plans": {f: [{"name": n, "poly": [[_r(x, 2), _r(y, 2)] for x, y in p.poly]} for n, p in plan.items()] for f, plan in T.plans.items()},
-            "places": {n: [_r(x, 2), _r(y, 2), f] for n, (x, y, f) in T.at.items() if n in T.tap or n == GENERATOR},
-            "assumptions": _assumptions(T, asked)}
+            **_places(T), "assumptions": _assumptions(T, asked) + (_device_assumptions(cost_of(source), cost_of(before), source, devices, today_price, before) if switched else [])}
 
 
 def apply_topology(data, change):

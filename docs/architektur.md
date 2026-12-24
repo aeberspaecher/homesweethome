@@ -301,8 +301,8 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Hydraulischer Abgleich | `heat_pump_circuits`, mit `source="gas"` für einen Brennwertkessel | `hvac.placement`, `hvac.system`, `hvac.boiler`; braucht `heating`, das Formular darüber trägt es ein |
 | Hydraulikschema im Heizungs-PDF | `heating_schematic` | `hvac.schematic.draw_network` mit dem abgeglichenen Netz aus `hvac.system`; die Seite lädt dafür matplotlib nach |
 | Wärmepumpen vergleichen | `heat_pump_comparison.heat_pump_units`; `browser.heat_pump_file` prüft eine eigene Gerätedatei | `hvac.devices`, `hvac.heat_pump`, `hvac.storage`, `simulation` in allen drei Klimajahren; Rechnung aus Notebook 414 (Wärmepumpen im Vergleich) und Notebook 415 (Speicher und Takten) |
-| Wärmepumpe auslegen | `heat_pump_design.heat_pump_design`, mit `unit` für ein Gerät aus `hvac.devices`; `browser.design_file` übernimmt eine Lösung als eigenes Haus | `hvac.placement`, `hvac.system`, `hvac.heat_pump`, `simulation`; braucht `heating`; Rechnung aus Notebook 413 (Wärmepumpe mit wenig Aufwand) |
-| Rohre neu ordnen (experimentell) | `heating_topology.heating_topology`; `browser.design_file` übernimmt einen Vorschlag als eigenes Haus | `hvac.placement`, `hvac.system`, `hvac.pump_control`, `heating3d` (Plätze), `heat_pump_design` (Heizkörper für einen gewünschten Vorlauf); braucht `heating` |
+| Wärmepumpe auslegen | `heat_pump_design.heat_pump_design`, mit `unit` für ein Gerät aus `hvac.devices` und `topology` für andere Rohrwege (`heating_topology.joint_search`); `browser.design_file` übernimmt eine Lösung als eigenes Haus | `hvac.placement`, `hvac.system`, `hvac.heat_pump`, `simulation`; braucht `heating`; Rechnung aus Notebook 413 (Wärmepumpe mit wenig Aufwand) |
+| Rohre neu ordnen (experimentell) | `heating_topology.heating_topology`, mit `today_source`, wenn das Gerät wechselt; `browser.design_file` übernimmt einen Vorschlag als eigenes Haus | `heating_comparison.device_cost` (Gerätepreis, KfW 458), `hvac.placement`, `hvac.system`, `hvac.pump_control`, `heating3d` (Plätze), `heat_pump_design` (Heizkörper für einen gewünschten Vorlauf); braucht `heating` |
 | Warmwasser und Zirkulation | `dhw.hot_water` | `dhw` (Speicher, Rohr über den Tag), `hvac.heat_pump`, DVGW W 551; hängt nicht an der Hülle |
 | Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
 | Keller lüften | `cellar.cellar_year`; die Sofortantwort `cellar.airing_now` steht auch in `keller.js` | `moisture`, Wasserbilanz mit speichernden Wänden |
@@ -337,6 +337,10 @@ vorhandenen Rohren billig und ein neuer Durchbruch teuer ist. Eine Schätzung mi
 `heat_pump_balance` abgeglichen. Verglichen werden drei Zustände: heute, die alte Verrohrung hergerichtet, die neue. So steht beim Nutzen (Euro, Heizleistung
 bei gleichem Vorlauf, Vorlauf, Pumpenstrom) nur das auf dem Konto der Rohre, was sie wirklich bringen. Die Gebäudedatei nennt weder den Platz der
 Heizkörper noch die Deckendurchgänge; was das Formular nicht erfragt oder leer bleibt, wird angenommen und in `assumptions` mit Wert, Herkunft und Grund ausgegeben.
+Wechselt das Gerät („Heizung heute“ und „Heizung danach“), rechnet „heute“ mit dem alten, die beiden anderen Zustände mit dem neuen, samt Gerätepreis, Förderung und Wartung
+aus dem Heizungsvergleich. Den Strom der Wärmepumpe rechnen beide Werkzeuge mit derselben Funktion (`heat_pump_design.heat_pump_year`).
+Mit „Auch andere Rohrwege prüfen“ sucht „Wärmepumpe auslegen“ Vorlauf, Heizkörper und Rohre zusammen (`joint_search`): Die Strahlsuche liefert bis zu drei andere
+Topologien, die mehr bringen als die heutige, jede bekommt die volle Suche nach Heizkörpern, und alle Lösungen treten gegeneinander an. Bei guter Verrohrung bleibt keine übrig.
 Grenzen: ein Heizkreis ohne Mischer, keine verzweigten Rohre, alle Heizkörper bleiben an ihrem Platz. Vorher und nachher stehen als Strangschema,
 im Grundriss und auf Wunsch als Hydraulikschema (`heating_schematic`) da.
 

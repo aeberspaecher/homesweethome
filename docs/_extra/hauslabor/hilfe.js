@@ -197,6 +197,7 @@ const TOPICS = [
   <ol><li>Zuerst die ${L("heizkoerper", "Heizkörper und Stränge eintragen")}. Ohne sie rechnet das Werkzeug mit einem Vorschlag, und dann sagt die Liste wenig über Ihr Haus.</li>
   <li>„Auslegung suchen“ klicken. Die Felder dürfen bleiben, wie sie sind. Wer schon ein Gerät im Blick hat, wählt es bei „Gerät“ aus; den Vergleich dazu macht ${L("wpv", "Wärmepumpen vergleichen")}.</li>
   <li>In der Liste einen Umbau ansehen. Darunter steht, was zu tun ist, Raum für Raum.</li>
+  <li>Sind die Rohre verbastelt? Dann „Auch andere Rohrwege prüfen“ anhaken. Vorlauf, Heizkörper und Rohre werden zusammen gesucht. Das ist experimentell und kann einige Minuten dauern.</li>
   <li>„Als eigenes Haus übernehmen“ legt ein neues Haus mit dem Umbau an, etwa „Mein Haus, WP 55 °C“. Es ist sofort ausgewählt und in diesem Browser gespeichert, das bisherige Haus bleibt. Ein Kasten nennt den nächsten Schritt: ${L("hb", "Hydraulischer Abgleich")} rechnet Ventile und Pumpe dazu.</li></ol>
   <h4>So wird gesucht</h4>
   <ul><li><b>Heizkörper:</b> Für jeden Vorlauf bekommt jeder Raum den billigsten Eingriff, mit dem er warm wird: nichts, Verkleidung ab, Typ 22 oder 33 am selben Platz, breiterer Heizkörper. Wo ein dickerer Typ vorgeschlagen ist, steht dabei, welcher längere Heizkörper dasselbe leistet.</li>
@@ -206,23 +207,24 @@ const TOPICS = [
   <ul><li><b>Kleinster Eingriff:</b> der billigste Umbau, mit dem der gewünschte Vorlauf reicht.</li>
   <li><b>Auf Dauer am günstigsten:</b> Umbau und Heizstrom zusammen über die betrachteten Jahre, bei jedem Vorlauf, den das Gerät schafft. Oft ist das nur der Heizkörper im Raum, der alle anderen aufhält.</li>
   <li><b>Bad:</b> Es braucht 24 °C und hat wenig Platz für Heizkörper. Darum steht dort auch, wie viel ein elektrischer Zusatz leisten müsste.</li>
-  <li><b>Förderung:</b> Die Kosten sind ohne Zuschuss gerechnet. Der Umbau zählt bei der KfW zusammen mit der Wärmepumpe, bis zur Kostengrenze.</li></ul>
+  <li><b>Umbau und Wärmepumpe:</b> Preis des Geräts und Förderung kommen aus ${L("heat", "Heizungen im Vergleich")}. Der Umbau zählt bei der KfW zusammen mit der Wärmepumpe, bis zur Kostengrenze. Liste und Diagramm zeigen nur den Umbau, ohne Zuschuss.</li></ul>
   <p class="h-tip">Mit „nach den Maßnahmen“ sehen Sie, wie viele Heizkörper nach dem Dämmen bleiben dürfen. Hintergrund in ${NB(413, "Wärmepumpe mit wenig Aufwand")}.</p>`},
 {id: "topo", g: "heizen", t: "Rohre neu ordnen (experimentell)", tool: "topo", k: "topologie verrohrung strang umhängen hahnblock weiche ausbauen steigstrang durchbruch decke rohrnetz verbastelt umbau einrohr zweirohr rohrweg", b: `
   <p>Sind die Heizkörper ungünstig angeschlossen? Das Werkzeug sucht eine bessere Verrohrung, die möglichst viele alte Rohre weiter nutzt. Es ist ein Versuch: Nehmen Sie das Ergebnis als Idee für das Gespräch mit dem Heizungsbauer.</p>
   <ol><li>Zuerst die ${L("heizkoerper", "Heizkörper und Stränge eintragen")}, in der Reihenfolge der Rohre. Einen Hahnblock und eine Weiche auch.</li>
+  <li>„Heizung heute“ und „Heizung danach“ wählen. Sind es verschiedene, zählen Preis des neuen Geräts, Förderung und Wartung mit. Sie stehen in ${L("heat", "Heizungen im Vergleich")}. Sind es gleiche, zählt nur der Umbau.</li>
   <li>Eintragen, was Sie wissen: Wo steht das Gerät, wo gehen Rohre durch die Decke, was kann die Pumpe? Was leer bleibt, nimmt die Rechnung an.</li>
-  <li>„Bessere Verrohrung suchen“ klicken. Das dauert bis zu einer Minute.</li>
+  <li>„Bessere Verrohrung suchen“ klicken. Das dauert etwa eine Minute.</li>
   <li>„Womit gerechnet ist“ lesen. Dort steht jede Annahme. Passt eine nicht, oben den richtigen Wert eintragen und neu rechnen.</li></ol>
   <h4>So wird gesucht</h4>
   <ul><li><b>Schritte:</b> Strang teilen, zwei Strangenden tauschen, einen Heizkörper umhängen, einen Strang von hinten speisen, Hahnblock durch T-Stücke ersetzen, Weiche aus- oder einbauen.</li>
   <li><b>Rohrwege:</b> Alte Rohre kosten fast nichts, neue nach Länge. Ein neuer Durchbruch ist teuer, neben alten Rohren durch die Decke zu gehen ist billig.</li>
   <li><b>Prüfung:</b> Jeder Heizkörper muss sein Wasser bekommen, kein Rohr darf rauschen, und die Pumpe muss es schaffen. Zu enge Rohre werden ersetzt.</li></ul>
   <h4>Lesen</h4>
-  <ul><li><b>Heute, hergerichtet, neu:</b> Die mittlere Spalte zeigt, was allein Abgleich, richtige Einstellung und die nötigsten Rohre bringen. Der Unterschied zur letzten Spalte ist der Nutzen der neuen Verrohrung.</li>
+  <ul><li><b>Heute, hergerichtet, neu:</b> Die mittlere Spalte zeigt, was allein Abgleich, richtige Einstellung und die nötigsten Rohre bringen. Der Unterschied zur letzten Spalte ist der Nutzen der neuen Verrohrung. Kommt eine Wärmepumpe, zeigt die mittlere Spalte sie an den alten Rohren.</li>
   <li><b>Heizleistung:</b> Wärme, die am kältesten Tag in den Räumen ankommt, bei gleichem Vorlauf vorher und nachher.</li>
   <li><b>Vorlauf heute:</b> Ohne Ihre Angabe rechnet das Werkzeug, als wäre die Heizung heute schon richtig eingestellt. Meist ist sie heißer, dann ist die Ersparnis größer.</li></ul>
-  <p class="h-tip">Oft lautet die Antwort: Die alte Verrohrung ist gut genug. Dann genügt der ${L("hb", "Hydraulische Abgleich")}. Einen kühleren Vorlauf für die Wärmepumpe sucht ${L("wpa", "Wärmepumpe auslegen")}.</p>`},
+  <p class="h-tip">Oft lautet die Antwort: Die alte Verrohrung ist gut genug. Dann genügt der ${L("hb", "Hydraulische Abgleich")}. Welcher Vorlauf sich mit einer Wärmepumpe lohnt, sucht ${L("wpa", "Wärmepumpe auslegen")}, auf Wunsch zusammen mit den Rohrwegen.</p>`},
 {id: "hb", g: "heizen", t: "Hydraulischer Abgleich", tool: "hb", k: "wärmepumpe gaskessel therme brennwert kondensation rücklauf volumenstrom spreizung ventil kv voreinstellung restförderhöhe strangschema pumpe innengerät heizungspumpe betriebsart proportionaldruck konstantdruck weiche überströmventil", b: `
   <p>Bekommt jeder Heizkörper das Wasser, das er braucht? Das Werkzeug rechnet Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel.</p>
   <ol><li>Hat das Haus noch keine Heizkörper, rechnet das Werkzeug mit einem Vorschlag. Für echte Einstellwerte ${L("heizkoerper", "Heizkörper und Stränge eintragen")}.</li>

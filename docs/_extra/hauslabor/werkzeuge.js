@@ -434,12 +434,14 @@ $("panels").innerHTML =
        <p id="wpv-msg" role="status"></p></div></details>`, "Geräte vergleichen") +
   panel("wpa", "Wärmepumpe auslegen: mit wenig Aufwand", "Was muss sich an der alten Heizung wirklich ändern, damit eine Wärmepumpe gut läuft? Gesucht werden die wenigsten Eingriffe an Heizkörpern, Rohren und Pumpe, und welcher davon sich auf Dauer lohnt.",
     `<div class="ws-top"><label for="wpa-unit">Gerät<select id="wpa-unit"></select><small>mit Gerät gelten dessen Leistung, Arbeitszahlen und höchster Vorlauf</small></label>${number("wpa-tv", "Gewünschter Vorlauf am kältesten Tag, °C", 55, 35, 75, 1, "Richtwert 55, kühler spart Strom")}${number("wpa-rad", "Neuer Heizkörper mit Einbau, €", 900, 0, 10000, 50, "mittlere Größe, 2 kW Normleistung")}${priceField("wpa-wp", "wp")}${priceField("wpa-haus", "haus", "für die Pumpen")}</div>
+     <div class="ws-top">${check("wpa-topo", "Auch andere Rohrwege prüfen (experimentell)", false)}</div>
+     <p class="note" id="wpa-topo-note" hidden>Vorlauf, Heizkörper und Rohre werden dann zusammen gesucht. Das dauert mehrmals so lange. Raum des Geräts, Deckendurchgänge und gesperrte Räume gelten wie bei <a href="#t-topo">Rohre neu ordnen</a>.</p>
      <details class="hl mehr"><summary>Gerät und weitere Kosten <span>· übliche Werte sind eingetragen</span></summary><div class="hl-body"><div class="ws-top">${field("wpa-kw", "Leistung bei A2/W35, kW", `<input type="number" id="wpa-kw" min="1" max="100" step="0.5" placeholder="Vorschlag">`, "leer: Vorschlag der Rechnung")}
      ${number("wpa-max", "Höchster Vorlauf des Geräts, °C", 70, 40, 80, 1, "Datenblatt; mit Propan (R290) meist 70 bis 75, sonst 55 bis 60")}${field("wpa-q", "Mindestvolumenstrom, l/h", `<input type="number" id="wpa-q" min="50" max="10000" step="10" placeholder="80 je kW">`, "Datenblatt")}${number("wpa-h", "Restförderhöhe der Pumpe, m", 4.6, 0.5, 15, 0.1, "Datenblatt")}
      ${number("wpa-an", "Anschluss versetzen, €", 300, 0, 10000, 50, "für breitere Heizkörper")}${number("wpa-ro", "Neue Rohre, € je m Weg", 120, 0, 2000, 10, "Vor- und Rücklauf, auf der Wand")}${number("wpa-sp", "Trennspeicher mit Pumpe, €", 2000, 0, 20000, 100)}${number("wpa-ab", "Hydraulischer Abgleich, €", 1000, 0, 10000, 50)}${number("wpa-y", "Betrachtete Jahre", 20, 1, 40, 1)}</div></div></details>`, "Auslegung suchen") +
-  panel("topo", `Rohre neu ordnen <span class="badge bad" style="vertical-align:middle">experimentell</span>`, "Lassen sich die Heizkörper besser anschließen, mit möglichst vielen alten Rohren? Die Suche hängt Heizkörper um, teilt Stränge und prüft, ob es Hahnblock und Weiche noch braucht. Das Geschoss wechseln neue Rohre am liebsten dort, wo schon welche durch die Decke gehen.",
+  panel("topo", `Rohre neu ordnen <span class="badge bad" style="vertical-align:middle">experimentell</span>`, "Lassen sich die Heizkörper besser anschließen, mit möglichst vielen alten Rohren? Die Suche hängt Heizkörper um, teilt Stränge und prüft, ob es Hahnblock und Weiche noch braucht. Auf Wunsch rechnet sie den Wechsel auf eine Wärmepumpe mit. Das Geschoss wechseln neue Rohre am liebsten dort, wo schon welche durch die Decke gehen.",
     `<p class="note">Lassen Sie leer, was Sie nicht wissen. Dann nimmt die Rechnung einen üblichen Wert an und nennt ihn im Ergebnis.</p>
-     <div class="ws-top">${select("tp-src", "Wärmeerzeuger", [["waermepumpe", "Wärmepumpe"], ["gas", "Gas-Brennwertkessel"]], "waermepumpe")}
+     <div class="ws-top">${select("tp-old", "Heizung heute", [["gas", "Gas-Brennwertkessel"], ["waermepumpe", "Wärmepumpe"]], "gas")}${select("tp-src", "Heizung danach", [["waermepumpe", "Wärmepumpe"], ["gas", "Gas-Brennwertkessel"]], "waermepumpe", "ist sie eine andere, zählen Gerätepreis und Förderung mit")}
      ${field("tp-tv", "Gewünschter Vorlauf, °C", `<input type="number" id="tp-tv" min="35" max="75" step="1" placeholder="Heizkörper bleiben">`, "am kältesten Tag; zu kleine Heizkörper werden dafür getauscht")}
      ${field("tp-now", "Vorlauf heute, °C", `<input type="number" id="tp-now" min="30" max="90" step="0.5" placeholder="unbekannt">`, "am kältesten Tag, abgelesen am Gerät oder aus der Heizkurve")}
      <label for="tp-room">Das Gerät steht im Raum<select id="tp-room"></select></label></div>
@@ -449,7 +451,8 @@ $("panels").innerHTML =
      ${field("tp-pw", "Leistung aller Heizungspumpen heute, W", `<input type="number" id="tp-pw" min="1" max="1000" step="1" placeholder="unbekannt">`, "Display oder Typenschild")}
      ${number("tp-ro", "Neue Rohre, € je m Weg", 120, 0, 2000, 10, "Vor- und Rücklauf, auf der Wand")}${number("tp-lo", "Neuer Durchbruch in der Decke, €", 600, 0, 10000, 50)}${number("tp-max", "Höchstens für Rohrarbeiten, €", 5000, 0, 50000, 500, "ohne Abgleich und Heizkörper")}${number("tp-y", "Betrachtete Jahre", 20, 1, 40, 1)}
      ${priceField("tp-gas", "gas")}${priceField("tp-wp", "wp")}${priceField("tp-haus", "haus", "für die Pumpen")}</div></div></details>
-     <details class="hl mehr"><summary>Räume ohne neue Rohre <span>· sonst darf jeder welche bekommen</span></summary><div class="hl-body"><p class="note">Zum Beispiel frisch renovierte Räume. Der eigene Heizkörper darin darf trotzdem angeschlossen werden.</p><div class="ws-top" id="tp-closed"></div></div></details>`, "Bessere Verrohrung suchen") +
+     <details class="hl mehr"><summary>Räume ohne neue Rohre <span>· sonst darf jeder welche bekommen</span></summary><div class="hl-body"><p class="note">Zum Beispiel frisch renovierte Räume. Der eigene Heizkörper darin darf trotzdem angeschlossen werden.</p><div class="ws-top" id="tp-closed"></div></div></details>
+     <p class="note">Preis und Wartung der Geräte und die Förderung kommen aus <a href="#t-heat">Heizungen im Vergleich</a>.</p>`, "Bessere Verrohrung suchen") +
   panel("hb", "Hydraulischer Abgleich", "Bekommt jeder Heizkörper das Wasser, das er braucht? Vorlauf, Volumenströme, Ventile und Pumpe zusammen, mit Wärmepumpe oder Gaskessel im Geschoss Ihrer Wahl.",
     `<details class="hl" id="hf-box"><summary>Heizkörper und Stränge eintragen <span id="hf-hint"></span></summary><div class="hl-body" id="hf-body"></div></details>
      <div class="ws-top">${select("hb-src", "Wärmeerzeuger", [["waermepumpe", "Wärmepumpe"], ["gas", "Gas-Brennwertkessel"]], "waermepumpe", "setzt übliche Werte ein")}
@@ -1206,7 +1209,7 @@ TOOLS.heat = {title: "Heizungen im Vergleich",
     for (const [k, , inv, m] of HEAT) if ($("ht-on-" + k).checked) systems[k] = {invest: numOf("ht-inv-" + k) ?? inv, maintenance: numOf("ht-m-" + k) ?? m};
     return ask("compare_heating", {...climate(), ...renovated(), systems, prices: {gas: window.HL.cents("gas") / 100, strom: window.HL.price("wp"), pellets: ct("ht-pellets", 9), fernwaerme: ct("ht-fern", 15.6)},
       escalation: ct("ht-esc", 0), years: numOf("ht-y") || 20, scenario: val("k-szen"), theta_max: numOf("ht-tv") ?? 55, radiator: numOf("ht-rad") ?? 900,
-      subsidy: val("ht-date") !== "", date: val("ht-date") || "2027-03-01", taxable_income: val("ht-inc") ? +val("ht-inc") : null, owner_occupier: $("ht-own").checked, replaces_fossil: $("ht-old").checked, eu_heat_pump: $("ht-eu").checked});
+      ...funding()});
   },
   draw(r) {
     const S = [...r.systems].sort((a, b) => a.total - b.total), n = r.years.length, by = Object.fromEntries(S.map(s => [s.key, s])), wp = by.waermepumpe, hy = by.hybrid, eur = v => fmt(v) + " €";
@@ -1470,10 +1473,14 @@ TOOLS.hb = {title: "Hydraulischer Abgleich",
 const eur = x => fmt(x) + " €", plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
 const TODO = {frei: "frei räumen", tausch: "tauschen, gleicher Platz", breiter: "tauschen, breiter", staerker: "tauschen, stärker"};
 const work = d => d.rooms.flatMap(q => q.emitters.filter(e => e.action !== "bleibt").map(e => ({...e, room: q.room})));
+// price of a new heating and its subsidy as entered in "Heizungen im Vergleich"
+const deviceCosts = k => Object.fromEntries([["invest", numOf("ht-inv-" + k)], ["maintenance", numOf("ht-m-" + k)]].filter(([, v]) => v !== null));
+const funding = () => ({subsidy: val("ht-date") !== "", date: val("ht-date") || "2027-03-01", taxable_income: val("ht-inc") ? +val("ht-inc") : null, owner_occupier: $("ht-own").checked, replaces_fossil: $("ht-old").checked, eu_heat_pump: $("ht-eu").checked});
 // what a design asks for, in a few words
+const wayWords = t => [t.changes.some(c => c.kind === "hahnblock") && "Hahnblock ausbauen", t.changes.some(c => c.kind === "weiche") && "Weiche ändern", t.new_length && `${fmt(t.new_length)} m andere Rohrwege`, !t.changes.some(c => c.kind !== "still") && "Rohre umhängen"].filter(Boolean);
 function effort(d) {
   const w = work(d), n = w.filter(e => e.action !== "frei").length, m = d.pipes.reduce((a, p) => a + p.length, 0);
-  const t = [n && `${plural(n, "Heizkörper", "Heizkörper")} tauschen`, w.length > n && `${fmt(w.length - n)} frei räumen`, m && `${fmt(m)} m neue Rohre`, ["menge", "druck"].includes(d.separator) && "Trennspeicher"].filter(Boolean);
+  const t = [n && `${plural(n, "Heizkörper", "Heizkörper")} tauschen`, w.length > n && `${fmt(w.length - n)} frei räumen`, m && `${fmt(m)} m ${d.topology ? "dickere" : "neue"} Rohre`, ...(d.topology ? wayWords(d.topology) : []), ["menge", "druck"].includes(d.separator) && "Trennspeicher"].filter(Boolean);
   return t.length ? t.join(", ") : "nur abgleichen";
 }
 const wpaMark = (d, r) => d.tags.map(t => `<span class="badge ok" style="display:inline-block">${t === "klein" ? `kleinster Eingriff für ${fmt(r.theta_max)} °C` : "auf Dauer am günstigsten"}</span>`).join(" ");
@@ -1489,7 +1496,7 @@ function effortChart(r) {
 }
 const wpaDiagram = (r, d) => {
   const w = Object.fromEntries(work(d).map(e => [e.name, e])), short = t => t.replace(/ × /, "×").replace(/ mm/, "").replace("mindestens", "mind.").replace(/ \(75.*$/, "");
-  return riserDiagram({source: "waermepumpe", levels: r.levels, floor: d.floor, separator_file: !!d.separator, flow_circuits: d.flow_circuits, pipes: d.pipes, tight: Object.keys(w), loud: [], short: [],
+  return riserDiagram({source: "waermepumpe", levels: r.levels, floor: d.floor, separator_file: !!d.separator, flow_circuits: d.flow_circuits, pipes: [...d.pipes, ...(d.topology ? d.topology.touched : []).map(emitter => ({emitter}))], tight: Object.keys(w), loud: [], short: [],
     circuits: d.circuits.map(c => ({...c, strands: c.strands.map(s => ({...s, rows: s.rows.map(t => w[t.emitter] ? {...t, sub: [short(w[t.emitter].new), `${fmt(t.flow)} l/h`]} : t)}))}))});
 };
 function wpaDetail(r, i) {
@@ -1500,11 +1507,12 @@ function wpaDetail(r, i) {
   if (long.length) li.push(`<b>Statt des dickeren Typs geht auch ein längerer Heizkörper,</b> wenn an der Wand Platz ist: ${long.map(e => `${esc(e.name)} mit ${esc(e.longer.new)} (${eur(e.longer.cost)} statt ${eur(e.cost)})`).join("; ")}. Er leistet mindestens so viel; der versetzte Anschluss ist eingerechnet.`);
   if (!swap.length) li.push(`<b>Alle Heizkörper bleiben.</b> ${d.theta_v > r.theta_max + 0.5 ? "Dafür braucht es wärmeres Wasser als gewünscht." : "Sie sind groß genug."}`);
   if (bath) li.push(`<b>Im ${esc(bath.room)} geht es auch elektrisch:</b> Bleibt dort der alte Heizkörper, fehlen am kältesten Tag ${fmt(bath.gap)} W. Ein Heizstab im Handtuchheizkörper oder eine Infrarotheizung kann das übernehmen und läuft nur an kalten Tagen.`);
+  if (d.topology) li.push(`<b>Heizkörper anders anschließen</b> (${eur(d.topology.cost)}, experimentell), ${fmt(100 * d.topology.kept)} % der alten Rohre bleiben:<ul>${d.topology.changes.map(c => `<li><b>${esc(c.title)}</b>${c.cost ? ` (${eur(c.cost)})` : ""}: ${esc(c.text)}</li>`).join("")}</ul>`);
   li.push(d.pipes.length ? `<b>Engstellen im Rohrnetz beseitigen</b> (${eur(d.items.rohr)}): ${d.pipes.map(p => `vor ${esc(p.emitter)} ${fmt(p.length, 1)} m mit ${fmt(p.new)} statt ${fmt(p.old)} mm innen`).join("; ")}.`
-    : `<b>Die Rohre bleiben.</b>${d.narrow.length ? ` Etwas eng, aber noch leise genug: vor ${names(d.narrow.map(p => p.emitter))}.` : ""}`);
-  if (d.separator === "vorhanden") li.push(`<b>Die Weiche bleibt.</b> Das Gerät muss mindestens die ${fmt(d.flow_circuits)} l/h der Heizkreise fördern, sonst mischt sich Rücklauf in den Vorlauf.`);
-  else if (d.separator) li.push(`<b>Trennspeicher mit eigener Heizkreispumpe</b> (${eur(d.items.speicher)}): ${d.separator === "menge" ? `Die Heizkreise nehmen ${fmt(d.flow_circuits)} l/h, das Gerät braucht mindestens ${fmt(d.flow_min)} l/h.` : "Die Pumpe im Gerät schafft den Druckverlust der Heizkreise nicht."}`);
-  else li.push(`<b>Keine Weiche, kein Trennspeicher.</b> Das Gerät braucht mindestens ${fmt(d.flow_min)} l/h, die Heizkreise nehmen ${fmt(d.flow_circuits)} l/h.${!d.keep_open ? "" : d.keep_open.length > d.rooms.flatMap(q => q.emitters).length / 2 ? ` Schließen Thermostate, wird es knapp: Fast alle müssten weit offen bleiben. Soll jeder Raum einzeln geregelt werden, gehört doch ein Trennspeicher dazu (etwa ${eur(r.costs.speicher)}).` : ` Damit es auch bei mildem Wetter reicht, bleiben diese Heizkörper ohne Thermostat offen: ${names(d.keep_open)}.`}`);
+    : `<b>Die ${d.topology ? "übrigen " : ""}Rohre bleiben.</b>${d.narrow.length ? ` Etwas eng, aber noch leise genug: vor ${names(d.narrow.map(p => p.emitter))}.` : ""}`);
+  if (d.separator === "vorhanden" && !d.topology?.changes.some(c => c.kind === "weiche")) li.push(`<b>Die Weiche bleibt.</b> Das Gerät muss mindestens die ${fmt(d.flow_circuits)} l/h der Heizkreise fördern, sonst mischt sich Rücklauf in den Vorlauf.`);
+  else if (d.separator && d.separator !== "vorhanden") li.push(`<b>Trennspeicher mit eigener Heizkreispumpe</b> (${eur(d.items.speicher)}): ${d.separator === "menge" ? `Die Heizkreise nehmen ${fmt(d.flow_circuits)} l/h, das Gerät braucht mindestens ${fmt(d.flow_min)} l/h.` : "Die Pumpe im Gerät schafft den Druckverlust der Heizkreise nicht."}`);
+  else if (!d.separator) li.push(`<b>Keine Weiche, kein Trennspeicher.</b> Das Gerät braucht mindestens ${fmt(d.flow_min)} l/h, die Heizkreise nehmen ${fmt(d.flow_circuits)} l/h.${!d.keep_open ? "" : d.keep_open.length > d.rooms.flatMap(q => q.emitters).length / 2 ? ` Schließen Thermostate, wird es knapp: Fast alle müssten weit offen bleiben. Soll jeder Raum einzeln geregelt werden, gehört doch ein Trennspeicher dazu (etwa ${eur(r.costs.speicher)}).` : ` Damit es auch bei mildem Wetter reicht, bleiben diese Heizkörper ohne Thermostat offen: ${names(d.keep_open)}.`}`);
   for (const m of d.mixers) li.push(m.needed ? `<b>Mischer für ${esc(m.name)} bleibt.</b> Dort sind höchstens ${fmt(m.theta_v)} °C erlaubt.` : `<b>Den Mischer für ${esc(m.name)} braucht es nicht mehr:</b> Alles läuft mit fast derselben Temperatur.`);
   if (!d.mixers.length) li.push("<b>Kein Mischer:</b> Alle Heizflächen bekommen dasselbe Wasser.");
   if (d.controllers.length) li.push(`<b>Differenzdruckregler</b> (${eur(d.items.druckregler)}) an ${names(d.controllers)}, sonst können Ventile pfeifen.`);
@@ -1512,17 +1520,24 @@ function wpaDetail(r, i) {
   if (d.tight.length) li.push(`Kaum einstellbar, weil fast kein Wasser nötig ist: ${names(d.tight)}.`);
   const weak = d.spf_total < r.spf_min;
   return `<h4>Das ist zu tun: ${effort(d)} ${wpaMark(d, r)}</h4>
-    <div class="figs">${fig(eur(d.invest), "Umbau ohne Wärmepumpe", "vor Förderung")}${fig(fmt(d.theta_v) + " °C", "Vorlauf am kältesten Tag", "bestimmt vom Raum " + esc(d.room))}${fig(fmt(d.spf_total, 1), "Jahresarbeitszahl", "mit Warmwasser")}${fig(eur(d.running), "Heizstrom im Jahr", `${eur(d.total)} in ${fmt(r.years)} Jahren mit Umbau`)}</div>
+    <div class="figs">${fig(eur(d.invest), "Umbau ohne Wärmepumpe", "vor Förderung")}${fig(fmt(d.theta_v) + " °C", "Vorlauf am kältesten Tag", "bestimmt vom Raum " + esc(d.room))}${fig(fmt(d.spf_total, 1), "Jahresarbeitszahl", "mit Warmwasser")}${fig(eur(d.running), "Heizstrom im Jahr", `${eur(d.total)} in ${fmt(r.years)} Jahren mit Umbau`)}${fig(eur(d.device.net), "Umbau und Wärmepumpe", d.device.subsidy ? `nach ${eur(d.device.subsidy)} Förderung` : "ohne Förderung")}</div>
+    <p class="note">Die Wärmepumpe selbst ist mit ${eur(d.device.invest)} angesetzt. Preis und Förderung stehen in <a href="#t-heat">Heizungen im Vergleich</a>.</p>
     <ul class="verdict">${li.map(t => `<li>${t}</li>`).join("")}</ul>
     ${weak ? `<p class="note"><b>Förderung prüfen:</b> Die KfW verlangt rechnerisch eine Jahresarbeitszahl von mindestens ${fmt(r.spf_min, 1)}. Hier sind es ${fmt(d.spf_total, 2)}, gerechnet mit ${r.unit ? "den Prüfwerten des Geräts" : "einem mittleren Gerät und vorsichtigem Gütegrad. Viele heutige Geräte liegen darüber"}. Das zeigt der JAZ-Rechner des Bundesverbands Wärmepumpe mit den Daten des Geräts.</p>` : ""}
     <h4>Strangschema nach dem Umbau</h4>${wpaDiagram(r, d)}
-    <p class="legend">${key("var(--brick)", "Vorlauf")}${key("var(--cold)", "Rücklauf")}${key("#c98a00", "hier ändert sich etwas")}</p>
+    <p class="legend">${key("var(--brick)", "Vorlauf")}${key("var(--cold)", "Rücklauf")}${key("#c98a00", "hier ändert sich etwas")}</p>${d.topology?.changes.some(c => ["neu", "still"].includes(c.kind)) ? window.HL.topologyPlans({...r.topology, levels: r.levels}, d.topology) : ""}
     <div class="ws-res"><div><h4>Raum für Raum</h4><div class="tbl"><table class="var"><tr><th>Raum</th><th>Heizlast</th><th>braucht heute</th><th>nachher</th><th style="text-align:left">Eingriff</th></tr>${d.rooms.map(q => { const c = q.emitters.filter(e => e.action !== "bleibt"); return `<tr><td>${esc(q.room)}</td><td>${fmt(q.phi)} W</td><td>${fmt(q.theta_before)} °C</td><td>${fmt(q.theta_after)} °C</td><td style="text-align:left;white-space:normal">${c.length ? c.map(e => `${esc(e.name)}: ${TODO[e.action]}${e.action === "frei" ? "" : `, ${esc(e.new)}${e.longer ? `, oder länger: ${esc(e.longer.new)}` : ""}`}`).join("<br>") : "bleibt"}</td></tr>`; }).join("")}</table></div></div>
     <div><h4>So wird das Gerät eingestellt</h4><div class="tbl"><table class="var"><tr><th>Draußen</th>${d.curve.theta_e.map(t => `<td>${fmt(t)} °C</td>`).join("")}</tr><tr><th>Vorlauf</th>${d.curve.theta_v.map(t => `<td><b>${fmt(t)} °C</b></td>`).join("")}</tr></table></div>
       <p class="note">Das ist die Heizkurve. Spreizung ${fmt(d.spread)} K, das Gerät fördert ${fmt(d.pump.flow)} l/h${d.pump.head === null ? "" : ` gegen ${fmt(d.pump.head, 1)} m`}.${d.circuit_pumps.map(p => ` Pumpe ${esc(p.name)}: ${fmt(p.flow)} l/h bei ${fmt(p.head, 1)} m.`).join("")} Der Heizstab liefert ${fmt(100 * d.backup_share, 1)} % der Heizwärme.</p></div></div>
     <p><button type="button" id="wpa-save" data-i="${i}">Als eigenes Haus übernehmen</button></p><p class="note">Legt ein neues Haus mit den neuen Heizkörpern, Rohren${d.separator ? ", dem Speicher" : ""} und dem neuen Vorlauf an, wählt es aus und speichert es in diesem Browser. Das jetzige Haus bleibt erhalten.${val("zu") === "saniert" ? " Die Dämmmaßnahmen stehen nicht in der Datei, ohne sie sind die Heizkörper zu klein." : ""}</p><p class="warn" id="wpa-err" role="alert"></p>`;
 }
 let wpaNow = null;
+// what other ways of the pipes bring for the two designs that matter
+function wayText(r) {
+  const t = r.topology, say = (g, what) => !g || !g.other || g.total < 1 ? "" : ` ${what} spart ${g.invest >= 0 ? `${eur(g.invest)} beim Umbau` : `im Betrieb, der Umbau kostet aber ${eur(-g.invest)} mehr`}${g.running >= 0 ? ` und ${eur(g.running)} im Jahr` : ` und kostet ${eur(-g.running)} im Jahr mehr`}, zusammen ${eur(g.total)} in ${fmt(r.years)} Jahren.`;
+  const c = say(t.cheap, "Für die auf Dauer günstigste Lösung sind andere Rohrwege besser. Das"), s = say(t.small, `Auch für ${fmt(r.theta_max)} °C sind andere Rohrwege besser. Das`), first = !t.cheap && r.designs.some(d => d.tags.includes("guenstig") && d.topology) || !t.small && r.designs.some(d => d.tags.includes("klein") && d.topology);
+  return `<b>Andere Rohrwege (experimentell):</b>${c}${c ? s : s.replace("Auch für", "Für")}${first ? " Erst andere Rohrwege machen das möglich." : ""}${c || s || first ? "" : " Sie bringen hier nichts, die heutigen sind gut genug."} ${fmt(t.tried)} Verrohrungen sind verglichen.`;
+}
 function wpaSelect(i) {
   $("wpa-detail").innerHTML = wpaDetail(wpaNow, i);
   for (const b of $("wpa-list").querySelectorAll("button")) b.setAttribute("aria-pressed", String(+b.dataset.d === i));
@@ -1546,6 +1561,7 @@ const unitOf = v => v.startsWith("eigen:") ? (u => u ? {yaml: u.yaml} : null)(ow
 function unitForm() {
   const f = !!val("wpa-unit");
   for (const id of ["wpa-kw", "wpa-max"]) $(id).disabled = f;
+  $("wpa-topo-note").hidden = !$("wpa-topo").checked;
 }
 function drawUnits() {
   const old = val("wpa-unit"), opt = ([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`;
@@ -1687,14 +1703,14 @@ TOOLS.wpa = {title: "Wärmepumpe auslegen",
   async run() {
     const draft = hasCircuits() ? null : await window.HL.heatingDraft();
     const costs = Object.fromEntries([["heizkoerper", "wpa-rad"], ["anschluss", "wpa-an"], ["rohr", "wpa-ro"], ["speicher", "wpa-sp"], ["abgleich", "wpa-ab"]].filter(([, id]) => numOf(id) !== null).map(([k, id]) => [k, numOf(id)]));
-    const r = await ask("heat_pump_design", {...climate(), ...renovated(), theta_max: numOf("wpa-tv") ?? 55, theta_hp: numOf("wpa-max") ?? 70, price: window.HL.price("wp"), household_price: window.HL.price("haus"), years: numOf("wpa-y") ?? 20, power: numOf("wpa-kw"), head: numOf("wpa-h"), flow_min: numOf("wpa-q"), unit: unitOf(val("wpa-unit")), costs}, draft?.text);
+    const r = await ask("heat_pump_design", {...climate(), ...renovated(), theta_max: numOf("wpa-tv") ?? 55, theta_hp: numOf("wpa-max") ?? 70, price: window.HL.price("wp"), household_price: window.HL.price("haus"), years: numOf("wpa-y") ?? 20, power: numOf("wpa-kw"), head: numOf("wpa-h"), flow_min: numOf("wpa-q"), unit: unitOf(val("wpa-unit")), costs, device: {...deviceCosts("waermepumpe"), ...funding()}, topology: $("wpa-topo").checked ? window.HL.topologyOptions?.() ?? {} : null}, draft?.text);
     return {...r, drafted: !!draft, own: !!draft?.own, text: draft?.text ?? null};
   },
   draw(r) {
     wpaNow = r;
     const D = r.designs, pick = Math.max(0, D.findIndex(d => d.tags.includes("guenstig")));
     out("wpa", `${r.drafted ? `<p class="note"><b>Gerechnet mit ${r.own ? "den Angaben aus dem Formular" : "vorgeschlagenen Heizkörpern"}.</b> In der Gebäudedatei stehen noch keine. Was wirklich zu tauschen ist, zeigt die Suche erst mit Ihren Heizkörpern.</p><p><button type="button" data-hk>Heizkörper eintragen</button></p>` : ""}
-      <p class="verdict"><b>${wpaText(r)}</b></p>
+      <p class="verdict"><b>${wpaText(r)}</b></p>${r.topology ? `<p class="verdict">${wayText(r)}</p>` : ""}
       ${r.cold_rooms.length ? `<p class="note">Ohne Heizkörper: ${r.cold_rooms.map(x => `${esc(x.room)} (${fmt(x.phi)} W)`).join(", ")}. Diese Wärme fehlt in der Rechnung.</p>` : ""}
       <div class="figs">${fig(fmt(r.power, 1) + " kW", r.unit ? "größte Leistung bei A2/W35" : numOf("wpa-kw") ? "Ihre Leistung" : "Vorschlag Leistung", `${r.unit ? esc(r.unit) + ", " : ""}Heizlast ${fmt(r.phi_HL / 1000, 1)} kW`)}${fig(fmt(r.theta_today) + " °C", "Vorlauf mit den Heizkörpern von heute", "bestimmt vom Raum " + esc(r.room_today))}</div>
       <h4>Vom kleinsten zum größten Umbau</h4><div class="tbl" id="wpa-list"><table class="var"><thead><tr><th>Umbau</th><th>Vorlauf</th><th>kostet</th><th>Strom im Jahr</th><th>Summe ${fmt(r.years)} Jahre</th><th></th></tr></thead><tbody>${D.map((d, i) => `<tr data-d="${i}"><td style="min-width:11em">${effort(d)}${d.tags.length ? `<br>${wpaMark(d, r)}` : ""}</td><td>${fmt(d.theta_v)} °C</td><td>${eur(d.invest)}</td><td>${eur(d.running)}</td><td>${eur(d.total)}</td><td><button type="button" class="mini" data-d="${i}" aria-pressed="false" aria-label="Umbau mit ${fmt(d.theta_v)} °C Vorlauf ansehen">ansehen</button></td></tr>`).join("")}</tbody></table></div><div class="ws-res" style="margin-top:14px">${effortChart(r)}</div>
@@ -1929,7 +1945,7 @@ const READ = {
   hp: "Welche Luft-Wasser-Wärmepumpe passt zum Haus, wie viel Strom braucht sie, was kommt vom Dach, und ist sie für den Nachbarn leise genug? Unter dem Bivalenzpunkt reicht ihre Leistung nicht mehr allein, dann hilft der elektrische Heizstab.",
   wpv: "Was machen verschiedene Wärmepumpen in diesem Haus? Alle bekommen dieselbe Wärme zu liefern, mit derselben Heizkurve und demselben Wetter. Die Balken zeigen den Strom im Jahr. Ein kurzer Balken ist gut, ein langes rotes Stück heißt: Das Gerät ist zu klein, oder das Wasser muss heißer sein, als es kann.",
   wpa: "Was muss sich an der alten Heizung ändern, damit eine Wärmepumpe gut läuft? Die Liste reicht vom kleinsten bis zum größten Umbau. Jeder nimmt die billigsten Eingriffe, mit denen alle Räume warm werden. Kühleres Wasser spart Strom, kostet aber mehr Heizkörper. Darunter steht der ausgewählte Umbau im Einzelnen.",
-  topo: "Experimentell: Lassen sich die Heizkörper besser anschließen und dabei möglichst viele alte Rohre weiter nutzen? Verglichen werden drei Zustände: die Heizung heute, die alten Rohre nur hergerichtet und abgeglichen, und die neue Verrohrung. So sieht man, was der Umbau selbst bringt. Die Tabelle am Ende nennt alle Annahmen.",
+  topo: "Experimentell: Lassen sich die Heizkörper besser anschließen und dabei möglichst viele alte Rohre weiter nutzen? Verglichen werden drei Zustände: die Heizung heute, die alten Rohre nur hergerichtet und abgeglichen, und die neue Verrohrung. Wechselt das Gerät, stehen die beiden letzten mit dem neuen da. So sieht man, was der Umbau selbst bringt. Die Tabelle am Ende nennt alle Annahmen.",
   hb: "Bekommt jeder Heizkörper das Wasser, das er braucht, und passt es zum Wärmeerzeuger? Eine Wärmepumpe braucht viel Wasser und wenig Vorlauf, ein Brennwertkessel einen kühlen Rücklauf. Das Strangschema zeigt, in welcher Reihenfolge das Wasser vom Gerät zu den Heizkörpern kommt und wie viel jeder bekommt. Danach steht, wie die Heizungspumpe einzustellen ist und was Spreizung, Brennwert, Arbeitszahl und Weiche damit zu tun haben.",
   dhw: "Wie viel der Wärme für das Warmwasser kommt am Hahn an? Speicher und Rohre sind Tag und Nacht warm und geben Wärme ab, vor allem, wenn eine Zirkulationspumpe das Wasser im Kreis führt. Zu kalt darf es aber auch nicht sein: Zwischen 25 und 45 °C vermehren sich Legionellen.",
   cellar: "Wann trocknet Lüften den Keller, und wann holt es Wasser hinein? Die erste Tabelle zeigt, wie feucht die Außenluft wäre, wenn sie im Keller abgekühlt oder erwärmt ist. Blau heißt feucht. Das Bild zeigt die Feuchte an der kältesten Kellerwand je nach Lüftungsgewohnheit. Über 80 % kann Schimmel wachsen.",
@@ -2101,9 +2117,11 @@ async function printReport() {
 // ---- changes of house and climate -----------------------------------------------------------------------------
 for (const [k, ids] of Object.entries({summer: ["su-f", "su-n"], week: ["we-r", "we-p", "we-l", "we-d", "we-f", "we-n"], comfort: ["cm-n", "cm-v", "cm-f", "cm-p"], cold: ["co-t", "co-k", "co-a", "co-b"], night: ["ns-src", "ns-a", "ns-b", "ns-k", "ns-boost", "ns-cold", "ns-tv", "ns-eur"], mould: ["mo-w", "mo-b"], inner: ["in-w", "in-s", "in-d", "in-f", "in-o", "in-e", "in-r", "in-l", "in-y"], use: ["us-q", "us-u", "us-w"], air: ["ai-p", "ai-m", "ai-n"], hebel: ["lv-h", "lv-p", "lv-r", "lv-z"], cellar: ["ce-w", "ce-s", "ce-a", "ce-g", "ce-n"],
   heat: [...HEAT.flatMap(([k]) => ["ht-on-" + k, "ht-inv-" + k, "ht-m-" + k]), "ht-pellets", "ht-fern", "ht-esc", "ht-y", "ht-date", "ht-inc", "ht-own", "ht-old", "ht-eu", "ht-tv", "ht-rad"],
-  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-fi"], wpv: ["wpv-tv", "wpv-hs", "wpv-ww", "wpv-fit", "wpv-buf", "wpv-par", "wpv-lift", "wpv-water", "wpv-dt", "wpv-tank", ...UNITS.map(([k]) => "wpv-on-" + k)], wpa: ["wpa-unit", "wpa-tv", "wpa-rad", "wpa-kw", "wpa-max", "wpa-q", "wpa-h", "wpa-an", "wpa-ro", "wpa-sp", "wpa-ab", "wpa-y"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l", "hb-ph", "hb-pw"]}))
+  hp: ["hp-kw", "hp-lw", "hp-r", "hp-pl", "hp-ge", "hp-pv", "hp-ti", "hp-az", "hp-ba", "hp-hh", "hp-fi"], wpv: ["wpv-tv", "wpv-hs", "wpv-ww", "wpv-fit", "wpv-buf", "wpv-par", "wpv-lift", "wpv-water", "wpv-dt", "wpv-tank", ...UNITS.map(([k]) => "wpv-on-" + k)], wpa: ["wpa-unit", "wpa-tv", "wpa-rad", "wpa-kw", "wpa-max", "wpa-q", "wpa-h", "wpa-an", "wpa-ro", "wpa-sp", "wpa-ab", "wpa-y", "wpa-topo"], hb: ["hb-src", "hb-fl", "hb-kw", "hb-dt", "hb-tv", "hb-q", "hb-h", "hb-l", "hb-ph", "hb-pw"]}))
   for (const id of ids) $(id).addEventListener("change", () => invalidate([k]));
 $("k-szen").addEventListener("change", () => invalidate(["heat"]));
+for (const id of ["ht-inv-gas", "ht-m-gas", "ht-inv-waermepumpe", "ht-m-waermepumpe", "ht-date", "ht-inc", "ht-own", "ht-old", "ht-eu"]) $(id).addEventListener("change", () => invalidate(["wpa", "topo"]));
+$("wpa-topo").addEventListener("change", () => unitForm());
 $("k-szen").addEventListener("change", () => invalidate(["plan"]));
 // one set of prices: every field shows the same number, whichever is changed
 window.HL.onPrice = (k, from) => {
@@ -2226,7 +2244,7 @@ window.HL.onRender = () => {
 show("plan");
 window.HL.onRender();
 // for tools with a file of their own (messdaten.js, topologie.js)
-const kit = {TOOLS, ask, out, invalidate, axes, field, number, select, fig, badge, curve, key, readout, hrs, climate, renovated, hasCircuits, eur, readable, recall, adopt: adoptTopology};
+const kit = {TOOLS, ask, out, invalidate, axes, field, number, select, fig, badge, curve, key, readout, hrs, climate, renovated, hasCircuits, eur, readable, recall, adopt: adoptTopology, deviceCosts, funding};
 $("t-hb").addEventListener("click", e => { if (e.target.id === "hb-form") $("hz-edit").click(); });
 // buttons elsewhere on the page that lead to a tool; addresses like #t-hb are read in ansichten.js
 function go(id, now) {
