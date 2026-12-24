@@ -122,6 +122,45 @@ def yearly_cost(energy, years, prices, scenario="mittel", bio=False, escalation=
     return sum(e*price[k] for k, e in energy.items()), sum(e*factor[k] for k, e in energy.items())
 
 
+def device_cost(key, work=0.0, invest=None, maintenance=None, subsidy=True, date="2027-03-01", owner_occupier=True, replaces_fossil=True,
+                taxable_income=None, children=False, eu_heat_pump=True):
+    """Price of a heating with the work around it, less the subsidy of KfW 458.
+
+    Parameters
+    ----------
+    key : str
+        Of `HEATINGS`, whose guide values `invest` (EUR) and `maintenance` (EUR/a) replace.
+    work : float
+        Radiators, pipes and balancing for it, EUR; funded together with a heating that is funded.
+    subsidy, date, owner_occupier, replaces_fossil, taxable_income, children, eu_heat_pump
+        As in `compare_heating`.
+
+    Returns
+    -------
+    dict
+        label, invest, work, rate, subsidy, net (invest + work - subsidy) in EUR and maintenance in EUR/a.
+
+    Examples
+    --------
+    >>> d = device_cost("waermepumpe", work=1000.0)
+    >>> round(d["net"]) == round(31000 - d["rate"]*kfw458_cost_cap(date="2027-03-01"))
+    True
+    >>> device_cost("gas", work=1000.0)["net"]
+    14000.0
+    """
+    h = HEATINGS[key]
+    invest, maintenance = h["invest"] if invest is None else float(invest), h["maintenance"] if maintenance is None else float(maintenance)
+    if min(invest, maintenance, work) < 0:
+        raise ValueError("Kosten dürfen nicht negativ sein.")
+    rate = 0.0
+    if subsidy and h["eligible"]:
+        rate = kfw458_rate(owner_occupier, replaces_fossil, taxable_income, children, date,
+                           non_eu_heat_pump=not eu_heat_pump and key in ("waermepumpe", "hybrid"))
+    grant = rate*min(invest*h["eligible"] + work, kfw458_cost_cap(date=date))
+    return {"label": h["label"], "invest": invest, "work": work, "rate": rate, "subsidy": grant, "net": invest + work - grant,
+            "maintenance": maintenance}
+
+
 def compare_heating(building, radiators=None, climate="mittel", systems=None, prices=None, years=20,
                     scenario="mittel", escalation=0.0, theta_max=55.0, radiator=COSTS["heizkoerper"], date="2027-03-01",
                     subsidy=True, owner_occupier=True, replaces_fossil=True, taxable_income=None,
@@ -227,12 +266,9 @@ def compare_heating(building, radiators=None, climate="mittel", systems=None, pr
         else:
             energy, more = {key: (Q_h + Q_w)/EFFICIENCY[key]}, {}
         extra = more.pop("radiators", 0.0)
-        rate = 0.0
-        if subsidy and h["eligible"]:
-            rate = kfw458_rate(owner_occupier, replaces_fossil, taxable_income, children, date,
-                               non_eu_heat_pump=not eu_heat_pump and key in ("waermepumpe", "hybrid"))
-        grant = rate*min(h["invest"]*h["eligible"] + extra, cap)
-        net = h["invest"] + extra - grant
+        d = device_cost(key, extra, h["invest"], h["maintenance"], subsidy, date, owner_occupier, replaces_fossil, taxable_income, children,
+                        eu_heat_pump)
+        rate, grant, net = d["rate"], d["subsidy"], d["net"]
         cost = {s: yearly_cost(energy, y, prices, s, key == "gas", escalation, date) for s in CO2_PRICE_SCENARIOS}
         total = {s: net + float(v[0].sum()) + years*h["maintenance"] for s, v in cost.items()}
         e, co2 = cost[scenario]

@@ -11,8 +11,11 @@ import yaml
 import homesweethome
 from homesweethome.browser import design_file, tool
 from homesweethome.building import example, from_dict
-from homesweethome.constants import CP_WATER, PIPE_FRICTION_OLD, RHO_WATER
-from homesweethome.heating_topology import (COSTS, GENERATOR, Topologies, Topology, _sorted, apply_topology,
+from homesweethome.constants import CP_WATER, PIPE_FRICTION_MAX, PIPE_FRICTION_OLD, RHO_WATER
+from homesweethome.economics import kfw458_cost_cap
+from homesweethome.heat_pump_design import heat_pump_design, hydraulics
+from homesweethome.heating_comparison import HEATINGS, device_cost
+from homesweethome.heating_topology import (COSTS, GENERATOR, Topologies, Topology, Way, _sorted, apply_topology,
                                             heating_topology)
 from homesweethome.hvac.hydraulics import M3H
 from homesweethome.hvac.placement import heat_pump_balance, segments
@@ -193,3 +196,101 @@ def test_page_interface():
     for bad in ({"source": "holz"}, {"costs": {"gold": 1}}, {"years": 0}, {"pump_head": 0}, {"theta": 20}, {"theta_today": 200}, {"max_work": -1}):
         assert "error" in json.loads(tool("heating_topology", text, json.dumps(bad)))
     assert "error" in json.loads(tool("heating_topology", json.dumps({"name": "x", "rooms": []})))
+
+
+def test_both_tools_count_the_same_electricity():
+    b = from_dict(block_house())
+    keep = heating_topology(b)["keep"]["state"]
+    same = [d for d in heat_pump_design(b, household_price=0.32, most=50)["designs"]
+            if d["theta_v"] == keep["theta_v"] and d["spread"] == keep["spread"] and not d["items"]["heizkoerper"]]
+    assert same and same[0]["electricity"] == keep["energy"] and same[0]["spf_total"] == keep["spf_total"]
+    assert same[0]["pumps"] == keep["pumps"] and same[0]["backup_share"] == keep["backup_share"] > 0
+
+
+def test_less_water_through_the_generator_costs_electricity():
+    b = from_dict(block_house())
+    T = Topologies(b, pump_flow=0.8)
+    o = T.balance(b, 7.0)
+    assert o.flow_circuits > 0.8
+    raised, usual = T.season(o, 7.0), Topologies(b).season(o, 7.0)
+    # mixing at the separator: supply of the generator = return + spread times the ratio of the flows
+    assert raised[0] - raised[1] == pytest.approx((o.theta_v - o.theta_r)*o.flow_circuits/0.8, rel=0.01)
+    assert raised[2]["W"] > usual[2]["W"]
+
+
+def test_change_from_gas_to_a_heat_pump():
+    b, funding = from_dict(block_house()), {"date": "2027-03-01"}
+    r = heating_topology(b, today_source="gas", today_price=0.12, funding=funding, devices={"waermepumpe": {"invest": 28000}})
+    same = heating_topology(b)
+    today, keep = r["today"]["state"], r["keep"]["state"]
+    assert r["switched"] and not same["switched"] and same["today"]["state"]["device"] is None
+    assert (today["source"], keep["source"]) == ("gas", "waermepumpe")
+    assert today["factor"] < 1.12 < keep["factor"]
+    assert today["energy_cost"] == pytest.approx(0.12*today["energy"], abs=1)
+    assert (keep["energy"], keep["running"]) == (same["keep"]["state"]["energy"], same["keep"]["state"]["running"])       # the pipes do not know what was before
+    d = device_cost("waermepumpe", keep["invest"], invest=28000, date="2027-03-01")
+    assert keep["device"]["subsidy"] == pytest.approx(d["subsidy"], abs=1) and d["subsidy"] == pytest.approx(d["rate"]*kfw458_cost_cap(date="2027-03-01"))
+    assert keep["device"]["paid"] == pytest.approx(28000 - d["subsidy"], abs=1)
+    for s in (today, keep, r["proposals"][0]["state"]):
+        assert s["total"] == pytest.approx(s["invest"] + s["device"]["paid"] + r["years"]*(s["running"] + s["device"]["maintenance"]), abs=r["years"] + 2)
+    x = r["proposals"][0]
+    assert x["benefit"]["topology"] == same["proposals"][0]["benefit"]["topology"]
+    care = today["device"]["maintenance"] - x["state"]["device"]["maintenance"]
+    assert x["benefit"]["payback"] == pytest.approx((x["state"]["invest"] + x["state"]["device"]["paid"])/(x["benefit"]["running"] + care), abs=0.2)
+    assert r["renew"] == HEATINGS["gas"]["invest"]
+    assert {"device", "funding", "today_price"} <= {a["key"] for a in r["assumptions"]}
+    for bad in ({"today_source": "holz"}, {"devices": {"holz": {}}}, {"today_source": "gas", "today_price": 0}):
+        with pytest.raises(ValueError):
+            heating_topology(b, **bad)
+
+
+@lru_cache(maxsize=1)
+def joint():
+    b = from_dict(block_house())
+    return heat_pump_design(b, household_price=0.32), heat_pump_design(b, household_price=0.32, topology={})
+
+
+def test_joint_search_is_never_worse_and_replaces_the_block():
+    alone, both = joint()
+    pick = lambda r, tag: next(d for d in r["designs"] if tag in d["tags"])
+    assert alone["topology"] is None and both["topology"]["ways"] > 0
+    assert pick(both, "guenstig")["total"] <= pick(alone, "guenstig")["total"]
+    assert pick(both, "klein")["invest"] <= pick(alone, "klein")["invest"]
+    gain = both["topology"]["small"]
+    assert gain["other"] and gain["invest"] == pytest.approx(pick(alone, "klein")["invest"] - pick(both, "klein")["invest"], abs=1)
+    d = pick(both, "klein")
+    assert "hahnblock" in [c["kind"] for c in d["topology"]["changes"]]
+    for d in both["designs"]:
+        assert d["invest"] == pytest.approx(sum(d["items"].values()), abs=4)
+        if d["topology"]:
+            assert d["items"]["rohrwege"] == pytest.approx(sum(c["cost"] for c in d["topology"]["changes"]), abs=3) == d["topology"]["cost"]
+
+
+def test_joint_designs_can_be_carried_out():
+    _, both = joint()
+    text = json.dumps(block_house())
+    for d in both["designs"]:
+        if not d["topology"]:
+            continue
+        new = from_dict(yaml.safe_load(json.loads(design_file(text, json.dumps(d["change"])))["yaml"]))
+        o = heat_pump_balance(new, spread=d["spread"], power=both["power"])
+        assert o.theta_v == pytest.approx(d["theta_v"], abs=0.1) and not any(x.short for x in o.balance.rows)
+        assert max(s["R"] for s in segments(o.balance)) <= PIPE_FRICTION_OLD*1.01
+
+
+def test_new_pipes_of_a_way_are_wide_enough_and_paid_once():
+    T = topologies()
+    # a radiator whose piece of pipe is new from end to end
+    topo = next(t for t in T.neighbours(T.start) if t.separator == T.start.separator and (p := T.route(t)) and T.estimate(t)
+                and any(not d for c in p[0].values() for _, _, d in c) and T.best(t))
+    way = Way(T, topo, T.best(topo))
+    assert way.fresh and way.cost == pytest.approx(sum(w.cost + COSTS["abzweig"] for w in way.new))
+    o, pipes, _ = hydraulics(way.building, 5.0, T.hl, T.power, fresh=way.fresh)
+    assert max(s["R"] for s in segments(o.balance) if s["emitter"] in way.fresh) <= PIPE_FRICTION_MAX*1.01
+    assert way.fresh.isdisjoint(p["emitter"] for p in pipes)
+
+
+def test_good_pipework_needs_no_other_ways():
+    r = json.loads(tool("heat_pump_design", (DATA/"stadthaus_1905.yaml").read_text(encoding="utf-8"), json.dumps({"topology": {"max_work": 3000}})))
+    assert r["topology"]["ways"] == 0 and not any(d["topology"] for d in r["designs"])
+    assert "error" in json.loads(tool("heat_pump_design", json.dumps(block_house()), json.dumps({"topology": {"costs": {"gold": 1}}})))

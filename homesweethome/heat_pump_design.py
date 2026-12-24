@@ -33,7 +33,8 @@ those of all others.
 
 **Limits.** `COSTS` are rough guide values. Pipes in the wall and their diameters are often unknown, and
 the result can only be as good as they are. The heat pump itself is not part of the cost, because every design
-needs one. The search leaves the envelope alone and keeps the strands as they are. It replaces no design by a
+needs one; its price and subsidy are given beside it (`heating_comparison.device_cost`). The search leaves the envelope alone and keeps the strands as they are, unless
+`heat_pump_design(topology=...)` asks `homesweethome.heating_topology` for other ways to connect the radiators (experimental). It replaces no design by a
 professional: heat load, noise, electrical connection and the data sheet of the unit remain to be checked.
 
 References
@@ -61,6 +62,7 @@ import numpy as np
 from .constants import (DHW_DEMAND, EMITTER_INSTALLATION, HP_ELECTRICITY_PRICE, HP_HEAD, HP_SUPPLY_ADVISED, KFW458_SPF_MIN,
                         PIPE_FRICTION_MAX, PIPE_FRICTION_OLD, RHO_WATER)
 from .heatload import heat_load
+from .heating_comparison import device_cost
 from .heating_form import DIAMETERS
 from .hvac.emitters import Emitter
 from .hvac.devices import find_heat_pump
@@ -291,6 +293,7 @@ class Design:
     pump_price: float        # electricity for the pumps, EUR/kWh
     years: int
     tags: list = field(default_factory=list)
+    way: object = None       # heating_topology.Way if the radiators are connected in another way
 
     @property
     def theta_v(self):
@@ -332,6 +335,9 @@ class Search:
     room_today: str
     theta_max: float
     limit: tuple             # lowest temperature that the options reach, and the room that stops them
+    every: list = field(default_factory=list)       # all designs that work
+    hl: object = None        # heatload.HeatLoad
+    sim: object = None       # simulation.SimulationResult
 
 
 def _with_choice(building, choice):
@@ -357,12 +363,13 @@ def _with_separator(building):
     return out
 
 
-def hydraulics(building, spread, load, power, head=HP_HEAD, flow_min=None):
+def hydraulics(building, spread, load, power, head=HP_HEAD, flow_min=None, fresh=()):
     """Balance a building and add what the water needs: wider pipes, a separator.
 
     Pipes with more friction than `constants.PIPE_FRICTION_OLD` are replaced by such with at most
     `constants.PIPE_FRICTION_MAX`. If the pump of the heat pump (`head`, Pa) cannot push the water through the
-    circuits, or the circuits take less than the least flow, a separator is added.
+    circuits, or the circuits take less than the least flow, a separator is added. The pipes in front of the
+    emitters `fresh` are new anyway: they are chosen for `PIPE_FRICTION_MAX` and are not among the replaced ones.
 
     Returns
     -------
@@ -374,7 +381,7 @@ def hydraulics(building, spread, load, power, head=HP_HEAD, flow_min=None):
     kw = {"spread": spread, "heat_load": load, "power": power, "flow_min": flow_min}
     for _ in range(12):
         o = heat_pump_balance(_with_pipes(building, widths), **kw)
-        tight = [s for s in segments(o.balance) if s["R"] > PIPE_FRICTION_OLD]
+        tight = [s for s in segments(o.balance) if s["R"] > (PIPE_FRICTION_MAX if s["emitter"] in fresh else PIPE_FRICTION_OLD)]
         if tight:
             for s in tight:
                 wide = next((d for d in DIAMETERS if d > s["d"] + 1e-9
@@ -393,13 +400,40 @@ def hydraulics(building, spread, load, power, head=HP_HEAD, flow_min=None):
             continue
         if any(r.short for r in o.balance.rows):
             return None
-        pipes = [{"emitter": k, "length": old[k][1], "old": old[k][0], "new": d} for k, d in widths.items()]
+        pipes = [{"emitter": k, "length": old[k][1], "old": old[k][0], "new": d} for k, d in widths.items() if k not in fresh]
         return o, pipes, "vorhanden" if own else reason
     return None
 
 
-def _design(building, choice, spread, load, power, sim, price, pump_price, years, costs, head, flow_min, theta_hp, unit=None):
-    found = hydraulics(_with_choice(building, choice), spread, load, power, head, flow_min)
+def heat_pump_year(sim, curve, area, power, theta_hp=THETA_HP, unit=None):
+    """Electricity of a heat pump over a year, the same for `search` and `homesweethome.heating_topology`.
+
+    Parameters
+    ----------
+    sim : homesweethome.simulation.SimulationResult
+    curve : HeatingCurve
+        Supply temperature at the heat pump (anything with supply(theta_e) and theta_i).
+    area : float
+        Heated area in m^2, for the hot water.
+    power, theta_hp : float
+        Size at A2/W35 in kW and highest supply temperature in degC of an average heat pump.
+    unit : HeatPump, optional
+        A product in its place.
+
+    Returns
+    -------
+    dict
+        Q and W (kWh/a, room heating with the back-up heater), spf, spf_total (with hot water) and backup_share.
+    """
+    hp = unit or HeatPump(phi_nominal=1000.0*power, min_modulation=0.3, theta_supply_max=theta_hp)
+    year = seasonal_performance(sim, hp, curve)
+    q_w = DHW_DEMAND*area
+    return {"Q": year["Q"], "W": year["W"], "spf": year["spf"], "backup_share": year["backup_share"],
+            "spf_total": (year["Q"] + q_w)/(year["W"] + hp.hot_water_electricity(q_w, sim.theta_e))}
+
+
+def _design(building, choice, spread, load, power, sim, price, pump_price, years, costs, head, flow_min, theta_hp, unit=None, fresh=()):
+    found = hydraulics(_with_choice(building, choice), spread, load, power, head, flow_min, fresh)
     if found is None:
         return None
     o, pipes, separator = found
@@ -408,10 +442,7 @@ def _design(building, choice, spread, load, power, sim, price, pump_price, years
         return None
     curve = HeatingCurve(o.theta_v, o.theta_v - spread, building.location.theta_e, 20.0)
     hours = int((np.asarray(sim.theta_e) < curve.heating_limit).sum())
-    hp = unit or HeatPump(phi_nominal=1000.0*power, min_modulation=0.3, theta_supply_max=theta_hp)
-    year = seasonal_performance(sim, hp, curve)
-    q_w = DHW_DEMAND*building.heated_area
-    w_w = hp.hot_water_electricity(q_w, sim.theta_e)
+    year = heat_pump_year(sim, curve, building.heated_area, power, theta_hp, unit)
     loud = set(o.loud_valves)
     controllers = [s.name for c in o.building.heating.circuits for s in c.strands if loud & {t.emitter for t in s.taps}]
     items = {"heizkoerper": sum(x.cost for x in choice.values()),
@@ -419,7 +450,7 @@ def _design(building, choice, spread, load, power, sim, price, pump_price, years
              "speicher": costs["speicher"] if separator in ("menge", "druck") else 0.0,
              "druckregler": costs["druckregler"]*len(controllers), "abgleich": costs["abgleich"]}
     return Design(choice, o, spread, pipes, separator, controllers, items, year["W"], sum(p.energy(hours) for p in own),
-                  year["spf"], (year["Q"] + q_w)/(year["W"] + w_w), year["backup_share"], price, pump_price, years)
+                  year["spf"], year["spf_total"], year["backup_share"], price, pump_price, years)
 
 
 def _of_unit(unit, theta_e):
@@ -428,7 +459,7 @@ def _of_unit(unit, theta_e):
 
 
 def search(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY_PRICE, years=20, power=None, costs=None, climate="mittel",
-           head=HP_HEAD, flow_min=None, theta_hp=THETA_HP, unit=None, household_price=None):
+           head=HP_HEAD, flow_min=None, theta_hp=THETA_HP, unit=None, household_price=None, like=None, way=None):
     """Search the designs for a building.
 
     Parameters
@@ -458,6 +489,10 @@ def search(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY_PRICE, ye
         the design temperature).
     household_price : float, optional
         Electricity of the household, EUR/kWh, on which the pumps run; default `price`, one tariff for all.
+    like : Search, optional
+        Of the same house with other strands, whose heat load, simulated year and size of heat pump are used again.
+    way : homesweethome.heating_topology.Way, optional
+        The other strands that `building` has, with the cost of the work for them.
 
     Returns
     -------
@@ -465,10 +500,10 @@ def search(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY_PRICE, ye
     """
     pump_price = price if household_price is None else household_price
     costs = {**COSTS, **(costs or {})}
-    hl = heat_load(building)
+    hl = like.hl if like else heat_load(building)
     today = heat_pump_balance(building, heat_load=hl)
     te = building.location.theta_e
-    sim = simulate(building, _year(climate))
+    sim = like.sim if like else simulate(building, _year(climate))
     if unit is not None:
         power, theta_hp = _of_unit(unit, te)
     if power is None:
@@ -488,11 +523,22 @@ def search(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY_PRICE, ye
             sets.append({**keep, **c})
     designs = []
     for c in sets:
-        found = [_design(building, c, s, hl, power, sim, price, pump_price, years, costs, head, flow_min, theta_hp, unit)
-                 for s in SPREADS]
+        found = [_design(building, c, s, hl, power, sim, price, pump_price, years, costs, head, flow_min, theta_hp, unit,
+                         way.fresh if way else ()) for s in SPREADS]
         designs += [d for d in found if d is not None]
     if not designs:
         raise ValueError("Mit diesen Rohren und dieser Pumpe findet die Suche keine Lösung.")
+    if way:
+        for d in designs:
+            d.way, d.items = way, {**d.items, "rohrwege": way.cost}
+    front, small, cheap = _front(designs, theta_max, theta_hp)
+    return Search(building, front, small, cheap, float(power), hl.phi_HL, today.theta_v, today.room, float(theta_max), limit, designs, hl, sim)
+
+
+def _front(designs, theta_max, theta_hp):
+    """The Pareto front in investment and running cost, by investment, with the tags; the two that matter."""
+    for d in designs:
+        d.tags = []
     fits = lambda limit: [d for d in designs if d.theta_v <= limit + TOLERANCE]
     small = min(fits(theta_max), key=lambda d: (round(d.invest), d.running), default=None)
     cheap = min(fits(theta_hp), key=lambda d: d.total, default=None)
@@ -504,7 +550,7 @@ def search(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY_PRICE, ye
     for d, tag in ((small, "klein"), (cheap, "guenstig")):
         if d is not None:
             d.tags.append(tag)
-    return Search(building, front, small, cheap, float(power), hl.phi_HL, today.theta_v, today.room, float(theta_max), limit)
+    return front, small, cheap
 
 
 # --- for the page ------------------------------------------------------------------------------------
@@ -523,12 +569,14 @@ def _longer(emitter, option, costs):
     return None if o is None else {"new": o.emitter.description, "cost": _r(o.cost, 0)}
 
 
-def _as_dict(d, s, load, costs=None):
+def _as_dict(d, s, load, costs=None, device=None):
     o, b = d.result, s.building
     curve = HeatingCurve(o.theta_v, o.theta_v - d.spread, b.location.theta_e, 20.0)
     te = np.array([b.location.theta_e, -5.0, 0.0, 5.0, 10.0])
-    rooms, drops = [], ring_drops(b, {r.name: r.phi_HL for r in load.rooms}, d.spread)
-    need = lambda r, emitters, phi: _r(supply_on_rings(phi, b.room(r.name), emitters, drops, d.spread))
+    heats = {r.name: r.phi_HL for r in load.rooms}
+    rooms, before = [], ring_drops(b, heats, d.spread)
+    drops = ring_drops(d.way.building, heats, d.spread) if d.way else before
+    need = lambda r, emitters, phi, drops=drops: _r(supply_on_rings(phi, b.room(r.name), emitters, drops, d.spread))
     for r in load.rooms:
         direct, fixed = split_by_circuit(b, b.room(r.name))
         if not direct:
@@ -537,7 +585,7 @@ def _as_dict(d, s, load, costs=None):
         swapped = any(d.choice[e.name].cost for e in direct)
         gap = r.phi_HL - fixed - sum(float(ring_output(e, o.theta_v, r.theta, drops, d.spread)) for e in direct)
         rooms.append({"room": r.name, "phi": _r(r.phi_HL, 0), "theta": _r(r.theta),
-                      "theta_before": need(r, direct, r.phi_HL - fixed),
+                      "theta_before": need(r, direct, r.phi_HL - fixed, before),
                       "theta_after": need(r, new, r.phi_HL - fixed),
                       # heat that an electric heater would have to add on the coldest day if the old radiator stayed
                       "gap": _r(max(gap, 0.0), 0) if swapped and b.room(r.name).use == "bad" else None,
@@ -562,14 +610,16 @@ def _as_dict(d, s, load, costs=None):
                               for p in system_pumps(o, False) if p.name != "Gerät"],
             "flow_circuits": _r(1000*o.flow_circuits, 0), "flow_min": _r(1000*o.flow_min, 0), "keep_open": open_rooms,
             "curve": {"theta_e": _r(te), "theta_v": _r(curve.supply(te))}, "rooms": rooms,
-            "floor": o.floor, "circuits": _circuit_rows(o),
-            "change": {"theta_v": _r(o.theta_v), "theta_r": _r(o.theta_v - d.spread), "separator": bool(d.separator),
+            "floor": o.floor, "circuits": _circuit_rows(o), "topology": d.way.as_dict(d) if d.way else None,
+            "device": {k: v if k == "label" else _r(v, 2 if k == "rate" else 0) for k, v in device_cost("waermepumpe", d.invest, **(device or {})).items()},
+            "change": d.way.change(d) if d.way else {"theta_v": _r(o.theta_v), "theta_r": _r(o.theta_v - d.spread), "separator": bool(d.separator),
                        "pipes": {p["emitter"]: p["new"] for p in d.pipes},
                        "emitters": {k: {"free": True} if x.action == "frei" else x.spec for k, x in d.changed.items()}}}
 
 
 def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY_PRICE, years=20, power=None, costs=None,
-                     climate="mittel", head=None, flow_min=None, theta_hp=THETA_HP, most=8, unit=None, household_price=None):
+                     climate="mittel", head=None, flow_min=None, theta_hp=THETA_HP, most=8, unit=None, household_price=None,
+                     topology=None, device=None):
     """`search` as a dict for the Hauslabor page.
 
     Parameters
@@ -584,6 +634,11 @@ def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY
         Largest number of designs returned.
     unit : dict, optional
         A product as for `hvac.devices.find_heat_pump`; it replaces power and theta_hp.
+    topology : dict, optional
+        If given, other ways to connect the radiators are searched too (`homesweethome.heating_topology.ways`, experimental):
+        its keywords room, risers, closed, max_work and costs.
+    device : dict, optional
+        Keywords of `homesweethome.heating_comparison.device_cost` for the price of the heat pump and its subsidy.
 
     Returns
     -------
@@ -595,7 +650,10 @@ def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY
         electricity and pumps (kWh/a), running (EUR/a), total (EUR), spf (heating), spf_total (with hot water), backup_share, separator, controllers, tight, narrow
         (pipes that stay with some friction), pipes (replaced ones), mixers, pump and circuit_pumps, flows in l/h, keep_open (emitters
         without thermostat), curve, rooms with their emitters (longer: `longer_radiator`
-        with its cost, or None), circuits (as in `planning.heat_pump_circuits`) and change (for `apply_design`).
+        with its cost, or None), circuits (as in `planning.heat_pump_circuits`), device (price of the heat pump with this work and its
+        subsidy), topology (`heating_topology.Way.as_dict`, None if the strands stay) and change (for `apply_design`, or `heating_topology.apply_topology` with a topology).
+        With `topology` also topology: tried, ways (number of other pipe layouts for which radiators were chosen), small and cheap (EUR over the
+        years and to build that the best of them saves against the old strands, None if one side has no solution), plans, places and today (drawing).
     """
     if building.heating is None:
         raise ValueError("Das Haus nennt noch keine Heizkreise.")
@@ -618,15 +676,21 @@ def heat_pump_design(building, theta_max=HP_SUPPLY_ADVISED, price=HP_ELECTRICITY
     unknown = set(costs or {}) - set(COSTS)
     if unknown or any(not float(v) >= 0 for v in (costs or {}).values()):
         raise ValueError("Kosten dürfen nicht negativ sein." if not unknown else f"Unbekannte Kosten: {', '.join(sorted(unknown))}.")
-    s = search(building, float(theta_max), float(price), int(years), power, costs, climate,
-               HP_HEAD if head is None else head*RHO_WATER*G, None if flow_min is None else flow_min/1000, float(theta_hp), unit or None,
-               household_price)
-    hl = heat_load(building)
+    lift, flow = HP_HEAD if head is None else head*RHO_WATER*G, None if flow_min is None else flow_min/1000
+    keys = dict(theta_max=float(theta_max), price=float(price), years=int(years), power=power, costs=costs, climate=climate, head=lift,
+                flow_min=flow, theta_hp=float(theta_hp), unit=unit or None, household_price=household_price)
+    other = None
+    if topology is None:
+        s = search(building, **keys)
+    else:
+        from .heating_topology import joint_search
+        s, other = joint_search(building, keys, **topology)
+    hl = s.hl
     return {"unit": unit.name if unit else "", "phi_HL": _r(s.phi_HL, 0), "power": _r(s.power), "theta_today": _r(s.theta_today), "room_today": s.room_today,
             "theta_max": _r(s.theta_max), "theta_hp": _r(float(theta_hp)), "limit": {"theta": s.limit[0], "room": s.limit[1]}, "years": int(years), "price": float(price), "spf_min": KFW458_SPF_MIN,
             "costs": {**COSTS, **(costs or {})}, "levels": {k: _r(v) for k, v in floor_levels(building).items()},
             "cold_rooms": [{"room": r.name, "phi": _r(r.phi_HL, 0)} for r in hl.rooms if r.name in rooms_without_emitter(building)],
-            "designs": [_as_dict(d, s, hl, costs) for d in _thin(s.designs, most)]}
+            "topology": other, "designs": [_as_dict(d, s, hl, costs, device) for d in _thin(s.designs, most)]}
 
 
 def apply_design(data, change):
