@@ -172,11 +172,12 @@ table.var input[type=number]{width:5.2em;min-height:36px;padding:2px 6px;text-al
 .hl-line b{font-variant-numeric:tabular-nums}
 .plans polygon[data-room]{cursor:pointer}
 .v3-stage{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
-#v3-gl{display:block;width:100%;height:clamp(320px,56vw,560px);touch-action:pan-y;cursor:grab}
+#v3-gl{display:block;width:100%;height:clamp(290px,34vw,430px);touch-action:pan-y;cursor:grab}
 #v3-gl:active{cursor:grabbing}
 #v3-gl:focus-visible{outline-offset:-3px}
 #v3-labels{position:absolute;inset:0;pointer-events:none;font-size:12px;line-height:1.2;color:#1d1a17}
 #v3-labels span{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
+.pipes #v3-labels{color:var(--ink)}.pipes #v3-labels span{text-shadow:0 0 3px var(--panel),0 0 3px var(--panel),0 0 5px var(--panel)}
 .v3-stage .v3-n{position:absolute;left:8px;top:8px;width:48px;pointer-events:none}
 .v3-zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
 .v3-zoom button{width:44px;padding:0;font-size:20px}
@@ -184,7 +185,13 @@ table.var input[type=number]{width:5.2em;min-height:36px;padding:2px 6px;text-al
 .v3-ctl{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin:12px 0 0}
 .v3-ctl>label:first-child{font-weight:600;font-size:15px;flex:1 1 220px}
 .v3-ctl input[type=range]{width:100%;height:28px;accent-color:var(--brick)}
-#v3-body>[hidden]{display:none}
+#v3-body [hidden]{display:none}
+/* the 3D view stands beside the choice of the house, on a phone below the card and above the list */
+.mit-3d{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 28px;align-items:start}
+@media(min-width:1000px){.v3-platz{position:sticky;top:calc(var(--kopf,48px) + 12px)}}
+@media(max-width:999px){.mit-3d{grid-template-columns:minmax(0,1fr)}.v3-platz{margin:0 0 16px}[data-ort=haeuser] .v3-platz{order:-1;position:sticky;top:var(--kopf);z-index:12;background:var(--panel);padding:8px 0;border-bottom:1px solid var(--line)}
+/* above the list only the picture stays, and it makes room for the form of a new house */
+[data-ort=haeuser] .mit-3d:has(#quick-box[open]) .v3-platz{position:static}[data-ort=haeuser] #v3-body>:not(#v3-mode,.v3-stage){display:none}[data-ort=haeuser] #v3-mode{margin-bottom:8px}[data-ort=haeuser] #v3-mode button{padding:6px 8px;font-size:15px;min-height:40px}[data-ort=haeuser] #v3-gl{height:clamp(190px,30vh,270px)}#eingaben .mit-3d>div:first-child{display:contents}#eingaben .karte{order:-2}#eingaben .v3-platz{order:-1}}
 textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
 /* editor.js: coloured text behind the textarea, same metrics in both */
 .ed{position:relative;background:var(--bg);border-radius:8px}
@@ -404,6 +411,7 @@ body.druck{background:#fff}
 <main id="main" tabindex="-1">
 <section class="band" id="eingaben" data-seite="haus"><div class="wrap">
   <h2>Ihr Haus</h2>
+  <div class="mit-3d"><div>
   <div class="karte"><h3 id="hk-name"></h3><p id="hk-was"></p><p id="hk-stand" role="status"></p>
     <div class="ws-btns" style="margin-bottom:0"><a class="knopf" href="#haeuser">Haus wechseln oder anlegen</a><button type="button" id="hk-sichern">Als Datei sichern</button><button type="button" id="hk-kopie">Kopieren und anpassen</button></div></div>
   <div class="guide" id="weiter-haus" role="status" tabindex="-1" hidden></div>
@@ -422,6 +430,7 @@ body.druck{background:#fff}
   <label class="chk"><input type="checkbox" id="p-eins"> Ein Strompreis für Haushalt und Wärmepumpe</label>
   <p class="note" style="margin:4px 0 0">Mit dem Haushaltsstrom laufen auch die Heizungspumpe und die Zirkulationspumpe.</p>
   </div></details>
+  </div><div class="v3-platz" data-v3="haus"><div id="v3-box"><div id="v3-body"></div></div></div></div>
 </div></section>
 
 <section class="band" id="regler" data-seite="haus umbauen" style="padding-top:20px"><div class="wrap top">
@@ -572,7 +581,7 @@ body.druck{background:#fff}
   </div></details>
   <div class="plans" id="plans"></div>
   <div class="scale"><span id="scale-lo"></span><i></i><span id="scale-hi"></span></div>
-  <details class="hl" id="v3-box"><summary>Das Haus in 3D <span>· drehbar, nach Heizlast, U-Wert oder Temperatur gefärbt</span></summary><div class="hl-body" id="v3-body"></div></details>
+  <p class="weiter"><a class="knopf" href="#v3-box">Das Haus in 3D</a></p>
   </div></section>
 <section class="band" id="bauteile" data-seite="bauteile"><div class="wrap">
   <h2>Bauteile und Materialien</h2>
@@ -660,6 +669,7 @@ body.druck{background:#fff}
 
 <section class="band" id="haeuser" data-seite="haeuser"><div class="wrap">
   <h2>Häuser</h2>
+  <div class="mit-3d"><div>
   <p id="eigen-hint" role="status"></p>
   <p class="py-status" aria-live="polite"></p>
   <h3>Meine Häuser</h3>
@@ -673,6 +683,7 @@ body.druck{background:#fff}
   <h3>Beispielhäuser</h3>
   <p class="note">Zum Ausprobieren. Sie bleiben, wie sie sind, eine Kopie gehört Ihnen.</p>
   <ul class="haeuser" id="haeuser-beispiele"></ul>
+  </div><div class="v3-platz" data-v3="haeuser"></div></div>
   <p class="note">Eigene Häuser speichert dieser Browser von selbst, nur auf diesem Gerät. Als Datei gesichert, lassen sie sich auf einem anderen Gerät öffnen. Regler, Varianten und die Angaben in den Formularen stehen nicht in der Datei. <a href="hilfe.html#speichern" data-hilfe="speichern">Mehr dazu</a></p>
 </div></section>
 
@@ -801,6 +812,12 @@ function validModel(m) {
     && Array.isArray(m.faces) && m.faces.length > 0
     && m.faces.every(f => f && num(f.level) && Array.isArray(f.p) && f.p.length > 2 && f.p.every(pt));
 }
+function validPipes(z) {
+  const num = x => typeof x === "number" && isFinite(x), pt = n => p => Array.isArray(p) && p.length === n && p.every(num);
+  return !!z && !!z.generator && pt(3)(z.generator.p) && pt(3)(z.generator.size) && num(z.generator.level)
+    && Array.isArray(z.emitters) && z.emitters.every(e => e && [e.theta_v, e.theta_r, e.phi, e.flow].every(num) && (e.box == null || Array.isArray(e.box) && e.box.length === 8 && e.box.every(pt(3))))
+    && Array.isArray(z.strands) && z.strands.every(q => q && typeof q === "object") && Array.isArray(z.pipes) && z.pipes.every(q => q && z.strands[q.strand] && pt(2)(q.theta) && Array.isArray(q.p) && q.p.length > 0 && q.p.every(pt(4)));
+}
 const num1 = x => typeof x === "number" && isFinite(x) ? x : null;
 function addHouse(h) {
   const label = String(h.label || "Eigenes Haus").slice(0, 60);
@@ -813,6 +830,7 @@ function addHouse(h) {
             years: h.years && typeof h.years === "object" && Object.values(h.years).every(y => y && Array.isArray(y.heat_day) && y.overheating) ? h.years : null,
             floors: Array.isArray(h.floors) ? h.floors : null,
             model3d: validModel(h.model3d) ? h.model3d : null,
+            heating3d: validPipes(h.heating3d) ? h.heating3d : null,
             constructions: Array.isArray(h.constructions) ? h.constructions : null,
             heating: validHeating(h.heating) ? h.heating : null,
             heatload: h.heatload && Array.isArray(h.heatload.rooms) ? h.heatload : null,

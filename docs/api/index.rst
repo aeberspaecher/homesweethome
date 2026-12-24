@@ -53,6 +53,7 @@ Gebäude
    homesweethome.embodied
    homesweethome.hauslabor
    homesweethome.model3d
+   homesweethome.heating3d
    homesweethome.browser
    homesweethome.simulation
    homesweethome.identification
