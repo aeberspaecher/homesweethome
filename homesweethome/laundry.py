@@ -33,7 +33,7 @@ what condenses there stays as a film and evaporates again.
 
 **Airing.** Air flow through an open window on one side of the room after EN 15242:
 
-    q = A_open/2 sqrt(0.01 + 0.001 v^2 + 0.0035 H |theta_a - theta_e|)   in m^3/s.
+    q = A_open/2 sqrt(0.01 + 0.001 v^2 + 0.0035 H abs(theta_a - theta_e))   in m^3/s.
 
 Left out: air from other rooms (the door is shut), sun, the colder edge of the pane, the
 fan of the dehumidifier blowing on the laundry (it would dry faster), and the water that stays in
