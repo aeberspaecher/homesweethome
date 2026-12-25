@@ -91,6 +91,7 @@ Anlagentechnik
    homesweethome.indoor_air
    homesweethome.ventilation
    homesweethome.cellar
+   homesweethome.laundry
    homesweethome.pv
    homesweethome.dhw
    homesweethome.hvac.examples

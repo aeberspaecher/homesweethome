@@ -43,11 +43,12 @@
     },
     {
      "title": "Feuchte",
-     "intro": "Feuchte Luft, Dampfdiffusion, das Glaser-Verfahren nach DIN 4108-3 und die hygrothermische Simulation nach DIN EN 15026. Schimmel im Haus: Ursachen finden mit Temperaturfaktor, Lüftung und Möbelstellung.",
+     "intro": "Feuchte Luft, Dampfdiffusion, das Glaser-Verfahren nach DIN 4108-3 und die hygrothermische Simulation nach DIN EN 15026. Schimmel im Haus: Ursachen finden mit Temperaturfaktor, Lüftung und Möbelstellung. Wäsche im Zimmer trocknen: zu, gelüftet oder mit Luftentfeuchter.",
      "notebooks": [
       "110_tauwasser_glaser",
       "111_feuchte_ueber_die_jahre",
-      "112_schimmel_ursachen_finden"
+      "112_schimmel_ursachen_finden",
+      "113_waesche_trocknen"
      ]
     },
     {

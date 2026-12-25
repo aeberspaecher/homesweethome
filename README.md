@@ -62,6 +62,7 @@ print(glaser(wand).summary())
 | 110 | [Tauwasser und Glaser-Verfahren](notebooks/110_tauwasser_glaser.ipynb) |
 | 111 | [Feuchte über die Jahre](notebooks/111_feuchte_ueber_die_jahre.ipynb) |
 | 112 | [Schimmel: Ursachen finden](notebooks/112_schimmel_ursachen_finden.ipynb) |
+| 113 | [Wäsche trocknen im Zimmer](notebooks/113_waesche_trocknen.ipynb) |
 | 120 | [Speichern und Dämpfen](notebooks/120_speichern_und_daempfen.ipynb) |
 | 121 | [Vom Schichtaufbau zum RC-Glied](notebooks/121_schichtaufbau_zum_rc_glied.ipynb) |
 | 130 | [Fenster](notebooks/130_fenster.ipynb) |
