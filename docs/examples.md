@@ -52,11 +52,12 @@ U-Wert nach DIN EN ISO 6946, inhomogene Schichten, Temperaturfaktor, U-Wert mess
 
 ### Feuchte
 
-Feuchte Luft, Dampfdiffusion, das Glaser-Verfahren nach DIN 4108-3 und die hygrothermische Simulation nach DIN EN 15026. Schimmel im Haus: Ursachen finden mit Temperaturfaktor, Lüftung und Möbelstellung.
+Feuchte Luft, Dampfdiffusion, das Glaser-Verfahren nach DIN 4108-3 und die hygrothermische Simulation nach DIN EN 15026. Schimmel im Haus: Ursachen finden mit Temperaturfaktor, Lüftung und Möbelstellung. Wäsche im Zimmer trocknen: zu, gelüftet oder mit Luftentfeuchter.
 
 - {doc}`110 Tauwasser und Glaser-Verfahren <notebooks/110_tauwasser_glaser>`
 - {doc}`111 Feuchte über die Jahre <notebooks/111_feuchte_ueber_die_jahre>`
 - {doc}`112 Schimmel: Ursachen finden <notebooks/112_schimmel_ursachen_finden>`
+- {doc}`113 Wäsche trocknen im Zimmer <notebooks/113_waesche_trocknen>`
 
 ### Instationäre Wärmeleitung
 
@@ -80,6 +81,7 @@ notebooks/101_u_wert_messen
 notebooks/110_tauwasser_glaser
 notebooks/111_feuchte_ueber_die_jahre
 notebooks/112_schimmel_ursachen_finden
+notebooks/113_waesche_trocknen
 notebooks/120_speichern_und_daempfen
 notebooks/121_schichtaufbau_zum_rc_glied
 notebooks/130_fenster

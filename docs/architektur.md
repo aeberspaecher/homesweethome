@@ -165,6 +165,7 @@ homesweethome/
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv
 ├── comfort_map.py     Behaglichkeit je Raum und Stunde: Oberflächen, Feuchtebilanz, PMV mit passender Kleidung
 ├── cellar.py          Keller lüften: Taupunktvergleich, Kellerjahr mit speichernden Wänden
+├── laundry.py         Wäsche trocknen im Zimmer: Verdunstung, Lüften, Luftentfeuchter, Feuchtepuffer, kalte Stellen
 ├── indoor_air.py      Raumluft: Formaldehyd umrechnen, Asbest-Freimessung
 ├── ventilation.py     Lüftung: DIN 1946-6, Feuchte, CO₂, WRG, Ventilatorstrom        
 ├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551)
