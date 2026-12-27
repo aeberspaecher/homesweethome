@@ -99,6 +99,13 @@ DIN 68800-2. `reverse_diffusion` rechnet dieselbe Bilanz für einen heißen Tag 
 (`constants.REVERSE_DIFFUSION_CLIMATE`) ist eine Annahme, keine Norm. `hauslabor.moisture_checks` gibt alles an die Aufbau-Werkstatt und
 die Hinweise weiter. Gezeigt wird es in Notebook 110 (Tauwasser und Glaser-Verfahren).
 
+**Außen dichte Dächer.** Liegt über Dämmung und Holz eine dichte Schicht (s_d ab 10 m), ist das Glaser-Verfahren kein
+Nachweis. `tight_roof.tight_roof_check` geht dann die sieben Regeln für Flachdächer durch oder vergleicht Steildächer mit den Grenzen für Richtung und
+Neigung; unbekannte Angaben bleiben offen. Die Aufbau-Werkstatt fragt sie ab. Beispiele stehen in Notebook 620 (Dach sanieren).
+
+**Alte Wände.** `old_walls.timber_frame_check` prüft Innendämmung an Sichtfachwerk nach den WTA-Grenzen, `old_walls.fill_cavity` füllt die
+Luftschicht einer zweischaligen Wand. Beides rechnet Notebook 622 (Fachwerk und Kerndämmung).
+
 ## 3. Vom Raum-Graphen zum Rechenmodell
 
 Räume, Außenluft, Erdreich und unbeheizte Räume sind **Knoten**, Bauteile
@@ -133,6 +140,8 @@ homesweethome/
 ├── assembly.py         Schichtaufbau, U-Wert (ISO 6946, inhomogene Schichten)      
 ├── measurement.py     U-Wert messen (ISO 9869-1, Thermometer-Methode), Logger-CSV lesen
 ├── glaser.py           Glaser (DIN 4108-3:2018/2001), Holzfeuchte, Trocknungsdauer und -reserve, Umkehrdiffusion
+├── tight_roof.py       Holzdächer, die außen dicht sind: Regeln für Flach- und Steildach
+├── old_walls.py        Sichtfachwerk von innen dämmen, Hohlraum im zweischaligen Mauerwerk füllen
 ├── hygrothermal.py     Wärme und Feuchte instationär (Künzel, DIN EN 15026), Innenklima Anhang C
 ├── interior_insulation.py Innendämmung über Jahre: Wand heute, gedämmt, gedämmt ohne Schlagregen; Bewertung 80/95 %
 ├── plotting.py         Schnittbild, Temperatur, Glaser, Feuchte, report(), R- und s_d-Anteile,

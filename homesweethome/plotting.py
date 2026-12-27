@@ -81,6 +81,7 @@ MATERIAL_COLOURS = {
     # boards
     "gipskarton": "#ECECEC", "gipsfaser": "#D9CFC3", "lehmbauplatte": "#B8916A",
     # insulation: mineral wool yellow, foams pink and violet, natural fibres green
+    "mw_einblas_035": "#EFD98C", "eps_einblas_033": "#CFCBE8",
     "mineralwolle_032": "#F7E37A", "mineralwolle_035": "#F6E58D", "steinwolle_040": "#E8CF5C",
     "eps_032": "#B9B6E3", "eps_035": "#E4E1F7", "eps_040": "#D2CEF0", "eps_t_045": "#C6B5E0",
     "xps_035": "#F3B7CF", "pir_024": "#F7C9A1",

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from homesweethome.browser import analyse, assembly_report, catalogue, heat_pump_file, tool
+from homesweethome.browser import analyse, assembly_report, catalogue, heat_pump_file, tight_roof, tool
 
 DATA = Path(__file__).resolve().parent.parent/"homesweethome"/"data"/"buildings"
 
@@ -83,3 +83,16 @@ def test_heating_schematic_draws_the_balanced_circuits():
     coldest = min(row.theta_r for row in o.balance.rows if row.flow > 0)
     assert r["theta_max"] == 70 and r["theta_min"] == pytest.approx(coldest, abs=1.0)
     assert "error" in json.loads(tool("heating_schematic", json.dumps({"name": "x", "rooms": []})))
+
+
+def test_tight_roof_only_for_roofs_tight_outside():
+    layers = [["gipskarton", 0.0125], ["dampfbremse_var", 0.0002], ["mineralwolle_035", 0.2], ["osb", 0.022]]
+    dense = json.dumps({"heat_flow": "up", "layers": [*layers, ["bitumenbahn", 0.005]]})
+    assert json.loads(assembly_report(dense))["tight_roof"] is True
+    assert json.loads(assembly_report(json.dumps({"heat_flow": "up", "layers": layers})))["tight_roof"] is False
+    # unanswered questions stay open, a covered membrane needs a simulation
+    assert json.loads(tight_roof(dense, '{"pitch": 2}'))["verdict"] == "open"
+    good = {"pitch": 2, "dark": True, "shaded": False, "covered": False, "q50": 1.0, "dry_wood": True}
+    assert json.loads(tight_roof(dense, json.dumps(good)))["verdict"] == "ok"
+    assert json.loads(tight_roof(dense, json.dumps({**good, "covered": True})))["verdict"] == "simulate"
+    assert "error" in json.loads(tight_roof('{"layers": [["gibtsnicht", 0.1]]}'))

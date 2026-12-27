@@ -59,6 +59,15 @@
 - term: Umkehrdiffusion
   text: 'Wasserdampf wandert an heißen Tagen von feuchten Außenschichten nach innen. Hinter einer dichten Folie kann er als Tauwasser ausfallen; eine feuchtevariable Dampfbremse lässt ihn in den Raum.'
   notebook: 110
+- term: Außen dichtes Dach
+  text: 'Holzdach mit Bitumen, Folie oder Blech außen. Es trocknet nur nach innen, getrieben von der Sonne. Sieben Regeln entscheiden, ob es ohne Feuchtesimulation geht.'
+  notebook: 620
+- term: Kerndämmung
+  text: 'Dämmung im Hohlraum zwischen den beiden Schalen einer zweischaligen Wand. Nachträglich wird wasserabweisendes Material durch kleine Bohrungen eingeblasen.'
+  notebook: 622
+- term: Sichtfachwerk
+  text: 'Fachwerk, dessen Holz außen offen liegt. Es verträgt höchstens 150 l/m² Schlagregen im Jahr und nur eine dünne Innendämmung.'
+  notebook: 622
 - term: Holzfeuchte
   symbol: 'u'
   unit: '%'

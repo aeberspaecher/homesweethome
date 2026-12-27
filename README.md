@@ -100,6 +100,7 @@ print(glaser(wand).summary())
 | 611 | [Graue Energie](notebooks/611_graue_energie.ipynb) |
 | 620 | [Dach sanieren](notebooks/620_dach_sanieren.ipynb) |
 | 621 | [Keller und Sockel](notebooks/621_keller_und_sockel.ipynb) |
+| 622 | [Fachwerk und Kerndämmung](notebooks/622_fachwerk_kerndaemmung.ipynb) |
 <!-- toc:end -->
 
 ## Tests

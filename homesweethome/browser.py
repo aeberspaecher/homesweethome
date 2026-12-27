@@ -49,6 +49,7 @@ from functools import lru_cache
 from .building import construction, from_dict
 from .file_check import unknown_to_hauslabor
 from .hauslabor import house_data, moisture_checks
+from .tight_roof import tight_layer, tight_roof_check
 
 #: Format tag of the JSON that `analyse` returns (the same as `save_house`).
 FORMAT = "homesweethome-hauslabor-1"
@@ -140,7 +141,8 @@ def assembly_report(spec, kind=None, theta_i=20.0, theta_e=-5.0):
         sd), profile (x, theta of the section with the largest area share),
         moisture (`hauslabor.moisture_checks`) and dynamic
         (`thermal_response.component_day` with 15 to 65 degC on the outside of a roof, 15 to 45 degC
-        otherwise; None for floors and components on the ground). For windows U_w, U_g,
+        otherwise; None for floors and components on the ground), and for roofs tight_roof (bool: tight
+        outside of insulation and wood, see `tight_roof`). For windows U_w, U_g,
         U_f, g and the window area. On a bad spec, JSON with "error".
     """
     try:
@@ -181,11 +183,35 @@ def assembly_report(spec, kind=None, theta_i=20.0, theta_e=-5.0):
         moisture=moisture_checks(a, kind, detail=True),
         dynamic=None,
     )
+    if a.heat_flow == "up" and a.outside in ("air", "ventilated"):
+        out["tight_roof"] = tight_layer(a) is not None
     if a.heat_flow != "down" and a.outside != "ground":
         from .thermal_response import component_day
         hot_roof = a.heat_flow == "up" and a.outside != "unheated"
         out["dynamic"] = component_day(a, outside=(15.0, 65.0 if hot_roof else 45.0))
     return json.dumps(_clean(out), ensure_ascii=False)
+
+
+def tight_roof(spec, params="{}"):
+    """The rules for a timber roof with a tight outer side (`tight_roof.tight_roof_check`).
+
+    Parameters
+    ----------
+    spec : str
+        JSON of a construction, as in `assembly_report`.
+    params : str
+        JSON of the keyword arguments of `tight_roof_check`; null for unknown answers.
+
+    Returns
+    -------
+    str
+        JSON of its result (null if the roof is not tight outside), or with "error".
+    """
+    try:
+        a = construction("Dach", json.loads(spec)).assembly
+        return json.dumps(_clean(tight_roof_check(a, **json.loads(params))), ensure_ascii=False)
+    except (KeyError, ValueError, TypeError, AttributeError) as err:
+        return json.dumps({"error": str(err)}, ensure_ascii=False)
 
 
 def quick_house(params):

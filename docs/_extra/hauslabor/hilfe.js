@@ -9,7 +9,7 @@ const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">No
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 304: "304_stadthaus_1905", 305: "305_fertighaus_1975", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
   401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 403: "403_nachtabsenkung", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 415: "415_speicher_und_takten", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
-  600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 621: "621_keller_und_sockel"};
+  600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 620: "620_dach_sanieren", 621: "621_keller_und_sockel", 622: "622_fachwerk_kerndaemmung"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
 
@@ -399,7 +399,7 @@ const TOPICS = [
   <li><b>Schema:</b> Wasser je Heizkörper und Ventilwert k<sub>v</sub>, gerechnet für das Haus heute.</li></ul>
   <p>Die Tabelle fehlt, solange das Haus keine Heizkörper hat. „Hydraulischen Abgleich rechnen“ führt zum Werkzeug mit Volumenströmen, Ventilen und Pumpe. ${L("heizkoerper", "So tragen Sie welche ein")}.</p>`},
 // ---- own input ------------------------------------------------------------------------------------------------
-{id: "werkstatt", g: "selbst", t: "Aufbau-Werkstatt", at: "werkstatt", k: "schicht tauwasser schimmel feuchte dampfbremse glaser u-wert dämmung lattung ziegel phasenverschiebung sd-wert holzfeuchte trocknungsreserve trocknungsdauer umkehrdiffusion sommer", b: `
+{id: "werkstatt", g: "selbst", t: "Aufbau-Werkstatt", at: "werkstatt", k: "schicht tauwasser schimmel feuchte dampfbremse glaser u-wert dämmung lattung ziegel phasenverschiebung sd-wert holzfeuchte trocknungsreserve trocknungsdauer umkehrdiffusion sommer flachdach blechdach bitumen kerndämmung einblasdämmung zweischalig", b: `
   <p>Zu finden unter „Haus“, unter „Umbauen“ und bei den Fragen zur Feuchte. Hier bauen Sie eine Wand oder ein Dach um und sehen sofort U-Wert, Tauwasser, Schimmelgefahr und Hitzeschutz.</p>
   <ol><li>Bauteil wählen. „Lage des Bauteils“ stimmt meist schon.</li>
   <li>Eine Vorlage antippen, etwa „16 cm außen“ oder „Mineralwolle innen“. Sie beginnt beim heutigen Aufbau. „Bestand“ holt ihn zurück. Die Vorlagen mit Gipskarton auf Lattung setzen eine Bekleidung vor den gezeigten Aufbau.</li>
@@ -409,7 +409,9 @@ const TOPICS = [
   <p><b>Lesen:</b> Das Bild zeigt den Schnitt mit dem Temperaturverlauf an einem kalten Tag. Tropfen stehen dort, wo Tauwasser ausfällt. Darunter steht, wie viel es ist und ob es im Sommer wieder trocknet. „Genauer“ zeigt Dampfdruck und Hitzeschutz.</p>
   <ul><li><b>Holz:</b> Das Tauwasser darf Holz nur um 5 % seiner Masse feuchter machen, OSB und andere Platten um 3 %.</li>
   <li><b>Trocknungsreserve</b> (nur bei Holz im Bauteil): So viel Wasser kann im Sommer zusätzlich trocknen, etwa aus einer undichten Stelle. Nötig sind 250 g/m² im Dach und 100 g/m² in Wänden und Decken.</li>
-  <li><b>Umkehrdiffusion:</b> An heißen Tagen wandert Wasserdampf von außen nach innen. Eine dichte Folie hält ihn auf, dahinter kann es nass werden. Eine feuchtevariable Dampfbremse lässt ihn durch.</li></ul>
+  <li><b>Umkehrdiffusion:</b> An heißen Tagen wandert Wasserdampf von außen nach innen. Eine dichte Folie hält ihn auf, dahinter kann es nass werden. Eine feuchtevariable Dampfbremse lässt ihn durch.</li>
+  <li><b>Außen dichtes Dach:</b> Bei Holzdächern unter Bitumen, Folie oder Blech erscheint unter „Genauer“ eine Liste mit Regeln. Sind alle erfüllt, braucht das Dach keine Feuchtesimulation. Dazu ${NB(620, "Dach sanieren")}.</li>
+  <li><b>„Hohlraum füllen“</b> erscheint bei zweischaligen Wänden mit Luftschicht und bläst Dämmung hinein. Dazu ${NB(622, "Fachwerk und Kerndämmung")}.</li></ul>
   <p class="h-tip">Fahrplan und Fragen kennen den neuen Aufbau nicht. Dafür muss er in die ${L("editor", "Gebäudedatei")}. Zum Tauwasser: ${NB(110, "Tauwasser und Glaser-Verfahren")}.</p>`},
 {id: "editor", g: "selbst", t: "Gebäudedatei bearbeiten", at: "editor", k: "yaml json format räume text herunterladen", b: `
   <p>Die Gebäudedatei beschreibt das ganze Haus als Text: Standort, Aufbauten, Räume mit Flächen, Heizung.</p>

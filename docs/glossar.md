@@ -7,6 +7,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 **Abminderungsfaktor Sonnenschutz** ($F_c$)
 : Faktor auf den g-Wert für Verschattung. Außenliegende Rollläden 0,3, innenliegende Jalousien 0,75. Notebook 130 (Fenster).
 
+**Außen dichtes Dach**
+: Holzdach mit Bitumen, Folie oder Blech außen. Es trocknet nur nach innen, getrieben von der Sonne. Sieben Regeln entscheiden, ob es ohne Feuchtesimulation geht. Notebook 620 (Dach sanieren).
+
 **Autarkiegrad**, in %
 : Teil des Strombedarfs, der vom eigenen Dach kommt. Mit Wärmepumpe meist deutlich unter 50 %, weil sie im Winter den meisten Strom braucht. Notebook 411 (Wärmepumpe und PV).
 
@@ -76,6 +79,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 **Kapitalwert**, in €
 : Summe aller abgezinsten Ein- und Auszahlungen einer Maßnahme über die Nutzungsdauer. Positiv heißt wirtschaftlich. Notebook 610 (Wirtschaftlichkeit und Förderung).
 
+**Kerndämmung**
+: Dämmung im Hohlraum zwischen den beiden Schalen einer zweischaligen Wand. Nachträglich wird wasserabweisendes Material durch kleine Bohrungen eingeblasen. Notebook 622 (Fachwerk und Kerndämmung).
+
 **Kniestock**
 : Niedrige Wand im Dachgeschoss zwischen Decke und Dachschräge, auch Drempel. Sie gehört zur Außenhülle und ist in Altbauten oft dünner als die Wände darunter. Notebook 302 (Altbau mit ausgebautem Dach).
 
@@ -126,6 +132,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 
 **Sanierungsfahrplan (iSFP)**
 : Individueller Sanierungsfahrplan eines Energieberaters, der die Maßnahmen in eine Reihenfolge bringt. Er erhöht Förderquote und Förderhöchstbetrag. Notebook 600 (Sanierungsfahrplan).
+
+**Sichtfachwerk**
+: Fachwerk, dessen Holz außen offen liegt. Es verträgt höchstens 150 l/m² Schlagregen im Jahr und nur eine dünne Innendämmung. Notebook 622 (Fachwerk und Kerndämmung).
 
 **Taupunkt** ($\theta_s$), in °C
 : Temperatur, bei der Luft mit gegebenem Wasserdampfgehalt gesättigt ist. Kühlere Oberflächen werden nass. Notebook 110 (Tauwasser und Glaser-Verfahren).

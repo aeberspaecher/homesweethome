@@ -64,6 +64,8 @@ stattdessen ein fester s<sub>d</sub>-Wert, egal wie dick sie sind.
 | `strohballen` | Strohballen (Halme quer zum Wärmestrom) | 0,052 | 100 | 2 |
 | `vip_008` | Vakuumdämmpaneel (VIP; Bemessungswert 0.008) | 0,008 | 200 | dampfdicht |
 | `aerogel_matte` | Aerogel-Dämmmatte WLS 016 | 0,016 | 150 | 5 |
+| `mw_einblas_035` | Mineralwolle-Flocken wasserabweisend (Kerndämmung) WLS 035 | 0,035 | 60 | 1 |
+| `eps_einblas_033` | EPS-Granulat (Kerndämmung) WLS 033 | 0,033 | 18 | 5 |
 
 ## Estrich und Beton
 

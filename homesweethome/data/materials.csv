@@ -110,3 +110,6 @@ epdm,EPDM-Dachbahn,Bahnen und Folien,0.25,1150,1000,6000,6000,,DIN EN ISO 10456:
 alu_dampfsperre,Bitumen-Dampfsperre mit Alu-Einlage (sd 1500 m),Bahnen und Folien,0.17,1100,1000,,,1500,Herstellerangaben marktüblicher Produkte (typ.)
 zink,Titanzinkblech,Metalle und Glas,110,7200,380,,,,DIN EN ISO 10456:2010-05 Tab. 3 Zink (typ.)
 kupfer,Kupferblech,Metalle und Glas,380,8900,380,,,,DIN EN ISO 10456:2010-05 Tab. 3 Kupfer (typ.)
+# Einblasdämmung für zweischaliges Mauerwerk: wasserabweisend (hydrophobiert), anders als Zellulose.
+mw_einblas_035,Mineralwolle-Flocken wasserabweisend (Kerndämmung) WLS 035,Dämmstoffe,0.035,60,1030,1,1,,Herstellerangaben marktüblicher Produkte (abZ; typ.)
+eps_einblas_033,EPS-Granulat (Kerndämmung) WLS 033,Dämmstoffe,0.033,18,1500,5,5,,Herstellerangaben marktüblicher Produkte (abZ; typ.)

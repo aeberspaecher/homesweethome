@@ -253,10 +253,11 @@ Ohnehin-Kosten, Annuität, Kosten der eingesparten Kilowattstunde, Kapitalwert, 
 
 ### Bauteile sanieren
 
-Dach und Keller des Siedlungshauses Schritt für Schritt: Aufbauten, Feuchte, Wärmebrücken am Sockel, Ersparnis und Kosten.
+Dach und Keller des Siedlungshauses Schritt für Schritt: Aufbauten, Feuchte, Wärmebrücken am Sockel, Ersparnis und Kosten. Dächer, die außen dicht sind. Sichtfachwerk von innen dämmen und zweischaliges Mauerwerk füllen.
 
 - {doc}`620 Dach sanieren <notebooks/620_dach_sanieren>`
 - {doc}`621 Keller und Sockel <notebooks/621_keller_und_sockel>`
+- {doc}`622 Fachwerk und Kerndämmung <notebooks/622_fachwerk_kerndaemmung>`
 
 ```{toctree}
 :hidden:
@@ -268,4 +269,5 @@ notebooks/610_wirtschaftlichkeit_foerderung
 notebooks/611_graue_energie
 notebooks/620_dach_sanieren
 notebooks/621_keller_und_sockel
+notebooks/622_fachwerk_kerndaemmung
 ```
