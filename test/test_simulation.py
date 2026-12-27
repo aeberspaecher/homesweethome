@@ -4,7 +4,7 @@ from homesweethome.building import example, from_dict
 from homesweethome.climate import ClimateData, synthetic_year
 from homesweethome.constants import RHO_CP_AIR
 from homesweethome.heatload import heat_load
-from homesweethome.simulation import BuildingModel, _control, simulate, time_constant
+from homesweethome.simulation import BuildingModel, _control, _SteadyControl, simulate, time_constant
 
 
 def constant_climate(theta, days=30):
@@ -94,6 +94,23 @@ def test_control_hits_setpoint_and_signs():
     P = _control(Tf, Gaa, heated, th_h, np.array([False, False]), np.full(2, np.inf),
                  np.array([500.0, np.inf]))
     assert np.isclose(P[0], 500.0) and (Tf + Gaa @ P)[0] < 20.0
+
+
+def test_control_from_the_hour_before_gives_the_same_powers():
+    rng = np.random.default_rng(1)
+    G = np.full((4, 4), 1e-4) + np.diag([1e-3, 2e-3, 1.5e-3, 1e-3])
+    heated, cooled = np.array([True, True, True, False]), np.array([False, True, False, False])
+    th_h, th_c = np.full(4, 20.0), np.where(cooled, 24.0, np.inf)
+    control, reused = _SteadyControl(heated, cooled, th_c), 0
+    Tf = np.full(4, 20.0)
+    for _ in range(400):
+        Tf = 20.0 + 0.9*(Tf - 20.0) + rng.normal(size=4)
+        p_max = np.array([1500.0, np.inf, 800.0, np.inf])
+        before = control.state
+        P = control(Tf, G, "G", th_h, p_max)
+        reused += control.state is before
+        assert np.allclose(0.0 if P is None else P, _control(Tf, G, heated, th_h, cooled, th_c, p_max), atol=1e-6)
+    assert reused > 100
 
 
 def test_summer_measures_reduce_overheating():

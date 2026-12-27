@@ -431,17 +431,21 @@ class Building:
         import copy
         from dataclasses import replace as dc_replace
         new = copy.deepcopy(self)
-        for name, c in (replace or {}).items():
-            if name not in new.constructions:
-                raise KeyError(f"no construction {name!r}; known: {sorted(new.constructions)}")
-            new.constructions[name] = c
-            for r in new.rooms:
+        new.swap_constructions(replace or {})
+        return dc_replace(new, **changes)
+
+    def swap_constructions(self, replace):
+        """Swap constructions of this building in place, {name: Construction}."""
+        for name, c in replace.items():
+            if name not in self.constructions:
+                raise KeyError(f"no construction {name!r}; known: {sorted(self.constructions)}")
+            self.constructions[name] = c
+            for r in self.rooms:
                 for e in r.elements:
                     if e.construction.name == name:
                         e.construction = c
                     elif e.construction.base == name:
                         e.construction = c.oriented(e.construction.assembly.heat_flow)
-        return dc_replace(new, **changes)
 
     def check(self):
         """List of problems: neighbours that are no room, elements to "unheated"

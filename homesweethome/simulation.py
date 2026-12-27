@@ -553,7 +553,7 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
     dt = HOUR
     A = np.diag(m.C/dt) + m.K
     Ainv = np.linalg.inv(A)
-    G0 = Ainv[:, m.ia]
+    G0 = Ainv[:, m.ia]                  # nodes warmed by 1 W to each room
     volume = np.array([r.volume for r in m.rooms])
     dH_night = (RHO_CP_AIR*np.maximum((night_ventilation or 0.0) - m.air_change, 0.0)
                 *volume/HOUR)
@@ -582,54 +582,102 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
 
     n_warm = min(warmup_days*24, nt)
     order = np.r_[np.arange(nt - n_warm, nt), np.arange(nt)]
+    # All matrix products that do not depend on the state are done once: what is left per step
+    # are a few small products, because every call of NumPy is dear in the browser.
+    AC, AF = Ainv*(m.C/dt), (Ainv @ F_base).T
+    control = _SteadyControl(heated, cooled, th_c)
+    unchanged = (0.0,)*nr
+    lossy = {unchanged: (None, G0, G0[m.ia])}        # changed conductances per room -> terms of the Woodbury identity
+    in_night, in_shut = (in_night & bool(night_ventilation)).tolist(), in_shut.tolist()
+    none = np.zeros(nr)
     T = None
-    out_air = np.zeros((nt, nr))
-    out_mass = np.zeros((nt, nr))
-    out_heat = np.zeros((nt, nr))
-    out_cool = np.zeros((nt, nr))
+    states, power = np.zeros((nt, m.n)), np.zeros((nt, nr))
     out_night = np.zeros((nt, nr), dtype=bool)
-    states = np.zeros((nt, m.n)) if store_states else None
-    for step, k in enumerate(order):
+    for step, k in enumerate(order.tolist()):
         if T is None and theta0 is not None:
             T = np.full(m.n, float(theta0))
         elif T is None:
             T = np.linalg.solve(m.K, F_base[:, k])
             T[m.ia] = np.clip(T[m.ia], np.where(heated, th_h_k[k], -np.inf), th_c)
-        rhs = m.C/dt*T + F_base[:, k]
-        T_free = Ainv @ rhs
-        G = G0
-        night = np.zeros(nr, dtype=bool)
-        if night_ventilation and in_night[k]:
+        T_free = AC.dot(T) + AF[k]
+        dG = none
+        if in_night[k]:
             # per room: window open while the room is warm and the air outside cooler
-            night = (T[m.ia] > night_threshold) & (T[m.ia] > th_e[k]) & (dH_night > 0)
-        dG = np.where(night, dH_night, 0.0)
+            air = T[m.ia]
+            night = (air > night_threshold) & (air > th_e[k]) & (dH_night > 0)
+            dG = np.where(night, dH_night, 0.0)
+            if step >= n_warm:
+                out_night[k] = night
         if in_shut[k]:
-            shut = ~night & (th_e[k] < T[m.ia])
+            shut = (dG == 0.0) & (th_e[k] < T[m.ia])
             dG = dG + np.where(shut, dG_shut, 0.0)
-        if np.any(dG != 0.0):
+        key = tuple(dG.tolist()) if dG is not none else unchanged
+        if key not in lossy:
+            if len(lossy) > 500:                         # many rooms, each with windows of its own
+                lossy = {unchanged: lossy[unchanged]}
+                control.known.clear()
             # extra (or, for shutters, removed) conductances D from the air nodes N
             # to the outside air, by the Woodbury identity:
             # (A + E_N D E_N^T)^-1 = A^-1 - G_N (D^-1 + G_NN)^-1 G_N^T
             N = np.flatnonzero(dG != 0.0)
-            D = dG[N]
-            GN = G0[:, N]
-            y = T_free + GN @ (D*th_e[k])
-            M = np.diag(1.0/D) + GN[m.ia[N]]
-            T_free = y - GN @ np.linalg.solve(M, y[m.ia[N]])
-            G = G0 - GN @ np.linalg.solve(M, G0[m.ia[N]])
-        Gaa = G[m.ia]
-        P = _control(T_free[m.ia], Gaa, heated, th_h_k[k], cooled, th_c, p_max[k] if p_series else p_max)
-        T = T_free + G @ P if np.any(P) else T_free
+            D, at, GN = dG[N], m.ia[N], G0[:, N]
+            X = GN @ np.linalg.inv(np.diag(1.0/D) + GN[at])
+            G = G0 - X @ G0[at]
+            lossy[key] = (GN @ D, at, X), G, G[m.ia]
+        change, G, Gaa = lossy[key]
+        if change is not None:
+            gain, at, X = change
+            y = T_free + gain*th_e[k]
+            T_free = y - X @ y[at]
+        P = control(T_free[m.ia], Gaa, key, th_h_k[k], p_max[k] if p_series else p_max)
+        T = T_free if P is None else T_free + G.dot(P)
         if step >= n_warm:
-            out_air[k] = T[m.ia]
-            out_mass[k] = T[m.im]
-            out_heat[k] = np.clip(P, 0, None)
-            out_cool[k] = np.clip(P, None, 0)
-            out_night[k] = night
-            if store_states:
-                states[k] = T
-    return SimulationResult(m, hour, th_e, out_air, out_mass, out_heat, out_cool, q_sol, q_int,
-                            out_night, states)
+            states[k] = T
+            if P is not None:
+                power[k] = P
+    return SimulationResult(m, hour, th_e, states[:, m.ia], states[:, m.im], np.clip(power, 0, None),
+                            np.clip(power, None, 0), q_sol, q_int, out_night, states if store_states else None)
+
+
+class _SteadyControl:
+    """`_control` that first tries the state of the hour before.
+
+    From hour to hour mostly the same rooms are held at their set point and the same rooms get their
+    largest power. The powers then come from one product with a stored inverse matrix. They are right,
+    and the only solution, if none has the wrong sign or exceeds the largest one, all other rooms stay
+    within their band and no room at its largest power gets too warm. If not, `_control` searches anew.
+    """
+
+    def __init__(self, heated, cooled, th_c):
+        self.heated, self.cooled, self.th_c = heated, cooled, th_c
+        self.none = np.zeros(len(heated))
+        self.state = self.none                          # 1 heated, -1 cooled, 2 at the largest power, 0 left alone
+        self.known = {}
+
+    def __call__(self, Tf, Gaa, key, th_h, p_max):
+        """Powers in W, None if no room needs any; `key` stands for the matrix Gaa."""
+        lower, state = np.where(self.heated, th_h - 1e-6, -np.inf), self.state
+        if state is self.none:
+            if (Tf >= lower).all() and (Tf <= self.th_c + 1e-6).all():
+                return None
+        else:
+            at = (key, state.tobytes())
+            if at not in self.known:
+                S, R = np.flatnonzero(np.abs(state) == 1), np.zeros_like(Gaa)
+                R[np.ix_(S, S)] = np.linalg.inv(Gaa[np.ix_(S, S)])
+                self.known[at] = R, state == 2, (state == 2).any(), state > 0, state < 0
+            R, full, any_full, warm, cold = self.known[at]
+            given = np.where(full, p_max, 0.0) if any_full else self.none
+            base = Tf + Gaa.dot(given) if any_full else Tf
+            P = R.dot(np.where(warm, th_h, np.where(cold, self.th_c, base)) - base) + given
+            T = Tf + Gaa.dot(P)
+            if ((P*state >= 0).all() and (P <= p_max).all() and (T <= self.th_c + 1e-6).all()
+                    and ((T >= lower) | full).all() and not (any_full and (T[full] > (lower + 2e-6)[full]).any())):
+                return P
+        P = _control(Tf, Gaa, self.heated, th_h, self.cooled, self.th_c, p_max)
+        state = np.where((P > 0) & (P >= p_max), 2.0, np.sign(P))
+        self.state = state if state.any() else self.none
+        return P
 
 
 def simulate_emitters(model, climate, emitters, runs, internal_gains=3.0, radiant_fraction=0.5, warmup_days=14):

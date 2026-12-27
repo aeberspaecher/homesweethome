@@ -347,7 +347,8 @@ def cooling_down(building, radiators=None, climate="mittel", theta_e=-5.0, setba
     x = np.arange(12, 97)
     slope = np.polyfit(x, np.log(np.maximum(Tm[x] - theta_end, 1e-6)), 1)[0]
     idx = np.flatnonzero(heated)
-    cold, warm = idx[np.argmin(T[72, idx])], idx[np.argmax(T[72, idx])]
+    T72 = np.round(T[72, idx], 6)                       # mirrored rooms are equal but for rounding: take the first
+    cold, warm = idx[np.argmin(T72)], idx[np.argmax(T72)]
     n = 24*days + 1
     rd = lambda v: None if v is None else _r(v)
     outage = {"mean": _r(Tm[:n], 2), "coldest": _r(T[:n, cold], 2), "warmest": _r(T[:n, warm], 2),

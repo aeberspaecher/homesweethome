@@ -102,6 +102,14 @@ def test_reduction_converges_with_order():
     assert got.Y_ii == pytest.approx(target.Y_ii, rel=1e-3)
 
 
+def test_reduction_tells_assemblies_apart():
+    wall = lambda d, rho=1800.0: Assembly([Layer(Material("z", "Ziegel", 0.8, rho, 1000.0, 5.0, 10.0), d)])
+    a = tr.reduce(wall(0.24))
+    assert tr.reduce(wall(0.24)) is a
+    assert tr.reduce(wall(0.36)).R.sum() > a.R.sum()
+    assert tr.reduce(wall(0.24, 900.0)).C.sum() < a.C.sum()
+
+
 def test_reduced_element_in_network():
     a = wall()
     el = tr.reduce(a, order=2)

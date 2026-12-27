@@ -131,6 +131,9 @@ Räume, Außenluft, Erdreich und unbeheizte Räume sind **Knoten**, Bauteile
   Integriert wird stündlich implizit; eine ideale Heizung hält den Sollwert über
   die Einflussmatrix ohne Iteration. Stationär reproduziert das Netzwerk die
   Heizlast raumweise (Test).
+- **Rechenzeit:** Im Browser kostet jeder Aufruf von NumPy ein Vielfaches der eigentlichen Rechnung. Die Zeitschleifen in
+  `simulation` und `hygrothermal` rechnen deshalb vorab, was nicht vom Zustand abhängt. Die Heizung versucht zuerst die Räume
+  der Stunde davor (`_SteadyControl`), und `transient.reduce` merkt sich, was es schon angepasst hat.
 - **Aus Messdaten** (`identification`): ein 2R2C-Modell des ganzen Hauses wird
   an gemessene Temperaturen und Heizleistung angepasst.
 

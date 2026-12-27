@@ -22,3 +22,12 @@ def test_heat_load_is_linear_in_wall_u():
     base = heat_load(haus).phi_HL
     assert np.isclose(phi[0], base)
     assert np.isclose(phi[1] - phi[0], 2*(phi[0] - phi[2]))
+
+
+def test_samples_do_not_depend_on_each_other():
+    haus = example("siedlungshaus_1928")
+    name = next(iter(haus.constructions))
+    s = {name: np.array([0.3, 1.2, 0.3]), "n50": np.array([2.0, 8.0, 2.0])}
+    q = heat_load_samples(haus, s)
+    assert q[0] == q[2] < q[1]
+    assert heat_load(haus).phi_HL == heat_load(example("siedlungshaus_1928")).phi_HL      # the house stays as it is
