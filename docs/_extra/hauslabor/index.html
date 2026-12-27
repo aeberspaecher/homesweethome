@@ -150,6 +150,7 @@ body:not([data-ort=haus],[data-ort=jahr]) main{background:none}body:not([data-or
 @media(max-width:860px){.ws-res{grid-template-columns:minmax(0,1fr)}}
 #ws-temp,#ws-glaser,#ws-sommer{max-width:560px}
 .ws-res h3{font-size:16px;margin:0 0 6px}
+.regeln{list-style:none;padding:0;margin:8px 0 0;max-width:720px}.regeln li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.regeln b{flex:0 0 18px;text-align:center}.regeln .nein b{color:var(--brick)}.regeln .offen{color:var(--mute)}.regeln small{display:block;color:var(--mute)}
 .verdict{font-size:15px;margin:8px 0 0;white-space:pre-line}
 .cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 table.var{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
@@ -606,7 +607,7 @@ body.druck{background:#fff}
     <p class="py-status"></p>
   </div>
   <div>
-  <div class="ws-btns" id="ws-tpl" role="group" aria-label="Vorlagen" style="margin-top:0"><button type="button" id="ws-reset">Bestand</button><button type="button" data-t="aussen">16 cm außen</button><button type="button" data-t="innen">6 cm innen</button><button type="button" data-t="wolle">Mineralwolle innen</button><button type="button" data-t="bremse">mit Dampfbremse</button><button type="button" data-t="luft">Gipskarton, 3 cm Luft</button><button type="button" data-t="daemm">Gipskarton, 6 cm Dämmung</button><button type="button" data-t="ziegel">Ziegeldeckung einzeichnen</button></div>
+  <div class="ws-btns" id="ws-tpl" role="group" aria-label="Vorlagen" style="margin-top:0"><button type="button" id="ws-reset">Bestand</button><button type="button" data-t="aussen">16 cm außen</button><button type="button" data-t="innen">6 cm innen</button><button type="button" data-t="wolle">Mineralwolle innen</button><button type="button" data-t="bremse">mit Dampfbremse</button><button type="button" data-t="kern">Hohlraum füllen</button><button type="button" data-t="luft">Gipskarton, 3 cm Luft</button><button type="button" data-t="daemm">Gipskarton, 6 cm Dämmung</button><button type="button" data-t="ziegel">Ziegeldeckung einzeichnen</button></div>
   <div id="ws-layers"></div>
   <p class="note" id="ws-clad" hidden></p>
   <div class="ws-btns"><button type="button" id="ws-in">+ Schicht innen</button><button type="button" id="ws-add">+ Schicht außen</button><button type="button" id="ws-addf">+ Balkenlage außen</button></div>
@@ -623,6 +624,21 @@ body.druck{background:#fff}
     <div><h3>Dampfdruck an einem heißen Tag (Umkehrdiffusion)</h3><svg id="ws-sommer" viewBox="0 0 520 260" role="img" aria-label="Dampfdruck an einem heißen Tag"></svg></div>
   </div>
   <p class="note">Gerechnet wird nach DIN EN ISO 6946 (U-Wert), DIN 4108-3 (Tauwasser nach Glaser), DIN 4108-2 (Schimmel), DIN 68800-2 (Trocknungsreserve, Näherung) und DIN EN ISO 13786 (Phasenverschiebung und Dämpfung). Der heiße Tag ist kein Normfall: 8 Stunden 40 °C und 60 % in den Außenschichten, innen 24 °C und 50 %.</p>
+  <div id="ws-dicht" hidden>
+    <h3 style="margin:22px 0 0">Außen dichtes Dach: geht es ohne Simulation?</h3>
+    <p class="note">Dieses Dach lässt außen keinen Dampf hinaus. Glaser reicht dafür nicht als Nachweis. Sind alle Regeln erfüllt, kommt es nach WTA-Merkblatt 6-8 ohne Simulation aus.</p>
+    <div class="ws-top" id="ws-dicht-form">
+      <label>Dachneigung, Grad<input type="number" data-r="pitch" value="2" min="0" max="85" step="1"></label>
+      <label>Richtung<select data-r="orientation"><option value="S">Süd</option><option value="SE">Südost</option><option value="SW">Südwest</option><option value="E">Ost</option><option value="W">West</option><option value="NE">Nordost</option><option value="NW">Nordwest</option><option value="N">Nord</option></select></label>
+      <label>Bahn außen<select data-r="dark"><option value="">weiß nicht</option><option value="true">dunkel</option><option value="false">hell</option></select></label>
+      <label>Schatten auf dem Dach<select data-r="shaded"><option value="">weiß nicht</option><option value="false">nein</option><option value="true">ja, auch durch Solarmodule</option></select></label>
+      <label>Kies, Gründach, Terrasse<select data-r="covered"><option value="">weiß nicht</option><option value="false">nein</option><option value="true">ja</option></select></label>
+      <label>Luftdichtheit q<sub>50</sub>, m³/(m²h)<input type="number" data-r="q50" min="0" max="20" step="0.1" placeholder="nicht gemessen"></label>
+      <label>Holzfeuchte vor dem Schließen<select data-r="dry_wood"><option value="">weiß nicht</option><option value="true">gemessen, trocken</option><option value="false">nicht gemessen</option></select></label>
+    </div>
+    <p class="verdict" id="ws-dicht-fazit" role="status"></p>
+    <ul class="regeln" id="ws-dicht-liste"></ul>
+  </div>
   <div class="tool" id="ws-dyn" hidden></div>
   <p class="weiter"><span>Mit Schlagregen über Jahre:</span><button type="button" data-go="inner">Innendämmung über Jahre</button></p>
 </div></section>
@@ -1489,6 +1505,7 @@ const matOptions = (() => {
 function specLayers(spec) {
   return (spec.layers || []).map(l => {
     const part = (k, share) => { const m = MAT[k] || {name: k, lambda: NaN, colour: "#ddd"}; return {key: k, name: m.name, share, lambda: m.lambda, colour: m.colour}; };
+    if (["luft", "air"].includes(Array.isArray(l) ? l[0] : l.material)) return {name: "Luftschicht", d: +(Array.isArray(l) ? l[1] : l.d), air: true, parts: []};
     if (Array.isArray(l)) { const p = part(l[0], 1); return {name: p.name, d: +l[1], air: false, parts: [p]}; }
     if (l.air) return {name: "Luftschicht", d: +l.d, air: true, parts: []};
     if (l.frame) {
@@ -1538,6 +1555,11 @@ function wsOpen(name) {
 function wsFill() {
   $("ws-c").innerHTML = wsConstructions().map(c => `<option value="${esc(c.name)}">${esc(c.label || c.name)}</option>`).join("");
 }
+// air gap between two leaves of masonry (as old_walls.cavity), or -1
+function wsHohlraum(sp) {
+  const l = specLayers(sp), stein = q => q.some(x => !x.air && x.parts.some(p => (MAT[p.key] || {}).category === "Mauerwerk"));
+  return l.findIndex((x, i) => x.air && stein(l.slice(0, i)) && stein(l.slice(i + 1)));
+}
 function wsForm() {
   if (ws.name) $("ws-c").value = ws.name;
   const sp = ws.spec, layered = !!sp.layers;
@@ -1545,6 +1567,7 @@ function wsForm() {
   $("ws-lage").hidden = $("ws-in").hidden = $("ws-add").hidden = $("ws-addf").hidden = !layered;
   const wall = layered && wsWall();
   for (const b of $("ws-tpl").querySelectorAll("[data-t]")) b.hidden = !layered || (!wall && ["aussen", "innen", "wolle", "bremse"].includes(b.dataset.t));
+  $("ws-tpl").querySelector('[data-t="kern"]').hidden = !layered || wsHohlraum(sp) < 0;
   const clad = layered ? specCladding(sp) : [];
   $("ws-clad").hidden = !clad.length;
   $("ws-clad").textContent = clad.length ? `Außen davor, belüftet: ${clad.map(l => `${l.name} (${fmt(100 * l.d, 1)} cm)`).join(", ")}. Zählt nicht im U-Wert.` : "";
@@ -1683,6 +1706,11 @@ function wsTemplate(t) {
     ws.spec.layers = [...set[0], ...ws.spec.layers, ...set[1]];
     return;
   }
+  if (t === "kern") {
+    const i = wsHohlraum(sp);
+    if (i >= 0) L[i] = ["mw_einblas_035", specLayers(sp)[i].d];
+    return;
+  }
   if (t === "ziegel") {
     if (sp.cladding) { delete sp.cladding; return; }
     sp.outside = "ventilated";
@@ -1715,12 +1743,41 @@ function wsCompute() {
     wsDraw();
   }, 250);
 }
+// timber roof that is tight outside: the rules of tight_roof.py, checked again with every answer
+const DICHT = {slope: ["Gefälle mindestens 3 %", "Wasser muss ablaufen. Unter 3 % bleiben Pfützen stehen."],
+  pitch: ["Neigung und Richtung bekommen genug Sonne", "In dieser Lage trocknet das Dach zu wenig nach innen."],
+  sun: ["Dunkle Bahn ohne Schatten", "Nur die Sonne auf einer dunklen Bahn treibt das Wasser zurück nach innen."],
+  cover: ["Nichts liegt auf der Bahn", "Kies, Gründach und Terrasse halten die Bahn kühl."],
+  retarder: ["Feuchtevariable Dampfbremse innen", "Eine Folie mit festem Wert lässt das Wasser im Sommer nicht zurück."],
+  cavity: ["Kein Hohlraum auf der kalten Seite", "In einer Luftschicht über der Dämmung sammelt sich Tauwasser."],
+  airtight: ["Luftdicht gemessen, q50 höchstens 1,5", "Durch Fugen kommt weit mehr Wasser als durch Diffusion."],
+  dry: ["Holzfeuchte vor dem Schließen gemessen", "Nasses Holz trocknet in diesem Dach nicht mehr."]};
+async function wsDicht() {
+  const on = !!(ws.result && ws.result.tight_roof);
+  $("ws-dicht").hidden = !on;
+  if (!on) return;
+  const p = {theta_mean: DATA.climates[s.klima].theta_mean};
+  for (const e of $("ws-dicht-form").querySelectorAll("[data-r]")) p[e.dataset.r] = e.type === "number" ? (isFinite(e.valueAsNumber) ? e.valueAsNumber : null) : ["true", "false", ""].includes(e.value) ? {true: true, false: false, "": null}[e.value] : e.value;
+  if (p.pitch === null) p.pitch = 0;
+  const spec = JSON.stringify(ws.spec), hb = await python();
+  if (JSON.stringify(ws.spec) !== spec) return;
+  const r = JSON.parse(hb.tight_roof(spec, JSON.stringify(p)));
+  if (!r || r.error) { $("ws-dicht-fazit").textContent = r ? "Fehler: " + r.error : ""; $("ws-dicht-liste").innerHTML = ""; return; }
+  const bad = r.rules.filter(q => q.ok === false).length, open = r.rules.filter(q => q.ok === null).length;
+  $("ws-dicht-form").querySelector('[data-r="orientation"]').parentElement.hidden = r.flat;
+  $("ws-dicht-fazit").textContent = r.verdict === "ok" ? "Alle Regeln erfüllt: Eine Simulation ist nicht nötig." : r.verdict === "open" ? `Noch offen: ${open} ${open > 1 ? "Angaben fehlen" : "Angabe fehlt"}.`
+    : `${bad} ${bad > 1 ? "Regeln sind" : "Regel ist"} nicht erfüllt: Dieses Dach braucht eine Feuchtesimulation (DIN EN 15026) oder einen anderen Aufbau.`;
+  $("ws-dicht-liste").innerHTML = r.rules.map(q => `<li class="${q.ok === null ? "offen" : q.ok ? "ja" : "nein"}"><b>${q.ok === null ? "?" : q.ok ? "✓" : "✗"}</b><span>${DICHT[q.key][0]}${q.ok === false ? `<small>${DICHT[q.key][1]}</small>` : ""}</span></li>`).join("")
+    + (r.share_above > 0 ? `<li class="offen"><b>·</b><span>${fmt(100 * r.share_above)} % der Dämmung liegen über der Bahn. Ab zwei Dritteln sind Schatten, helle Bahn und Auflast erlaubt.</span></li>` : "");
+}
+$("ws-dicht-form").addEventListener("input", wsDicht);
 function wsDraw() {
   const r = ws.result, c = wsConstructions().find(x => x.name === ws.name);
   if (!r) return;
   wsBild(); wsZahlen();
   if (c && r.dynamic && JSON.stringify(ws.spec) === JSON.stringify(c.spec)) ws.dyn0 = r.dynamic;
   window.HL.drawDynamic?.(r, ws.dyn0);
+  wsDicht();
   if (r.error) { $("ws-figs").innerHTML = ""; $("ws-verdict").textContent = "Fehler: " + r.error; $("ws-temp").innerHTML = $("ws-glaser").innerHTML = $("ws-sommer").innerHTML = ""; return; }
   const fig = (v, t, sub = "") => `<div class="fig"><b>${v}</b><span>${t}</span><small>${sub}</small></div>`;
   let figs = "";

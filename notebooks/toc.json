@@ -212,10 +212,11 @@
     },
     {
      "title": "Bauteile sanieren",
-     "intro": "Dach und Keller des Siedlungshauses Schritt für Schritt: Aufbauten, Feuchte, Wärmebrücken am Sockel, Ersparnis und Kosten.",
+     "intro": "Dach und Keller des Siedlungshauses Schritt für Schritt: Aufbauten, Feuchte, Wärmebrücken am Sockel, Ersparnis und Kosten. Dächer, die außen dicht sind. Sichtfachwerk von innen dämmen und zweischaliges Mauerwerk füllen.",
      "notebooks": [
       "620_dach_sanieren",
-      "621_keller_und_sockel"
+      "621_keller_und_sockel",
+      "622_fachwerk_kerndaemmung"
      ]
     }
    ]

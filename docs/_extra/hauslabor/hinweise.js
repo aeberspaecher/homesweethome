@@ -119,7 +119,7 @@ function hints(h, st, x) {
     ["Nachsehen: Flecken, muffiger Geruch, weiches Holz?", "Beim Dämmen innen eine luftdichte Dampfbremse einplanen und den neuen Aufbau in der Werkstatt prüfen."], [["#werkstatt", "Aufbau-Werkstatt"]]);
   if (tight.length) add("trocknungsreserve", "pruefen", tight.some(w => w.set), `Kaum Trocknungsreserve: ${list(tight.map(w => label(w.c)))}`,
     `Der Aufbau mit Holz besteht die Rechnung, kann im Sommer aber nur ${de(Math.max(0, 1000 * tight[0].r))} g/m² zusätzlich austrocknen. DIN 68800-2 verlangt ${de(1000 * tight[0].min)} g/m². Schon eine kleine undichte Stelle innen kann das Holz faulen lassen.`,
-    ["Dampfsperre nicht durchbohren, auch nicht für Strahler oder Kabel.", "Das Holz alle paar Jahre an einer Öffnung auf Feuchte prüfen lassen.", "Bei der nächsten Abdichtung Dämmung obenauf legen, dann bleibt das Holz warm."], [["#werkstatt", "Aufbau-Werkstatt"]]);
+    ["Dampfsperre nicht durchbohren, auch nicht für Strahler oder Kabel.", "Das Holz alle paar Jahre an einer Öffnung auf Feuchte prüfen lassen.", "Bei der nächsten Abdichtung Dämmung obenauf legen, dann bleibt das Holz warm.", "Ist das Dach außen dicht (Bitumen, Folie, Blech): in der Werkstatt unter „Genauer“ die Regeln für dichte Dächer durchgehen."], [["#werkstatt", "Aufbau-Werkstatt"]]);
 
   // ---- heating ----
   const need = (x.rooms || []).filter(r => r.tv !== null && isFinite(r.tv)), short = need.filter(r => r.tv > st.vl + 0.5).sort((a, b) => b.tv - a.tv);

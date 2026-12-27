@@ -24,6 +24,8 @@ Bauteile (1D)
    homesweethome.assembly
    homesweethome.measurement
    homesweethome.glaser
+   homesweethome.tight_roof
+   homesweethome.old_walls
    homesweethome.hygrothermal
    homesweethome.interior_insulation
    homesweethome.transient

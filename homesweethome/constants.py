@@ -150,6 +150,31 @@ REVERSE_DIFFUSION_CLIMATE = {
 #: material key; the material itself holds the winter value (Isover Vario KM
 #: Duplex UV: 0.3 to 5 m, manufacturer).
 SD_SUMMER = {"dampfbremse_var": 0.3}
+#: From this s_d (m) on a layer outside the insulation counts as tight, so that a timber roof dries
+#: only to the room (assumption; bitumen and plastic membranes and sheet metal have 100 m and more).
+SD_TIGHT = 10.0
+#: Rules for flat timber roofs without a simulation (WTA-Merkblatt 6-8:2016, consensus paper Leipzig 2011):
+#: least slope in %, largest air permeability q50 in m^3/(m^2 h), and the share of the insulation above the
+#: membrane from which shade and covering no longer matter.
+FLAT_ROOF_RULES = {"slope": 3.0, "q50": 1.5, "share_above": 2/3}
+#: Annual mean temperatures in degC between which the "cold" limits hold; above it the "warm" ones.
+WARM_REGION_THETA = (6.5, 9.0)
+#: Pitch in degrees up to which a tight pitched roof with a moisture-variable vapour retarder of the second
+#: generation dries, and whether the limit itself still does (Kehl, Künzel 2016, as quoted by ubakus.de).
+PITCHED_ROOF_LIMITS = {
+    "warm": {"S": (90, True), "SE": (90, True), "SW": (90, True), "E": (60, True), "W": (60, True),
+             "NE": (40, True), "NW": (40, True), "N": (40, False)},
+    "cold": {"S": (90, True), "SE": (60, False), "SW": (60, False), "E": (40, False), "W": (40, False),
+             "NE": (20, True), "NW": (20, True), "N": (20, False)},
+}
+#: Interior insulation of exposed timber framing (WTA-Merkblatt 8-1 and 8-5, as quoted by K. Sedlbauer and M. Krus,
+#: Möglichkeiten der Innendämmung beim Fachwerkbau, Fraunhofer IBP): largest added thermal
+#: resistance in m^2 K/W, range of s_d in m from the room to the old wall, largest driving rain in
+#: l/m^2 per year, largest s_d of paint on infill and on wood in m.
+TIMBER_FRAME_RULES = {"delta_R": 0.8, "sd": (0.5, 2.0), "driving_rain": 150.0, "sd_infill": 0.1, "sd_wood": 0.5}
+#: Cost of blowing insulation into the cavity of a two-leaf wall, EUR per m^2 of wall: low, high
+#: (Deutsche Umwelthilfe, Factsheet Einblasdämmung, March 2022).
+CAVITY_FILL_COSTS = (20.0, 45.0)
 #: Largest share of the total thermal resistance that may lie on the room side
 #: of a vapour barrier in a roof without a moisture proof (DIN 4108-3, roofs;
 #: as cited by baunetzwissen.de, "Belüftetes Dach (III): Dampfsperre").
