@@ -142,7 +142,7 @@ def hygric_data(wall, facade):
         m = _material(layer)
         if k == last and FACADES[facade][1] is not None:
             out[k] = Hygric(PLASTER_W80, PLASTER_WF, FACADES[facade][1]/60, source="Annahme")
-        elif m.key in data:
+        elif m.key in data and (data[m.key].A > 0 or m.category in _DRY):
             out[k] = data[m.key]
         elif m.key in STAND_IN:
             out[k] = data[STAND_IN[m.key]]
