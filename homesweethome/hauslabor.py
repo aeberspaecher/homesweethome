@@ -489,8 +489,9 @@ def _spec(c):
 def moisture_checks(assembly, kind="wall", detail=False):
     """Glaser method (DIN 4108-3) and mould check (DIN 4108-2) of an assembly.
 
-    For an inhomogeneous assembly the section with the largest area share
-    (usually the bay between rafters or studs) is checked. Assemblies on the
+    For an inhomogeneous assembly every section is checked (bay and rafter or
+    stud), each as if it were alone; the result is that of the section with the
+    largest area share, or of one that fails if that one passes. Assemblies on the
     ground and assemblies with a vapour-tight layer of infinite mu are left
     out (None): the Glaser climate does not apply to them.
 
@@ -521,20 +522,24 @@ def moisture_checks(assembly, kind="wall", detail=False):
         return None
     secs = assembly.sections()
     main = max(range(len(secs)), key=lambda i: secs[i][0])
-    hom = secs[main][2]
-    if any(math.isinf(v) for v in hom.sd_values()):
+    if any(math.isinf(v) for v in secs[main][2].sd_values()):
         return None
-    g = glaser(hom, kind=kind, n_sub=12 if detail else 4)
+    n_sub = 12 if detail else 4
+    results = {i: glaser(sec, kind=kind, n_sub=n_sub) for i, (_, _, sec) in enumerate(secs)
+               if not any(math.isinf(v) for v in sec.sd_values())}
+    failed = [i for i, res in results.items() if not res.check()["passed"]]
+    worst = max(failed, key=lambda i: results[i].mass) if failed and main not in failed else main
+    hom, g = secs[worst][2], results[worst]
     chk = g.check()
     reserve = None
     if len(hom.layers) > 1 and any(is_wood(mat) for l in assembly.layers for mat, _ in l.parts):
         # a ceiling below a cold attic is no roof
         low = DRYING_RESERVE_MIN["wall"] if assembly.outside == "unheated" else None
-        d = drying_reserve(hom, kind=kind, minimum=low)
+        d = drying_reserve(secs[main][2], kind=kind, minimum=low)
         reserve = {"reserve": round(d["reserve"], 4), "minimum": d["minimum"], "passed": d["passed"]}
     m = mould_check(assembly, section=None if assembly.homogeneous else main)
     out = {
-        "section": secs[main][1],
+        "section": secs[worst][1],
         "glaser": {"condensation": chk["condensation"], "mass": round(chk["mass"], 4),
                    "evaporation": round(chk["evaporation"], 4), "passed": bool(chk["passed"]),
                    "max_condensate": chk["max_condensate"],

@@ -21,7 +21,8 @@ def test_assembly_report_brick_wall_by_hand():
     # profile from 20 to -5 degC with the inner surface at 20 - 25*0.13/R_T
     assert r["profile"]["theta"][0] == pytest.approx(20 - 25*0.13/R_T)
     m = r["moisture"]
-    assert m["glaser"]["condensation"] is False and len(m["glaser"]["x"]) == len(m["glaser"]["p"])
+    # little water with the unfavourable mu (15 inside, 35 outside), it dries
+    assert 0 < m["glaser"]["mass"] < 0.5 and m["glaser"]["passed"] and len(m["glaser"]["x"]) == len(m["glaser"]["p"])
 
 
 def test_assembly_report_inhomogeneous_and_window():

@@ -623,7 +623,7 @@ body.druck{background:#fff}
     <div><h3>Dampfdruck (Glaser, Tauperiode)</h3><svg id="ws-glaser" viewBox="0 0 520 260" role="img" aria-label="Glaser-Diagramm"></svg></div>
     <div><h3>Dampfdruck an einem heißen Tag (Umkehrdiffusion)</h3><svg id="ws-sommer" viewBox="0 0 520 260" role="img" aria-label="Dampfdruck an einem heißen Tag"></svg></div>
   </div>
-  <p class="note">Gerechnet wird nach DIN EN ISO 6946 (U-Wert), DIN 4108-3 (Tauwasser nach Glaser), DIN 4108-2 (Schimmel), DIN 68800-2 (Trocknungsreserve, Näherung) und DIN EN ISO 13786 (Phasenverschiebung und Dämpfung). Der heiße Tag ist kein Normfall: 8 Stunden 40 °C und 60 % in den Außenschichten, innen 24 °C und 50 %.</p>
+  <p class="note">Gerechnet wird nach DIN EN ISO 6946 (U-Wert), DIN 4108-3 (Tauwasser nach Glaser), DIN 4108-2 (Schimmel), DIN 68800-2 (Trocknungsreserve, Näherung) und DIN EN ISO 13786 (Phasenverschiebung und Dämpfung). Von den zwei μ-Werten eines Baustoffs zählt der ungünstigere, wie es DIN 4108-3 verlangt. Der heiße Tag ist kein Normfall: 8 Stunden 40 °C und 60 % in den Außenschichten, innen 24 °C und 50 %.</p>
   <div id="ws-dicht" hidden>
     <h3 style="margin:22px 0 0">Außen dichtes Dach: geht es ohne Simulation?</h3>
     <p class="note">Dieses Dach lässt außen keinen Dampf hinaus. Glaser reicht dafür nicht als Nachweis. Sind alle Regeln erfüllt, kommt es nach WTA-Merkblatt 6-8 ohne Simulation aus.</p>
@@ -638,6 +638,7 @@ body.druck{background:#fff}
     </div>
     <p class="verdict" id="ws-dicht-fazit" role="status"></p>
     <ul class="regeln" id="ws-dicht-liste"></ul>
+    <p class="note" id="ws-dicht-alt" hidden>Die Grenzen für Steildächer gelten für neuere feuchtevariable Dampfbremsen, die sich im Sommer weit öffnen. Mit älteren Bahnen versagen solche Dächer in kühleren Lagen auf jeder Seite. Sehen Sie nach, welche Bahn eingebaut ist.</p>
   </div>
   <div class="tool" id="ws-dyn" hidden></div>
   <p class="weiter"><span>Mit Schlagregen über Jahre:</span><button type="button" data-go="inner">Innendämmung über Jahre</button></p>
@@ -1767,6 +1768,7 @@ async function wsDicht() {
   $("ws-dicht-form").querySelector('[data-r="orientation"]').parentElement.hidden = r.flat;
   $("ws-dicht-fazit").textContent = r.verdict === "ok" ? "Alle Regeln erfüllt: Eine Simulation ist nicht nötig." : r.verdict === "open" ? `Noch offen: ${open} ${open > 1 ? "Angaben fehlen" : "Angabe fehlt"}.`
     : `${bad} ${bad > 1 ? "Regeln sind" : "Regel ist"} nicht erfüllt: Dieses Dach braucht eine Feuchtesimulation (DIN EN 15026) oder einen anderen Aufbau.`;
+  $("ws-dicht-alt").hidden = r.flat;
   $("ws-dicht-liste").innerHTML = r.rules.map(q => `<li class="${q.ok === null ? "offen" : q.ok ? "ja" : "nein"}"><b>${q.ok === null ? "?" : q.ok ? "✓" : "✗"}</b><span>${DICHT[q.key][0]}${q.ok === false ? `<small>${DICHT[q.key][1]}</small>` : ""}</span></li>`).join("")
     + (r.share_above > 0 ? `<li class="offen"><b>·</b><span>${fmt(100 * r.share_above)} % der Dämmung liegen über der Bahn. Ab zwei Dritteln sind Schatten, helle Bahn und Auflast erlaubt.</span></li>` : "");
 }
@@ -1787,7 +1789,7 @@ function wsDraw() {
   $("ws-figs").innerHTML = figs;
   const m = r.moisture;
   let v = "";
-  if (r.U_error != null && r.U_error > 0.005) v += `Inhomogener Aufbau: U nach dem Verfahren der oberen und unteren Grenze, Fehlerabschätzung ±${fmt(100 * r.U_error)} %. Feuchte im Gefach (${esc(m ? m.section : "")}).\n`;
+  if (r.U_error != null && r.U_error > 0.005) v += `Inhomogener Aufbau: U nach dem Verfahren der oberen und unteren Grenze, Fehlerabschätzung ±${fmt(100 * r.U_error)} %. Feuchte: Gefach und Balken geprüft, gezeigt ist ${esc(m ? m.section : "")}.\n`;
   if (m) {
     v += m.glaser.summary.replace("->", "→") + "\n";
     if (m.glaser.condensation) v += m.glaser.drying_days == null ? "Das Tauwasser kann nicht austrocknen.\n" : `Trocknungsdauer im Sommer: ${m.glaser.drying_days < 1 ? "unter 1 Tag" : fmt(m.glaser.drying_days) + " Tage"} (höchstens 90).\n`;

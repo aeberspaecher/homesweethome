@@ -42,6 +42,35 @@ def test_condensation_plane_rate_by_hand():
     assert not res.check()["passed"]
 
 
+def test_unfavourable_mu_by_hand():
+    # sheathing with mu 50 to 200 outside, board with mu 4 to 10 inside, water between insulation and sheathing:
+    # DIN 4108-3 takes 4 on the warm side and 200 on the cold side
+    board = Material("a", "Platte", lambda_=0.25, rho=900, c=1000, mu_min=4, mu_max=10)
+    panel = Material("b", "Schalung", lambda_=0.13, rho=650, c=1700, mu_min=50, mu_max=200)
+    wall = Assembly([Layer(board, 0.0125), Layer(INS, 0.12), Layer(panel, 0.015)])
+    res = glaser(wall)
+    assert res.mu[0] == "min" and res.mu[2] == "max"
+    sd_in, sd_out = 0.0125*4 + 0.12, 0.015*200
+    assert res.zones[0].sd_in == pytest.approx(sd_in) and res.sd_total == pytest.approx(sd_in + sd_out)
+    q = 25.0/(0.25 + 0.0125/0.25 + 0.12/0.035 + 0.015/0.13 + 0.04)
+    p_c = saturation_pressure(-5.0 + q*(0.015/0.13 + 0.04))
+    rate = DELTA_AIR*((vapour_pressure(20, 0.5) - p_c)/sd_in - (p_c - vapour_pressure(-5, 0.8))/sd_out)
+    assert res.mass == pytest.approx(rate*90*DAY, rel=1e-9)
+    # never less water than with any single choice, or a choice for each layer
+    assert all(glaser(wall, mu=m).mass < res.mass for m in ("mean", "min", "max"))
+    assert glaser(wall, mu=("min", "min", "max")).mass == pytest.approx(res.mass)
+    with pytest.raises(ValueError):
+        glaser(wall, mu=("min", "max"))
+
+
+def test_mu_range_can_decide():
+    # filled cavity wall: dries within 90 days with mean mu, not with the unfavourable ones
+    db = default_db()
+    wall = Assembly([Layer(db["gipsputz"], 0.015), Layer(db["ks_1800"], 0.175),
+                     Layer(db["mw_einblas_035"], 0.06), Layer(db["klinker_2000"], 0.115)])
+    assert glaser(wall, mu="mean").check()["passed"] and not glaser(wall).check()["passed"]
+
+
 def test_vapour_barrier_prevents_condensation():
     res = glaser(frame_wall(Layer(FOIL, 0.0002)))
     assert not res.condensation
@@ -118,8 +147,9 @@ def test_drying_reserve_by_hand():
                      Layer(db["mineralwolle_035"], 0.2), Layer(db["holzfaser_040"], 0.06)],
                     heat_flow="up")
     res = glaser(roof, kind="roof")
-    sd_in = sum(layer.sd() for layer in roof.layers[:3])
-    sd_out = roof.layers[3].sd()
+    # low mu inside the wet plane, high mu outside it
+    sd_in = sum(layer.sd(mu="min") for layer in roof.layers[:3])
+    sd_out = roof.layers[3].sd(mu="max")
     t = 90*86400
     expected = 2e-10*((2000 - 1200)/sd_in + (2000 - 1200)/sd_out)*t - res.mass
     dr = drying_reserve(roof, kind="roof")

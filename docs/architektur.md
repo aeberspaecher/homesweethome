@@ -93,6 +93,11 @@ gemischten Schicht wirkt sie wie ein Stoff mit λ = d/R. Hinter einer belüftete
 an der Dampfbremse oder an der kalten Seite der Luftschicht wird. Die Aufbau-Werkstatt im Hauslabor hat
 dafür Vorlagen und zeigt das Ergebnis. Gerechnet wird das in Notebook 100 (Schichtaufbau und U-Wert).
 
+**μ-Werte.** `glaser` rechnet mit dem ungünstigeren Ende des μ-Bereichs jeder Schicht (DIN 4108-3): klein auf der warmen Seite der
+Tauwasserebene, groß auf der kalten. Es probiert alle Lagen der Ebene und nimmt die mit dem meisten Tauwasser; `mu="mean"` rechnet mit
+Mittelwerten. `reverse_diffusion`, die 2D-Feuchte in `fem2d` und `hygrothermal` bleiben bei Mittelwerten, weil sie kein Nachweis der Norm sind.
+`hauslabor.moisture_checks` prüft jeden Abschnitt eines Bauteils, also auch Sparren und Ständer, und zeigt den, der durchfällt.
+
 **Holz und heiße Tage.** `glaser` prüft für jede Holzschicht am Tauwasser, wie viel feuchter sie wird (5 % der Masse, Holzwerkstoffe
 3 %); ist es zu viel, gilt der Nachweis als nicht erfüllt. `GlaserResult.drying_days` nennt die Trocknungsdauer, `drying_reserve` die Reserve nach
 DIN 68800-2. `reverse_diffusion` rechnet dieselbe Bilanz für einen heißen Tag mit feuchten Außenschichten; das Klima dafür

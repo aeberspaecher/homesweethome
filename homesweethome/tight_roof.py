@@ -86,6 +86,12 @@ def pitched_roof(orientation, pitch, theta_mean):
     -------
     str or None
         "ok", "critical", or None below 6.5 degC, which the study does not cover.
+
+    Notes
+    -----
+    The limits hold for retarders of the second generation (s_d in humid air well
+    below 0.5 m). In the study roofs with older ones fail everywhere in the cold
+    region, and in the warm one do slightly worse than the "cold" limits.
     """
     if theta_mean < WARM_REGION_THETA[0]:
         return None
