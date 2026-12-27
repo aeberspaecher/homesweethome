@@ -347,6 +347,21 @@ def reduce(assembly, order=3, periods=(DAY, 3*DAY), rsi=None, rse=None):
     -------
     ReducedElement
     """
+    # the fit takes longer than the rest of a building model, and the same assemblies come again and
+    # again; the text of an assembly names every material value and thickness
+    key = (repr(assembly), order, tuple(periods), rsi, rse)
+    if key not in _REDUCED:
+        if len(_REDUCED) >= 256:
+            _REDUCED.clear()
+        _REDUCED[key] = _reduce(assembly, order, periods, rsi, rse)
+    return _REDUCED[key]
+
+
+#: Elements that `reduce` has fitted.
+_REDUCED = {}
+
+
+def _reduce(assembly, order, periods, rsi, rse):
     given = rsi is not None or rse is not None
     rsi = assembly.R_si if rsi is None else rsi
     rse = assembly.R_se if rse is None else rse

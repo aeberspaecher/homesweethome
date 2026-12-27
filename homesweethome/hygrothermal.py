@@ -519,33 +519,46 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
     red = np.array([m.redistribution for m in hy])
     aa = wf*(bb - 1)
 
-    # materials with a table: their cells, handled one by one
-    tables = [(np.flatnonzero([m is t for m in hy]), t) for t in {id(m): m for m in hy if isinstance(m, HygricTable)}.values()]
+    # Materials with a table: all tables in one, each shifted along w behind the one before, so that one
+    # search serves every cell. A call of NumPy costs far more than the arithmetic on some 30 cells.
+    is_table = np.array([isinstance(m, HygricTable) for m in hy])
+    tables = sorted({id(m): m for m in hy if isinstance(m, HygricTable)}.values(), key=lambda m: m.wf)
+    shift, end = np.zeros(n), 0.0
+    for t in tables:
+        shift[[m is t for m in hy]] = end
+        end += t.wf + 1.0
+    if tables:
+        ends = np.cumsum([0.0] + [t.wf + 1.0 for t in tables[:-1]])
+        knots = np.concatenate([t.w_points + e for t, e in zip(tables, ends, strict=True)])
+        knot_w, knot_phi, knot_slope = (np.concatenate(v) for v in zip(
+            *((t.w_points, t.phi_points, t._slopes) for t in tables), strict=True))
+    conducting = [(np.flatnonzero([m is t for m in hy]), t) for t in tables if t.k_points is not None]
+    capillary = bool(AA.any() or conducting) and liquid != "none"
+    ab, logD, factor = bb*aa, np.log(1000.0)/wf, {True: 3.8*(AA/wf)**2/1000.0}
+    factor[False] = factor[True]*red
 
-    def phi_of(w):
-        wc = np.minimum(np.maximum(w, 0.0), wf)
-        out = bb*wc/(aa + wc) + _OVERSATURATION*np.maximum(w - wf, 0.0)
-        for cells_, table in tables:
-            out[cells_] = table.phi(w[cells_])
-        return out
-
-    def dphi_of(w):
-        wc = np.minimum(np.maximum(w, 0.0), wf)
-        out = np.where(w < wf, bb*aa/(aa + wc)**2, _OVERSATURATION)
-        for cells_, table in tables:
-            out[cells_] = table.dphi_dw(w[cells_])
-        return out
+    def state_of(w):
+        """Relative humidity and its slope dphi/dw at the moisture content w >= 0."""
+        wc = np.minimum(w, wf)
+        s_ = 1.0/(aa + wc)
+        phi = bb*wc*s_ + _OVERSATURATION*(w - wc)
+        slope = np.where(w < wf, ab*s_*s_, _OVERSATURATION)
+        if tables:
+            i = knots.searchsorted(wc + shift, "right") - 1
+            sl = knot_slope[i]
+            phi = np.where(is_table, knot_phi[i] + sl*(w - knot_w[i]), phi)
+            slope = np.where(is_table, sl, slope)
+        return phi, slope
 
     def k_liq(w, slope, suction):
-        wc = np.clip(w, 0.0, wf)
-        D = 3.8*(AA/wf)**2*1000.0**(wc/wf - 1)*(1.0 if suction else red)
-        out = D/slope                    # tables have A = 0 and thus D = 0
-        for cells_, table in tables:
-            if table.k_points is not None:
-                out[cells_] = table.liquid_conductivity(w[cells_], suction)
+        out = factor[suction]*np.exp(logD*np.minimum(w, wf))/slope      # tables have A = 0
+        for cells_, table in conducting:
+            out[cells_] = table.liquid_conductivity(w[cells_], suction)
         return out
 
-    same = np.array([hy[i] is hy[i + 1] for i in range(n - 1)], bool)
+    # faces between two materials; within a material the liquid conductance is an arithmetic mean
+    borders = np.flatnonzero([hy[i] is not hy[i + 1] for i in range(n - 1)])
+    h_mid, h_in, h_out = h[:-1] + h[1:], h[borders]/2, h[borders + 1]/2
 
     # conductance between a wet outer surface (w_f) and the centre of the last cell
     K_wet = 2*hy[-1].liquid_conductivity(hy[-1].wf, True)/h[-1] if hy[-1].A > 0 else 0.0
@@ -553,8 +566,13 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
     T_out, W_out, F_out, t_out = [], [], [], []
 
     def store(k):
-        T_out.append(theta.copy()); W_out.append(w.copy()); F_out.append(phi_of(w)); t_out.append(k*dt)
+        T_out.append(theta.copy()); W_out.append(w.copy()); F_out.append(state[0]); t_out.append(k*dt)
 
+    state = state_of(w)                      # phi and dphi/dw at w, kept from step to step
+    ps_i, ps_e = saturation_pressure(ti), saturation_pressure(te)
+    dry_points, d_points = np.array(VAPOUR_PHI), np.diff(VAPOUR_PHI)
+    mu_low, mu_rise, cell = mu[:-1], np.diff(mu, axis=0)/d_points[:, None], np.arange(n)
+    half = h/2
     store(0)
     source = np.zeros(n)                     # net vapour inflow per cell in the last step, kg/(m^2 s)
     for k in range(steps):
@@ -564,12 +582,11 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
             G, G_i, G_e = series(lam_dry*(1 + lam_rise*np.minimum(w, wf)), rsi, rse)
         if variable:
             # vapour permeability at the humidity at the start of the step
-            f0 = np.clip(phi_of(w), VAPOUR_PHI[0], VAPOUR_PHI[-1])
+            f0 = np.minimum(np.maximum(state[0], VAPOUR_PHI[0]), VAPOUR_PHI[-1])
             j = (f0 > VAPOUR_PHI[1]).astype(int)
-            p0, p1 = np.array(VAPOUR_PHI)[j], np.array(VAPOUR_PHI)[j + 1]
-            m0, m1 = mu[j, np.arange(n)], mu[j + 1, np.arange(n)]
-            delta = DELTA_AIR/(m0 + (m1 - m0)*(f0 - p0)/(p1 - p0))
-            Dv, _, _ = series(delta, rv_i, rv_e)
+            delta = DELTA_AIR/(mu_low[j, cell] + mu_rise[j, cell]*(f0 - dry_points[j]))
+            rv = half/delta
+            Dv = 1.0/(rv[:-1] + rv[1:])
         diag = C.copy()
         diag[:-1] += G
         diag[1:] += G
@@ -584,8 +601,8 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
         # current iterate w_it: phi = phi(w_it) + f(w_it) (w - w_it), p = ps phi
         ps = saturation_pressure(theta)
         suction = {"auto": bool(rn[k] > 0 or ct[k]), "suction": True}.get(liquid, False)
-        pi_ = fi[k]*saturation_pressure(ti[k])
-        pe_ = fe[k]*saturation_pressure(te[k])
+        pi_ = fi[k]*ps_i[k]
+        pe_ = fe[k]*ps_e[k]
 
         # vapour that leaking room air leaves at the cold face, kg/(m^2 s)
         g_leak = 0.0
@@ -594,83 +611,85 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
             c_s = ps[i_leak]/(R_VAPOUR*(theta[i_leak] + T_ZERO_CELSIUS))
             g_leak = lk[k]/3600.0*max(0.0, c_i - c_s)
 
-        def moisture_step(w, dt_w, contact_now, g_rain):
+        def moisture_step(w, state, dt_w, contact_now, g_rain):
             """New w after a step of dt_w from w, with water on the surface or a rain flux (kg/(m^2 s)).
 
-            Also returns the liquid uptake through the outer surface in kg/(m^2 s).
+            `state` is `state_of(w)`. Also returns that of the new w, the liquid uptake through the outer
+            surface in kg/(m^2 s) and the vapour conductances of the surfaces.
             """
-            w_it = w.copy()
+            w_it, start, storage = w, state, h/dt_w
             # water on the surface: the surface is saturated, conductance at w_f
             Ke = K_wet if contact_now else 0.0
             for it in range(iterations):
-                f = dphi_of(w_it)
-                phi_it = phi_of(w_it)
-                Kc = np.zeros(n) if liquid == "none" else k_liq(w_it, f, suction)
-                # liquid conductance between cells: arithmetic mean of the cell values
-                # within a material (the exponential D_w makes a harmonic mean stall a
-                # wetting front), harmonic mean across material boundaries
-                harm = np.where((Kc[:-1] > 0) & (Kc[1:] > 0),
-                                1.0/(h[:-1]/(2*np.maximum(Kc[:-1], 1e-300))
-                                     + h[1:]/(2*np.maximum(Kc[1:], 1e-300))), 0.0)
-                arith = 0.5*(Kc[:-1] + Kc[1:])/(0.5*(h[:-1] + h[1:]))
-                KL = np.where(same, arith, harm)
-                cL = Dv*ps[:-1] + KL
-                cR = Dv*ps[1:] + KL
-                diag = h/dt_w + 0.0
-                lower = -cL*f[:-1]
-                upper = -cR*f[1:]
-                net0 = np.zeros(n)
+                phi_it, f = state
+                cL, cR = Dv*ps[:-1], Dv*ps[1:]
+                liquid_i = liquid_e = 0.0
+                if capillary:
+                    # liquid conductance between cells: arithmetic mean of the cell values
+                    # within a material (the exponential D_w makes a harmonic mean stall a
+                    # wetting front), harmonic mean across material boundaries
+                    Kc = k_liq(w_it, f, suction)
+                    KL = (Kc[:-1] + Kc[1:])/h_mid
+                    if len(borders):
+                        k0, k1 = Kc[borders], Kc[borders + 1]
+                        KL[borders] = k0*k1/np.maximum(h_in*k1 + h_out*k0, 1e-300)
+                    cL, cR = cL + KL, cR + KL
+                    liquid_i, liquid_e = Kc[0]/ps[0], Kc[-1]/ps[-1]
+                lower, upper = -cL*f[:-1], -cR*f[1:]
                 flow = cR*phi_it[1:] - cL*phi_it[:-1]
+                gain = np.zeros(n)                  # diagonal without the storage
+                gain[:-1] -= lower
+                gain[1:] -= upper
+                net0 = np.zeros(n)
                 net0[:-1] += flow
                 net0[1:] -= flow
-                diag[:-1] += cL*f[:-1]
-                diag[1:] += cR*f[1:]
                 # the surface dries as vapour through the air film; the half cell behind it
                 # supplies vapour and liquid side by side
-                liquid_i, liquid_e = Kc[0]/ps[0], Kc[-1]/ps[-1]
                 Dv_i = 1.0/(rv_i + 1.0/(2*(delta[0] + liquid_i)/h[0]))
                 Dv_e = 1.0/(rv_e + 1.0/(2*(delta[-1] + liquid_e)/h[-1]))
                 net0[0] += Dv_i*(pi_ - ps[0]*phi_it[0])
-                diag[0] += Dv_i*ps[0]*f[0]
+                gain[0] += Dv_i*ps[0]*f[0]
                 net0[-1] += Dv_e*(pe_ - ps[-1]*phi_it[-1]) + Ke*(1.0 - phi_it[-1]) + g_rain
-                diag[-1] += (Dv_e*ps[-1] + Ke)*f[-1]
-                net0[leaking] += g_leak*share
-                rhs = h/dt_w*w + net0 + (diag - h/dt_w)*w_it
+                gain[-1] += (Dv_e*ps[-1] + Ke)*f[-1]
+                if g_leak:
+                    net0[leaking] += g_leak*share
+                rhs = storage*w + net0 + gain*w_it
                 rhs[:-1] += upper*w_it[1:]
                 rhs[1:] += lower*w_it[:-1]
-                w_raw = _tridiag(lower, diag, upper, rhs)
+                w_raw = _tridiag(lower, storage + gain, upper, rhs)
                 w_new = np.maximum(w_raw, 0.0)
                 # a cell cut off at zero would add water to the balance
-                cut = (w_new - w_raw) @ h > 1e-9
-                done = not cut and np.max(np.abs(w_new - w_it)) < tolerance*max(1.0, np.max(w_new))
+                cut = w_raw.min() < 0 and (w_new - w_raw) @ h > 1e-9
+                done = not cut and np.abs(w_new - w_it).max() < tolerance*max(1.0, w_new.max())
                 uptake = Ke*(1.0 - phi_it[-1] - f[-1]*(w_new[-1] - w_it[-1])) + g_rain
                 # after two full steps half steps, which end the to and fro of a front
                 w_it = w_new if done or it < 2 else 0.5*(w_it + w_new)
                 if done:
                     break
+                state = state_of(w_it)
             if not done and dt_w > dt/_SUBSTEPS:
                 # steep fronts: the same in two halves
-                w_half, up1, _, _ = moisture_step(w, dt_w/2, contact_now, g_rain)
-                w_new, up2, Dv_i, Dv_e = moisture_step(w_half, dt_w/2, contact_now, g_rain)
-                return w_new, 0.5*(up1 + up2), Dv_i, Dv_e
+                w_half, state, up1, _, _ = moisture_step(w, start, dt_w/2, contact_now, g_rain)
+                w_new, state, up2, Dv_i, Dv_e = moisture_step(w_half, state, dt_w/2, contact_now, g_rain)
+                return w_new, state, 0.5*(up1 + up2), Dv_i, Dv_e
             if cut:
                 # keep the balance: the little water added at the cut-off cells comes from all cells
                 w_new = w_new*(w_raw @ h)/(w_new @ h)
-            return w_new, uptake, Dv_i, Dv_e
+            return w_new, state_of(w_new), uptake, Dv_i, Dv_e
 
         if rn[k] > 0 and not ct[k] and K_wet > 0:
             # rain: taken up completely while the material sucks faster than it rains;
             # beyond that the surface is saturated and the rest runs off
             offered = rain_absorption*rn[k]/3600.0
-            w_new, uptake, Dv_i, Dv_e = moisture_step(w, dt, False, offered)
-            if offered > K_wet*(1.0 - phi_of(w_new)[-1]):
-                w_wet, uptake_wet, wet_i, wet_e = moisture_step(w, dt, True, 0.0)
+            w_new, new, uptake, Dv_i, Dv_e = moisture_step(w, state, dt, False, offered)
+            if offered > K_wet*(1.0 - new[0][-1]):
+                w_wet, wet, uptake_wet, wet_i, wet_e = moisture_step(w, state, dt, True, 0.0)
                 if uptake_wet < uptake:
-                    w_new, Dv_i, Dv_e = w_wet, wet_i, wet_e
+                    w_new, new, Dv_i, Dv_e = w_wet, wet, wet_i, wet_e
         else:
-            w_new, _, Dv_i, Dv_e = moisture_step(w, dt, bool(ct[k]), 0.0)
+            w_new, new, _, Dv_i, Dv_e = moisture_step(w, state, dt, bool(ct[k]), 0.0)
         # vapour condensing (or sorbed) in each cell releases latent heat in the next step
-        pv = ps*phi_of(w_new)
+        pv = ps*new[0]
         fv = Dv*(pv[1:] - pv[:-1])
         source = np.zeros(n)
         source[:-1] += fv
@@ -678,7 +697,7 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
         source[0] += Dv_i*(pi_ - pv[0])
         source[-1] += Dv_e*(pe_ - pv[-1])
         source[leaking] += g_leak*share
-        w = w_new
+        w, state = w_new, new
         if (k + 1) % store_every == 0:
             store(k + 1)
 

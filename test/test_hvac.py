@@ -20,6 +20,12 @@ def test_log_mean_and_rating():
     assert np.isclose(r.output(55, 45, 20), 1000*((10/np.log(35/25))/DT_N)**1.3)
 
 
+def test_log_mean_of_numbers_and_of_arrays_agree():
+    v, r = np.array([70.0, 50.0, 40.0, 19.0, 60.0]), np.array([55.0, 50.0, 19.0, 18.0, 59.9999999999])
+    assert np.allclose(log_mean_excess(v, r, 20.0), [log_mean_excess(a, b, 20) for a, b in zip(v, r, strict=True)],
+                       rtol=1e-12)
+
+
 def test_emitter_outlet_and_supply_are_consistent():
     r = Emitter.radiator(1500.0)
     flow = r.design_flow(55, 45)

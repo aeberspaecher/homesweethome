@@ -42,6 +42,7 @@ Recknagel, Taschenbuch für Heizung und Klimatechnik, chapter on emitters.
 """
 
 import csv
+import math
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from importlib import resources
@@ -63,9 +64,18 @@ INSTALLATION_LABELS = {"frei": "", "verkleidung_glieder_offen": "offene Verkleid
                        "sessel": "Sessel davor", "gardine_duenn": "Gardine davor", "nische_anstossend": "stößt an die Nische"}
 
 
+_NUMBER = (int, float)
+
+
 def log_mean_excess(theta_v, theta_r, theta_i):
     """Logarithmic mean excess temperature in K (arithmetic mean for theta_V = theta_R,
     0 if the water is not warmer than the room)."""
+    if isinstance(theta_v, _NUMBER) and isinstance(theta_r, _NUMBER) and isinstance(theta_i, _NUMBER):
+        # one state: the searches for a flow or a return temperature ask a million times
+        a, b = float(theta_v) - theta_i, float(theta_r) - theta_i
+        if not (a > 0 and b > 0):
+            return 0.0
+        return 0.5*(a + b) if abs(a - b) <= 1e-9*max(a, 1.0) else float((a - b)/math.log(a/b))
     a = np.asarray(theta_v, float) - theta_i
     b = np.asarray(theta_r, float) - theta_i
     a, b = np.broadcast_arrays(a, b)
@@ -262,7 +272,7 @@ class Emitter:
     def output(self, theta_v, theta_r, theta_i=20.0):
         """Heat output in W for supply and return temperature."""
         dt = log_mean_excess(theta_v, theta_r, theta_i)
-        return self.phi_n*(np.maximum(dt, 0.0)/self.dt_n)**self.n
+        return self.phi_n*((max(dt, 0.0) if isinstance(dt, float) else np.maximum(dt, 0.0))/self.dt_n)**self.n
 
     def output_mean(self, theta_mean, theta_i=20.0):
         """Heat output in W for an arithmetic mean water temperature (approximation)."""

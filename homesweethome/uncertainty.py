@@ -91,11 +91,15 @@ def heat_load_samples(building, samples):
     n = len(next(iter(samples.values())))
     attributes = ("n50", "delta_U_tb")
     out = np.empty(n)
+    trial = building.with_constructions()       # one copy for all samples: copying takes longer than the heat load
     for i in range(n):
         constructions = {k: dataclasses.replace(building.constructions[k], U=float(v[i]))
                          for k, v in samples.items() if k not in attributes}
-        changes = {k: float(samples[k][i]) for k in attributes if k in samples}
-        out[i] = heat_load(building.with_constructions(constructions, **changes)).phi_HL
+        trial.swap_constructions(constructions)
+        for k in attributes:
+            if k in samples:
+                setattr(trial, k, float(samples[k][i]))
+        out[i] = heat_load(trial).phi_HL
     return out
 
 
