@@ -108,17 +108,17 @@ function hints(h, st, x) {
   for (const c of all) {
     const o = over[c.name];
     if (o ? !o.moisture : better(c)) continue;                  // changed by a slider: nobody knows how
-    const g = (o ? o.moisture : c.moisture || {}).glaser;
+    const mo = (o ? o.moisture : c.moisture) || {}, g = mo.glaser;
     if (!g) continue;
-    const wood = layersOf(c).some(l => (l.parts || []).some(p => x.cat(p.key) === "Holz und Holzwerkstoffe"));
-    if (!g.passed) wet.push({c, set: !!o});
-    else if (wood && g.condensation && g.evaporation - g.mass < L.drying_reserve[c.group === "dach" ? "dach" : "wand"] - 1e-9) tight.push({c, set: !!o, r: g.evaporation - g.mass});
+    if (!g.passed) wet.push({c, set: !!o, wood: (g.wood || []).find(w => !w.passed)});
+    else if (mo.reserve && !mo.reserve.passed) tight.push({c, set: !!o, r: mo.reserve.reserve, min: mo.reserve.minimum});   // also without condensate
   }
   if (wet.length) add("tauwasser", "achtung", wet.some(w => w.set), `Zu viel Tauwasser: ${list(wet.map(w => label(w.c)))}`,
-    "Nach dem Glaser-Verfahren (DIN 4108-3) sammelt sich im Winter mehr Wasser im Bauteil als erlaubt. Ist es seit Jahrzehnten trocken, ist das kein akuter Schaden. Es verträgt aber keine Änderung ohne Plan.",
+    "Nach dem Glaser-Verfahren (DIN 4108-3) sammelt sich im Winter mehr Wasser im Bauteil als erlaubt. Ist es seit Jahrzehnten trocken, ist das kein akuter Schaden. Es verträgt aber keine Änderung ohne Plan."
+      + (wet.some(w => w.wood) ? (w => ` Holz darf dabei nur wenig feuchter werden: ${w.name} nimmt ${de(100 * w.rise, 1)} % seiner Masse an Wasser auf, erlaubt sind ${de(100 * w.limit)} %.`)(wet.find(w => w.wood).wood) : ""),
     ["Nachsehen: Flecken, muffiger Geruch, weiches Holz?", "Beim Dämmen innen eine luftdichte Dampfbremse einplanen und den neuen Aufbau in der Werkstatt prüfen."], [["#werkstatt", "Aufbau-Werkstatt"]]);
   if (tight.length) add("trocknungsreserve", "pruefen", tight.some(w => w.set), `Kaum Trocknungsreserve: ${list(tight.map(w => label(w.c)))}`,
-    `Der Aufbau mit Holz besteht die Rechnung, kann im Sommer aber nur ${de(Math.max(0, 1000 * tight[0].r))} g/m² zusätzlich austrocknen. DIN 68800-2 verlangt ${de(1000 * L.drying_reserve[tight[0].c.group === "dach" ? "dach" : "wand"])} g/m². Schon eine kleine undichte Stelle innen kann das Holz faulen lassen.`,
+    `Der Aufbau mit Holz besteht die Rechnung, kann im Sommer aber nur ${de(Math.max(0, 1000 * tight[0].r))} g/m² zusätzlich austrocknen. DIN 68800-2 verlangt ${de(1000 * tight[0].min)} g/m². Schon eine kleine undichte Stelle innen kann das Holz faulen lassen.`,
     ["Dampfsperre nicht durchbohren, auch nicht für Strahler oder Kabel.", "Das Holz alle paar Jahre an einer Öffnung auf Feuchte prüfen lassen.", "Bei der nächsten Abdichtung Dämmung obenauf legen, dann bleibt das Holz warm."], [["#werkstatt", "Aufbau-Werkstatt"]]);
 
   // ---- heating ----

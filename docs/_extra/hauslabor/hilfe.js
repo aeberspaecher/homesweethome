@@ -399,7 +399,7 @@ const TOPICS = [
   <li><b>Schema:</b> Wasser je Heizkörper und Ventilwert k<sub>v</sub>, gerechnet für das Haus heute.</li></ul>
   <p>Die Tabelle fehlt, solange das Haus keine Heizkörper hat. „Hydraulischen Abgleich rechnen“ führt zum Werkzeug mit Volumenströmen, Ventilen und Pumpe. ${L("heizkoerper", "So tragen Sie welche ein")}.</p>`},
 // ---- own input ------------------------------------------------------------------------------------------------
-{id: "werkstatt", g: "selbst", t: "Aufbau-Werkstatt", at: "werkstatt", k: "schicht tauwasser schimmel feuchte dampfbremse glaser u-wert dämmung lattung ziegel phasenverschiebung sd-wert", b: `
+{id: "werkstatt", g: "selbst", t: "Aufbau-Werkstatt", at: "werkstatt", k: "schicht tauwasser schimmel feuchte dampfbremse glaser u-wert dämmung lattung ziegel phasenverschiebung sd-wert holzfeuchte trocknungsreserve trocknungsdauer umkehrdiffusion sommer", b: `
   <p>Zu finden unter „Haus“, unter „Umbauen“ und bei den Fragen zur Feuchte. Hier bauen Sie eine Wand oder ein Dach um und sehen sofort U-Wert, Tauwasser, Schimmelgefahr und Hitzeschutz.</p>
   <ol><li>Bauteil wählen. „Lage des Bauteils“ stimmt meist schon.</li>
   <li>Eine Vorlage antippen, etwa „16 cm außen“ oder „Mineralwolle innen“. Sie beginnt beim heutigen Aufbau. „Bestand“ holt ihn zurück. Die Vorlagen mit Gipskarton auf Lattung setzen eine Bekleidung vor den gezeigten Aufbau.</li>
@@ -407,6 +407,9 @@ const TOPICS = [
   <li>„+ Schicht innen“ und „+ Schicht außen“ hängen eine an. „+ Balkenlage außen“ ist für Sparren oder Ständer mit Dämmung dazwischen. Dort stehen auch Balkenbreite und Achsabstand in cm.</li>
   <li>„Ins Haus übernehmen“ stellt den Regler unter „Umbauen“ auf den neuen Wert. Der Kasten danach bietet an, die Einstellung als Variante zu speichern, um sie mit anderen zu vergleichen.</li></ol>
   <p><b>Lesen:</b> Das Bild zeigt den Schnitt mit dem Temperaturverlauf an einem kalten Tag. Tropfen stehen dort, wo Tauwasser ausfällt. Darunter steht, wie viel es ist und ob es im Sommer wieder trocknet. „Genauer“ zeigt Dampfdruck und Hitzeschutz.</p>
+  <ul><li><b>Holz:</b> Das Tauwasser darf Holz nur um 5 % seiner Masse feuchter machen, OSB und andere Platten um 3 %.</li>
+  <li><b>Trocknungsreserve</b> (nur bei Holz im Bauteil): So viel Wasser kann im Sommer zusätzlich trocknen, etwa aus einer undichten Stelle. Nötig sind 250 g/m² im Dach und 100 g/m² in Wänden und Decken.</li>
+  <li><b>Umkehrdiffusion:</b> An heißen Tagen wandert Wasserdampf von außen nach innen. Eine dichte Folie hält ihn auf, dahinter kann es nass werden. Eine feuchtevariable Dampfbremse lässt ihn durch.</li></ul>
   <p class="h-tip">Fahrplan und Fragen kennen den neuen Aufbau nicht. Dafür muss er in die ${L("editor", "Gebäudedatei")}. Zum Tauwasser: ${NB(110, "Tauwasser und Glaser-Verfahren")}.</p>`},
 {id: "editor", g: "selbst", t: "Gebäudedatei bearbeiten", at: "editor", k: "yaml json format räume text herunterladen", b: `
   <p>Die Gebäudedatei beschreibt das ganze Haus als Text: Standort, Aufbauten, Räume mit Flächen, Heizung.</p>

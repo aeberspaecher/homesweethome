@@ -61,6 +61,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 **Heizwärmebedarf** ($Q_h$), in kWh/a
 : Wärme, die die Heizung im Jahr in die Räume bringen muss. Ohne Verluste von Erzeugung und Verteilung. Notebook 310 (Gebäude als RC-Netzwerk).
 
+**Holzfeuchte** ($u$), in %
+: Masse des Wassers im Holz bezogen auf die Masse des trockenen Holzes. Tauwasser darf sie höchstens um 5 % erhöhen, bei Holzwerkstoffen um 3 % (DIN 4108-3). Notebook 110 (Tauwasser und Glaser-Verfahren).
+
 **Hydraulischer Abgleich**
 : Einstellen der Ventile so, dass jeder Heizkörper den Volumenstrom bekommt, den er für seine Heizlast braucht. Notebook 402 (Heizkörper und Heizkreise im Haus).
 
@@ -138,6 +141,9 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 
 **Trocknungsreserve**, in g/(m²a)
 : Wasser, das ein Holzbauteil im Jahr mehr austrocknen als aufnehmen kann (DIN 68800-2, DIN 4108-3). Sicherheitsabstand gegen unplanmäßige Feuchte. Notebook 110 (Tauwasser und Glaser-Verfahren).
+
+**Umkehrdiffusion**
+: Wasserdampf wandert an heißen Tagen von feuchten Außenschichten nach innen. Hinter einer dichten Folie kann er als Tauwasser ausfallen; eine feuchtevariable Dampfbremse lässt ihn in den Raum. Notebook 110 (Tauwasser und Glaser-Verfahren).
 
 **Vorlauf- und Rücklauftemperatur** ($\theta_V,\ \theta_R$), in °C
 : Wassertemperatur zu den Heizkörpern hin und zurück. Je niedriger, desto besser arbeiten Wärmepumpe und Brennwertkessel. Notebook 400 (Heizkreis und Heizkurve).

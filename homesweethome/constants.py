@@ -134,6 +134,22 @@ DRYING_RESERVE_MIN = {"roof": 0.250, "wall": 0.100}
 #: condensation at the interface to a layer that does not take up water
 #: capillarily.
 GLASER_MAX_CONDENSATE = 1.0
+#: Largest admissible rise of the moisture content of wood by the condensate,
+#: as a mass fraction (DIN 4108-3:2018-10, 5.2.4): 5 % for solid wood, 3 % for
+#: wood-based panels (wood wool and multilayer boards are exempt).
+WOOD_MOISTURE_RISE_MAX = {"solid": 0.05, "panel": 0.03}
+#: Hot, humid outer side for reverse diffusion (not a norm climate): outer layers
+#: of 40 degC at 60 % (4.4 kPa, as given off by damp wood or brick in the sun; example
+#: climate of ubakus.de, "Tauwasser im Sommer") for 8 hours, room at 24 degC/50 %.
+REVERSE_DIFFUSION_CLIMATE = {
+    "theta_i": 24.0, "phi_i": 0.50,
+    "theta_e": 40.0, "phi_e": 0.60,
+    "days": 8.0/24.0,
+}
+#: s_d in m of moisture-variable vapour retarders in humid summer conditions, by
+#: material key; the material itself holds the winter value (Isover Vario KM
+#: Duplex UV: 0.3 to 5 m, manufacturer).
+SD_SUMMER = {"dampfbremse_var": 0.3}
 #: Largest share of the total thermal resistance that may lie on the room side
 #: of a vapour barrier in a roof without a moisture proof (DIN 4108-3, roofs;
 #: as cited by baunetzwissen.de, "Belüftetes Dach (III): Dampfsperre").
@@ -514,9 +530,6 @@ U_MAX_BEG_EM = {"wand": 0.20, "dach": 0.14, "fenster": 0.95, "boden": 0.25, "tue
 #: Smallest thermal resistance of ceilings below an attic that is not in use, m^2 K/W
 #: (DIN 4108-2:2013-02, Table 3). A worse one must be insulated (GModG § 35).
 R_MIN_TOP_CEILING = 0.90
-#: Drying reserve of timber components closed on both sides, kg/m^2 per year:
-#: evaporation minus condensation in the Glaser method (DIN 68800-2).
-DRYING_RESERVE = {"dach": 0.250, "wand": 0.100}
 #: Last construction year in which asbestos has to be expected; it was banned on
 #: 31.10.1993 (GefStoffV § 5a asks for the date of the start of construction from 1993 on).
 ASBESTOS_LAST_YEAR = 1993

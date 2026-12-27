@@ -17,6 +17,13 @@ used by default: a condensation period of 90 days (inside 20 degC/50 %,
 outside -5 degC/80 %) and an evaporation period of 90 days (1200 Pa on both
 sides, 1700 Pa in the condensation zone of walls, 2000 Pa of roofs).
 
+Wood has a limit of its own: the condensate may raise its moisture content by at
+most 5 % by mass, that of wood-based panels by 3 % (`wood_moisture`). A light
+panel therefore fails with far less water than the 1 kg/m^2 allowed otherwise.
+
+In hot, humid weather the vapour moves inwards and can condense on the outer
+side of a vapour barrier (**reverse diffusion**, `reverse_diffusion`).
+
 Limits of the method: it ignores capillary transport, sorption, the heat and
 moisture stored in the layers, rain, solar radiation and convection through
 leaks. It is a screening test for components it is meant for (DIN 4108-3
@@ -38,13 +45,14 @@ Examples
 True
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
 from .constants import (DAY, DELTA_AIR, DRYING_RESERVE_MIN, GLASER_MAX_CONDENSATE, GLASER_NORMS, GLASER_MAX_CONDENSATE_NONCAPILLARY,
                         INTERIOR_INSULATION_NO_PROOF, LINING_MAX_R_SHARE, MOULD_PHI_CRIT,
-                        R_SE_MOISTURE, R_SI_MOISTURE, SD_RETARDING)
+                        R_SE_MOISTURE, R_SI_MOISTURE, REVERSE_DIFFUSION_CLIMATE, SD_RETARDING, SD_SUMMER,
+                        WOOD_MOISTURE_RISE_MAX)
 from .moisture import saturation_pressure, vapour_pressure
 
 
@@ -117,6 +125,9 @@ class GlaserResult:
         Vapour pressures p_i, p_e (Pa) and days of the evaporation period.
     delta_air : float
         Vapour permeability of still air, kg/(m s Pa).
+    wood : list of dict
+        Rise of the moisture content of wood next to condensate, see
+        `wood_moisture`.
     """
 
     x: np.ndarray
@@ -134,6 +145,7 @@ class GlaserResult:
     p_zone: float = None
     evaporation_climate: dict = None
     delta_air: float = DELTA_AIR
+    wood: list = field(default_factory=list)
 
     @property
     def phi(self):
@@ -172,12 +184,23 @@ class GlaserResult:
         return sum(z.evaporation for z in self.zones)
 
     @property
+    def drying_days(self):
+        """Days of the evaporation climate until all condensate is gone.
+
+        The zones dry at the same time, so the slowest one counts. May exceed
+        the evaporation period (the component stays wet); 0 without
+        condensate, inf if nothing can evaporate.
+        """
+        days = self.evaporation_climate["days"]
+        return max((days*z.mass/z.evaporation if z.evaporation > 0 else np.inf for z in self.zones), default=0.0)
+
+    @property
     def sd_total(self):
         """Total s_d of the assembly in m."""
         return float(self.sd_layers.sum())
 
     def check(self, max_condensate=None, noncapillary=False):
-        """Verdict of DIN 4108-3 (condensate mass and drying), as a dict.
+        """Verdict of DIN 4108-3 (condensate mass, wood moisture, drying), as a dict.
 
         Parameters
         ----------
@@ -185,17 +208,13 @@ class GlaserResult:
             Admissible condensate in kg/m^2; 1.0 by default, 0.5 if the zone
             borders a layer that does not take up water capillarily
             (``noncapillary=True``).
-
-        Notes
-        -----
-        The additional limit for wood (mass fraction may rise by at most 5 %,
-        3 % for wood-based panels) is not checked here.
         """
         if max_condensate is None:
             max_condensate = (GLASER_MAX_CONDENSATE_NONCAPILLARY if noncapillary
                               else GLASER_MAX_CONDENSATE)
         mass_ok = self.mass <= max_condensate
         dries = all(z.dries_out for z in self.zones)
+        wood_ok = all(w["passed"] for w in self.wood)
         return {
             "condensation": self.condensation,
             "mass": self.mass,
@@ -203,7 +222,9 @@ class GlaserResult:
             "mass_ok": mass_ok,
             "evaporation": self.evaporation,
             "dries_out": dries,
-            "passed": mass_ok and dries,
+            "drying_days": self.drying_days,
+            "wood_ok": wood_ok,
+            "passed": mass_ok and dries and wood_ok,
         }
 
     def summary(self):
@@ -218,6 +239,9 @@ class GlaserResult:
             where = (f"bei x = {1000*z.x_in:.0f} mm" if z.x_out - z.x_in < 1e-6
                      else f"zwischen x = {1000*z.x_in:.0f} und {1000*z.x_out:.0f} mm")
             lines.append(f"  Tauwasserzone {where}: {1000*z.mass:.0f} g/m²")
+        for w in self.wood:
+            rise = f"{100*w['rise']:.1f}".replace(".", ",")
+            lines.append(f"  Holzfeuchte {w['name']}: +{rise} Masse-% (zulässig {100*w['limit']:.0f})")
         return "\n".join(lines)
 
 
@@ -255,6 +279,107 @@ def _sample(assembly, theta_i, theta_e, rsi, rse, n_sub, mu):
         sd0 += sd_layers[k]
         r0 += R[k]
     return np.array(xs), np.array(sds), np.array(thetas), np.array(idx), sd_layers
+
+
+def is_wood(material):
+    """True for solid wood and wood-based panels (not for wood fibre insulation)."""
+    return material.category == "Holz und Holzwerkstoffe"
+
+
+def wood_moisture(assembly, zones):
+    """Rise of the moisture content of wooden layers by the condensate.
+
+    DIN 4108-3 limits the rise of the mass fraction u = m_water/m_wood to 5 %
+    for solid wood and 3 % for wood-based panels:
+
+        delta_u = m_c/(rho d)
+
+    with the mass m_c of the condensate next to or in the layer, its density
+    rho and its thickness d. All the water of a zone is counted for each
+    wooden layer it touches, spread over the whole thickness. That is on the
+    safe side for the share of the insulation, but in a thick board the
+    outermost millimetres become wetter than the mean.
+
+    Parameters
+    ----------
+    assembly : Assembly
+        A homogeneous assembly.
+    zones : list of CondensationZone
+
+    Returns
+    -------
+    list of dict
+        One entry per wooden layer that touches condensate: layer (index),
+        name, rise and limit (mass fractions), passed.
+    """
+    bounds, out, eps = assembly.boundaries(), [], 1e-9
+    for k, layer in enumerate(assembly.layers):
+        material = layer.parts[0][0]
+        if not is_wood(material):
+            continue
+        water = sum(z.mass for z in zones if z.x_out >= bounds[k] - eps and z.x_in <= bounds[k + 1] + eps)
+        if water <= 0:
+            continue
+        rise = water/(material.rho*layer.d)
+        limit = WOOD_MOISTURE_RISE_MAX["solid" if material.key in ("nadelholz", "laubholz") else "panel"]
+        out.append({"layer": k, "name": layer.name or material.name, "rise": float(rise), "limit": limit,
+                    "passed": bool(rise <= limit)})
+    return out
+
+
+def reverse_diffusion(assembly, climate=None, sd_summer=None, **kwargs):
+    """Condensation from outside on a hot, humid day (Umkehrdiffusion).
+
+    When the sun heats damp outer layers, their vapour pressure exceeds that
+    of the room and the vapour moves inwards. A tight membrane behind the
+    lining stops it, and water condenses on its outer side. Same steady
+    balance as `glaser`, but with the climate of a hot day and with the summer
+    s_d of moisture-variable membranes.
+
+    Parameters
+    ----------
+    assembly : Assembly
+        A homogeneous assembly or one section.
+    climate : dict, optional
+        Entries that override `constants.REVERSE_DIFFUSION_CLIMATE` (theta_i,
+        phi_i, theta_e, phi_e, days).
+    sd_summer : dict, optional
+        s_d in m in humid conditions by material key; default
+        `constants.SD_SUMMER`.
+    kwargs
+        Passed to `glaser` (mu, n_sub, ...).
+
+    Returns
+    -------
+    GlaserResult
+        `mass` is the condensate of one hot day in kg/m^2. Its evaporation
+        and verdict mean nothing here.
+
+    Notes
+    -----
+    There is no norm limit for this case. The steady balance overestimates
+    the water: it leaves out the hours the layers need to warm up and the
+    drying at night. Use it to compare vapour retarders.
+
+    Examples
+    --------
+    >>> from homesweethome.materials import default_db
+    >>> from homesweethome.assembly import Assembly, Layer
+    >>> db = default_db()
+    >>> def roof(foil):
+    ...     return Assembly([Layer(db["gipskarton"], 0.0125), Layer(db[foil], 0.0002),
+    ...                      Layer(db["mineralwolle_035"], 0.2), Layer(db["holzfaser_udp"], 0.035)])
+    >>> reverse_diffusion(roof("pe_folie")).condensation, reverse_diffusion(roof("dampfbremse_var")).condensation
+    (True, False)
+    """
+    sd_summer = SD_SUMMER if sd_summer is None else sd_summer
+    layers = []
+    for layer in assembly.layers:
+        m = layer.parts[0][0]
+        if m.key in sd_summer:
+            layer = replace(layer, material=replace(m, sd=sd_summer[m.key]), parts=None)
+        layers.append(layer)
+    return glaser(assembly._like(layers), climate={**REVERSE_DIFFUSION_CLIMATE, **(climate or {})}, **kwargs)
 
 
 def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
@@ -358,7 +483,7 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
     return GlaserResult(x=x, sd=sd, theta=theta, p_sat=p_sat, p=p, zones=zones,
                         p_i=float(p_i), p_e=float(p_e), sd_layers=sd_layers,
                         x_bounds=assembly.boundaries(), kind=kind, norm=norm,
-                        p_zone=float(p_zone), delta_air=delta_air,
+                        p_zone=float(p_zone), delta_air=delta_air, wood=wood_moisture(assembly, zones),
                         evaporation_climate={k: evaporation[k] for k in ("p_i", "p_e", "days")})
 
 

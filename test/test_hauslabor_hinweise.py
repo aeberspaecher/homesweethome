@@ -65,6 +65,22 @@ def test_houses_as_they_are_get_only_hints_about_themselves():
     assert "Flachdach" in flat["title"] and " 5 g/m²" in flat["why"] and "250 g/m²" in flat["why"]
 
 
+def test_wood_of_a_roof_built_in_the_workshop():
+    from homesweethome.browser import assembly_report
+
+    def built(foil):
+        spec = {"heat_flow": "up", "layers": [["gipskarton", 0.0125], [foil, 0.0002], ["mineralwolle_035", 0.2], ["osb", 0.022],
+                                              ["bitumenbahn", 0.005]]}
+        r = json.loads(assembly_report(json.dumps(spec)))
+        name = next(c["name"] for c in DATA["houses"]["einfamilienhaus_1995"]["constructions"] if c["label"] == "Flachdach")
+        return hints("einfamilienhaus_1995", over={name: {"U": r["U"], "spec": spec, "moisture": r["moisture"]}})
+    wet = built("dampfbremse_2")["tauwasser"]
+    assert wet["set"] and "OSB-Platte nimmt 3,5 % seiner Masse" in wet["why"] and "erlaubt sind 3 %" in wet["why"]
+    # hardly any condensate, but no way out either
+    found = built("alu_dampfsperre")
+    assert "tauwasser" not in found and "250 g/m²" in found["trocknungsreserve"]["why"]
+
+
 def test_new_windows_before_a_cold_wall():
     found = hints("einfamilienhaus_1965", fenster=0.9)
     assert found["fenster-kalte-wand"]["level"] == "achtung" and "kalte-ecke" not in found

@@ -132,7 +132,7 @@ body:not([data-ort=haus],[data-ort=jahr]) main{background:none}body:not([data-or
 .ws-kopf{position:sticky;top:var(--kopf);z-index:12;background:var(--panel);margin:0 calc(-1*max(4vw,16px)) 12px;padding:8px max(4vw,16px) 10px;border-bottom:1px solid var(--line)}
 @media(max-height:520px){.ws-kopf{position:static}}
 #ws-bild{display:block;width:100%;max-height:24vh}#ws-bild[hidden]{display:none}#ws-bild rect[data-l]{cursor:pointer}
-.ws-zahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}.ws-zahl b{display:block;font-size:18px;font-weight:800;line-height:1.25}.ws-zahl span{display:block;font-size:13px;line-height:1.3;color:var(--mute)}
+.ws-zahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}.ws-zahl:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.ws-zahl b{display:block;font-size:18px;font-weight:800;line-height:1.25}.ws-zahl span{display:block;font-size:13px;line-height:1.3;color:var(--mute)}
 .ws-zahl .schlecht{color:var(--brick)}.ws-kopf.alt .ws-zahl{opacity:.45}.ws-kopf .py-status:empty{display:none}
 @media(min-width:861px){.ws-lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:start}.ws-kopf{top:calc(var(--kopf) + 16px);margin:0;padding:0;border:0}#ws-bild{max-height:44vh}.ws-zahl b{font-size:24px}.ws-zahl span{font-size:14px}}
 .ws-row{border-top:1px solid var(--line)}.ws-row:first-child{border-top:0}
@@ -148,7 +148,7 @@ body:not([data-ort=haus],[data-ort=jahr]) main{background:none}body:not([data-or
 
 .ws-res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:10px}
 @media(max-width:860px){.ws-res{grid-template-columns:minmax(0,1fr)}}
-#ws-temp,#ws-glaser{max-width:560px}
+#ws-temp,#ws-glaser,#ws-sommer{max-width:560px}
 .ws-res h3{font-size:16px;margin:0 0 6px}
 .verdict{font-size:15px;margin:8px 0 0;white-space:pre-line}
 .cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
@@ -620,8 +620,9 @@ body.druck{background:#fff}
   <div class="ws-res" id="ws-kurven">
     <div><h3>Temperatur bei 20 °C innen und −5 °C außen</h3><svg id="ws-temp" viewBox="0 0 520 260" role="img" aria-label="Temperaturverlauf"></svg></div>
     <div><h3>Dampfdruck (Glaser, Tauperiode)</h3><svg id="ws-glaser" viewBox="0 0 520 260" role="img" aria-label="Glaser-Diagramm"></svg></div>
+    <div><h3>Dampfdruck an einem heißen Tag (Umkehrdiffusion)</h3><svg id="ws-sommer" viewBox="0 0 520 260" role="img" aria-label="Dampfdruck an einem heißen Tag"></svg></div>
   </div>
-  <p class="note">Gerechnet wird nach DIN EN ISO 6946 (U-Wert), DIN 4108-3 (Tauwasser nach Glaser), DIN 4108-2 (Schimmel) und DIN EN ISO 13786 (Phasenverschiebung und Dämpfung).</p>
+  <p class="note">Gerechnet wird nach DIN EN ISO 6946 (U-Wert), DIN 4108-3 (Tauwasser nach Glaser), DIN 4108-2 (Schimmel), DIN 68800-2 (Trocknungsreserve, Näherung) und DIN EN ISO 13786 (Phasenverschiebung und Dämpfung). Der heiße Tag ist kein Normfall: 8 Stunden 40 °C und 60 % in den Außenschichten, innen 24 °C und 50 %.</p>
   <div class="tool" id="ws-dyn" hidden></div>
   <p class="weiter"><span>Mit Schlagregen über Jahre:</span><button type="button" data-go="inner">Innendämmung über Jahre</button></p>
 </div></section>
@@ -1663,7 +1664,8 @@ function wsZahlen() {
   const g = m && m.glaser, dew = g && g.condensation;
   $("ws-zahl").innerHTML = f(fmt(r.U, 2), "U-Wert, W/m²K" + (U0 && Math.abs(r.U / U0 - 1) > 0.005 ? `<br>Bestand ${fmt(U0, 2)}` : ""))
     + (!m ? "" : f(fmt(m.mould.theta_si, 1) + " °C", m.mould.passed ? "innen an der Oberfläche" : "innen, Schimmel möglich", !m.mould.passed)
-    + f(!dew ? "trocken" : g.passed ? "trocknet wieder" : "Tauwasser", !dew ? "im Aufbau" : `${g.mass < 0.001 ? "unter 1" : fmt(1000 * g.mass)} g/m² ${g.passed ? "Tauwasser im Winter" : g.mass > g.evaporation ? "im Winter, trocknet nicht ganz" : "im Winter, zu viel"}`, dew && !g.passed));
+    + f(!dew ? "trocken" : g.passed ? "trocknet wieder" : "Tauwasser", !dew ? "im Aufbau" : `${g.mass < 0.001 ? "unter 1" : fmt(1000 * g.mass)} g/m² ${g.passed ? "Tauwasser im Winter" : g.mass > g.evaporation ? "im Winter, trocknet nicht ganz" : (g.wood || []).some(w => !w.passed) ? "im Winter, das Holz wird zu feucht" : "im Winter, zu viel"}`, dew && !g.passed)
+    + (m.reserve ? f(`${fmt(1000 * m.reserve.reserve)} g/m²`, `Trocknungsreserve, nötig ${fmt(1000 * m.reserve.minimum)}`, !m.reserve.passed) : ""));
 }
 // walls with layers and outside air take the ready measures; these start from the layers of today
 function wsWall() {
@@ -1719,7 +1721,7 @@ function wsDraw() {
   wsBild(); wsZahlen();
   if (c && r.dynamic && JSON.stringify(ws.spec) === JSON.stringify(c.spec)) ws.dyn0 = r.dynamic;
   window.HL.drawDynamic?.(r, ws.dyn0);
-  if (r.error) { $("ws-figs").innerHTML = ""; $("ws-verdict").textContent = "Fehler: " + r.error; $("ws-temp").innerHTML = $("ws-glaser").innerHTML = ""; return; }
+  if (r.error) { $("ws-figs").innerHTML = ""; $("ws-verdict").textContent = "Fehler: " + r.error; $("ws-temp").innerHTML = $("ws-glaser").innerHTML = $("ws-sommer").innerHTML = ""; return; }
   const fig = (v, t, sub = "") => `<div class="fig"><b>${v}</b><span>${t}</span><small>${sub}</small></div>`;
   let figs = "";
   if (r.thickness != null) figs += fig(fmt(100 * r.thickness, 1) + " cm", "Dicke") + fig(fmt(r.mass) + " kg/m²", "Flächenmasse")
@@ -1731,6 +1733,9 @@ function wsDraw() {
   if (r.U_error != null && r.U_error > 0.005) v += `Inhomogener Aufbau: U nach dem Verfahren der oberen und unteren Grenze, Fehlerabschätzung ±${fmt(100 * r.U_error)} %. Feuchte im Gefach (${esc(m ? m.section : "")}).\n`;
   if (m) {
     v += m.glaser.summary.replace("->", "→") + "\n";
+    if (m.glaser.condensation) v += m.glaser.drying_days == null ? "Das Tauwasser kann nicht austrocknen.\n" : `Trocknungsdauer im Sommer: ${m.glaser.drying_days < 1 ? "unter 1 Tag" : fmt(m.glaser.drying_days) + " Tage"} (höchstens 90).\n`;
+    if (m.reserve) v += `Trocknungsreserve für Holzbauteile (DIN 68800-2): ${fmt(1000 * m.reserve.reserve)} g/m² im Jahr, nötig ${fmt(1000 * m.reserve.minimum)}. ${m.reserve.passed ? "Reicht." : "Zu wenig: Wasser aus einer undichten Stelle bleibt im Holz. Außen offenere Schichten helfen, oder Dämmung über dem Holz."}\n`;
+    if (m.summer) v += m.summer.mass > 0.0005 ? `Umkehrdiffusion: An einem heißen Tag mit feuchten Außenschichten sammeln sich bis zu ${fmt(1000 * m.summer.mass)} g/m² Wasser im Bauteil. Eine feuchtevariable Dampfbremse lässt es nach innen durch.\n` : "Umkehrdiffusion: auch an einem heißen Tag mit feuchten Außenschichten praktisch kein Tauwasser.\n";
     v += `Schimmel: Oberfläche innen ${fmt(m.mould.theta_si, 1)} °C, f_Rsi ${fmt(m.mould.f_rsi, 2)} `
       + (m.mould.passed ? "(erfüllt DIN 4108-2)." : `(nötig ${fmt(m.mould.f_rsi_min, 2)} und ${fmt(m.mould.theta_si_min, 1)} °C: Schimmelgefahr).`);
   } else if (r.layers) v += "Keine Glaser-Rechnung: Bauteil am Erdreich oder mit dampfdichter Schicht.";
@@ -1740,7 +1745,7 @@ function wsDraw() {
   if (lin && lin.plane === "cavity") v += `\nHinter der Bekleidung ist die kalte Seite der Luftschicht bei −5 °C ${fmt(lin.theta, 1)} °C warm. `
     + (lin.passed ? "Raumluft, die dorthin gelangt, bleibt unkritisch." : `Raumluft, die dorthin gelangt, ${lin.phi < 1 ? "wird dort so feucht, dass Schimmel wachsen kann" : "taut dort"}: Die Bekleidung muss luftdicht sein, besser wird das Bauteil gedämmt.`);
   $("ws-verdict").textContent = v;
-  drawTemp(r); drawGlaser(r);
+  drawTemp(r); drawGlaser("ws-glaser", m && m.glaser); drawGlaser("ws-sommer", m && m.summer, true);
 }
 function axes(W, Hh, x0, x1, y0, y1, xl, yl, L = 46, B = 34, T = 10) {
   const X = x => L + (x - x0) / (x1 - x0) * (W - L - 10), Y = y => T + (y1 - y) / (y1 - y0) * (Hh - T - B);
@@ -1771,23 +1776,23 @@ function drawTemp(r) {
     <path d="${path(xs, th, a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="3"/>
     <text x="${a.X(0) + 6}" y="${a.Y(th[0]) + 16}" font-size="13" font-weight="600" fill="var(--brick)">${fmt(th[0], 1)} °C</text>`;
 }
-function drawGlaser(r) {
-  const g = r.moisture && r.moisture.glaser;
-  if (!g || !g.sd) { $("ws-glaser").innerHTML = `<text x="10" y="40" font-size="14" fill="var(--mute)">Keine Glaser-Rechnung für dieses Bauteil.</text>`; return; }
-  const W = 520, Hh = 260, sdT = g.sd[g.sd.length - 1] || 1, ymax = Math.max(...g.p_sat, g.p_i) * 1.08;
-  const a = axes(W, Hh, 0, sdT, 0, ymax, "s_d in m (diffusionsäquivalente Luftschichtdicke)", "Pa", 50);
+// over s_d, or over the thickness (byX): behind a tight foil the s_d axis would squeeze all other layers into a line
+function drawGlaser(id, g, byX) {
+  if (!g || !g.sd) { $(id).innerHTML = `<text x="10" y="40" font-size="14" fill="var(--mute)">Keine Glaser-Rechnung für dieses Bauteil.</text>`; return; }
+  const W = 520, Hh = 260, pos = byX ? g.x.map(x => 1000 * x) : g.sd, sdT = pos[pos.length - 1] || 1, ymax = Math.max(...g.p_sat, g.p_i, g.p_e) * 1.08;
+  const a = axes(W, Hh, 0, sdT, 0, ymax, byX ? "Dicke in mm, innen → außen" : "s_d in m (diffusionsäquivalente Luftschichtdicke)", "Pa", 50);
   let bounds = "", acc = 0;
-  for (const sdl of g.sd_layers.slice(0, -1)) { acc += sdl; bounds += `<line x1="${a.X(acc)}" x2="${a.X(acc)}" y1="10" y2="${Hh - 34}" stroke="var(--line)" stroke-dasharray="3 3"/>`; }
+  for (const sdl of (byX ? g.x_bounds.slice(1).map((b, i) => 1000 * (b - g.x_bounds[i])) : g.sd_layers).slice(0, -1)) { acc += sdl; bounds += `<line x1="${a.X(acc)}" x2="${a.X(acc)}" y1="10" y2="${Hh - 34}" stroke="var(--line)" stroke-dasharray="3 3"/>`; }
   const zones = (g.zones || []).map(z => {
     const i0 = g.x.findIndex(x => x >= z.x_in - 1e-9), i1 = g.x.findIndex(x => x >= z.x_out - 1e-9);
-    const s0 = g.sd[i0], s1 = g.sd[Math.max(i0, i1)];
+    const s0 = pos[i0], s1 = pos[Math.max(i0, i1)];
     return `<rect x="${a.X(s0) - 3}" y="10" width="${Math.max(6, a.X(s1) - a.X(s0) + 6)}" height="${Hh - 44}" fill="var(--cold)" opacity="0.25"/>`;
   }).join("");
-  $("ws-glaser").innerHTML = zones + bounds + a.g
-    + `<path d="${path(g.sd, g.p_sat, a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="2.5"/>`
-    + `<path d="${path(g.sd, g.p, a.X, a.Y)}" fill="none" stroke="var(--cold)" stroke-width="2.5"/>`
-    + `<text x="${W - 14}" y="24" text-anchor="end" font-size="12" fill="var(--brick)">Sättigungsdampfdruck</text>`
-    + `<text x="${W - 14}" y="40" text-anchor="end" font-size="12" fill="var(--cold)">Dampfdruck${g.condensation ? ", Tauwasser blau hinterlegt" : ""}</text>`;
+  $(id).innerHTML = zones + bounds + a.g
+    + `<path d="${path(pos, g.p_sat, a.X, a.Y)}" fill="none" stroke="var(--brick)" stroke-width="2.5"/>`
+    + `<path d="${path(pos, g.p, a.X, a.Y)}" fill="none" stroke="var(--cold)" stroke-width="2.5"/>`
+    + `<text x="${W - 14}" y="${byX ? Hh - 60 : 24}" text-anchor="end" font-size="12" fill="var(--brick)">Sättigungsdampfdruck</text>`
+    + `<text x="${W - 14}" y="${byX ? Hh - 44 : 40}" text-anchor="end" font-size="12" fill="var(--cold)">Dampfdruck${(g.zones || []).length ? ", Tauwasser blau hinterlegt" : ""}</text>`;
 }
 // one construction with another U-value (over), and the slider of its group at the new mean
 function applyU(name, group, over) {
@@ -1803,7 +1808,7 @@ function setU(name, U) {      // a measured U-value; the layers stay as they are
 }
 function wsApply() {
   if (!ws || !ws.name || !ws.result || ws.result.error) return;
-  applyU(ws.name, ws.group, {U: ws.result.U, spec: clone(ws.spec), moisture: ws.result.moisture ? {glaser: {condensation: ws.result.moisture.glaser.condensation, mass: ws.result.moisture.glaser.mass, evaporation: ws.result.moisture.glaser.evaporation, passed: ws.result.moisture.glaser.passed}} : null});
+  applyU(ws.name, ws.group, {U: ws.result.U, spec: clone(ws.spec), moisture: ws.result.moisture ? {glaser: {condensation: ws.result.moisture.glaser.condensation, mass: ws.result.moisture.glaser.mass, evaporation: ws.result.moisture.glaser.evaporation, passed: ws.result.moisture.glaser.passed, wood: ws.result.moisture.glaser.wood}, reserve: ws.result.moisture.reserve} : null});
   guideSliders($("weiter-ws"), `Übernommen: ${GROUPS.find(g => g.k === ws.group).name} jetzt U ${fmt(s[ws.group], 2)} im Mittel.`);
 }
 
@@ -2108,6 +2113,7 @@ function partFoot(c, ov) {
     b += g.condensation
       ? `<span class="badge ${g.passed ? "ok" : "bad"}">Tauwasser ${fmt(1000 * g.mass)} g/m² ${g.passed ? "(trocknet aus)" : "(DIN 4108-3 nicht erfüllt)"}</span>`
       : `<span class="badge ok">kein Tauwasser</span>`;
+    if (m.reserve && g.passed && !m.reserve.passed) b += `<span class="badge bad">Trocknungsreserve ${fmt(1000 * m.reserve.reserve)} g/m², nötig ${fmt(1000 * m.reserve.minimum)}</span>`;
     b += `<span class="badge ${mo.passed ? "ok" : "bad"}">Oberfläche ${fmt(mo.theta_si, 1)} °C${mo.passed ? "" : ": Schimmelgefahr"}</span>`;
   }
   return (b ? `<div class="badges">${b}</div>` : "")
