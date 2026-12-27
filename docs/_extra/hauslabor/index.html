@@ -589,7 +589,7 @@ body.druck{background:#fff}
   <h2>Bauteile und Materialien</h2>
   <p class="lede">Die Schichten von innen (links) nach außen (rechts), maßstäblich. Wer unter „Umbauen“ einen U-Wert senkt, sieht hier, wie viel Dämmung (WLS 035) das rechnerisch braucht.</p>
   <div class="parts" id="parts"></div>
-  <p class="weiter"><span>Feuchte genauer:</span><button type="button" data-go="mould">Schimmel an Ecken</button><button type="button" data-go="inner">Innendämmung über Jahre</button></p>
+  <p class="weiter"><span>Feuchte genauer:</span><button type="button" data-go="mould">Schimmel an Ecken</button><button type="button" data-go="inner">Innendämmung über Jahre</button><button type="button" data-go="roof">Dach über Jahre</button></p>
   <p class="note">Die nötige Dämmdicke ist d = λ (1/U<sub>neu</sub> − 1/U<sub>alt</sub>) ohne Wärmebrücken und Befestigung.</p>
 </div></section>
 <section class="band" id="werkstatt" data-seite="werkstatt"><div class="wrap">
@@ -638,10 +638,11 @@ body.druck{background:#fff}
     </div>
     <p class="verdict" id="ws-dicht-fazit" role="status"></p>
     <ul class="regeln" id="ws-dicht-liste"></ul>
+    <p class="weiter"><button type="button" id="ws-dicht-jahre">Dieses Dach über Jahre rechnen</button></p>
     <p class="note" id="ws-dicht-alt" hidden>Die Grenzen für Steildächer gelten für neuere feuchtevariable Dampfbremsen, die sich im Sommer weit öffnen. Mit älteren Bahnen versagen solche Dächer in kühleren Lagen auf jeder Seite. Sehen Sie nach, welche Bahn eingebaut ist.</p>
   </div>
   <div class="tool" id="ws-dyn" hidden></div>
-  <p class="weiter"><span>Mit Schlagregen über Jahre:</span><button type="button" data-go="inner">Innendämmung über Jahre</button></p>
+  <p class="weiter"><span>Über Jahre gerechnet:</span><button type="button" data-go="inner">Innendämmung über Jahre</button><button type="button" data-go="roof">Dach über Jahre</button></p>
 </div></section>
 
 <section class="band" id="jahr" data-seite="jahr"><div class="wrap">
@@ -1753,13 +1754,17 @@ const DICHT = {slope: ["Gefälle mindestens 3 %", "Wasser muss ablaufen. Unter 3
   cavity: ["Kein Hohlraum auf der kalten Seite", "In einer Luftschicht über der Dämmung sammelt sich Tauwasser."],
   airtight: ["Luftdicht gemessen, q50 höchstens 1,5", "Durch Fugen kommt weit mehr Wasser als durch Diffusion."],
   dry: ["Holzfeuchte vor dem Schließen gemessen", "Nasses Holz trocknet in diesem Dach nicht mehr."]};
+function dichtAngaben() {
+  const p = {};
+  for (const e of $("ws-dicht-form").querySelectorAll("[data-r]")) p[e.dataset.r] = e.type === "number" ? (isFinite(e.valueAsNumber) ? e.valueAsNumber : null) : ["true", "false", ""].includes(e.value) ? {true: true, false: false, "": null}[e.value] : e.value;
+  if (p.pitch === null) p.pitch = 0;
+  return p;
+}
 async function wsDicht() {
   const on = !!(ws.result && ws.result.tight_roof);
   $("ws-dicht").hidden = !on;
   if (!on) return;
-  const p = {theta_mean: DATA.climates[s.klima].theta_mean};
-  for (const e of $("ws-dicht-form").querySelectorAll("[data-r]")) p[e.dataset.r] = e.type === "number" ? (isFinite(e.valueAsNumber) ? e.valueAsNumber : null) : ["true", "false", ""].includes(e.value) ? {true: true, false: false, "": null}[e.value] : e.value;
-  if (p.pitch === null) p.pitch = 0;
+  const p = {theta_mean: DATA.climates[s.klima].theta_mean, ...dichtAngaben()};
   const spec = JSON.stringify(ws.spec), hb = await python();
   if (JSON.stringify(ws.spec) !== spec) return;
   const r = JSON.parse(hb.tight_roof(spec, JSON.stringify(p)));
@@ -1773,6 +1778,7 @@ async function wsDicht() {
     + (r.share_above > 0 ? `<li class="offen"><b>·</b><span>${fmt(100 * r.share_above)} % der Dämmung liegen über der Bahn. Ab zwei Dritteln sind Schatten, helle Bahn und Auflast erlaubt.</span></li>` : "");
 }
 $("ws-dicht-form").addEventListener("input", wsDicht);
+$("ws-dicht-jahre").addEventListener("click", () => window.HL.roofFromWorkshop(ws.spec, dichtAngaben()));
 function wsDraw() {
   const r = ws.result, c = wsConstructions().find(x => x.name === ws.name);
   if (!r) return;

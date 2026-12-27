@@ -108,6 +108,10 @@ die Hinweise weiter. Gezeigt wird es in Notebook 110 (Tauwasser und Glaser-Verfa
 Nachweis. `tight_roof.tight_roof_check` geht dann die sieben Regeln für Flachdächer durch oder vergleicht Steildächer mit den Grenzen für Richtung und
 Neigung; unbekannte Angaben bleiben offen. Die Aufbau-Werkstatt fragt sie ab. Beispiele stehen in Notebook 620 (Dach sanieren).
 
+Verlangen die Regeln eine Simulation, rechnet `roof_moisture.roof_years` das Dach über mehrere Jahre (Notebook 114 (Holzdach über die
+Jahre)). Holz und feuchtevariable Bremsen haben dort einen Dampfwiderstand, der mit der Feuchte sinkt, Raumluft aus Undichtigkeiten bringt Wasser an die kalte Schalung,
+und `ClimateData.sky_loss` kühlt die Bahn nachts. `roof_range` rechnet günstige, mittlere und ungünstige Annahmen. `RoofCases` rechnet die mittleren und die ungünstigen Annahmen Jahr für Jahr für das Werkzeug „Dach über Jahre“ im Hauslabor.
+
 **Alte Wände.** `old_walls.timber_frame_check` prüft Innendämmung an Sichtfachwerk nach den WTA-Grenzen, `old_walls.fill_cavity` füllt die
 Luftschicht einer zweischaligen Wand. Beides rechnet Notebook 622 (Fachwerk und Kerndämmung).
 
@@ -148,6 +152,7 @@ homesweethome/
 ├── tight_roof.py       Holzdächer, die außen dicht sind: Regeln für Flach- und Steildach
 ├── old_walls.py        Sichtfachwerk von innen dämmen, Hohlraum im zweischaligen Mauerwerk füllen
 ├── hygrothermal.py     Wärme und Feuchte instationär (Künzel, DIN EN 15026), Innenklima Anhang C
+├── roof_moisture.py    Holzdach über Jahre: Sonne, Himmel, Luftundichtigkeit, Holzfeuchte und Fäulnisgrenze, Spanne
 ├── interior_insulation.py Innendämmung über Jahre: Wand heute, gedämmt, gedämmt ohne Schlagregen; Bewertung 80/95 %
 ├── plotting.py         Schnittbild, Temperatur, Glaser, Feuchte, report(), R- und s_d-Anteile,
 │                       Fensteransicht, 2D-Geometrie, Raumschema je Geschoss          
@@ -243,7 +248,7 @@ Die Seite ruft dann `homesweethome.browser` auf: `analyse` rechnet eine Gebäude
 oder JSON im Format von `building.from_dict`) mit Heizlast, Stundensimulation, Grundrissen,
 Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufbau der
 Aufbau-Werkstatt, auch Phasenverschiebung und Dämpfung (`thermal_response.component_day`). Das Werkzeug
-„Innendämmung über Jahre“ (`interior_insulation.LongRun`) rechnet jahrweise, damit die Seite den Fortschritt zeigt
+„Innendämmung über Jahre“ (`interior_insulation.LongRun`) rechnet jahrweise, ebenso „Dach über Jahre“ (`roof_moisture.RoofCases`), damit die Seite den Fortschritt zeigt
 und später weiterrechnen kann. So gibt es nur eine Implementierung der Bauphysik (Ausnahme: `keller.js`, damit die Antwort im Keller ohne Python da ist; ein Test vergleicht beide), und was im Browser
 erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutzers.
 
@@ -314,6 +319,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Nachtabsenkung je Heizkreis | `night_setback.night_setback` | `simulation` mit trägen Heizflächen (`emitters`), `hvac.placement`, `hvac.heating_curve`, `hvac.boiler`, `hvac.heat_pump`; braucht `heating`; Rechnung aus Notebook 403 (Nachtabsenkung je Heizkreis) |
 | Schimmel an Ecken | `cold_corners` | `details` (2D-FEM), f_Rsi |
 | Innendämmung über Jahre | `interior_run`, `interior_result` | `interior_insulation`, `hygrothermal`, `climate` |
+| Dach über Jahre | `roof_run`, `roof_result` | `roof_moisture`, `hygrothermal`, `climate`, zum Vergleich `glaser`; Rechnung aus Notebook 114 (Holzdach über die Jahre) |
 | Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
 | Eigene Messdaten | `field_data.wall_from_data`, `field_data.house_from_data` | `logger` liest die Dateien; `measurement` (ISO 9869-1), `identification` (RC-Modell) |
@@ -404,8 +410,8 @@ SciPy, matplotlib und PyYAML sind Extras.
   aus Leistungserklärung oder Zulassung. Für alte Baustoffe (Schüttungen, Lehm, Holzwolle-
   und Faserzementplatten) stammen die Werte aus den alten Ausgaben der DIN 4108 und
   streuen stark. Hygrische Kennwerte gibt es erst für wenige Materialien.
-- Das hygrothermische Modell folgt Künzel und ist gegen Analytik und die
-  Prüffälle getestet, ersetzt aber kein validiertes WUFI oder Delphin. Der Regen
+- Das hygrothermische Modell folgt Künzel und ist gegen Analytik und
+  zwei HAMSTAD-Fälle getestet, ersetzt aber kein validiertes WUFI oder Delphin. Der Regen
   des synthetischen Jahrs ist ein Zufallsregen mit mittleren Monatssummen; die
   Testreferenzjahre des DWD enthalten keinen (`climate.with_rain` ergänzt ihn).
 - Ein Luftknoten je Raum: keine Schichtung, keine Luftströmung zwischen Räumen,

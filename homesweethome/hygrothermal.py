@@ -33,9 +33,15 @@ air through surface resistances; on the outside optionally driving rain
 (kg/m^2 per hour, of which the share `rain_absorption` stays on the surface
 and is taken up as fast as the material can suck, the rest runs off) or contact with liquid water (capillary uptake test).
 
-Not modelled: the moisture dependence of the thermal conductivity, freezing,
-hysteresis of sorption, air flow through the assembly, and the
-temperature dependence of the liquid transport. The model is a teaching
+The thermal conductivity rises with the moisture content where the data give
+a supplement; the design value holds at 80 % relative humidity. Wood and
+moisture-variable vapour retarders let more vapour through in humid air
+(`constants.SD_HUMIDITY`; wood from the dry to the wet value of mu). Room air
+that leaks into a component is a source of moisture at its cold side
+(`leak`), after the infiltration model of WTA 6-2.
+
+Not modelled: freezing, hysteresis of sorption, the temperature dependence of
+sorption and of the liquid transport, and the heat that leaking air carries. The model is a teaching
 tool. For a proof in the sense of DIN 4108-3 or WTA 6-5 a validated program
 (WUFI, Delphin) with measured material data is needed.
 
@@ -46,7 +52,9 @@ old state, so mass is conserved to rounding. Thin layers with a fixed s_d
 (membranes) get one cell with mu = s_d/d. With constant climate and no
 condensation the steady state is the Glaser vapour pressure profile, a
 condensation zone fills at the Glaser rate, and capillary uptake from
-water contact follows m = A sqrt(t) (test/test_hygrothermal.py).
+water contact follows m = A sqrt(t) (test/test_hygrothermal.py). Cases 2 and 5
+of the HAMSTAD project, the drying of a wall with an analytic solution and a wall with
+capillary active interior insulation, are met too (test/test_hamstad.py).
 
 Hygric data come from `homesweethome/data/hygric.csv` (`load_hygric`), keyed
 like the material database; materials without an entry are treated as
@@ -68,6 +76,10 @@ DIN EN 15026:2007-07: Wärme- und feuchtetechnisches Verhalten von
 Bauteilen und Bauelementen, Bewertung der Feuchteübertragung durch
 numerische Simulation.
 WTA-Merkblatt 6-2:2014: Simulation wärme- und feuchtetechnischer Prozesse.
+C.-E. Hagentoft u. a.: Assessment method of numerical prediction models for
+combined heat, air and moisture transfer in building components: benchmarks
+for one-dimensional cases. J. Thermal Envelope Building Sci. 27 (2004) 327-352.
+Wood Handbook, FPL-GTR-190, Forest Products Laboratory 2010, chapter 4 (`wood_equilibrium`).
 """
 
 import csv
@@ -77,8 +89,8 @@ from pathlib import Path
 import numpy as np
 from scipy.linalg.lapack import dgtsv
 
-from .constants import (DELTA_AIR, EN15026_PHI_HIGH_LOAD, EN15026_PHI_I, EN15026_THETA_I,
-                        R_SE_MOISTURE, R_SI_MOISTURE)
+from .constants import (BETA_E, BETA_I, DELTA_AIR, EN15026_PHI_HIGH_LOAD, EN15026_PHI_I, EN15026_THETA_I,
+                        R_SE_MOISTURE, R_SI_MOISTURE, R_VAPOUR, SD_HUMIDITY, T_ZERO_CELSIUS, VAPOUR_PHI)
 from .moisture import saturation_pressure
 
 #: Latent heat of evaporation of water near 10 degC, J/kg.
@@ -87,6 +99,8 @@ H_V = 2.47e6
 C_WATER = 4190.0
 #: Rise of phi per kg/m^3 of water above free saturation (keeps phi at 1).
 _OVERSATURATION = 1e-5
+#: A time step whose iteration does not converge is split into at most this many moisture steps.
+_SUBSTEPS = 16
 _DATA = Path(__file__).parent/"data"/"hygric.csv"
 
 
@@ -107,6 +121,9 @@ class Hygric:
         Ratio of the redistribution to the suction coefficient.
     source : str
         Where the values come from.
+    lambda_supplement : float
+        Rise of the thermal conductivity in per cent per mass per cent of
+        moisture, b in lambda = lambda_dry (1 + b w/rho) (Künzel 1994, eq. 27).
     """
 
     w80: float
@@ -114,6 +131,7 @@ class Hygric:
     A: float = 0.0
     redistribution: float = 0.1
     source: str = ""
+    lambda_supplement: float = 0.0
 
     @property
     def b(self):
@@ -153,8 +171,92 @@ class Hygric:
         return D/self.dphi_dw(w)
 
 
-#: Stand-in for materials without hygric data: no storage, no capillarity.
-NON_HYGROSCOPIC = Hygric(w80=1e-3, wf=1.0, A=0.0, source="non-hygroscopic")
+@dataclass
+class HygricTable(Hygric):
+    """Hygric material functions given as a table over the relative humidity.
+
+    For materials whose sorption isotherm the approximation of `Hygric` does
+    not meet, above all wood (`wood_hygric`), and for the test cases of
+    HAMSTAD. Between the points w and D_phi are linear in phi.
+
+    Attributes
+    ----------
+    phi_points, w_points : ndarray
+        Points of the isotherm, both strictly increasing, from (0, 0) to (1, w_f).
+    k_points : ndarray, optional
+        Liquid conduction coefficient D_phi in kg/(m s) at these points; it
+        holds for suction and redistribution alike. Default: none.
+    """
+
+    phi_points: np.ndarray = None
+    w_points: np.ndarray = None
+    k_points: np.ndarray = None
+
+    def __post_init__(self):
+        self._slopes = np.append(np.diff(self.phi_points)/np.diff(self.w_points), _OVERSATURATION)
+
+    def w(self, phi):
+        """Moisture content in kg/m^3 at relative humidity phi (0 ... 1)."""
+        return np.interp(phi, self.phi_points, self.w_points)
+
+    def phi(self, w):
+        """Relative humidity at moisture content w (marginally above 1 beyond wf)."""
+        w = np.asarray(w, float)
+        return np.interp(w, self.w_points, self.phi_points) + _OVERSATURATION*np.maximum(w - self.wf, 0.0)
+
+    def dphi_dw(self, w):
+        """Slope of the inverse isotherm, m^3/kg."""
+        k = np.searchsorted(self.w_points, w, side="right") - 1
+        return self._slopes[np.maximum(k, 0)]
+
+    def liquid_conductivity(self, w, suction=True):
+        """D_phi in kg/(m s), the coefficient of the phi gradient."""
+        if self.k_points is None:
+            return np.zeros(np.shape(w))
+        return np.interp(np.interp(w, self.w_points, self.phi_points), self.phi_points, self.k_points)
+
+
+def wood_equilibrium(phi, theta=20.0):
+    """Equilibrium moisture content of wood as a mass fraction (Wood Handbook, eq. 4-5).
+
+    Parameters
+    ----------
+    phi : float or array_like
+        Relative humidity, 0 ... 1.
+    theta : float
+        Temperature, degC.
+
+    Examples
+    --------
+    >>> [round(100*float(wood_equilibrium(p)), 1) for p in (0.5, 0.8, 0.95)]
+    [9.3, 16.0, 23.9]
+    """
+    t = theta
+    W = 349 + 1.29*t + 0.0135*t**2
+    K = 0.805 + 0.000736*t - 0.00000273*t**2
+    K1 = 6.27 - 0.00938*t - 0.000303*t**2
+    K2 = 1.91 + 0.0407*t - 0.000293*t**2
+    h = K*np.asarray(phi, float)
+    return 18.0/W*(h/(1 - h) + (K1*h + 2*K1*K2*h**2)/(1 + K1*h + K1*K2*h**2))
+
+
+def wood_hygric(w80, source="", lambda_supplement=0.0):
+    """`HygricTable` with the shape of the isotherm of wood through w80 (kg/m^3).
+
+    The table ends at fibre saturation. Free water beyond it stays in its
+    cell and leaves only as vapour, which is on the safe side for wood that is
+    wetted from one face.
+    """
+    phi = np.linspace(0.0, 1.0, 101)
+    w = w80*wood_equilibrium(phi)/wood_equilibrium(0.8)
+    return HygricTable(w80=w80, wf=float(w[-1]), source=source, lambda_supplement=lambda_supplement,
+                       phi_points=phi, w_points=w)
+
+
+#: Stand-in for materials without hygric data: only the vapour in their air (9.4 g/m^3
+#: at saturation and 10 degC), no capillarity.
+NON_HYGROSCOPIC = HygricTable(w80=0.8*9.4e-3, wf=9.4e-3, source="non-hygroscopic",
+                              phi_points=np.array([0.0, 1.0]), w_points=np.array([0.0, 9.4e-3]))
 
 
 def load_hygric(path=_DATA):
@@ -163,8 +265,12 @@ def load_hygric(path=_DATA):
     with open(path, encoding="utf-8") as f:
         rows = csv.DictReader(line for line in f if not line.startswith("#"))
         for row in rows:
-            out[row["key"]] = Hygric(w80=float(row["w80"]), wf=float(row["wf"]),
-                                     A=float(row["A"] or 0.0), source=row["source"])
+            b = float(row["b"] or 0.0)
+            if row["wf"] == "holz":
+                out[row["key"]] = wood_hygric(float(row["w80"]), row["source"], b)
+            else:
+                out[row["key"]] = Hygric(w80=float(row["w80"]), wf=float(row["wf"]), A=float(row["A"] or 0.0),
+                                         source=row["source"], lambda_supplement=b)
     return out
 
 
@@ -239,18 +345,28 @@ def indoor_climate(theta_e, load="normal", hours_per_day=24):
     return theta_i, phi_i
 
 
-def _grid(assembly, hygric, dx_max):
-    """Cells: width, lambda, rho c, mu, Hygric, layer index."""
+def _mu_curve(layer, sd_humidity):
+    """mu of a layer at the humidities `VAPOUR_PHI`; constant except for wood and variable membranes."""
+    mat = layer.parts[0][0]
+    if mat.key in sd_humidity:
+        return tuple(sd/layer.d for sd in sd_humidity[mat.key])
+    if mat.category == "Holz und Holzwerkstoffe":
+        return mat.mu_max, mat.mu_min, mat.mu_min
+    return (layer.sd()/layer.d,)*len(VAPOUR_PHI)
+
+
+def _grid(assembly, hygric, dx_max, sd_humidity=SD_HUMIDITY):
+    """Cells: width, lambda, rho c, mu at the humidities `VAPOUR_PHI`, Hygric, layer index, rho."""
     rows = []
     for k, layer in enumerate(assembly.layers):
         mat = layer.parts[0][0]
         lam = sum(f*layer.part_lambda(k, assembly.heat_flow) for k, (m, f) in enumerate(layer.parts))
         rc = layer.heat_capacity()/layer.d if layer.d > 0 else 0.0
         n = 1 if mat.sd is not None else max(2, int(np.ceil(layer.d/dx_max[k])))
-        mu = layer.sd()/layer.d
+        mu = _mu_curve(layer, sd_humidity)
         hy = hygric.get(k, hygric.get(getattr(mat, "key", None), NON_HYGROSCOPIC))
         for _ in range(n):
-            rows.append((layer.d/n, lam, rc, mu, hy, k))
+            rows.append((layer.d/n, lam, rc, mu, hy, k, mat.rho))
     return rows
 
 
@@ -276,8 +392,8 @@ def _series(values, steps):
 
 def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, dx=0.005,
              w0=None, phi0=0.5, theta0=None, rsi=R_SI_MOISTURE, rse=R_SE_MOISTURE,
-             sd_si=0.0, sd_se=0.0, rain=0.0, rain_absorption=0.7, contact=False,
-             liquid="auto", steps=None, store_every=1, iterations=8, tolerance=1e-6):
+             beta_i=BETA_I, beta_e=BETA_E, sd_si=0.0, sd_se=0.0, leak=0.0, leak_layer=None, rain=0.0, rain_absorption=0.7, contact=False,
+             liquid="auto", steps=None, store_every=1, iterations=8, tolerance=1e-4, sd_humidity=None):
     """Transient heat and moisture transport through an assembly.
 
     Parameters
@@ -308,8 +424,16 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
         inside and outside temperature.
     rsi, rse : float
         Surface heat transfer resistances, m^2 K/W.
+    beta_i, beta_e : float
+        Vapour transfer coefficients of the inner and outer surface, kg/(m^2 s Pa).
     sd_si, sd_se : float
         s_d values of coatings on the inner and outer surface, m.
+    leak : float or array_like
+        Room air that leaks into the assembly per step, m^3/(m^2 h). The vapour
+        it holds beyond saturation at the inner face of `leak_layer` stays there
+        (infiltration model of WTA 6-2), up to free saturation.
+    leak_layer : int, optional
+        Index of the layer on whose inner 5 mm the leaking air condenses.
     rain : float or array_like
         Driving rain on the outer surface per step, kg/(m^2 h), e.g. from
         `homesweethome.climate.ClimateData.driving_rain`. A surface without
@@ -327,63 +451,99 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
     store_every : int
         Store every n-th state.
     iterations : int
-        Largest number of Picard iterations per step for the nonlinear
-        moisture functions.
+        Largest number of Picard iterations for the nonlinear moisture
+        functions; a step that needs more is split in two.
     tolerance : float
         Change of the moisture content between two iterations, relative to the
         wettest cell, at which a step counts as converged. The water balance
         closes for any value.
+    sd_humidity : dict, optional
+        s_d values of variable vapour retarders at `constants.VAPOUR_PHI`, by
+        material key. Default: `constants.SD_HUMIDITY`.
 
     Returns
     -------
     HygrothermalResult
     """
     hygric = load_hygric() if hygric is None else hygric
-    cells = _grid(assembly, hygric, np.broadcast_to(np.asarray(dx, float), len(assembly.layers)))
+    cells = _grid(assembly, hygric, np.broadcast_to(np.asarray(dx, float), len(assembly.layers)),
+                  SD_HUMIDITY if sd_humidity is None else sd_humidity)
     h = np.array([c[0] for c in cells])
     lam = np.array([c[1] for c in cells])
     rc = np.array([c[2] for c in cells])
-    delta = DELTA_AIR/np.array([c[3] for c in cells])
+    mu = np.array([c[3] for c in cells]).T
+    variable = bool(np.any(mu != mu[0]))
+    delta = DELTA_AIR/mu[0]
     hy = [c[4] for c in cells]
     layer = np.array([c[5] for c in cells])
     x = np.cumsum(h) - h/2
     n = len(cells)
 
-    lengths = [np.size(v) for v in (theta_i, phi_i, theta_e, phi_e, rain, contact)]
+    lengths = [np.size(v) for v in (theta_i, phi_i, theta_e, phi_e, rain, contact, leak)]
     if steps is None:
         steps = max(lengths)
-    ti, fi, te, fe, rn = _series((theta_i, phi_i, theta_e, phi_e, rain), steps)
+    ti, fi, te, fe, rn, lk = _series((theta_i, phi_i, theta_e, phi_e, rain, leak), steps)
     ct = np.resize(np.atleast_1d(np.asarray(contact, bool)), steps)
 
-    G = 1.0/(h[:-1]/(2*lam[:-1]) + h[1:]/(2*lam[1:]))
-    G_i = 1.0/(rsi + h[0]/(2*lam[0]))
-    G_e = 1.0/(rse + h[-1]/(2*lam[-1]))
-    Dv = 1.0/(h[:-1]/(2*delta[:-1]) + h[1:]/(2*delta[1:]))
-    Dv_i = 1.0/((sd_si + 1e-4)/DELTA_AIR + h[0]/(2*delta[0]))
-    Dv_e = 1.0/((sd_se + 1e-4)/DELTA_AIR + h[-1]/(2*delta[-1]))
+    def series(k, r_in, r_out):
+        """Conductances between the cells and to the inside and outside for conductivities k."""
+        r = h/(2*k)
+        return 1.0/(r[:-1] + r[1:]), 1.0/(r_in + r[0]), 1.0/(r_out + r[-1])
+
+    # the design value of lambda holds at 80 % relative humidity
+    lam_rise = np.array([c[4].lambda_supplement/c[6] if c[4].lambda_supplement else 0.0 for c in cells])
+    lam_dry = lam/(1 + lam_rise*np.array([c[4].w80 for c in cells]))
+    wet_lambda = bool(lam_rise.any())
+    G, G_i, G_e = series(lam, rsi, rse)
+    rv_i, rv_e = 1/beta_i + sd_si/DELTA_AIR, 1/beta_e + sd_se/DELTA_AIR
+    Dv, _, _ = series(delta, rv_i, rv_e)
+    if leak_layer is None:
+        if lk.any():
+            raise ValueError("leak needs leak_layer")
+        i_leak = 0
+        share = np.ones(1)
+    else:
+        i_leak = int(np.argmax(layer == leak_layer))
+        depth = np.cumsum(h[layer == leak_layer])
+        share = h[layer == leak_layer][:int(np.searchsorted(depth, 0.005 - 1e-9)) + 1]
+        share = share/share.sum()
+    leaking = slice(i_leak, i_leak + len(share))
 
     theta = np.full(n, 0.5*(ti[0] + te[0]) if theta0 is None else theta0, dtype=float)
     w = (np.array([m.w(phi0) for m in hy], float) if w0 is None
          else np.asarray(w0, float).copy())
     # material functions as arrays over the cells (vectorised Hygric methods)
     wf = np.array([m.wf for m in hy])
-    bb = np.array([m.b for m in hy])
+    bb = np.array([2.0 if isinstance(m, HygricTable) else m.b for m in hy])     # tables: overwritten below
     AA = np.array([m.A for m in hy])
     red = np.array([m.redistribution for m in hy])
     aa = wf*(bb - 1)
 
+    # materials with a table: their cells, handled one by one
+    tables = [(np.flatnonzero([m is t for m in hy]), t) for t in {id(m): m for m in hy if isinstance(m, HygricTable)}.values()]
+
     def phi_of(w):
         wc = np.minimum(np.maximum(w, 0.0), wf)
-        return bb*wc/(aa + wc) + _OVERSATURATION*np.maximum(w - wf, 0.0)
+        out = bb*wc/(aa + wc) + _OVERSATURATION*np.maximum(w - wf, 0.0)
+        for cells_, table in tables:
+            out[cells_] = table.phi(w[cells_])
+        return out
 
     def dphi_of(w):
         wc = np.minimum(np.maximum(w, 0.0), wf)
-        return np.where(w < wf, bb*aa/(aa + wc)**2, _OVERSATURATION)
+        out = np.where(w < wf, bb*aa/(aa + wc)**2, _OVERSATURATION)
+        for cells_, table in tables:
+            out[cells_] = table.dphi_dw(w[cells_])
+        return out
 
-    def k_liq(w, suction):
+    def k_liq(w, slope, suction):
         wc = np.clip(w, 0.0, wf)
         D = 3.8*(AA/wf)**2*1000.0**(wc/wf - 1)*(1.0 if suction else red)
-        return D/dphi_of(w)
+        out = D/slope                    # tables have A = 0 and thus D = 0
+        for cells_, table in tables:
+            if table.k_points is not None:
+                out[cells_] = table.liquid_conductivity(w[cells_], suction)
+        return out
 
     same = np.array([hy[i] is hy[i + 1] for i in range(n - 1)], bool)
 
@@ -400,6 +560,16 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
     for k in range(steps):
         # heat; vapour that condenses or is sorbed in a cell releases its latent heat
         C = (rc + C_WATER*w)*h/dt
+        if wet_lambda:
+            G, G_i, G_e = series(lam_dry*(1 + lam_rise*np.minimum(w, wf)), rsi, rse)
+        if variable:
+            # vapour permeability at the humidity at the start of the step
+            f0 = np.clip(phi_of(w), VAPOUR_PHI[0], VAPOUR_PHI[-1])
+            j = (f0 > VAPOUR_PHI[1]).astype(int)
+            p0, p1 = np.array(VAPOUR_PHI)[j], np.array(VAPOUR_PHI)[j + 1]
+            m0, m1 = mu[j, np.arange(n)], mu[j + 1, np.arange(n)]
+            delta = DELTA_AIR/(m0 + (m1 - m0)*(f0 - p0)/(p1 - p0))
+            Dv, _, _ = series(delta, rv_i, rv_e)
         diag = C.copy()
         diag[:-1] += G
         diag[1:] += G
@@ -417,18 +587,25 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
         pi_ = fi[k]*saturation_pressure(ti[k])
         pe_ = fe[k]*saturation_pressure(te[k])
 
-        def moisture_step(contact_now, g_rain):
-            """New w after the step, with water on the surface or a rain flux (kg/(m^2 s)).
+        # vapour that leaking room air leaves at the cold face, kg/(m^2 s)
+        g_leak = 0.0
+        if lk[k] > 0 and w[leaking] @ share < wf[i_leak]:
+            c_i = pi_/(R_VAPOUR*(ti[k] + T_ZERO_CELSIUS))
+            c_s = ps[i_leak]/(R_VAPOUR*(theta[i_leak] + T_ZERO_CELSIUS))
+            g_leak = lk[k]/3600.0*max(0.0, c_i - c_s)
+
+        def moisture_step(w, dt_w, contact_now, g_rain):
+            """New w after a step of dt_w from w, with water on the surface or a rain flux (kg/(m^2 s)).
 
             Also returns the liquid uptake through the outer surface in kg/(m^2 s).
             """
             w_it = w.copy()
             # water on the surface: the surface is saturated, conductance at w_f
             Ke = K_wet if contact_now else 0.0
-            for _ in range(iterations):
+            for it in range(iterations):
                 f = dphi_of(w_it)
                 phi_it = phi_of(w_it)
-                Kc = np.zeros(n) if liquid == "none" else k_liq(w_it, suction)
+                Kc = np.zeros(n) if liquid == "none" else k_liq(w_it, f, suction)
                 # liquid conductance between cells: arithmetic mean of the cell values
                 # within a material (the exponential D_w makes a harmonic mean stall a
                 # wetting front), harmonic mean across material boundaries
@@ -439,7 +616,7 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
                 KL = np.where(same, arith, harm)
                 cL = Dv*ps[:-1] + KL
                 cR = Dv*ps[1:] + KL
-                diag = h/dt + 0.0
+                diag = h/dt_w + 0.0
                 lower = -cL*f[:-1]
                 upper = -cR*f[1:]
                 net0 = np.zeros(n)
@@ -448,32 +625,50 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
                 net0[1:] -= flow
                 diag[:-1] += cL*f[:-1]
                 diag[1:] += cR*f[1:]
+                # the surface dries as vapour through the air film; the half cell behind it
+                # supplies vapour and liquid side by side
+                liquid_i, liquid_e = Kc[0]/ps[0], Kc[-1]/ps[-1]
+                Dv_i = 1.0/(rv_i + 1.0/(2*(delta[0] + liquid_i)/h[0]))
+                Dv_e = 1.0/(rv_e + 1.0/(2*(delta[-1] + liquid_e)/h[-1]))
                 net0[0] += Dv_i*(pi_ - ps[0]*phi_it[0])
                 diag[0] += Dv_i*ps[0]*f[0]
                 net0[-1] += Dv_e*(pe_ - ps[-1]*phi_it[-1]) + Ke*(1.0 - phi_it[-1]) + g_rain
                 diag[-1] += (Dv_e*ps[-1] + Ke)*f[-1]
-                rhs = h/dt*w + net0 + (diag - h/dt)*w_it
+                net0[leaking] += g_leak*share
+                rhs = h/dt_w*w + net0 + (diag - h/dt_w)*w_it
                 rhs[:-1] += upper*w_it[1:]
                 rhs[1:] += lower*w_it[:-1]
-                w_new = np.maximum(_tridiag(lower, diag, upper, rhs), 0.0)
-                done = np.max(np.abs(w_new - w_it)) < tolerance*max(1.0, np.max(w_new))
+                w_raw = _tridiag(lower, diag, upper, rhs)
+                w_new = np.maximum(w_raw, 0.0)
+                # a cell cut off at zero would add water to the balance
+                cut = (w_new - w_raw) @ h > 1e-9
+                done = not cut and np.max(np.abs(w_new - w_it)) < tolerance*max(1.0, np.max(w_new))
                 uptake = Ke*(1.0 - phi_it[-1] - f[-1]*(w_new[-1] - w_it[-1])) + g_rain
-                w_it = w_new
+                # after two full steps half steps, which end the to and fro of a front
+                w_it = w_new if done or it < 2 else 0.5*(w_it + w_new)
                 if done:
                     break
-            return w_new, uptake
+            if not done and dt_w > dt/_SUBSTEPS:
+                # steep fronts: the same in two halves
+                w_half, up1, _, _ = moisture_step(w, dt_w/2, contact_now, g_rain)
+                w_new, up2, Dv_i, Dv_e = moisture_step(w_half, dt_w/2, contact_now, g_rain)
+                return w_new, 0.5*(up1 + up2), Dv_i, Dv_e
+            if cut:
+                # keep the balance: the little water added at the cut-off cells comes from all cells
+                w_new = w_new*(w_raw @ h)/(w_new @ h)
+            return w_new, uptake, Dv_i, Dv_e
 
         if rn[k] > 0 and not ct[k] and K_wet > 0:
             # rain: taken up completely while the material sucks faster than it rains;
             # beyond that the surface is saturated and the rest runs off
             offered = rain_absorption*rn[k]/3600.0
-            w_new, uptake = moisture_step(False, offered)
+            w_new, uptake, Dv_i, Dv_e = moisture_step(w, dt, False, offered)
             if offered > K_wet*(1.0 - phi_of(w_new)[-1]):
-                w_wet, uptake_wet = moisture_step(True, 0.0)
+                w_wet, uptake_wet, wet_i, wet_e = moisture_step(w, dt, True, 0.0)
                 if uptake_wet < uptake:
-                    w_new = w_wet
+                    w_new, Dv_i, Dv_e = w_wet, wet_i, wet_e
         else:
-            w_new, _ = moisture_step(bool(ct[k]), 0.0)
+            w_new, _, Dv_i, Dv_e = moisture_step(w, dt, bool(ct[k]), 0.0)
         # vapour condensing (or sorbed) in each cell releases latent heat in the next step
         pv = ps*phi_of(w_new)
         fv = Dv*(pv[1:] - pv[:-1])
@@ -482,6 +677,7 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
         source[1:] -= fv
         source[0] += Dv_i*(pi_ - pv[0])
         source[-1] += Dv_e*(pe_ - pv[-1])
+        source[leaking] += g_leak*share
         w = w_new
         if (k + 1) % store_every == 0:
             store(k + 1)

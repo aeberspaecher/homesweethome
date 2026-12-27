@@ -6,7 +6,7 @@
 window.HILFE = (() => {
 "use strict";
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
-const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
+const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 114: "114_holzdach_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 304: "304_stadthaus_1905", 305: "305_fertighaus_1975", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
   401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 403: "403_nachtabsenkung", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 415: "415_speicher_und_takten", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 620: "620_dach_sanieren", 621: "621_keller_und_sockel", 622: "622_fachwerk_kerndaemmung"};
@@ -316,6 +316,17 @@ const TOPICS = [
   <ul><li>Unter 80 % Feuchte hinter der Dämmung wächst kein Schimmel.</li><li>Zwischen 80 und 95 % dürfen dort nur mineralische Stoffe sein, kein Holz, Gips oder Tapete.</li><li>Über 95 % ist es zu nass.</li></ul>
   <p>Die Rechnung dauert am Rechner etwa eine Minute, am Handy mehrere. Bitte die Seite so lange offen lassen.</p>
   <p class="h-tip">Das ersetzt keine Fachplanung, vor allem nicht bei Holzbalken in der Außenwand. Mehr in ${NB(111, "Feuchte über die Jahre")}.</p>`},
+{id: "roof", g: "feuchte", t: "Dach über Jahre", tool: "roof", k: "flachdach holzdach bitumen folie blech dampfbremse feuchtevariabel schalung holzfeuchte faulen glaser umkehrdiffusion wufi delphin wta simulation gründach solarmodule", b: `
+  <p>Ein Holzdach unter Bitumen, Folie oder Blech lässt nach außen keinen Dampf hinaus. Was einmal drin ist, trocknet nur zum Raum hin. Hier sehen Sie, ob das Holz trocken bleibt.</p>
+  <ul><li><b>Dach:</b> ein außen dichtes Dach Ihres Hauses oder ein Beispiel. Aus der ${L("werkstatt", "Werkstatt")} kommt ein eigener Aufbau mit dem Knopf „Dieses Dach über Jahre rechnen“.</li>
+  <li><b>Dampfbremse:</b> die wichtigste Angabe. Eine feuchtevariable Bahn ist im Winter dicht und öffnet sich im Sommer. Der Name steht meist auf der Bahn.</li>
+  <li><b>Farbe und Schatten:</b> Nur die Sonne auf der Bahn treibt das Wasser nach innen.</li>
+  <li><b>Luftdichtheit:</b> Durch Lücken zieht warme Raumluft ins Dach. Ohne Messung „älter oder nicht geprüft“ wählen.</li></ul>
+  <p><b>Lesen:</b> Rot sind übliche Annahmen, Blau ungünstige. Unter der gestrichelten Linie ist das Holz trocken genug: 20 % bei Vollholz, 18 % bei Platten.</p>
+  <ul><li>Beide Kurven darunter: Das Dach bleibt trocken.</li><li>Nur die blaue darüber: Es geht, aber nur, wenn sorgfältig gebaut wird.</li><li>Die rote darüber: Der Aufbau ist zu nass.</li></ul>
+  <p>Das ${L("werkstatt", "Glaser-Verfahren der Werkstatt")} kennt weder Sonne noch Lücken. Bei solchen Dächern kann es zu einem anderen Urteil kommen, und dann zählt diese Rechnung mehr.</p>
+  <p>Die Rechnung dauert am Rechner ein bis zwei Minuten, am Handy länger. Bitte die Seite so lange offen lassen.</p>
+  <p class="h-tip">Das ersetzt keinen Nachweis durch eine Fachplanung. Mehr in ${NB(114, "Holzdach über die Jahre")}.</p>`},
 {id: "air", g: "feuchte", t: "Lüftung", tool: "air", k: "fenstertausch lüftungskonzept din 1946-6 feuchte schimmel personen", b: `
   <p>Neue Fenster machen das Haus dicht. Reicht die Luft durch die Fugen noch gegen Schimmel?</p>
   <ul><li><b>Personen, Feuchte am Tag:</b> Leer gelassen rechnet das Werkzeug mit 2 kg je Person.</li>

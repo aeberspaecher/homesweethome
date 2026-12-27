@@ -24,6 +24,8 @@ numbers and curves a page can draw. The Hauslabor page
   (`homesweethome.hvac.placement`), and when the boiler condenses.
 * `ventilation_check`: need for a ventilation measure (DIN 1946-6, simplified)
   and the indoor humidity month by month against the limit for mould.
+* `roof_run`, `roof_result`: moisture of a tight timber roof over several years
+  (`homesweethome.roof_moisture`).
 * `interior_run`, `interior_result`: moisture of a wall with interior
   insulation over several years, with driving rain
   (`homesweethome.interior_insulation`).
@@ -55,10 +57,10 @@ from functools import lru_cache
 import numpy as np
 from scipy.optimize import brentq
 
-from .building import Construction
+from .building import Construction, construction
 from .climate import STANDARD_YEARS, standard_year
 from .constants import (ASBESTOS_LAST_YEAR, CO2_FACTOR, CO2_GUIDE, DHW_DEMAND, DHW_TEMPERATURE, ELECTRICITY_PRICE, GAS_HS_HI, GAS_PRICE,
-                        HP_ELECTRICITY_PRICE, HP_SUPPLY_ADVISED, OVERHEATING_LIMIT, TA_LAERM, THETA_SUMMER, U_MAX_BEG_EM,
+                        HP_ELECTRICITY_PRICE, HP_SUPPLY_ADVISED, OVERHEATING_LIMIT, SD_HUMIDITY, TA_LAERM, THETA_SUMMER, U_MAX_BEG_EM,
                         WATER_HEAT_CAPACITY)
 from .economics import beg_em_subsidy, co2_surcharge, kfw458_subsidy
 from .hauslabor import LABELS, _group
@@ -66,6 +68,7 @@ from .heatload import heat_load
 from .renovation import Measure, Planner, Prices, _emitters, default_radiators, supply_needed
 from .materials import default_db
 from .simulation import BuildingModel, simulate
+from .tight_roof import tight_layer
 
 #: Rough full costs in EUR (assumptions, without subsidy): per m^2 of component,
 #: or per piece/house for door, airtightness, radiators (per room) and heat pump.
@@ -1502,3 +1505,86 @@ def interior_result(run):
     return {"label": run.label, "orientation": run.orientation, "facade": ii.FACADES[run.facade][0],
             "driving_rain": _r(run.driving_rain), "years": run.years["innen"], "verdict": run.verdict(),
             "notes": run.notes, "limits": [ii.PHI_SAFE, ii.PHI_LIMIT], "cases": cases}
+
+
+# --- tight timber roof over the years ------------------------------------------------------------
+def roof_run(building, roof=None, spec=None, retarder=None, tilt=None, orientation=None, **kw):
+    """A `homesweethome.roof_moisture.RoofCases` for a roof of the building.
+
+    Parameters
+    ----------
+    building : Building
+    roof : str, optional
+        Construction name or a key of `roof_moisture.EXAMPLES`; default the tight
+        roof with the largest area.
+    spec : dict, optional
+        A construction as in the building file, instead of roof.
+    retarder : str, optional
+        Key of `roof_moisture.RETARDERS`; default as built.
+    tilt, orientation : optional
+        Default: those of the largest part of this roof, flat for examples and specs.
+    **kw
+        Further parameters of `RoofCases`.
+
+    Returns
+    -------
+    run : RoofCases
+        With the additional attributes label, tilt and orientation.
+    """
+    from . import roof_moisture as rm
+    parts = []
+    if spec is not None:
+        a, label = construction("Dach", spec).assembly, "Aufbau aus der Werkstatt"
+        if a is None:
+            raise ValueError("Der Aufbau aus der Werkstatt hat keine Schichten.")
+    elif roof in rm.EXAMPLES:
+        a, label = rm.example_roof(roof), rm.EXAMPLES[roof][0]
+    else:
+        roofs = {k: v for k, v in _envelope(building).items() if v[2] == "dach" and v[0].assembly is not None}
+        if roof is None:
+            tight = [k for k, v in roofs.items() if tight_layer(v[0].assembly) is not None]
+            roof = max(tight, key=lambda k: roofs[k][1], default=None)
+        if roof not in roofs:
+            raise ValueError("In diesem Haus ist kein außen dichtes Holzdach mit bekannten Schichten eingetragen. Wählen Sie ein "
+                             "Beispiel, oder bauen Sie Ihr Dach in der Aufbau-Werkstatt nach.")
+        a, label = roofs[roof][0].assembly, _label(roof)
+        parts = [e for _, e in building.envelope() if _key(e.construction) == roof]
+    main = max(parts, key=lambda e: e.area, default=None)
+    tilt = float((main.tilt if main else 0.0) if tilt is None else tilt)
+    if not 0 <= tilt <= 85:
+        raise ValueError("Die Dachneigung muss zwischen 0 und 85 Grad liegen.")
+    orientation = orientation or main and main.orientation or "S"
+    if retarder:
+        rm.cold_layer(rm.main_section(a))          # a clear message if there is no insulation
+        a = rm.with_retarder(a, retarder)
+    run = rm.RoofCases(a, tilt=tilt, orientation=orientation, **kw)
+    run.label, run.tilt, run.orientation = label, tilt, orientation
+    return run
+
+
+def roof_result(run):
+    """The numbers and curves of a roof for a page.
+
+    Returns
+    -------
+    dict
+        label, tilt, orientation, layers (name, d), wood (name of the layer at risk), limit (mass
+        fraction), verdict (`RoofCases.verdict`), notes, glaser (condensate and evaporation in kg/m^2,
+        passed), variable (the roof has a variable retarder) and cases: per computed case state, years, settled, rising, u (weekly mean moisture content of the wood as mass
+        fraction), water (weekly mean of the whole roof, kg/m^2), u_max and decay_days of the last year.
+    """
+    cases = {}
+    for k, r in run.runs.items():
+        if not r.years:
+            continue
+        y, s = r.result(), r.result().summary()
+        n = len(y.w)//7
+        week = [v[:7*n].reshape(n, 7).mean(axis=1) for v in (y.wood_moisture(run.wood), y.water())]
+        risk = next(w for w in s["wood"] if w["layer"] == run.wood)
+        cases[k] = {"state": run.state(k), "years": r.years, "settled": bool(r.settled), "rising": bool(r.rising), "u": _r(week[0], 4), "water": _r(week[1], 2),
+                    "u_max": _r(risk["u_max"], 4), "decay_days": s["decay_days"]}
+    g = run.glaser()
+    return {"label": run.label, "tilt": run.tilt, "orientation": run.orientation, "wood": risk["name"], "limit": risk["limit"],
+            "layers": [{"name": la.name, "d": _r(la.d, 4)} for la in r.roof.layers], "verdict": run.verdict(), "notes": run.notes,
+            "variable": any(la.parts[0][0].key in SD_HUMIDITY for la in r.roof.layers),
+            "glaser": {"mass": _r(g.mass, 3), "evaporation": _r(g.evaporation, 3), "passed": bool(g.check()["passed"])}, "cases": cases}

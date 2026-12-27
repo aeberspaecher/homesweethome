@@ -45,6 +45,8 @@ B. Blocken, J. Carmeliet: A review of wind-driven rain research in building
 science. J. Wind Eng. Ind. Aerodyn. 92 (2004) 1079-1130 (`driving_rain`).
 C. W. Richardson: Stochastic simulation of daily precipitation, temperature,
 and solar radiation. Water Resour. Res. 17 (1981) 182-190 (`with_rain`).
+P. Berdahl, M. Martin: Emissivity of clear skies. Solar Energy 32 (1984)
+663-664 (`ClimateData.sky_loss`).
 
 Examples
 --------
@@ -58,8 +60,9 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from .constants import (DRIVING_RAIN_COEFFICIENT, RAIN_ANNUAL_DE, RAIN_DAYS_MONTHLY,
-                        RAIN_MONTHLY)
+from .constants import (CLOUD_EMISSIVITY, DRIVING_RAIN_COEFFICIENT, RAIN_ANNUAL_DE, RAIN_DAYS_MONTHLY,
+                        RAIN_MONTHLY, SIGMA, T_ZERO_CELSIUS)
+from .moisture import dew_point_from_rh
 
 #: Solar constant in W/m^2 (Kopp and Lean 2011).
 SOLAR_CONSTANT = 1361.0
@@ -227,6 +230,35 @@ class ClimateData:
         h, a = self.sun()
         return irradiance_on_surface(self.beam, self.diffuse, h, a, tilt, azimuth,
                                      albedo)["total"]
+
+    def cloud_cover(self):
+        """Cloud cover of every hour (0 clear ... 1 overcast), one value per day.
+
+        One minus the direct radiation of the day over that of a clear day;
+        nights take the value of their day.
+        """
+        beam, _ = clear_sky(self.hour + 0.5, self.latitude, self.longitude, self.timezone)
+        n = len(self.hour)//24
+        share = self.beam[:24*n].reshape(n, 24).sum(axis=1)/beam[:24*n].reshape(n, 24).sum(axis=1)
+        return np.repeat(np.clip(1 - share, 0.0, 1.0), 24)
+
+    def sky_loss(self, tilt=0.0):
+        """Net long-wave loss of a black surface at air temperature to the sky, W/m^2.
+
+        The clear sky radiates like a body with the emissivity
+        0.711 + 0.56 (t_d/100) + 0.73 (t_d/100)^2 of the dew point t_d in degC
+        (Berdahl and Martin 1984); clouds close `constants.CLOUD_EMISSIVITY`
+        of the gap. The ground counts as warm as the air.
+
+        Parameters
+        ----------
+        tilt : float
+            Tilt of the surface, degrees (0 flat roof, 90 wall).
+        """
+        dew = dew_point_from_rh(self.theta_e, np.maximum(self.phi_e, 0.05))
+        clear = 0.711 + 0.56*dew/100 + 0.73*(dew/100)**2
+        gap = (1 - clear)*(1 - CLOUD_EMISSIVITY*self.cloud_cover())
+        return (1 + np.cos(np.radians(tilt)))/2*gap*SIGMA*(self.theta_e + T_ZERO_CELSIUS)**4
 
     def driving_rain(self, azimuth, coefficient=DRIVING_RAIN_COEFFICIENT):
         """Hourly driving rain on a facade, kg/(m^2 h) (see `driving_rain`).

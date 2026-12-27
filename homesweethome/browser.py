@@ -293,6 +293,15 @@ def _interior(text, params):
     return interior_run(_renovated(text, renovated)[0] if renovated else _building(text), **p)
 
 
+@lru_cache(maxsize=2)
+def _roof(text, params):
+    """A tight roof over the years; it keeps the years computed so far."""
+    from .planning import roof_run
+    p = json.loads(params)
+    renovated = p.pop("renovated", None)
+    return roof_run(_renovated(text, renovated)[0] if renovated else _building(text), **p)
+
+
 def _renovated(text, specs):
     """Building and radiators after the measures of `planning.make_measures`."""
     planner, _ = _planner(text, json.dumps({"measures": specs}, sort_keys=True))
@@ -318,7 +327,9 @@ def tool(name, text, params="{}"):
         "example_files" (`homesweethome.field_data`), or for the roadmap "plan_state" (evaluates one
         state, so that the page can show the progress), "plan" and "orders". For interior
         insulation "interior_year" (computes a "case" up to a "year") and then "interior", both
-        with "run", the keywords of `planning.interior_run`.
+        with "run", the keywords of `planning.interior_run`. For a tight timber roof "roof_year"
+        (computes one more year of a "case", tells the years so far, whether it is done and then its state) and then "roof", both
+        with "run", the keywords of `planning.roof_run`.
     text : str
         The building as YAML or JSON.
     params : str
@@ -353,6 +364,15 @@ def tool(name, text, params="{}"):
             while run.years[p["case"]] < p["year"]:
                 run.advance(p["case"])
             return json.dumps({"years": run.years, "settled": bool(run.settled)})
+        if name in ("roof_year", "roof"):
+            run = _roof(text, json.dumps(p["run"], sort_keys=True))
+            if name == "roof":
+                return json.dumps(_clean(planning.roof_result(run)), ensure_ascii=False)
+            case = run.runs[p["case"]]
+            if not case.done:
+                case.advance()
+            return json.dumps({"years": case.years, "done": bool(case.done),
+                               "state": run.state(p["case"]) if case.done else None})
         module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
                   "comfort_year": comfort_map, "hot_water": dhw,
                   "compare_heating": heating_comparison, "heat_pump_design": heat_pump_design,

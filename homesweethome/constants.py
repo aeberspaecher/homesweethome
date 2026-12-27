@@ -673,6 +673,35 @@ EN15026_THETA_I = ((10.0, 20.0), (20.0, 25.0))
 EN15026_PHI_I = ((-10.0, 0.30), (20.0, 0.60))
 EN15026_PHI_HIGH_LOAD = 0.05
 
+# --- Transient heat and moisture (`homesweethome.hygrothermal`) --------------------
+#: Vapour transfer coefficients of inner and outer surfaces, kg/(m^2 s Pa)
+#: (H. M. Künzel, Dissertation, Stuttgart 1994, Table 5).
+BETA_I = 25.0e-9
+BETA_E = 75.0e-9
+#: Relative humidities at which vapour permeabilities are given: mean humidity of the dry and
+#: wet cup test, and very humid air; linear between, constant outside.
+VAPOUR_PHI = (0.25, 0.72, 0.90)
+#: s_d in m of moisture-variable vapour retarders at `VAPOUR_PHI`, by material key: aged values of
+#: Vario KM Duplex UV in the approval DIBt Z-9.1-871, Table 1 (new: 4.0, 0.53, 0.20 m).
+SD_HUMIDITY = {"dampfbremse_var": (5.4, 0.85, 0.39)}
+
+#: The same new, and aged with the tolerances of the approval used up.
+SD_HUMIDITY_NEW = {"dampfbremse_var": (4.0, 0.53, 0.20)}
+SD_HUMIDITY_WORST = {"dampfbremse_var": (6.48, 1.02, 0.55)}
+#: Stefan-Boltzmann constant, W/(m^2 K^4) (CODATA 2018).
+SIGMA = 5.670374e-8
+#: Share of the gap between clear sky and black body that a closed cloud cover fills (assumption,
+#: between low clouds, close to 1, and high ones, about 0.2).
+CLOUD_EMISSIVITY = 0.8
+#: Air permeability q50 of a component in m^3/(m^2 h) by how it was built (Holzforschung Austria,
+#: Handlungsleitfaden hygrothermische Simulation 2024, Table 6, after WTA 6-2).
+Q50_COMPONENT = {"dicht": 0.0, "vorgefertigt": 0.07, "neubau": 0.2, "unbekannt": 0.33}
+#: Largest moisture content of wood as a mass fraction, mean of the layer (same guide, chapter 4).
+WOOD_MOISTURE_MAX = {"solid": 0.20, "panel": 0.18}
+#: Limit line of wood decay for the daily mean of the relative humidity in the 10 mm at risk:
+#: (degC, humidity), linear between (WTA 6-8, as quoted in the same guide).
+WOOD_DECAY_LINE = ((0.0, 0.95), (30.0, 0.86))
+
 # --- Rain (`homesweethome.climate`) -----------------------------------------------
 #: Mean annual precipitation of Germany in mm, rounded; 791.5 mm in the
 #: reference period 1991-2020 (KIT, WGF-Report on the new DWD reference period).
