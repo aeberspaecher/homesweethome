@@ -123,7 +123,8 @@ mit der Dampfdiffusionsstromdichte $g$ in \si{\kilo\gram\per\square\metre\per\se
 der Dampfleitfähigkeit der Luft $\delta_0$ und der
 \emph{Wasserdampf-Diffusionswiderstandszahl} $\mu$, die sagt, wie viel mal
 dichter der Baustoff ist als Luft: Mineralwolle $\mu = 1$, Gipskarton $7$,
-Holz $40$, OSB $30$ bis $50$, Beton $80$ bis $130$. Eine Schicht der Dicke $d$
+Holz $20$ bis $50$, OSB $30$ bis $50$, Beton $80$ bis $130$. Der kleine Wert gilt für den feuchten, der
+große für den trockenen Stoff. Eine Schicht der Dicke $d$
 wirkt wie eine Luftschicht der Dicke
 \begin{equation}
   \sd = \mu\,d ,
@@ -150,8 +151,8 @@ die Regel an drei Varianten einer Holzständerwand.
     Schichten von innen (links) nach außen, mit Gipskarton (GK), Mineralwolle (MW),
     Dampfbremse (DB), OSB-Platte oder Holzfaserplatte (HF), und die Tauwassermasse
     $m_\mathrm{c}$ der Tauperiode nach DIN~4108-3. Ohne Dampfbremse staut sich der Dampf
-    vor der dichten OSB-Platte; eine diffusionsoffene Holzfaserplatte außen oder eine
-    Dampfbremse innen bringen die Menge unter das zulässige
+    vor der dichten OSB-Platte. Eine diffusionsoffene Holzfaserplatte außen senkt die Menge auf ein
+    Drittel, reicht allein aber nicht; erst die Dampfbremse innen bringt sie unter das zulässige
     \SI{1}{\kilo\gram\per\square\metre} (\notebook{110}).}
   \label{fig:ch02_sd}
 \end{figure}
@@ -173,7 +174,9 @@ Endpunkten. Wo der Faden die Kurve berührt, fällt Tauwasser aus, mit der Rate
 \end{equation}
 der Differenz aus dem Strom, der in die Tauwasserebene hinein-, und dem, der
 hinausfließt; $s_{\mathrm{d},i}$ und $s_{\mathrm{d},e}$ sind die Luftschichtdicken
-innen und außen von der Ebene.
+innen und außen von der Ebene. Für $\mu$ verlangt die Norm den ungünstigeren Wert des
+Bereichs: auf der warmen Seite der Ebene den kleinen, auf der kalten den großen. Mit Mittelwerten
+fällt die Tauwassermenge oft zu klein aus (\notebook{110}).
 
 DIN~4108-3:2018 rechnet mit zwei Perioden von je 90~Tagen. In der
 \emph{Tauperiode} herrschen innen \SI{20}{\celsius} und \SI{50}{\percent},
@@ -196,26 +199,26 @@ um einige zehn Prozent.
     \SI{12}{\centi\metre} Mineralwolle und OSB außen. Links ohne Dampfbremse:
     Die Gerade (punktiert) schneidet die Sättigungskurve, der gespannte Faden
     berührt sie an der Innenseite der OSB-Platte, und in der Tauperiode fallen
-    über \SI{5}{\kilo\gram\per\square\metre} Wasser aus. Rechts mit einer
-    Dampfbremse von $\sd = \SI{2}{\metre}$: \SI{0.2}{\kilo\gram\per\square\metre},
+    über \SI{6}{\kilo\gram\per\square\metre} Wasser aus. Rechts mit einer
+    Dampfbremse von $\sd = \SI{2}{\metre}$: \SI{0.3}{\kilo\gram\per\square\metre},
     die im Sommer wieder austrocknen (\notebook{110}).}
   \label{fig:ch02_glaser}
 \end{figure}
 
 \begin{example}{Holzständerwand ohne Dampfbremse}
-Innen \SI{12.5}{\milli\metre} Gipskarton ($\sd = \SI{0.09}{\metre}$), dann
+Innen \SI{12.5}{\milli\metre} Gipskarton ($\mu = 4$, $\sd = \SI{0.05}{\metre}$), dann
 \SI{12}{\centi\metre} Mineralwolle ($\sd = \SI{0.12}{\metre}$), außen
-\SI{15}{\milli\metre} OSB ($\mu = 40$, $\sd = \SI{0.60}{\metre}$). Mit
+\SI{15}{\milli\metre} OSB ($\mu = 50$, $\sd = \SI{0.75}{\metre}$). Mit
 $\Rsi = 0{,}25$ ist $R_\mathrm{T} = \SI{3.88}{\square\metre\kelvin\per\watt}$, der
 Wärmestrom \SI{6.4}{\watt\per\square\metre}, und die Innenseite der OSB-Platte
 hat \SI{-4.0}{\celsius} mit $\psat = \SI{437}{\pascal}$. Aus
 \eqref{eq:glaser_rate} folgt
-$g_\mathrm{c} = \num{2e-10}\cdot\bigl((1168 - 437)/0{,}21 - (437 - 321)/0{,}60\bigr)
-= \SI{6.7e-7}{\kilo\gram\per\square\metre\per\second}$, in 90~Tagen
-\SI{5.2}{\kilo\gram\per\square\metre}, das Fünffache des Zulässigen
+$g_\mathrm{c} = \num{2e-10}\cdot\bigl((1168 - 437)/0{,}17 - (437 - 321)/0{,}75\bigr)
+= \SI{8.3e-7}{\kilo\gram\per\square\metre\per\second}$, in 90~Tagen
+\SI{6.5}{\kilo\gram\per\square\metre}, das Sechsfache des Zulässigen
 (\cref{fig:ch02_glaser}). Eine Dampfbremse mit $\sd = \SI{2}{\metre}$ senkt die
-Menge auf \SI{0.21}{\kilo\gram\per\square\metre}; in der Verdunstungsperiode
-können \SI{1.6}{\kilo\gram\per\square\metre} austrocknen, die Wand ist
+Menge auf \SI{0.28}{\kilo\gram\per\square\metre}; in der Verdunstungsperiode
+können \SI{1.4}{\kilo\gram\per\square\metre} austrocknen, die Wand ist
 nachgewiesen.
 \end{example}
 

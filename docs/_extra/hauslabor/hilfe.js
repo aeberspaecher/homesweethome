@@ -407,7 +407,8 @@ const TOPICS = [
   <li>„+ Schicht innen“ und „+ Schicht außen“ hängen eine an. „+ Balkenlage außen“ ist für Sparren oder Ständer mit Dämmung dazwischen. Dort stehen auch Balkenbreite und Achsabstand in cm.</li>
   <li>„Ins Haus übernehmen“ stellt den Regler unter „Umbauen“ auf den neuen Wert. Der Kasten danach bietet an, die Einstellung als Variante zu speichern, um sie mit anderen zu vergleichen.</li></ol>
   <p><b>Lesen:</b> Das Bild zeigt den Schnitt mit dem Temperaturverlauf an einem kalten Tag. Tropfen stehen dort, wo Tauwasser ausfällt. Darunter steht, wie viel es ist und ob es im Sommer wieder trocknet. „Genauer“ zeigt Dampfdruck und Hitzeschutz.</p>
-  <ul><li><b>Holz:</b> Das Tauwasser darf Holz nur um 5 % seiner Masse feuchter machen, OSB und andere Platten um 3 %.</li>
+  <ul><li><b>Dampfwiderstand μ:</b> Jeder Baustoff hat zwei Werte, feucht und trocken. Gerechnet wird mit dem ungünstigeren. Bei Balkenlagen werden Gefach und Balken geprüft.</li>
+  <li><b>Holz:</b> Das Tauwasser darf Holz nur um 5 % seiner Masse feuchter machen, OSB und andere Platten um 3 %.</li>
   <li><b>Trocknungsreserve</b> (nur bei Holz im Bauteil): So viel Wasser kann im Sommer zusätzlich trocknen, etwa aus einer undichten Stelle. Nötig sind 250 g/m² im Dach und 100 g/m² in Wänden und Decken.</li>
   <li><b>Umkehrdiffusion:</b> An heißen Tagen wandert Wasserdampf von außen nach innen. Eine dichte Folie hält ihn auf, dahinter kann es nass werden. Eine feuchtevariable Dampfbremse lässt ihn durch.</li>
   <li><b>Außen dichtes Dach:</b> Bei Holzdächern unter Bitumen, Folie oder Blech erscheint unter „Genauer“ eine Liste mit Regeln. Sind alle erfüllt, braucht das Dach keine Feuchtesimulation. Dazu ${NB(620, "Dach sanieren")}.</li>

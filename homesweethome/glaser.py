@@ -17,6 +17,13 @@ used by default: a condensation period of 90 days (inside 20 degC/50 %,
 outside -5 degC/80 %) and an evaporation period of 90 days (1200 Pa on both
 sides, 1700 Pa in the condensation zone of walls, 2000 Pa of roofs).
 
+The diffusion resistance number mu of most materials lies in a range, from the
+moist (low) to the dry value (high). DIN 4108-3 asks for the values that are
+less favourable in the condensation period, and keeps them for the evaporation
+period: the low mu on the warm side of the condensation, where the vapour comes
+from, the high mu on its cold side. This is the default (``mu="unfavourable"``);
+the plane that divides the layers is the one with the most condensate.
+
 Wood has a limit of its own: the condensate may raise its moisture content by at
 most 5 % by mass, that of wood-based panels by 3 % (`wood_moisture`). A light
 panel therefore fails with far less water than the 1 kg/m^2 allowed otherwise.
@@ -128,6 +135,8 @@ class GlaserResult:
     wood : list of dict
         Rise of the moisture content of wood next to condensate, see
         `wood_moisture`.
+    mu : tuple of str
+        "min", "mean" or "max" for each layer: the mu used.
     """
 
     x: np.ndarray
@@ -146,6 +155,7 @@ class GlaserResult:
     evaporation_climate: dict = None
     delta_air: float = DELTA_AIR
     wood: list = field(default_factory=list)
+    mu: tuple = ()
 
     @property
     def phi(self):
@@ -264,7 +274,7 @@ def _sample(assembly, theta_i, theta_e, rsi, rse, n_sub, mu):
     """Sample points through the assembly: x, s_d, theta, layer index."""
     layers = assembly.layers
     R = assembly.layer_resistances()
-    sd_layers = np.array([layer.sd(mu=mu) for layer in layers])
+    sd_layers = np.array([layer.sd(mu=m) for layer, m in zip(layers, mu, strict=True)])
     R_T = rsi + R.sum() + rse
     q = (theta_i - theta_e)/R_T
     xs, sds, thetas, idx = [0.0], [0.0], [theta_i - q*rsi], [0]
@@ -347,7 +357,8 @@ def reverse_diffusion(assembly, climate=None, sd_summer=None, **kwargs):
         s_d in m in humid conditions by material key; default
         `constants.SD_SUMMER`.
     kwargs
-        Passed to `glaser` (mu, n_sub, ...).
+        Passed to `glaser` (mu, n_sub, ...). The default here is ``mu="mean"``: the
+        climate is an assumption on the safe side already, not that of a norm.
 
     Returns
     -------
@@ -379,10 +390,33 @@ def reverse_diffusion(assembly, climate=None, sd_summer=None, **kwargs):
         if m.key in sd_summer:
             layer = replace(layer, material=replace(m, sd=sd_summer[m.key]), parts=None)
         layers.append(layer)
-    return glaser(assembly._like(layers), climate={**REVERSE_DIFFUSION_CLIMATE, **(climate or {})}, **kwargs)
+    return glaser(assembly._like(layers), climate={**REVERSE_DIFFUSION_CLIMATE, **(climate or {})}, **{"mu": "mean", **kwargs})
 
 
-def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
+def _divided(n, k, inwards=False):
+    """Less favourable end of the mu range of n layers for condensation at boundary k."""
+    warm, cold = ("max", "min") if inwards else ("min", "max")
+    return (warm,)*k + (cold,)*(n - k)
+
+
+def _unfavourable(assembly, inwards, solve):
+    """The Glaser result with the least favourable mu of each layer.
+
+    All positions of the plane between low and high mu are tried. The one with
+    the most condensate counts; without condensate the one whose plane comes
+    closest to saturation.
+    """
+    n, best = len(assembly.layers), None
+    for k in range(n + 1):
+        res = solve(_divided(n, k, inwards))
+        at = np.isclose(res.x, res.x_bounds[k])
+        rank = (res.mass, float(np.max(res.p[at]/res.p_sat[at])) if 0 < k < n else 0.0)
+        if best is None or rank > best[0]:
+            best = rank, res
+    return best[1]
+
+
+def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="unfavourable",
            rsi=R_SI_MOISTURE, rse=R_SE_MOISTURE, n_sub=40, delta_air=DELTA_AIR, norm="2018"):
     """Glaser method for a homogeneous assembly.
 
@@ -399,9 +433,10 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
         by kind), days. Entries override those of `norm`.
     kind : {"wall", "roof"}
         Selects the saturation pressure in the zone during evaporation.
-    mu : {"mean", "min", "max"}
-        Which end of the mu range to use. DIN 4108-3 asks for the less
-        favourable value; compare "min" and "max" when it matters.
+    mu : {"unfavourable", "mean", "min", "max"} or sequence of str
+        Which value of the mu range to use. "unfavourable" as DIN 4108-3 asks: the
+        low value on the warm side of the condensation, the high one on its cold
+        side. One name for all layers, or one of the others for each layer.
     rsi, rse : float
         Surface resistances for the temperature profile, m^2 K/W.
     n_sub : int
@@ -421,6 +456,16 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
     base_cond, base_evap = GLASER_NORMS[norm]
     if not assembly.homogeneous:
         raise ValueError("inhomogeneous assembly: call glaser() for each assembly.section(i)")
+    n = len(assembly.layers)
+    if isinstance(mu, str):
+        if mu == "unfavourable":
+            c = {**base_cond, **(climate or {})}
+            inwards = vapour_pressure(c["theta_e"], c["phi_e"]) > vapour_pressure(c["theta_i"], c["phi_i"])
+            return _unfavourable(assembly, inwards, lambda choice: glaser(
+                assembly, climate, evaporation, kind, choice, rsi, rse, n_sub, delta_air, norm))
+        mu = (mu,)*n
+    if len(mu) != n:
+        raise ValueError("mu needs one name for each layer")
     climate = {**base_cond, **(climate or {})}
     evaporation = {**base_evap, **(evaporation or {})}
     p_i = vapour_pressure(climate["theta_i"], climate["phi_i"])
@@ -483,7 +528,7 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="mean",
     return GlaserResult(x=x, sd=sd, theta=theta, p_sat=p_sat, p=p, zones=zones,
                         p_i=float(p_i), p_e=float(p_e), sd_layers=sd_layers,
                         x_bounds=assembly.boundaries(), kind=kind, norm=norm,
-                        p_zone=float(p_zone), delta_air=delta_air, wood=wood_moisture(assembly, zones),
+                        p_zone=float(p_zone), delta_air=delta_air, wood=wood_moisture(assembly, zones), mu=tuple(mu),
                         evaporation_climate={k: evaporation[k] for k in ("p_i", "p_e", "days")})
 
 
@@ -607,7 +652,8 @@ def drying_reserve(assembly, kind="roof", plane=None, minimum=None, **kwargs):
     plane, sections, climate edition). Use it to compare variants.
     """
     res = glaser(assembly, kind=kind, **kwargs)
-    bounds_sd = np.concatenate([[0.0], np.cumsum(res.sd_layers)])
+    mass = res.mass
+    given = plane is not None
     if plane is None:
         if res.zones:
             z = res.zones[0]
@@ -620,13 +666,15 @@ def drying_reserve(assembly, kind="roof", plane=None, minimum=None, **kwargs):
             plane = min(main + 1, len(assembly.layers) - 1)
     if not 0 < plane < len(assembly.layers):
         raise ValueError("plane must be an interior layer boundary")
-    sd_plane = bounds_sd[plane]
+    if kwargs.get("mu", "unfavourable") == "unfavourable" and (given or not res.zones):
+        res = glaser(assembly, kind=kind, **{**kwargs, "mu": _divided(len(assembly.layers), plane)})
+    sd_plane = np.concatenate([[0.0], np.cumsum(res.sd_layers)])[plane]
     potential = res.evaporation_potential(sd_plane)
     minimum = DRYING_RESERVE_MIN[kind] if minimum is None else minimum
-    reserve = potential - res.mass
+    reserve = potential - mass
     return {"plane": plane, "x": float(res.x_bounds[plane]), "sd_in": float(sd_plane),
             "sd_out": float(res.sd_total - sd_plane), "potential": float(potential),
-            "condensate": float(res.mass), "reserve": float(reserve),
+            "condensate": float(mass), "reserve": float(reserve),
             "minimum": float(minimum), "passed": bool(reserve >= minimum)}
 
 

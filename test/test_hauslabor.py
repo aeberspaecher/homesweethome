@@ -136,3 +136,20 @@ def test_heat_load_details_reproduce_the_heat_load():
         for r in hl2.rooms:
             assert rooms2[r.name] == pytest.approx(r.phi_HL, abs=0.5)
         assert building2 == pytest.approx(hl2.phi_HL, abs=1.0)
+
+
+def test_moisture_checks_look_at_the_rafters_too():
+    # insulation on the room side of the vapour retarder: in front of the rafters, which insulate less than
+    # the bay, the retarder is colder and water condenses on it; the bay stays dry
+    from homesweethome.assembly import Assembly, Layer
+    from homesweethome.glaser import glaser
+    from homesweethome.hauslabor import moisture_checks
+    from homesweethome.materials import default_db
+    db = default_db()
+    roof = Assembly([Layer(db["gipskarton"], 0.0125), Layer(db["holzfaser_040"], 0.06), Layer(db["dampfbremse_var"], 0.0002),
+                     Layer.framed(0.12, db["nadelholz"], db["holzfaser_038"], 0.08, 0.70)], heat_flow="up", outside="ventilated")
+    (f_rafter, rafter, a), (f_bay, _, b) = roof.sections()
+    assert f_rafter < f_bay and glaser(b, kind="roof").check()["passed"] and not glaser(a, kind="roof").check()["passed"]
+    m = moisture_checks(roof, "roof")
+    assert m["section"] == rafter and not m["glaser"]["passed"]
+    assert m["glaser"]["mass"] == pytest.approx(glaser(a, kind="roof", n_sub=4).mass, abs=1e-4)
