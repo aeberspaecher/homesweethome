@@ -93,6 +93,12 @@ gemischten Schicht wirkt sie wie ein Stoff mit λ = d/R. Hinter einer belüftete
 an der Dampfbremse oder an der kalten Seite der Luftschicht wird. Die Aufbau-Werkstatt im Hauslabor hat
 dafür Vorlagen und zeigt das Ergebnis. Gerechnet wird das in Notebook 100 (Schichtaufbau und U-Wert).
 
+**Holz und heiße Tage.** `glaser` prüft für jede Holzschicht am Tauwasser, wie viel feuchter sie wird (5 % der Masse, Holzwerkstoffe
+3 %); ist es zu viel, gilt der Nachweis als nicht erfüllt. `GlaserResult.drying_days` nennt die Trocknungsdauer, `drying_reserve` die Reserve nach
+DIN 68800-2. `reverse_diffusion` rechnet dieselbe Bilanz für einen heißen Tag mit feuchten Außenschichten; das Klima dafür
+(`constants.REVERSE_DIFFUSION_CLIMATE`) ist eine Annahme, keine Norm. `hauslabor.moisture_checks` gibt alles an die Aufbau-Werkstatt und
+die Hinweise weiter. Gezeigt wird es in Notebook 110 (Tauwasser und Glaser-Verfahren).
+
 ## 3. Vom Raum-Graphen zum Rechenmodell
 
 Räume, Außenluft, Erdreich und unbeheizte Räume sind **Knoten**, Bauteile
@@ -126,7 +132,7 @@ homesweethome/
 ├── materials.py        Material, MaterialDB, CSV-Import; data/materials.csv        
 ├── assembly.py         Schichtaufbau, U-Wert (ISO 6946, inhomogene Schichten)      
 ├── measurement.py     U-Wert messen (ISO 9869-1, Thermometer-Methode), Logger-CSV lesen
-├── glaser.py           Glaser (DIN 4108-3:2018/2001), Feuchteprofil, Trocknungsreserve
+├── glaser.py           Glaser (DIN 4108-3:2018/2001), Holzfeuchte, Trocknungsdauer und -reserve, Umkehrdiffusion
 ├── hygrothermal.py     Wärme und Feuchte instationär (Künzel, DIN EN 15026), Innenklima Anhang C
 ├── interior_insulation.py Innendämmung über Jahre: Wand heute, gedämmt, gedämmt ohne Schlagregen; Bewertung 80/95 %
 ├── plotting.py         Schnittbild, Temperatur, Glaser, Feuchte, report(), R- und s_d-Anteile,

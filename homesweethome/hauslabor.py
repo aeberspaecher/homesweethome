@@ -34,7 +34,7 @@ import json
 import numpy as np
 
 from .climate import STANDARD_YEARS, standard_year
-from .constants import B_U_EMPTY_NEIGHBOUR, OVERHEATING_LIMIT, THETA_SUMMER
+from .constants import B_U_EMPTY_NEIGHBOUR, DRYING_RESERVE_MIN, OVERHEATING_LIMIT, THETA_SUMMER
 from .constants import RHO_CP_AIR
 from .heatload import heat_load, unheated_temperatures
 from .simulation import simulate
@@ -505,13 +505,18 @@ def moisture_checks(assembly, kind="wall", detail=False):
     Returns
     -------
     dict or None
-        glaser (condensation, mass and evaporation in kg/m^2, passed, summary,
-        zones) and mould (theta_si, f_rsi, theta_si_min, passed), section
+        glaser (condensation, mass and evaporation in kg/m^2, drying_days
+        (None if it cannot dry), wood (`glaser.wood_moisture`), passed,
+        summary, zones), reserve (drying reserve of a component with wood:
+        reserve and minimum in kg/(m^2 a), passed; None without wood), with
+        `detail` summer (`glaser.reverse_diffusion`: mass of one hot day in
+        kg/m^2, zones and curves; left out for floors and next to unheated
+        rooms) and mould (theta_si, f_rsi, theta_si_min, passed), section
         (label of the checked section), lining (`glaser.lining_check`, or
         None).
     """
     import math
-    from .glaser import glaser, lining_check, mould_check
+    from .glaser import drying_reserve, glaser, is_wood, lining_check, mould_check, reverse_diffusion
     if assembly.outside == "ground":
         return None
     secs = assembly.sections()
@@ -521,19 +526,34 @@ def moisture_checks(assembly, kind="wall", detail=False):
         return None
     g = glaser(hom, kind=kind, n_sub=12 if detail else 4)
     chk = g.check()
+    reserve = None
+    if len(hom.layers) > 1 and any(is_wood(mat) for l in assembly.layers for mat, _ in l.parts):
+        # a ceiling below a cold attic is no roof
+        low = DRYING_RESERVE_MIN["wall"] if assembly.outside == "unheated" else None
+        d = drying_reserve(hom, kind=kind, minimum=low)
+        reserve = {"reserve": round(d["reserve"], 4), "minimum": d["minimum"], "passed": d["passed"]}
     m = mould_check(assembly, section=None if assembly.homogeneous else main)
     out = {
         "section": secs[main][1],
         "glaser": {"condensation": chk["condensation"], "mass": round(chk["mass"], 4),
                    "evaporation": round(chk["evaporation"], 4), "passed": bool(chk["passed"]),
-                   "max_condensate": chk["max_condensate"], "summary": g.summary(),
+                   "max_condensate": chk["max_condensate"],
+                   "drying_days": round(chk["drying_days"], 1) if math.isfinite(chk["drying_days"]) else None,
+                   "wood": [{**w, "rise": round(w["rise"], 4)} for w in g.wood], "summary": g.summary(),
                    "zones": [{"x_in": z.x_in, "x_out": z.x_out, "mass": z.mass} for z in g.zones]},
         "mould": {k: (bool(v) if k == "passed" else round(float(v), 3)) for k, v in m.items()},
         "lining": lining_check(assembly),
+        "reserve": reserve,
     }
     if detail:
         out["glaser"].update(x=g.x, sd=g.sd, theta=g.theta, p=g.p, p_sat=g.p_sat, p_i=g.p_i, p_e=g.p_e,
                              x_bounds=g.x_bounds, sd_layers=g.sd_layers)
+        if assembly.outside == "unheated" or assembly.heat_flow == "down":
+            return out                    # no sun on it
+        r = reverse_diffusion(hom, n_sub=12)
+        out["summer"] = {"mass": r.mass, "zones": [{"x_in": z.x_in, "x_out": z.x_out, "mass": z.mass} for z in r.zones],
+                         "x": r.x, "sd": r.sd, "p": r.p, "p_sat": r.p_sat, "p_i": r.p_i, "p_e": r.p_e,
+                         "sd_layers": r.sd_layers, "x_bounds": r.x_bounds}
     return out
 
 

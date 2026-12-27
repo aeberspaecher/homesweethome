@@ -172,3 +172,68 @@ def test_lining_check_of_the_air_space_on_a_cold_wall():
     assert lining_check(Assembly([Layer(BRICK, 0.365)])) is None
     # a roofing membrane outside the insulation is not a vapour barrier of the lining
     assert lining_check(Assembly([Layer(BOARD, 0.0125), Layer(INS, 0.14), Layer(FOIL, 0.0002)])) is None
+
+
+# --- wood, drying time, reverse diffusion -----------------------------------------------------
+
+def flat_roof(foil):
+    db = default_db()
+    return Assembly([Layer(db["gipskarton"], 0.0125), Layer(db[foil], 0.0002), Layer(db["mineralwolle_035"], 0.2),
+                     Layer(db["osb"], 0.022), Layer(db["bitumenbahn"], 0.005)], heat_flow="up")
+
+
+def test_wood_limit_fails_a_roof_that_passes_the_kilogram():
+    res = glaser(flat_roof("dampfbremse_2"), kind="roof")
+    check = res.check()
+    assert check["mass_ok"] and check["dries_out"]
+    # all condensate in 22 mm OSB of 650 kg/m^3
+    (wood,) = res.wood
+    assert wood["rise"] == pytest.approx(res.mass/(650*0.022)) and wood["limit"] == 0.03
+    assert wood["rise"] > 0.03 and not check["wood_ok"] and not check["passed"]
+    assert "Holzfeuchte OSB-Platte: +3,5 Masse-% (zulässig 3)" in res.summary() and "NICHT" in res.summary()
+    assert glaser(flat_roof("dampfbremse_var"), kind="roof").check()["passed"]
+
+
+def test_solid_wood_has_the_larger_limit_and_dry_wood_no_entry():
+    db = default_db()
+    boards = Assembly([Layer(BOARD, 0.0125), Layer(INS, 0.12), Layer(db["nadelholz"], 0.024)])
+    (wood,) = glaser(boards).wood
+    assert wood["layer"] == 2 and wood["limit"] == 0.05
+    # wood on the warm side stays dry, wood fibre insulation does not count as wood
+    inside = Assembly([Layer(db["osb"], 0.015), Layer(INS, 0.12), Layer(BRICK, 0.24)])
+    fibre = Assembly([Layer(BOARD, 0.0125), Layer(INS, 0.12), Layer(db["holzfaser_udp"], 0.035)])
+    assert glaser(inside).wood == []
+    assert glaser(fibre).condensation and glaser(fibre).wood == []
+
+
+def test_drying_days_by_hand():
+    res = glaser(frame_wall())
+    evap = DELTA_AIR*(500/(0.1 + 0.12) + 500/3.0)*DAY        # kg/m^2 per day
+    assert res.drying_days == pytest.approx(res.mass/evap)
+    assert res.check()["dries_out"] == (res.drying_days <= 90)
+    assert glaser(frame_wall(Layer(FOIL, 0.0002))).drying_days == 0
+
+
+def test_reverse_diffusion_by_hand():
+    from homesweethome.glaser import reverse_diffusion
+    db = default_db()
+
+    def roof(foil):
+        return Assembly([Layer(BOARD, 0.0125), Layer(db[foil], 0.0002), Layer(INS, 0.2),
+                         Layer(db["holzfaser_udp"], 0.035)], heat_flow="up")
+    a = roof("pe_folie")
+    res = reverse_diffusion(a)
+    (zone,) = res.zones
+    # water on the outer side of the foil, which is almost as warm as the room
+    sd_in, sd_out = 0.1 + 100, 0.2 + 4*0.035
+    assert zone.x_in == pytest.approx(0.0127)
+    R = a.layer_resistances()
+    theta = 24 + 16*(0.25 + R[0] + R[1])/(0.25 + R.sum() + 0.04)
+    p = saturation_pressure(theta)
+    rate = DELTA_AIR*((vapour_pressure(40, 0.6) - p)/sd_out - (p - vapour_pressure(24, 0.5))/sd_in)
+    assert res.mass == pytest.approx(rate*8*3600, rel=1e-6)
+    # the variable membrane lets the vapour through in summer; with its winter value it would not
+    assert not reverse_diffusion(roof("dampfbremse_var")).condensation
+    assert reverse_diffusion(roof("dampfbremse_var"), sd_summer={}).condensation
+    # a tight roofing membrane keeps the damp outside
+    assert reverse_diffusion(flat_roof("pe_folie")).mass < 1e-5

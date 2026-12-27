@@ -56,6 +56,14 @@
   unit: 'g/(m²a)'
   text: 'Wasser, das ein Holzbauteil im Jahr mehr austrocknen als aufnehmen kann (DIN 68800-2, DIN 4108-3). Sicherheitsabstand gegen unplanmäßige Feuchte.'
   notebook: 110
+- term: Umkehrdiffusion
+  text: 'Wasserdampf wandert an heißen Tagen von feuchten Außenschichten nach innen. Hinter einer dichten Folie kann er als Tauwasser ausfallen; eine feuchtevariable Dampfbremse lässt ihn in den Raum.'
+  notebook: 110
+- term: Holzfeuchte
+  symbol: 'u'
+  unit: '%'
+  text: 'Masse des Wassers im Holz bezogen auf die Masse des trockenen Holzes. Tauwasser darf sie höchstens um 5 % erhöhen, bei Holzwerkstoffen um 3 % (DIN 4108-3).'
+  notebook: 110
 - term: Innendämmung
   text: 'Dämmung auf der Raumseite einer Außenwand. Die alte Wand wird kalt; ohne Nachweis zulässig nur bis $\Delta R = 0{,}5$ oder mit $s_d \ge 0{,}5$ m bis $\Delta R = 1{,}0$ (DIN 4108-3).'
   notebook: 110
