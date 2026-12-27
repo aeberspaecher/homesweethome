@@ -110,7 +110,7 @@ Neigung; unbekannte Angaben bleiben offen. Die Aufbau-Werkstatt fragt sie ab. Be
 
 Verlangen die Regeln eine Simulation, rechnet `roof_moisture.roof_years` das Dach über mehrere Jahre (Notebook 114 (Holzdach über die
 Jahre)). Holz und feuchtevariable Bremsen haben dort einen Dampfwiderstand, der mit der Feuchte sinkt, Raumluft aus Undichtigkeiten bringt Wasser an die kalte Schalung,
-und `ClimateData.sky_loss` kühlt die Bahn nachts. `roof_range` rechnet günstige, mittlere und ungünstige Annahmen. Im Hauslabor gibt es das Werkzeug noch nicht.
+und `ClimateData.sky_loss` kühlt die Bahn nachts. `roof_range` rechnet günstige, mittlere und ungünstige Annahmen. `RoofCases` rechnet die mittleren und die ungünstigen Annahmen Jahr für Jahr für das Werkzeug „Dach über Jahre“ im Hauslabor.
 
 **Alte Wände.** `old_walls.timber_frame_check` prüft Innendämmung an Sichtfachwerk nach den WTA-Grenzen, `old_walls.fill_cavity` füllt die
 Luftschicht einer zweischaligen Wand. Beides rechnet Notebook 622 (Fachwerk und Kerndämmung).
@@ -248,7 +248,7 @@ Die Seite ruft dann `homesweethome.browser` auf: `analyse` rechnet eine Gebäude
 oder JSON im Format von `building.from_dict`) mit Heizlast, Stundensimulation, Grundrissen,
 Aufbauten, Tauwasser und Schimmelprüfung; `assembly_report` rechnet einen Aufbau der
 Aufbau-Werkstatt, auch Phasenverschiebung und Dämpfung (`thermal_response.component_day`). Das Werkzeug
-„Innendämmung über Jahre“ (`interior_insulation.LongRun`) rechnet jahrweise, damit die Seite den Fortschritt zeigt
+„Innendämmung über Jahre“ (`interior_insulation.LongRun`) rechnet jahrweise, ebenso „Dach über Jahre“ (`roof_moisture.RoofCases`), damit die Seite den Fortschritt zeigt
 und später weiterrechnen kann. So gibt es nur eine Implementierung der Bauphysik (Ausnahme: `keller.js`, damit die Antwort im Keller ohne Python da ist; ein Test vergleicht beide), und was im Browser
 erscheint, ist dasselbe wie im Notebook. Gerechnet wird auf dem Gerät des Nutzers.
 
@@ -319,6 +319,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Nachtabsenkung je Heizkreis | `night_setback.night_setback` | `simulation` mit trägen Heizflächen (`emitters`), `hvac.placement`, `hvac.heating_curve`, `hvac.boiler`, `hvac.heat_pump`; braucht `heating`; Rechnung aus Notebook 403 (Nachtabsenkung je Heizkreis) |
 | Schimmel an Ecken | `cold_corners` | `details` (2D-FEM), f_Rsi |
 | Innendämmung über Jahre | `interior_run`, `interior_result` | `interior_insulation`, `hygrothermal`, `climate` |
+| Dach über Jahre | `roof_run`, `roof_result` | `roof_moisture`, `hygrothermal`, `climate`, zum Vergleich `glaser`; Rechnung aus Notebook 114 (Holzdach über die Jahre) |
 | Spanne der Heizlast | `heat_load_range` | `uncertainty` (Monte Carlo) |
 | Verbrauch abgleichen | `consumption_check` | `simulation` bei kühleren Räumen |
 | Eigene Messdaten | `field_data.wall_from_data`, `field_data.house_from_data` | `logger` liest die Dateien; `measurement` (ISO 9869-1), `identification` (RC-Modell) |

@@ -38,6 +38,7 @@ from .constants import B_U_EMPTY_NEIGHBOUR, DRYING_RESERVE_MIN, OVERHEATING_LIMI
 from .constants import RHO_CP_AIR
 from .heatload import heat_load, unheated_temperatures
 from .simulation import simulate
+from .tight_roof import tight_layer
 
 #: Component group of each construction name used in the example buildings.
 GROUPS = {"aussenwand": "wand", "aussenwand_strasse": "wand", "aussenwand_hof": "wand", "aussenwand_dg": "wand", "kniestock": "wand", "giebelwand": "wand",
@@ -575,7 +576,7 @@ def constructions(building):
         (inside to outside, each with name, thickness d in m, air, R of an
         air layer, grid and parts with material key, name, area share,
         lambda and drawing colour) with heat_flow, R_si, R_se and the Glaser
-        kind (wall or roof), moisture (`moisture_checks`) and, if given,
+        kind (wall or roof), moisture (`moisture_checks`), for roofs tight (bool, `tight_roof.tight_layer`) and, if given,
         cladding (name and d of the layers outside the ventilated cavity,
         which do not count), or,
         for windows, glazing, frame, U_g, U_f and g. Plain U-values have
@@ -601,6 +602,8 @@ def constructions(building):
                     d.update(heat_flow=a.heat_flow, R_si=a.R_si, R_se=a.R_se,
                              kind="roof" if g == "dach" else "wall")
                     d["moisture"] = moisture_checks(a, d["kind"])
+                    if g == "dach":
+                        d["tight"] = a.outside == "air" and tight_layer(a) is not None
                 elif c.window is not None:
                     w = c.window
                     d.update(glazing=w.glazing.name, frame=w.frame.name, U_g=w.glazing.U_g,

@@ -28,7 +28,8 @@ humidity of the 10 mm next to the insulation against the limit line for wood
 decay, 95 % at 0 degC to 86 % at 30 degC (WTA 6-8).
 
 Many inputs are uncertain. `roof_range` therefore computes a favourable, a
-middle and an unfavourable case.
+middle and an unfavourable case. `RoofCases` holds the last two, advances them year by year
+for a page and gives a verdict.
 
 References
 ----------
@@ -50,16 +51,19 @@ Examples
 (2, 'Nadelholz (Fichte/Kiefer)')
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
+from .assembly import Assembly, Layer
 from .climate import standard_year
 from .constants import (ALPHA_SOLAR, Q50_COMPONENT, R_SE, R_SI_MOISTURE, SD_HUMIDITY, SD_HUMIDITY_NEW,
                         SD_HUMIDITY_WORST, T_ZERO_CELSIUS, WOOD_DECAY_LINE, WOOD_MOISTURE_MAX)
-from .glaser import is_wood
-from .hygrothermal import indoor_climate, load_hygric, simulate
+from .glaser import glaser, is_wood
+from .hygrothermal import indoor_climate, load_hygric, simulate, wood_hygric
+from .materials import default_db
 from .moisture import saturation_pressure
+from .tight_roof import tight_layer
 
 AZIMUTH = {"N": 0, "NE": 45, "E": 90, "SE": 135, "S": 180, "SW": 225, "W": 270, "NW": 315}
 #: Long-wave emissivity of roofing.
@@ -76,6 +80,18 @@ YEARS = (5, 12)
 DECAY_DEPTH = 0.010
 #: The three cases of `roof_range`: label, change of the absorptance, steps in the leak class, retarder.
 CASES = {"guenstig": (0.1, -1, SD_HUMIDITY_NEW), "mittel": (0.0, 0, SD_HUMIDITY), "unguenstig": (-0.1, 1, SD_HUMIDITY_WORST)}
+
+#: Wood based materials without hygric data -> material whose data are used, scaled with the density.
+STAND_IN = {"spanplatte": "osb", "holzfaser_udp": "holzfaser_038", "hanf_040": "zellulose_040",
+            "schafwolle_040": "zellulose_040", "strohballen": "zellulose_040", "holzspaene": "zellulose_040"}
+#: Example roofs of `example_roof`: label, insulation between the rafters, insulation on the sheathing.
+EXAMPLES = {"beispiel_flach": ("Flachdach mit 24 cm Mineralwolle", "mineralwolle_035", 0.0),
+            "beispiel_zellulose": ("Flachdach mit 24 cm Zellulose", "zellulose_040", 0.0),
+            "beispiel_aufdach": ("Flachdach mit 10 cm Dämmung unter und 16 cm über der Schalung", "mineralwolle_035", 0.16)}
+#: Vapour retarders of `with_retarder`: material key, None for none.
+RETARDERS = {"variabel": "dampfbremse_var", "fest": "dampfbremse_2", "folie": "pe_folie", "alu": "alu_dampfsperre",
+             "keine": None}
+_FOIL, _INSULATION = "Bahnen und Folien", "Dämmstoffe"
 
 
 def outer_temperature(climate, tilt=0.0, orientation="S", absorptance=ALPHA_SOLAR, shade=0.0):
@@ -133,14 +149,81 @@ def main_section(assembly):
 
 
 def cold_layer(assembly):
-    """Index of the first layer outside the innermost insulation, where leaking air condenses."""
-    insulated = False
+    """Index of the first board outside the innermost insulation, where leaking air condenses.
+
+    Air layers and foils (a vapour retarder behind an insulated service cavity) are passed over; if
+    nothing else follows, the last layer counts.
+    """
+    insulated, last = False, None
     for k, layer in enumerate(assembly.layers):
-        insulation = layer.parts[0][0].category == "Dämmstoffe"
-        if insulated and not insulation:
-            return k
-        insulated = insulated or insulation
-    raise ValueError("Das Dach braucht eine Dämmung und außen davon mindestens eine Schicht.")
+        category = layer.parts[0][0].category
+        if insulated and category != _INSULATION and not layer.is_air:
+            if category != _FOIL:
+                return k
+            last = k
+        insulated = insulated or category == _INSULATION
+    if last is None or last != len(assembly.layers) - 1:
+        raise ValueError("Das Dach braucht eine Dämmung und außen davon mindestens eine Schicht.")
+    return last
+
+
+def with_retarder(assembly, retarder):
+    """The roof with another vapour retarder.
+
+    Foils on the room side of the cold layer are taken out, the new one takes their place, or lies
+    on the room side of the insulation if there was none.
+
+    Parameters
+    ----------
+    assembly : Assembly
+    retarder : str
+        Key of `RETARDERS`.
+    """
+    at = cold_layer(main_section(assembly))
+    foils = [k for k in range(at) if assembly.layers[k].parts[0][0].category == _FOIL]
+    first = next(k for k, la in enumerate(assembly.layers) if any(m.category == _INSULATION for m, _ in la.parts))
+    place = foils[0] if foils else first
+    key = RETARDERS[retarder]
+    new = [] if key is None else [Layer(default_db()[key], 0.0002)]
+    kept = [[la for k, la in enumerate(assembly.layers) if k not in foils and (k < place) == inner] for inner in (True, False)]
+    return replace(assembly, layers=[*kept[0], *new, *kept[1]])
+
+
+def example_roof(name):
+    """Flat timber roof of `EXAMPLES`: plasterboard, variable retarder, rafters, sheathing, bitumen."""
+    db = default_db()
+    _, insulation, above = EXAMPLES[name]
+    rafters = Layer.framed(0.10 if above else 0.24, db["nadelholz"], db[insulation], 0.08, 0.80)
+    # the first membrane on the sheathing is the vapour barrier of the insulation above
+    top = [Layer(db["bitumenbahn"], 0.004), Layer(db["eps_035"], above)] if above else []
+    return Assembly([Layer(db["gipskarton"], 0.0125), Layer(db["dampfbremse_var"], 0.0002), rafters,
+                     Layer(db["nadelholz"], 0.024), *top, Layer(db["bitumenbahn"], 0.005)], heat_flow="up")
+
+
+def roof_hygric(roof):
+    """Hygric data for the layers of a roof, and notes on assumed values.
+
+    Wood and plant fibres without data of their own get those of a relative (`STAND_IN`), scaled
+    with the density. Without them they would hold no water and always look dry. Everything
+    else without data holds none.
+
+    Returns
+    -------
+    hygric : dict of Hygric
+    notes : list of str
+    """
+    data, notes, db = load_hygric(), [], default_db()
+    for layer in roof.layers:
+        m = layer.parts[0][0]
+        if m.key in data:
+            continue
+        if m.key in STAND_IN:
+            other = db[STAND_IN[m.key]]
+            data[m.key] = wood_hygric(data[other.key].w80*m.rho/other.rho, "Annahme")
+            notes.append(f"{m.name}: gerechnet mit den Feuchtewerten von {other.name}")
+        elif is_wood(m):
+            raise ValueError(f"Für {m.name} fehlen Feuchtewerte.")
+    return data, notes
 
 
 def decay_limit(theta):
@@ -225,9 +308,8 @@ class RoofYears:
                 "passed": self.settled and all(p["passed"] for p in wood) and not days}
 
 
-def roof_years(assembly, tilt=0.0, orientation="S", climate="mittel", absorptance=ALPHA_SOLAR, shade=0.0,
-               q50=Q50_COMPONENT["neubau"], height=6.0, load="normal", years=None, sd_humidity=None, hygric=None):
-    """Moisture of a timber roof, an ordinary year repeated.
+class RoofRun:
+    """A roof computed year by year, an ordinary year repeated.
 
     Parameters
     ----------
@@ -241,42 +323,98 @@ def roof_years(assembly, tilt=0.0, orientation="S", climate="mittel", absorptanc
         As in `leak_flow`.
     load : str
         Moisture load of the rooms, "normal" or "high" (`hygrothermal.indoor_climate`).
+    sd_humidity, hygric : dict, optional
+        As in `hygrothermal.simulate`; hygric defaults to `roof_hygric`.
+
+    Attributes
+    ----------
+    roof : Assembly
+        The section that is computed.
+    cold : int
+        Layer on which leaking air condenses.
+    settled : bool
+        True when the last year repeats the one before.
+    """
+
+    def __init__(self, assembly, tilt=0.0, orientation="S", climate="mittel", absorptance=ALPHA_SOLAR, shade=0.0,
+                 q50=Q50_COMPONENT["neubau"], height=6.0, load="normal", sd_humidity=None, hygric=None):
+        if assembly.outside != "air":
+            raise ValueError("Diese Rechnung gilt für Dächer ohne belüftete Luftschicht über der letzten Schicht.")
+        self.roof = main_section(assembly)
+        self.cold = cold_layer(self.roof)
+        c = standard_year(climate) if isinstance(climate, str) else climate
+        te = outer_temperature(c, tilt, orientation, absorptance, shade)
+        # the vapour pressure of the air stays that of the climate
+        fe = c.phi_e*saturation_pressure(c.theta_e)/saturation_pressure(te)
+        ti, fi = indoor_climate(c.theta_e, load)
+        # insulation coarse, everything else fine
+        dx = [0.02 if la.parts[0][0].category == _INSULATION else 0.0025 if k == self.cold else 0.005
+              for k, la in enumerate(self.roof.layers)]
+        self._climate = (ti, fi, te, fe)
+        self._options = {"hygric": roof_hygric(self.roof)[0] if hygric is None else hygric, "dx": dx,
+                         "leak": leak_flow(q50, height, ti, c.theta_e), "leak_layer": self.cold,
+                         "rsi": R_SI_MOISTURE, "rse": R_SE, "tolerance": 1e-4, "sd_humidity": sd_humidity}
+        self._start = {"phi0": PHI_START, "theta0": 10.0}
+        self._runs, self._tops, self.settled = [], [], False
+
+    @property
+    def years(self):
+        """Number of years computed so far."""
+        return len(self._runs)
+
+    @property
+    def done(self):
+        """True when the roof has settled, or after the longest run (`YEARS`)."""
+        return self.years >= YEARS[1] or self.settled and self.years >= YEARS[0]
+
+    @property
+    def rising(self):
+        """True when the last year was wetter than the one before."""
+        return len(self._tops) > 1 and self._tops[-1] > self._tops[-2]
+
+    def advance(self):
+        """Compute one more year."""
+        r = simulate(self.roof, *self._climate, **self._options, **self._start)
+        self._start = {"w0": r.w[-1], "theta0": r.theta[-1]}
+        self._grid = (r.x, r.dx, r.layer)
+        self._runs.append([v[1:].reshape(365, 24, -1).mean(axis=1) for v in (r.theta, r.w, r.phi)])
+        self._tops.append(r.total_water().max())
+        self.settled = self.years > 1 and abs(self._tops[-1] - self._tops[-2]) <= SETTLED*self._tops[-2]
+
+    def result(self):
+        """The years computed so far as `RoofYears`."""
+        theta, w, phi = (np.concatenate(v) for v in zip(*self._runs, strict=True))
+        return RoofYears(self.roof, self.cold, *self._grid, theta, w, phi, self.settled)
+
+
+def roof_years(assembly, years=None, **options):
+    """Moisture of a timber roof, an ordinary year repeated.
+
+    Parameters
+    ----------
+    assembly : Assembly
+        Roof from inside to outside, may have rafters. Ventilated roofs are refused.
     years : int, optional
         Number of years. Default: until the roof has settled, `YEARS`.
-    sd_humidity, hygric : dict, optional
-        As in `hygrothermal.simulate`.
+    **options
+        As in `RoofRun`.
 
     Returns
     -------
     RoofYears
     """
-    if assembly.outside != "air":
-        raise ValueError("Diese Rechnung gilt für Dächer ohne belüftete Luftschicht über der letzten Schicht.")
-    roof = main_section(assembly)
-    cold = cold_layer(roof)
-    c = standard_year(climate) if isinstance(climate, str) else climate
-    te = outer_temperature(c, tilt, orientation, absorptance, shade)
-    # the vapour pressure of the air stays that of the climate
-    fe = c.phi_e*saturation_pressure(c.theta_e)/saturation_pressure(te)
-    ti, fi = indoor_climate(c.theta_e, load)
-    leak = leak_flow(q50, height, ti, c.theta_e)
-    # insulation coarse, everything else fine
-    dx = [0.02 if la.parts[0][0].category == "Dämmstoffe" else 0.0025 if k == cold else 0.005
-          for k, la in enumerate(roof.layers)]
-    hygric = load_hygric() if hygric is None else hygric
-    start = {"phi0": PHI_START, "theta0": 10.0}
-    runs, tops, settled = [], [], False
-    while len(runs) < (years or YEARS[1]):
-        r = simulate(roof, ti, fi, te, fe, hygric=hygric, leak=leak, leak_layer=cold, dx=dx, rsi=R_SI_MOISTURE, rse=R_SE,
-                     tolerance=1e-4, sd_humidity=sd_humidity, **start)
-        start = {"w0": r.w[-1], "theta0": r.theta[-1]}
-        runs.append([v[1:].reshape(365, 24, -1).mean(axis=1) for v in (r.theta, r.w, r.phi)])
-        tops.append(r.total_water().max())
-        settled = len(tops) > 1 and abs(tops[-1] - tops[-2]) <= SETTLED*tops[-2]
-        if years is None and settled and len(runs) >= YEARS[0]:
-            break
-    theta, w, phi = (np.concatenate(v) for v in zip(*runs, strict=True))
-    return RoofYears(roof, cold, r.x, r.dx, r.layer, theta, w, phi, settled)
+    run = RoofRun(assembly, **options)
+    while run.years < years if years else not run.done:
+        run.advance()
+    return run.result()
+
+
+def _case(case, absorptance, leak_class):
+    """Options of `RoofRun` for a case of `CASES`."""
+    da, step, sd = CASES[case]
+    classes = list(Q50_COMPONENT)
+    at = min(max(classes.index(leak_class) + step, 0), len(classes) - 1)
+    return {"absorptance": float(np.clip(absorptance + da, 0, 1)), "q50": Q50_COMPONENT[classes[at]], "sd_humidity": sd}
 
 
 def roof_range(assembly, absorptance=ALPHA_SOLAR, leak_class="neubau", **options):
@@ -299,11 +437,62 @@ def roof_range(assembly, absorptance=ALPHA_SOLAR, leak_class="neubau", **options
     dict of RoofYears
         Keys "guenstig", "mittel", "unguenstig".
     """
-    classes = list(Q50_COMPONENT)
-    at = classes.index(leak_class)
-    out = {}
-    for case, (da, step, sd) in CASES.items():
-        q50 = Q50_COMPONENT[classes[min(max(at + step, 0), len(classes) - 1)]]
-        out[case] = roof_years(assembly, absorptance=float(np.clip(absorptance + da, 0, 1)), q50=q50, sd_humidity=sd,
-                               **options)
-    return out
+    return {case: roof_years(assembly, **_case(case, absorptance, leak_class), **options) for case in CASES}
+
+
+class RoofCases:
+    """A tight timber roof with middle and unfavourable assumptions, advanced year by year.
+
+    The two cases decide: the middle one tells whether the roof works, the unfavourable
+    one whether it has a reserve.
+
+    Parameters
+    ----------
+    assembly : Assembly
+        Roof that is tight outside (`tight_roof.tight_layer`) and has wood between the rafters.
+    absorptance, leak_class
+        As in `roof_range`.
+    **options
+        As in `RoofRun`.
+
+    Attributes
+    ----------
+    runs : dict of RoofRun
+        Keys "mittel" and "unguenstig".
+    notes : list of str
+        Assumed hygric data.
+    wood : int
+        The wooden layer at risk: the cold layer, or the outermost of wood.
+    """
+
+    def __init__(self, assembly, absorptance=ALPHA_SOLAR, leak_class="neubau", **options):
+        if tight_layer(assembly) is None:
+            raise ValueError("Dieses Dach ist außen nicht dicht, oder der Aufbau enthält kein Holz und keine Dämmung. Es kann nach "
+                             "außen trocknen. Dafür genügt die Aufbau-Werkstatt.")
+        self.assembly = assembly
+        self.runs = {k: RoofRun(assembly, **_case(k, absorptance, leak_class), **options) for k in ("mittel", "unguenstig")}
+        run = self.runs["mittel"]
+        wood = [k for k, la in enumerate(run.roof.layers) if is_wood(la.parts[0][0])]
+        if not wood:
+            raise ValueError("Zwischen den Sparren liegt in diesem Dach kein Holz. Diese Rechnung prüft die Schalung.")
+        self.wood = run.cold if run.cold in wood else wood[-1]
+        self.notes = roof_hygric(run.roof)[1]
+
+    def glaser(self):
+        """The same section by the Glaser method (`homesweethome.glaser.glaser`)."""
+        return glaser(self.runs["mittel"].roof, kind="roof")
+
+    def state(self, case):
+        """State of a case: "nass" (over a limit), "steigt" (below, but wetter every year) or "trocken"."""
+        run, s = self.runs[case], self.runs[case].result().summary()
+        if s["decay_days"] or not all(p["passed"] for p in s["wood"]):
+            return "nass"
+        return "steigt" if run.rising and not run.settled else "trocken"
+
+    def verdict(self):
+        """Verdict: "gut", "knapp" (fails with unfavourable assumptions), "steigt" or "nass".
+
+        The unfavourable case is needed only if the middle one stays dry.
+        """
+        middle = self.state("mittel")
+        return middle if middle != "trocken" else "gut" if self.state("unguenstig") == "trocken" else "knapp"

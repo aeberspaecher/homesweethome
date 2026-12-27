@@ -1,15 +1,24 @@
 """Timber roofs over several years against hand calculations."""
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
+import yaml
 
+from homesweethome import building
 from homesweethome.assembly import Assembly, Layer
+from homesweethome.browser import tool
 from homesweethome.climate import standard_year
 from homesweethome.constants import BETA_E, R_VAPOUR, SD_HUMIDITY, SIGMA
 from homesweethome.hygrothermal import H_V, load_hygric, simulate, wood_equilibrium, wood_hygric
 from homesweethome.materials import default_db
 from homesweethome.moisture import saturation_pressure
-from homesweethome.roof_moisture import cold_layer, decay_limit, leak_flow, main_section, outer_temperature, roof_years
+from homesweethome.planning import quick_building
+from homesweethome.roof_moisture import (RoofCases, cold_layer, decay_limit, example_roof, leak_flow, main_section, outer_temperature,
+                                         roof_hygric, roof_years, with_retarder)
+from homesweethome.tight_roof import tight_layer
 
 DB = default_db()
 
@@ -138,3 +147,62 @@ def test_dark_roof_with_variable_retarder_dries_and_others_do_not():
     assert np.all(np.diff(tight) > 0.002)
 
 
+
+
+def test_leaks_condense_on_the_sheathing_not_on_foil_or_air():
+    # insulated service cavity, retarder, rafters, air, sheathing: the sheathing is meant
+    roof = Assembly([Layer(DB["gipskarton"], 0.0125), Layer(DB["mineralwolle_035"], 0.04), Layer(DB["dampfbremse_var"], 0.0002),
+                     Layer(DB["mineralwolle_035"], 0.2), Layer.air(0.03), Layer(DB["nadelholz"], 0.024),
+                     Layer(DB["bitumenbahn"], 0.005)], heat_flow="up")
+    assert cold_layer(roof) == 5
+
+
+def test_with_retarder_swaps_only_the_foil_inside():
+    roof = flat_roof("pe_folie")
+    keys = [la.parts[0][0].key for la in with_retarder(roof, "variabel").layers]
+    assert keys == ["gipskarton", "dampfbremse_var", "mineralwolle_035", "nadelholz", "bitumenbahn"]
+    assert len(with_retarder(roof, "keine").layers) == 4
+    assert [la.parts[0][0].key for la in with_retarder(flat_roof(None), "alu").layers][1] == "alu_dampfsperre"
+
+
+def test_wood_without_data_borrows_them_by_density():
+    hygric, notes = roof_hygric(flat_roof(deck="spanplatte"))
+    assert hygric["spanplatte"].w80/DB["spanplatte"].rho == pytest.approx(hygric["osb"].w80/DB["osb"].rho)
+    assert len(notes) == 1 and "Spanplatte" in notes[0]
+
+
+def test_cases_are_the_ends_of_the_range_and_refuse_open_roofs():
+    run = RoofCases(flat_roof(), absorptance=0.3)
+    run.runs["mittel"].advance()
+    one = roof_years(flat_roof(), years=1, absorptance=0.3)
+    assert run.runs["mittel"].result().w == pytest.approx(one.w)
+    assert run.wood == 3 and not run.runs["mittel"].done
+    with pytest.raises(ValueError, match="nicht dicht"):
+        RoofCases(Assembly(flat_roof().layers[:-1], heat_flow="up"))
+
+
+def test_page_computes_the_flat_roof_of_1995_year_by_year():
+    text = json.dumps(quick_building({"year": 1930, "length": 10.0, "width": 9.0}))
+    assert "Holzdach" in json.loads(tool("roof", text, json.dumps({"run": {}})))["error"]
+    house = json.dumps(yaml.safe_load((Path(building.__file__).parent/"data"/"buildings"/"einfamilienhaus_1995.yaml").read_text("utf-8")))
+    p = {"run": {"retarder": "variabel", "absorptance": 0.8}, "case": "mittel"}
+    r = json.loads(tool("roof_year", house, json.dumps(p)))
+    assert r == {"years": 1, "done": False, "state": None}
+    tool("roof_year", house, json.dumps({**p, "case": "unguenstig"}))
+    r = json.loads(tool("roof", house, json.dumps(p)))
+    assert r["label"] == "Flachdach" and r["tilt"] == 0 and r["variable"] and r["limit"] == 0.18
+    assert list(r["cases"]) == ["mittel", "unguenstig"] and len(r["cases"]["mittel"]["u"]) == 52
+    assert [la["name"] for la in r["layers"]][1].startswith("Feuchtevariable")
+    # an assembly of the workshop
+    spec = {"heat_flow": "up", "outside": "air", "layers": [["gipskarton", 0.0125], ["mineralwolle_035", 0.2], ["nadelholz", 0.024], ["bitumenbahn", 0.005]]}
+    r = json.loads(tool("roof_year", house, json.dumps({"run": {"spec": spec, "tilt": 30, "orientation": "N"}, "case": "mittel"})))
+    assert r["years"] == 1
+
+
+def test_example_roofs_are_tight_and_insulation_on_top_warms_the_sheathing():
+    warm, cold = example_roof("beispiel_aufdach"), example_roof("beispiel_flach")
+    for roof in (warm, cold):
+        assert tight_layer(roof) is not None and main_section(roof).layers[cold_layer(main_section(roof))].parts[0][0].key == "nadelholz"
+    # 10 cm of 0.035 below, 16 cm above: the sheathing keeps about 60 % of the temperature difference
+    s = main_section(warm).layer_resistances()
+    assert s[5]/sum(s) == pytest.approx(0.16/0.26, abs=0.04)
