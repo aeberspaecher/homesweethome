@@ -17,8 +17,8 @@ Examples
 >>> db = default_db()
 >>> db["mineralwolle_035"].lambda_
 0.035
->>> db.search("holzfaser")  # doctest: +ELLIPSIS
-[Material(key='holzfaser_040', ...), Material(key='holzfaser_038', ...)]
+>>> [m.key for m in db.search("kalksandstein")]
+['ks_1800', 'ks_1400', 'ks_2000']
 """
 
 import csv
