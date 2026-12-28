@@ -56,6 +56,9 @@ water contact follows m = A sqrt(t) (test/test_hygrothermal.py). Cases 2 and 5
 of the HAMSTAD project, the drying of a wall with an analytic solution and a wall with
 capillary active interior insulation, are met too (test/test_hamstad.py).
 
+The time loop exists twice: here in Python, and compiled from C in `homesweethome.kernel`, which is some
+25 times faster in the browser. Change both together.
+
 Hygric data come from `homesweethome/data/hygric.csv` (`load_hygric`), keyed
 like the material database; materials without an entry are treated as
 non-hygroscopic and non-capillary (mineral wool, EPS, membranes).
@@ -91,6 +94,7 @@ from scipy.linalg.lapack import dgtsv
 
 from .constants import (BETA_E, BETA_I, DELTA_AIR, EN15026_PHI_HIGH_LOAD, EN15026_PHI_I, EN15026_THETA_I,
                         R_SE_MOISTURE, R_SI_MOISTURE, R_VAPOUR, SD_HUMIDITY, T_ZERO_CELSIUS, VAPOUR_PHI)
+from .kernel import load as load_kernel
 from .moisture import saturation_pressure
 
 #: Latent heat of evaporation of water near 10 degC, J/kg.
@@ -393,7 +397,7 @@ def _series(values, steps):
 def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, dx=0.005,
              w0=None, phi0=0.5, theta0=None, rsi=R_SI_MOISTURE, rse=R_SE_MOISTURE,
              beta_i=BETA_I, beta_e=BETA_E, sd_si=0.0, sd_se=0.0, leak=0.0, leak_layer=None, rain=0.0, rain_absorption=0.7, contact=False,
-             liquid="auto", steps=None, store_every=1, iterations=8, tolerance=1e-4, sd_humidity=None):
+             liquid="auto", steps=None, store_every=1, iterations=8, tolerance=1e-4, sd_humidity=None, compiled=None):
     """Transient heat and moisture transport through an assembly.
 
     Parameters
@@ -460,6 +464,9 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
     sd_humidity : dict, optional
         s_d values of variable vapour retarders at `constants.VAPOUR_PHI`, by
         material key. Default: `constants.SD_HUMIDITY`.
+    compiled : bool, optional
+        True: only with the compiled loop of `homesweethome.kernel`, False: with the loop in Python.
+        Default: compiled where that is possible. The results agree up to rounding.
 
     Returns
     -------
@@ -562,6 +569,31 @@ def simulate(assembly, theta_i, phi_i, theta_e, phi_e, hygric=None, dt=3600.0, d
 
     # conductance between a wet outer surface (w_f) and the centre of the last cell
     K_wet = 2*hy[-1].liquid_conductivity(hy[-1].wf, True)/h[-1] if hy[-1].A > 0 else 0.0
+
+    kernel = None if compiled is False else load_kernel()
+    if kernel is not None and n <= kernel.max_cells:
+        first, count, leaks = np.zeros(n), np.zeros(n), np.zeros(n)
+        leaks[leaking] = share
+        at = 0
+        for t in tables:
+            own = [m is t for m in hy]
+            first[own], count[own] = at, len(t.w_points)
+            at += len(t.w_points)
+        knot_k = [np.zeros(len(t.w_points)) if t.k_points is None else t.k_points for t in tables]
+        kinds = [id(m) for m in hy]
+        out = kernel.run(
+            steps, store_every, iterations, {"auto": 0, "suction": 1, "none": 3}.get(liquid, 2), capillary,
+            [dt, rsi, rse, rv_i, rv_e, K_wet, tolerance, rain_absorption, DELTA_AIR, H_V, C_WATER, R_VAPOUR,
+             T_ZERO_CELSIUS, *VAPOUR_PHI],
+            np.array([h, lam_dry, lam_rise, rc, *mu, wf, bb, aa, factor[True], factor[False],
+                      [kinds.index(k) for k in kinds], leaks, first, count]),
+            np.array([knot_w, knot_phi, knot_slope, np.concatenate(knot_k)]) if tables else np.zeros((4, 0)),
+            i_leak, np.array([ti, fi, te, fe, rn, lk, ct]), theta, w)
+        out = np.concatenate([[[theta, w, state_of(w)[0]]], out])
+        return HygrothermalResult(x=x, layer=layer, dx=h, time=np.arange(len(out))*store_every*dt,
+                                  theta=out[:, 0], w=out[:, 1], phi=out[:, 2])
+    if compiled:
+        raise RuntimeError("the compiled kernel is not available here or takes fewer cells")
 
     T_out, W_out, F_out, t_out = [], [], [], []
 

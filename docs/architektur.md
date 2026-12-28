@@ -134,6 +134,11 @@ Räume, Außenluft, Erdreich und unbeheizte Räume sind **Knoten**, Bauteile
 - **Rechenzeit:** Im Browser kostet jeder Aufruf von NumPy ein Vielfaches der eigentlichen Rechnung. Die Zeitschleifen in
   `simulation` und `hygrothermal` rechnen deshalb vorab, was nicht vom Zustand abhängt. Die Heizung versucht zuerst die Räume
   der Stunde davor (`_SteadyControl`), und `transient.reduce` merkt sich, was es schon angepasst hat.
+- **Rechenkern in C:** Die Zeitschleife der Feuchterechnung gibt es zweimal. In `hygrothermal` steht sie in Python, das ist die
+  lesbare Fassung und der Maßstab. `kernel/hygrothermal.c` rechnet dasselbe, übersetzt in eine kleine WebAssembly-Datei. Sie läuft im
+  Browser und mit dem Extra `fast` (Paket wasmtime) auch in Notebooks. Fehlt beides, rechnet Python. Wer eine Fassung ändert, ändert
+  beide, ruft `scripts/build_kernel.sh` auf (braucht clang und wasm-ld) und nimmt die neue `.wasm`-Datei mit in den Commit.
+  `test/test_kernel.py` vergleicht die Fassungen und merkt, wenn die Datei nicht zum Quelltext passt.
 - **Aus Messdaten** (`identification`): ein 2R2C-Modell des ganzen Hauses wird
   an gemessene Temperaturen und Heizleistung angepasst.
 
@@ -155,6 +160,7 @@ homesweethome/
 ├── tight_roof.py       Holzdächer, die außen dicht sind: Regeln für Flach- und Steildach
 ├── old_walls.py        Sichtfachwerk von innen dämmen, Hohlraum im zweischaligen Mauerwerk füllen
 ├── hygrothermal.py     Wärme und Feuchte instationär (Künzel, DIN EN 15026), Innenklima Anhang C
+├── kernel/             dieselbe Zeitschleife in C, übersetzt in WebAssembly (Browser, wasmtime)
 ├── roof_moisture.py    Holzdach über Jahre: Sonne, Himmel, Luftundichtigkeit, Holzfeuchte und Fäulnisgrenze, Spanne
 ├── interior_insulation.py Innendämmung über Jahre: Wand heute, gedämmt, gedämmt ohne Schlagregen; Bewertung 80/95 %
 ├── plotting.py         Schnittbild, Temperatur, Glaser, Feuchte, report(), R- und s_d-Anteile,

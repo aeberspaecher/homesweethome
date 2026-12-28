@@ -29,5 +29,6 @@ jupyter lab notebooks
 | `plot` | matplotlib | Plots (`homesweethome.plotting`) |
 | `yaml` | PyYAML | Gebäudebeschreibungen in YAML |
 | `notebooks` | matplotlib, JupyterLab, ipywidgets, PyYAML | die Notebooks |
+| `fast` | wasmtime | Feuchterechnungen über Jahre deutlich schneller, gleiche Ergebnisse |
 | `test` | pytest u. a. | `python -m pytest` |
 | `docs` | Sphinx, Furo, numpydoc, myst-nb | diese Dokumentation |

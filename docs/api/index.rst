@@ -27,6 +27,7 @@ Bauteile (1D)
    homesweethome.tight_roof
    homesweethome.old_walls
    homesweethome.hygrothermal
+   homesweethome.kernel
    homesweethome.interior_insulation
    homesweethome.roof_moisture
    homesweethome.transient
