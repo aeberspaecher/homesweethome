@@ -29,7 +29,7 @@ size differs by a few per cent. Old data sheets are often rated at 90/70/20
 (DIN 4703, DIN 4704): pass that as `rating`.
 
 Heated floors take their output at given water temperatures (`Emitter.underfloor`) or from their
-build-up (`Emitter.heated_floor` with `homesweethome.hvac.floor`).
+build-up (`Emitter.heated_surface` with `homesweethome.hvac.floor`).
 
 Installation
 ------------
@@ -53,13 +53,16 @@ from importlib import resources
 import numpy as np
 from scipy.optimize import brentq
 
-from ..constants import (CP_WATER, EMITTER_INSTALLATION, EMITTER_LAG, EN442_RATING, FLOOR_EXCESS_MAX, FLOOR_OUTPUT,
-                         RADIATOR_EXPONENT, RHO_WATER, SECTION_LENGTH)
+from ..constants import (CEILING_EXCESS_MAX, CP_WATER, EMITTER_INSTALLATION, EMITTER_LAG, EN442_RATING, FLOOR_EXCESS_MAX, FLOOR_OUTPUT,
+                         H_CEILING_HEATED, H_WALL_HEATED,
+                         RADIATOR_EXPONENT, RHO_WATER, SECTION_LENGTH, WALL_EXCESS_MAX)
 
 #: German display names of the emitter kinds.
 KIND_LABELS = {"plattenheizkoerper": "Plattenheizkörper", "gliederheizkoerper": "Gliederheizkörper",
                "badheizkoerper": "Badheizkörper", "konvektor": "Konvektor",
-               "fussbodenheizung": "Fußbodenheizung"}
+               "fussbodenheizung": "Fußbodenheizung", "wandheizung": "Wandheizung", "deckenheizung": "Deckenheizung"}
+#: Kinds with pipes in a surface of the room (`Emitter.area` is set).
+SURFACE_KINDS = ("fussbodenheizung", "wandheizung", "deckenheizung")
 #: What the description of an installed radiator adds, by key of `EMITTER_INSTALLATION`.
 INSTALLATION_LABELS = {"frei": "", "verkleidung_glieder_offen": "offene Verkleidung", "verkleidung_glieder": "verkleidet",
                        "verkleidung_einreihig": "verkleidet", "verkleidung_einreihig_konvektor": "verkleidet",
@@ -138,6 +141,9 @@ def floor_output(excess):
 
 #: Largest output of a floor in the occupied zone, W/m^2 (9 K surface excess).
 FLOOR_OUTPUT_MAX = floor_output(FLOOR_EXCESS_MAX)
+#: Largest output of heated surfaces, W/m^2.
+SURFACE_OUTPUT_MAX = {"fussbodenheizung": FLOOR_OUTPUT_MAX, "wandheizung": H_WALL_HEATED*WALL_EXCESS_MAX,
+                      "deckenheizung": H_CEILING_HEATED*CEILING_EXCESS_MAX}
 
 
 @dataclass
@@ -155,13 +161,13 @@ class Emitter:
     name : str
     kind : str
         Key of `RADIATOR_EXPONENT`: plattenheizkoerper, gliederheizkoerper,
-        badheizkoerper, konvektor or fussbodenheizung.
+        badheizkoerper, konvektor, fussbodenheizung, wandheizung or deckenheizung.
     label : str
         Type and size for display, e.g. "Typ 22, 600 × 1400 mm".
     area : float, optional
-        Heated floor area in m^2 (underfloor heating).
+        Heated area in m^2 of a floor, wall or ceiling (`SURFACE_KINDS`).
     spacing : float
-        Pipe spacing in m (underfloor heating), for the length of the loops.
+        Pipe spacing in m of a heated surface, for the length of the loops.
     height, length : float, optional
         Size in m, where it is known (panel and sectional radiators).
     situation : str
@@ -170,8 +176,10 @@ class Emitter:
         Factor of the installation contained in phi_n.
     type : str
         Type of a panel radiator ("22"), "" if not known.
-    floor : homesweethome.hvac.floor.FloorBuildup, optional
-        Build-up of a heated floor, if the output comes from it.
+    buildup : homesweethome.hvac.floor.FloorBuildup, optional
+        Build-up of a heated floor, wall or ceiling, if the output comes from it.
+    assembly : str
+        Key of the assembly a heated wall or ceiling lies on; "" for the outer walls or the ceiling of the room.
     """
 
     phi_n: float
@@ -187,7 +195,8 @@ class Emitter:
     situation: str = ""
     factor: float = 1.0
     type: str = ""
-    floor: object = None
+    buildup: object = None
+    assembly: str = ""
 
     @classmethod
     def radiator(cls, phi_n, kind="plattenheizkoerper", name="", n=None, rating=EN442_RATING, label=""):
@@ -242,33 +251,37 @@ class Emitter:
 
     @classmethod
     def underfloor(cls, area, q_design=50.0, theta_v=35.0, theta_r=28.0, theta_i=20.0, name="",
-                   spacing=0.15):
-        """Underfloor heating of `area` m^2 giving q_design W/m^2 at the design temperatures."""
-        e = cls.from_design(q_design*area, theta_v, theta_r, theta_i,
-                            RADIATOR_EXPONENT["fussbodenheizung"], name)
-        e.kind, e.area, e.spacing = "fussbodenheizung", float(area), spacing
-        e.label = f"{area:g} m² Fußbodenheizung"
+                   spacing=0.15, kind="fussbodenheizung"):
+        """Underfloor heating (or another of `SURFACE_KINDS`) of `area` m^2 giving q_design W/m^2 at the design temperatures."""
+        e = cls.from_design(q_design*area, theta_v, theta_r, theta_i, RADIATOR_EXPONENT[kind], name)
+        e.kind, e.area, e.spacing = kind, float(area), spacing
+        e.label = f"{area:g} m² {KIND_LABELS[kind]}"
         return e
 
     @classmethod
-    def heated_floor(cls, area, buildup, name=""):
-        """Heated floor of `area` m^2 with the output of its build-up (`hvac.floor.FloorBuildup`).
+    def heated_surface(cls, area, buildup, name="", assembly=""):
+        """Heated floor, wall or ceiling of `area` m^2 with the output of its build-up (`hvac.floor`).
 
         >>> from homesweethome.hvac.floor import FloorBuildup
-        >>> e = Emitter.heated_floor(20.0, FloorBuildup(covering="parkett"))
+        >>> e = Emitter.heated_surface(20.0, FloorBuildup(covering="parkett"))
         >>> round(e.required_supply(1000.0, spread=5.0), 1), round(e.lag, 1)
         (36.5, 7.5)
         """
         from .floor import Q_FIT
         n = buildup.exponent
-        e = cls(Q_FIT*area*(DT_N/buildup.excess(Q_FIT))**n, n, DT_N, name, "fussbodenheizung", f"{area:g} m² Fußbodenheizung")
-        e.area, e.spacing, e.floor = float(area), buildup.spacing, buildup
+        e = cls(Q_FIT*area*(DT_N/buildup.excess(Q_FIT))**n, n, DT_N, name, buildup.kind, f"{area:g} m² {KIND_LABELS[buildup.kind]}")
+        e.area, e.spacing, e.buildup, e.assembly = float(area), buildup.spacing, buildup, assembly
         return e
 
     @property
     def lag(self):
         """Time constant with which the output follows the water, h: of the build-up, else typical of the kind."""
-        return EMITTER_LAG[self.kind] if self.floor is None else self.floor.lag
+        return EMITTER_LAG[self.kind] if self.buildup is None else self.buildup.lag
+
+    @property
+    def output_max(self):
+        """Largest output of a heated surface in W/m^2 at the limit of its temperature (`SURFACE_OUTPUT_MAX`), None for others."""
+        return SURFACE_OUTPUT_MAX.get(self.kind)
 
     def installed(self, situation):
         """The emitter with its output reduced by the installation.

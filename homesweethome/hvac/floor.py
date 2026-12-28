@@ -1,6 +1,6 @@
-"""Heated floors from their build-up: output, water temperature and slowness.
+"""Heated floors, walls and ceilings from their build-up: output, water temperature and slowness.
 
-`FloorBuildup` knows the pipes, what lies above and below them, and derives
+`FloorBuildup` (and `WallBuildup`, `CeilingBuildup`) knows the pipes, what lies above and below them, and derives
 
 * the **characteristic** of the floor, W/m^2 for the mean excess of the water over the room, and with it the supply a room needs,
 * the **surface temperature**,
@@ -26,6 +26,9 @@ for a room below of the same temperature, as in the rating of DIN EN 1264-2. The
 q = 8.92 dT^1.1 (`emitters.floor_output`), the only part that is not linear; the characteristic is therefore a power law with
 an exponent between 1.01 and 1.06.
 
+**Heated walls and ceilings** follow the same way with their own transfer at the surface, 8.0 and 6.5 W/(m^2 K) (DIN EN 1264-5), and
+an exponent of 1. The pipes lie in the plaster or in gypsum boards, so there is much less above them and they answer within one to two hours.
+
 **Slowness.** The time constant is the mean delay of the heat (Elmore): every capacity C between the pipes and the room, and
 in what lies on the insulation below, times the resistance from there to the room.
 
@@ -37,6 +40,8 @@ References
 DIN EN 1264-2:2021 (output of a heated floor). DIN EN ISO 11855-2 (pipes in a slab, resistance method).
 VOGEL&NOOT, Floortec, technische Informationen (output of wet systems with 16 x 2 mm pipes, 45 mm of screed above).
 Uponor, Minitec, technische Informationen (thin system, pipe 9.9 x 1.1 mm, 4 mm above the pipe).
+Uponor, Deckenheizung und -kuehlung, technische Informationen (Fix 9,9 in plaster, Renovis gypsum boards).
+BDH, Infoblatt 77, Wand- und Deckenheizung, 2019 (transfer coefficients and surface limits of DIN EN 1264-5).
 
 Examples
 --------
@@ -47,10 +52,12 @@ Examples
 
 import math
 from dataclasses import dataclass
+from typing import ClassVar
 
 import numpy as np
 
-from ..constants import CP_WATER, FLOOR_COVERINGS, FLOOR_OUTPUT, FLOOR_SYSTEMS, H_FLOOR_HEATED, R_SI, RHO_WATER
+from ..constants import (CP_WATER, FLOOR_COVERINGS, FLOOR_OUTPUT, FLOOR_SYSTEMS, H_CEILING_HEATED, H_FLOOR_HEATED, H_WALL_HEATED,
+                         PANEL_SYSTEMS, R_SI, RHO_WATER)
 
 #: Conductivity of the insulation below, W/(m K).
 LAMBDA_INSULATION = 0.035
@@ -93,9 +100,14 @@ class FloorBuildup:
     screed: float = None
     insulation: float = 0.03
 
+    #: Kind of the emitter (key of `constants.EMITTER_RADIANT`), its systems and the transfer to the room, W/(m^2 K).
+    kind: ClassVar[str] = "fussbodenheizung"
+    systems: ClassVar[dict] = FLOOR_SYSTEMS
+    h: ClassVar[float] = H_FLOOR_HEATED
+
     def __post_init__(self):
-        if self.system not in FLOOR_SYSTEMS:
-            raise ValueError(f"unknown floor system {self.system!r}; known: {', '.join(FLOOR_SYSTEMS)}")
+        if self.system not in self.systems:
+            raise ValueError(f"unknown system {self.system!r}; known: {', '.join(self.systems)}")
         if isinstance(self.covering, str):
             if self.covering not in FLOOR_COVERINGS:
                 raise ValueError(f"unknown covering {self.covering!r}; known: {', '.join(FLOOR_COVERINGS)} or a resistance in m²K/W")
@@ -110,7 +122,7 @@ class FloorBuildup:
 
     @property
     def _s(self):
-        return FLOOR_SYSTEMS[self.system]
+        return self.systems[self.system]
 
     @property
     def cover(self):
@@ -136,8 +148,8 @@ class FloorBuildup:
 
     @property
     def R_up(self):
-        """Resistance from the plane of the pipes to the room, m^2 K/W, with the transfer coefficient 10.8 W/(m^2 K)."""
-        return 1/H_FLOOR_HEATED + sum(d/lam for _, d, lam, _ in self.layers_above())
+        """Resistance from the plane of the pipes to the room, m^2 K/W, with the transfer coefficient `h`."""
+        return 1/self.h + sum(d/lam for _, d, lam, _ in self.layers_above())
 
     @property
     def R_down(self):
@@ -151,7 +163,7 @@ class FloorBuildup:
         D, wall, lam_p = s["pipe"]
         n = np.arange(1, _WAVES + 1)
         k = 2*math.pi*n/T
-        up = _admittance([(d, lam) for _, d, lam, _ in self.layers_above()], k, H_FLOOR_HEATED)
+        up = _admittance([(d, lam) for _, d, lam, _ in self.layers_above()], k, self.h)
         base = [(self.insulation, LAMBDA_INSULATION)] if self.insulation else []
         down = _admittance(base + [(d, lam) for _, d, lam, _ in reversed(self.layers_below())], k, 1/R_SI["down"])
         if s["sheet"]:
@@ -159,17 +171,22 @@ class FloorBuildup:
         else:
             lam = s["lambda"]
             R_x = T/(2*math.pi*lam)*(math.log(T/(math.pi*D)) + float(np.sum((2*lam*k/(up + down) - 1)/n)))
-        return R_x + T*math.log(D/(D - 2*wall))/(2*math.pi*lam_p)
+        return R_x + T*math.log(D/(D - 2*wall))/(2*math.pi*lam_p) + T*s.get("contact", 0.0)
 
     def surface_excess(self, q):
-        """Mean excess of the floor surface over the room for q W/m^2, K."""
-        c, m = FLOOR_OUTPUT
+        """Mean excess of the heated surface over the room for q W/m^2, K."""
+        c, m = self._law
         return (q/c)**(1/m)
+
+    @property
+    def _law(self):
+        """(c, m) of q = c dT^m at the surface."""
+        return FLOOR_OUTPUT
 
     @property
     def _linear(self):
         """Resistance from the water to the surface, m^2 K/W (without what flows down for the surface's own excess)."""
-        inner = self.R_up - 1/H_FLOOR_HEATED
+        inner = self.R_up - 1/self.h
         return inner + self.R_pipe*(1 + self.R_up/self.R_down)
 
     def excess(self, q):
@@ -180,12 +197,12 @@ class FloorBuildup:
     def exponent(self):
         """Exponent n of the characteristic q ~ dT^n at `Q_FIT`."""
         s = self.surface_excess(Q_FIT)
-        return self.excess(Q_FIT)/(Q_FIT*self._linear + s/FLOOR_OUTPUT[1])
+        return self.excess(Q_FIT)/(Q_FIT*self._linear + s/self._law[1])
 
     @property
     def lag(self):
         """Time constant with which the output follows, h."""
-        R, total = 1/H_FLOOR_HEATED, 0.0
+        R, total = 1/self.h, 0.0
         for _, d, lam, rc in self.layers_above():
             total += rc*d*(R + 0.5*d/lam)
             R += d/lam
@@ -200,3 +217,40 @@ class FloorBuildup:
         """What the system adds on top of the insulation or the old floor, with the covering, m."""
         s = self._s
         return sum(d for _, d, _, _ in self.layers_above()) + (0.0 if s["sheet"] else 0.5*s["pipe"][0])
+
+
+@dataclass(frozen=True)
+class WallBuildup(FloorBuildup):
+    """Build-up of a heated wall: pipes in the plaster on masonry ("putz") or interior insulation ("putz_daemmung"), or gypsum
+    boards with pipes ("platte"), see `constants.PANEL_SYSTEMS`.
+
+    `screed` is the plaster above the pipes, `insulation` what lies behind them. The parameters are those of `FloorBuildup`.
+
+    >>> b = WallBuildup()
+    >>> round(20 + b.excess(50.0), 1), round(b.lag, 1)      # mean water temperature for 50 W/m^2, time constant in h
+    (29.2, 1.6)
+    """
+
+    system: str = "putz"
+    spacing: float = 0.10
+    covering: str | float = "ohne"
+
+    kind: ClassVar[str] = "wandheizung"
+    systems: ClassVar[dict] = PANEL_SYSTEMS
+    h: ClassVar[float] = H_WALL_HEATED
+
+    @property
+    def _law(self):
+        return self.h, 1.0
+
+
+@dataclass(frozen=True)
+class CeilingBuildup(WallBuildup):
+    """Build-up of a heated ceiling, as `WallBuildup`."""
+
+    kind: ClassVar[str] = "deckenheizung"
+    h: ClassVar[float] = H_CEILING_HEATED
+
+
+#: Class of the build-up by kind of emitter.
+BUILDUPS = {c.kind: c for c in (FloorBuildup, WallBuildup, CeilingBuildup)}

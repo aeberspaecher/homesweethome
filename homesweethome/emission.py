@@ -25,6 +25,10 @@ This goes to the cellar, the ground or outside, and is lost, or to the heated ro
 helps there. It is not part of the heating power of the room but has to be made all the same (`SimulationResult.Q_down`).
 Intermediate floors that the file does not describe lose nothing.
 
+**Heated wall or ceiling.** The same holds with what lies behind the pipes: an outer wall, a roof or a partition, by default the
+outer walls or the ceiling of the room, else the elements with the assembly the emitter names. Before a cold wall this loss is large, so
+such a wall wants insulation behind the pipes.
+
 **Radiant temperature** in the middle of the room: the mean of the surfaces weighted by their area plus the direct
 radiation of the emitter,
 
@@ -54,8 +58,9 @@ A floor heating of 20 m^2 in a room of 20 m^2 and 2.5 m, 85 m^2 of surfaces in a
 
 import numpy as np
 
-from .constants import (EMITTER_RADIANT, EMITTER_RADIANT_PANEL, FLOOR_INSULATION_MIN, H_FLOOR_HEATED, H_RADIANT, R_SI)
-from .hvac.emitters import Emitter
+from .constants import (EMITTER_RADIANT, EMITTER_RADIANT_PANEL, FLOOR_INSULATION_MIN, H_CEILING_HEATED, H_FLOOR_HEATED, H_RADIANT,
+                        H_WALL_HEATED, R_SI)
+from .hvac.emitters import SURFACE_KINDS, Emitter
 
 #: Temperatures (supply, return, degC) at which radiators share the load with others in the room if
 #: the file names no heating circuits.
@@ -63,6 +68,10 @@ SHARE_AT = (55.0, 45.0)
 #: Resistance from the room to the bottom of the screed, for floors known only by their U-value: that of the
 #: surface and of 65 mm of screed, m^2 K/W.
 R_SCREED = R_SI["down"] + 0.065/1.4
+#: Transfer coefficient from a heated surface to the room, W/(m^2 K), DIN EN 1264-5.
+H_SURFACE = {"fussbodenheizung": H_FLOOR_HEATED, "wandheizung": H_WALL_HEATED, "deckenheizung": H_CEILING_HEATED}
+#: Largest resistance of an innermost layer taken for the plaster that holds the pipes of a heated wall or ceiling, m^2 K/W.
+R_PLASTER_MAX = 0.10
 
 
 def surface_area(room):
@@ -186,6 +195,43 @@ def floor_elements(model, i):
     return out
 
 
+def panel_elements(model, i, emitter):
+    """What lies behind a heated wall or ceiling of room i: list of (element, "" or the name of the heated room behind).
+
+    The elements with the assembly `emitter.assembly`; without one the outer walls, else the other walls of the room, or its
+    ceiling or roof. Raises ValueError if the room has no such element of the assembly.
+    """
+    ceiling = emitter.kind == "deckenheizung"
+    floors = {id(e) for e, _ in floor_elements(model, i)}
+    here, seen, found = model.rooms[i].name, set(), []
+    for j, e, _, _ in model.links:
+        if j != i or id(e) in seen or id(e) in floors or e.is_opening:
+            continue
+        seen.add(id(e))
+        a = e.construction.assembly
+        up = e.tilt < 45 or (a is not None and a.heat_flow == "up")
+        if up == ceiling:
+            behind = "" if e.to not in model.room_names else e.to if e.to != here else next(
+                r.name for r in model.rooms if any(x is e for x in r.elements))
+            found.append((e, behind))
+    if emitter.assembly:
+        named = [x for x in found if emitter.assembly in (x[0].construction.name, x[0].construction.base)]
+        if not named:
+            raise ValueError(f"emitter {emitter.name or here}: room {here!r} has no {'ceiling' if ceiling else 'wall'} "
+                             f"of the assembly {emitter.assembly!r}")
+        return named
+    return found if ceiling else [x for x in found if x[0].to in ("outside", "ground")] or found
+
+
+def _to_pipes(assembly):
+    """Resistance from the room to the back of the plaster that holds the pipes of a heated wall or ceiling."""
+    if assembly is None:
+        return R_SI["horizontal"]
+    first = assembly.layers[0]
+    R = first.d/first.material.lambda_ if first.material is not None else 0.0
+    return assembly.R_si + (R if R <= R_PLASTER_MAX else 0.0)
+
+
 def _to_screed(assembly):
     """Resistance from the room to the bottom of the screed (what lies above and the screed itself)."""
     if assembly is None or not assembly.homogeneous:
@@ -219,7 +265,7 @@ class Emission:
     lost : ndarray (rooms,)
         Share of the radiation of the emitters that leaves through surfaces without storage (windows) at once.
     down : ndarray (rooms,)
-        Heat the pipes of a heated floor give off downwards, per W of heating power of the room.
+        Heat the pipes of a heated floor (wall, ceiling) give off to what lies behind, per W of heating power of the room.
     down_lost : ndarray (rooms,)
         The part of it that leaves the heated rooms.
     radiant : ndarray (rooms,)
@@ -227,7 +273,9 @@ class Emission:
     warmed : ndarray (rooms,)
         Area times rise of the temperature of the surfaces that absorb the radiation, m^2 K per W.
     floor_share : ndarray (rooms,)
-        Share of the heat that comes from a heated floor.
+        Share of the heat that comes from heated floors, walls or ceilings.
+    surfaces : list of list
+        Per room (emitter, share of the heat of the room) of every heated floor, wall or ceiling.
     """
 
     def __init__(self, model, emitters=None):
@@ -237,7 +285,7 @@ class Emission:
         if isinstance(emitters, str):
             if emitters not in EMITTER_RADIANT:
                 raise ValueError(f"unknown emitter kind {emitters!r}; known: {sorted(EMITTER_RADIANT)}")
-            emitters = {r.name: [Emitter.underfloor(r.area) if emitters == "fussbodenheizung"
+            emitters = {r.name: [Emitter.underfloor(r.area, kind=emitters) if emitters in SURFACE_KINDS
                                  else Emitter.radiator(1000.0, emitters)] for r in m.rooms if r.heated}
         elif emitters is None:
             emitters = {r.name: r.emitters for r in m.rooms}
@@ -248,20 +296,23 @@ class Emission:
         self.radiant, self.floor_share = np.zeros(nr), np.zeros(nr)
         self.warmed = np.zeros(nr)
         self.down, self.down_lost, self.lost = np.zeros(nr), np.zeros(nr), np.zeros(nr)
+        self.surfaces = [[] for _ in range(nr)]
         E = np.zeros((m.n, nr))
         surfaces = RadiantOperator(m).surfaces
         for i, r in enumerate(m.rooms):
             own = self.emitters[r.name]
             weight = np.array([self._at_design(e, r.theta) for e in own])
             weight = weight/weight.sum()
-            floors = floor_elements(m, i) if any(e.area for e in own) else []
-            below = {id(e) for e, _ in floors}
             for e, w in zip(own, weight, strict=True):
                 s = radiant_share(e)
                 self.radiant[i] += w*s
                 E[m.ia[i], i] += w*(1.0 - s)
-                # a heated floor radiates at everything but itself
-                targets = [x for x in surfaces[i] if not (e.area and id(x[0]) in below)]
+                # a heated surface radiates at everything but itself
+                behind = [] if not e.area else floor_elements(m, i) if e.kind == "fussbodenheizung" else panel_elements(m, i, e)
+                whole = sum(x.area for x, _ in behind)
+                free = 1.0 if not behind else 0.0 if e.kind == "fussbodenheizung" else max(1.0 - e.area/whole, 0.0)
+                covered = {id(x) for x, _ in behind}
+                targets = [(x[0], x[1]*(free if id(x[0]) in covered else 1.0), *x[2:]) for x in surfaces[i]]
                 rest = max(surface_area(r) - sum(x[1] for x in surfaces[i]), 0.0)
                 total = sum(x[1] for x in targets) + rest
                 E[m.im[i], i] += w*s*rest/total
@@ -276,11 +327,14 @@ class Emission:
                             E[m.net.index(other), i] += Q*f*G/G_all
                 if e.area:
                     self.floor_share[i] += w
-                    for x, room_below in floors:
-                        q = w*self._down(e, x, r.area, room_below)
+                    self.surfaces[i].append((e, w))
+                    # a floor may lie on several elements, some of them not described; a wall lies on its elements in proportion
+                    base = r.area if e.kind == "fussbodenheizung" else whole
+                    for x, room_behind in behind:
+                        q = w*self._down(e, x, base, room_behind)
                         self.down[i] += q
-                        if room_below and m.rooms[m.room_names.index(room_below)].heated:
-                            E[m.ia[m.room_names.index(room_below)], i] += q
+                        if room_behind and m.rooms[m.room_names.index(room_behind)].heated:
+                            E[m.ia[m.room_names.index(room_behind)], i] += q
                         else:
                             self.down_lost[i] += q
         self.E = E
@@ -293,19 +347,20 @@ class Emission:
         return max(e.output(*((35.0, 28.0) if e.area else SHARE_AT), theta_i), 1e-9)
 
     def _down(self, emitter, element, area, room_below):
-        """Heat to below through a floor element, per W the heated floor gives to the room of `area` m^2."""
+        """Heat through an element behind the pipes, per W the heated surface gives to the room; the elements have `area` m^2 in all."""
         dT = 10.0                            # the exponent 1.1 makes the resistance almost independent of the output
-        if emitter.floor is not None:        # the plane of the pipes, cooler than the water
-            R_up = emitter.floor.R_up
+        if emitter.buildup is not None:      # the plane of the pipes, cooler than the water
+            R_up = emitter.buildup.R_up
         else:
             R_up = dT*emitter.area/(emitter.phi_n*(dT/emitter.dt_n)**emitter.n)
         U = self.model.ground_U.get(id(element), element.U)
-        R_down = max(1.0/U - _to_screed(element.construction.assembly), 0.05)
+        R_down = max(1.0/U - (_to_screed if emitter.kind == "fussbodenheizung" else _to_pipes)(element.construction.assembly), 0.05)
         if self.new_floors:
             R_down = max(R_down, FLOOR_INSULATION_MIN["room" if room_below else "unheated"])
         return min(element.area/area, 1.0)*R_up/R_down
 
     def surface_excess(self, i, phi):
-        """How much warmer than the room the heated floor of room i is (K) when all its emitters give phi (W); 0 without one."""
-        A = sum(e.area or 0.0 for e in self.emitters[self.model.rooms[i].name])
-        return self.floor_share[i]*np.asarray(phi)/(A*H_FLOOR_HEATED) if A else 0.0*np.asarray(phi)
+        """How much warmer than the room the heated floor, wall or ceiling of room i is (K) when all its emitters give phi (W).
+
+        0 without one, the warmest if there are several."""
+        return max((w/(e.area*H_SURFACE[e.kind]) for e, w in self.surfaces[i]), default=0.0)*np.asarray(phi)

@@ -458,7 +458,7 @@ emitters:
   - {name: Bad Boden, kind: fussbodenheizung, area: 8, q: 60, theta_v: 40, theta_r: 33}
 ```
 
-Es gibt vier Arten von Einträgen. Jede hat eigene Schlüssel, andere werden mit einer Fehlermeldung abgelehnt:
+Es gibt fünf Arten von Einträgen. Jede hat eigene Schlüssel, andere werden mit einer Fehlermeldung abgelehnt:
 
 | Art | Schlüssel | Bedeutung |
 |---|---|---|
@@ -466,6 +466,7 @@ Es gibt vier Arten von Einträgen. Jede hat eigene Schlüssel, andere werden mit
 | Gliederheizkörper | `sections`, `height`, `depth` | Zahl der Glieder, Höhe, Tiefe: `0.11`, `0.16` oder `0.22` m (Höhe 0,45 bis 1,0 m), `0.25` m (nur Höhe 0,3 m) |
 | mit bekannter Leistung | `kind`, `phi_n`, `n`, `rating` | Normleistung in W vom Typenschild |
 | Fußbodenheizung | `kind: fussbodenheizung`, `area`, `spacing`, dazu der Aufbau (`system`, `covering`, `screed`, `insulation`) oder `q`, `theta_v`, `theta_r` | siehe unten |
+| Wand- oder Deckenheizung | `kind: wandheizung` oder `kind: deckenheizung`, `area`, `spacing`, `assembly`, dazu der Aufbau (`system`, `covering`, `plaster`, `insulation`) oder `q`, `theta_v`, `theta_r` | siehe unten |
 
 Die erste Ziffer beim Typ zählt die Platten, die zweite die Konvektorbleche: Typ 22 hat zwei Platten und zwei Bleche. Ohne Datenblatt gelten
 typische Katalogwerte, andere Fabrikate weichen um einige Prozent ab.
@@ -505,6 +506,26 @@ emitters:
 Statt eines Namens darf bei `covering` auch der Widerstand selbst stehen, etwa `0.10`. `insulation` ist die Dämmung unter den Rohren in m
 (Wärmeleitfähigkeit 0,035 W/(mK), Vorgabe 0,03). Sie zählt hier nur für die Leistung nach oben. Wie viel nach unten verloren geht, folgt aus dem Bauteil unter dem Raum.
 Was Rohrabstand und Belag ausmachen, zeigt Notebook 405 (Fußbodenaufbau, Vorlauf und Trägheit).
+
+**Wand- und Deckenheizung** (`wandheizung`, `deckenheizung`): `area` ist die Fläche mit Rohren in m², `spacing` der Rohrabstand in m (Vorgabe 0,10). Ohne weitere Angaben liegen die Rohre im Putz auf Mauerwerk.
+Mit `q`, `theta_v` und `theta_r` zählt stattdessen die Leistung aus dem Datenblatt.
+
+```yaml
+emitters:
+  - {name: Bad Wand, kind: wandheizung, area: 5, system: putz_daemmung}       # Außenwand mit Innendämmung
+  - {name: Büro Wand, kind: wandheizung, area: 6, assembly: innenwand}        # Wand zum Nachbarraum
+  - {name: Kind Decke, kind: deckenheizung, area: 12, system: platte, spacing: 0.05}
+```
+
+| `system` | Aufbau | Material über dem Rohr (`plaster`, Vorgabe) |
+|---|---|---|
+| `putz` | Rohre im Putz auf Mauerwerk oder Beton (Vorgabe) | 0,010 m |
+| `putz_daemmung` | Rohre im Putz auf einer Innendämmung | 0,010 m |
+| `platte` | Gipsfaserplatten mit eingelegten Rohren | 0,004 m |
+
+`covering` und `insulation` bedeuten dasselbe wie beim Boden, Vorgabe ist `ohne`. `assembly` nennt das Bauteil, auf dem die Rohre liegen, mit seinem Namen unter `assemblies`. Ohne Angabe
+sind es die Außenwände des Raums oder seine Decke. Davon hängt ab, wie viel Wärme hinter den Rohren verloren geht. Eine Innendämmung gehört deshalb als Schicht in das Bauteil,
+`insulation` allein ändert den Verlust nicht. Mehr dazu in Notebook 406 (Wand- und Deckenheizung).
 
 **Angaben für jede Heizfläche:**
 

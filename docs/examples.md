@@ -183,6 +183,7 @@ Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydr
 - {doc}`403 Nachtabsenkung je Heizkreis <notebooks/403_nachtabsenkung>`
 - {doc}`404 Strahlung und Konvektion der Heizflächen <notebooks/404_strahlung_konvektion>`
 - {doc}`405 Fußbodenaufbau, Vorlauf und Trägheit <notebooks/405_fussbodenaufbau>`
+- {doc}`406 Wand- und Deckenheizung <notebooks/406_wand_deckenheizung>`
 
 ### Wärmepumpe
 
@@ -223,6 +224,7 @@ notebooks/402_heizkoerper_heizkreise
 notebooks/403_nachtabsenkung
 notebooks/404_strahlung_konvektion
 notebooks/405_fussbodenaufbau
+notebooks/406_wand_deckenheizung
 notebooks/410_waermepumpe_im_bestand
 notebooks/411_waermepumpe_und_pv
 notebooks/412_waermepumpe_abgleich

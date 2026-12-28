@@ -73,7 +73,7 @@ def test_page_names_every_key():
 def test_page_names_every_value():
     values = (set(windows.GLAZINGS) | set(windows.FRAMES) | set(windows.SPACERS) | set(constants.THETA_INT)
               | set(constants.SHIELDING) | set(constants.R_SI) | set(constants.EMITTER_INSTALLATION)
-              | set(constants.FLOOR_SYSTEMS) | set(constants.FLOOR_COVERINGS) | set(system.FLOOR_KEYS) | set(constants.RADIATOR_EXPONENT) - {"fussbodenheizung"} | set(system.LAYOUTS) | set(GROUPS)
+              | set(constants.FLOOR_SYSTEMS) | set(constants.FLOOR_COVERINGS) | set(system.FLOOR_KEYS) | set(constants.PANEL_SYSTEMS) | set(system.PANEL_KEYS) | set(constants.RADIATOR_EXPONENT) - {"fussbodenheizung"} | set(system.LAYOUTS) | set(GROUPS)
               | {k for k in AZIMUTH if len(k) < 3})
     assert values - CODE == set()
 
@@ -92,7 +92,7 @@ def test_numbers_of_the_tables():
         assert [_value(x) for x in _row(use)[1:]] == [theta, constants.N_MIN[use]], use
     for key, f in constants.EMITTER_INSTALLATION.items():
         assert _value(_row(key)[2]) == f, key
-    for key, s in constants.FLOOR_SYSTEMS.items():
+    for key, s in (constants.FLOOR_SYSTEMS | constants.PANEL_SYSTEMS).items():
         assert _value(_row(key)[2].split()[0]) == s["cover"], key
     for key, (d, lam, _) in constants.FLOOR_COVERINGS.items():
         assert _value(_row(key)[2]) == round(d/lam, 2), key

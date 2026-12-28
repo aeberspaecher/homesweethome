@@ -101,8 +101,8 @@ import numpy as np
 from scipy.optimize import brentq
 
 from ..constants import CP_WATER, ONEPIPE_KVS, ONEPIPE_SHARE, RHO_WATER, SPREAD_MIN, VALVE_DP_MIN
-from .emitters import FLOOR_OUTPUT_MAX, Emitter
-from .floor import FloorBuildup
+from .emitters import Emitter
+from .floor import BUILDUPS
 from .hydraulics import G, M3H, HydraulicNetwork, Pipe, Pump, Source, Valve
 
 #: Smallest k_v (m^3/h) of a closed valve in the network: a leak keeps the equations well conditioned.
@@ -208,8 +208,30 @@ def emitter_from_dict(spec, theta_i=20.0, name=""):
     return e if inst is None else e.installed(inst)
 
 
-#: Keys of the build-up of a heated floor (`hvac.floor.FloorBuildup`); they stand instead of its output `q`.
+#: Keys of the build-up of a heated floor (`hvac.floor.FloorBuildup`) or wall and ceiling (`hvac.floor.WallBuildup`);
+#: they stand instead of the output `q`.
 FLOOR_KEYS = ("system", "covering", "screed", "insulation")
+PANEL_KEYS = ("system", "covering", "plaster", "insulation")
+
+
+def _surface(s, theta_i, name):
+    """Heated floor, wall or ceiling: by its build-up or by its output at given water temperatures.
+
+    A floor without either gets 50 W/m^2 at 35/28 degC, a wall or ceiling the build-up by default.
+    """
+    kind = s["kind"]
+    floor = kind == "fussbodenheizung"
+    keys, on = (FLOOR_KEYS, ()) if floor else (PANEL_KEYS, ("assembly",))
+    area = float(_need(s, "area", name))
+    if any(k in s for k in keys) or not (floor or "q" in s):
+        _known(s, ("kind", "area", "spacing", *on, *keys), name)
+        kw = {"screed" if k == "plaster" else k: s[k] for k in ("spacing", *keys) if k in s}
+        return Emitter.heated_surface(area, BUILDUPS[kind](**kw), name, s.get("assembly", ""))
+    _known(s, ("kind", "area", "q", "theta_v", "theta_r", "spacing", *on), name)
+    e = Emitter.underfloor(area, s.get("q", 50.0), s.get("theta_v", 35.0), s.get("theta_r", 28.0), theta_i, name,
+                           s.get("spacing", 0.15), kind)
+    e.assembly = s.get("assembly", "")
+    return e
 
 
 def _emitter(s, theta_i, name):
@@ -223,14 +245,8 @@ def _emitter(s, theta_i, name):
         if s.get("kind", "gliederheizkoerper") != "gliederheizkoerper":
             raise ValueError(f"{name}: sections is for sectional radiators")
         return Emitter.sections(_need(s, "height", name), _need(s, "depth", name), s["sections"], name)
-    if s.get("kind") == "fussbodenheizung":
-        if any(k in s for k in FLOOR_KEYS):
-            _known(s, ("kind", "area", "spacing", *FLOOR_KEYS), name)
-            kw = {k: s[k] for k in ("spacing", *FLOOR_KEYS) if k in s}
-            return Emitter.heated_floor(float(_need(s, "area", name)), FloorBuildup(**kw), name)
-        _known(s, ("kind", "area", "q", "theta_v", "theta_r", "spacing"), name)
-        return Emitter.underfloor(_need(s, "area", name), s.get("q", 50.0), s.get("theta_v", 35.0),
-                                  s.get("theta_r", 28.0), theta_i, name, s.get("spacing", 0.15))
+    if s.get("kind") in BUILDUPS:
+        return _surface(s, theta_i, name)
     _known(s, ("kind", "phi_n", "n", "rating"), name)
     kw = {k: s[k] for k in ("n", "rating") if k in s}
     return Emitter.radiator(_need(s, "phi_n", name), s.get("kind", "plattenheizkoerper"), name, **kw)
@@ -897,11 +913,11 @@ def balance(building, heat_load=None, theta_v=None, dp_valve=VALVE_DP_MIN):
 
 
 def floor_overload(building, heat_load=None):
-    """Underfloor heating that would have to give more than DIN EN 1264-2 allows.
+    """Heated floors, walls and ceilings that would have to give more than their surface temperature allows.
 
-    Returns a list of (emitter name, W/m^2 at design) above
-    `emitters.FLOOR_OUTPUT_MAX` (mean surface 9 K above the room).
+    Returns a list of (emitter name, W/m^2 at design) above `emitters.SURFACE_OUTPUT_MAX`
+    (floor: mean surface 9 K above the room, DIN EN 1264-2).
     """
     b = balance(building, heat_load)
     return [(r.emitter.name, r.phi/r.emitter.area) for r in b.rows
-            if r.emitter.area and r.phi/r.emitter.area > FLOOR_OUTPUT_MAX]
+            if r.emitter.area and r.phi/r.emitter.area > r.emitter.output_max]

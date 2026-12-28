@@ -12,7 +12,7 @@ has a fixed flow q and, on a one-pipe ring, a known supply. The most it can take
 
 for the supply theta_V of the hour and the present room temperature: a cooler room draws more, so a room with a lower
 supply settles by itself. Thermostats keep the rooms from getting warmer than their set points. The body of the
-emitter follows its water with the time constant tau of `constants.EMITTER_LAG`, a heated floor of known build-up with its own (`hvac.floor`):
+emitter follows its water with the time constant tau of `constants.EMITTER_LAG`, a heated floor, wall or ceiling of known build-up with its own (`hvac.floor`):
 its output lies between those of closed and open valve,
 
     Phi_old/(1 + dt/tau) <= Phi <= (Phi_old + dt/tau Phi_max)/(1 + dt/tau),

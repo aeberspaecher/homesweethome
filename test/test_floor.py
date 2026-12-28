@@ -72,7 +72,7 @@ def test_time_constant_by_hand():
 
 def test_emitter_follows_the_build_up():
     b = FloorBuildup(covering="parkett", spacing=0.10)
-    e = Emitter.heated_floor(12.0, b)
+    e = Emitter.heated_surface(12.0, b)
     assert e.area == 12.0 and e.spacing == 0.10 and e.lag == b.lag
     for q in (25.0, 50.0, 80.0):
         T = 20.0 + b.excess(q)
@@ -81,8 +81,8 @@ def test_emitter_follows_the_build_up():
 
 def test_building_file():
     e = emitter_from_dict({"kind": "fussbodenheizung", "area": 10, "covering": "teppich"})
-    assert e.floor == FloorBuildup(covering="teppich")
-    assert emitter_from_dict({"kind": "fussbodenheizung", "area": 10}).floor is None
+    assert e.buildup == FloorBuildup(covering="teppich")
+    assert emitter_from_dict({"kind": "fussbodenheizung", "area": 10}).buildup is None
     for bad in ({"covering": "marmor"}, {"covering": "parkett", "q": 50}, {"system": "wand"}, {"spacing": 0.9, "covering": "ohne"},
                 {"covering": -0.1}, {"screed": 0.5}, {"insulation": -1}):
         with pytest.raises(ValueError):
@@ -114,4 +114,4 @@ def test_form_names_an_unknown_covering_in_german():
     with pytest.raises(ValueError, match="Der Belag „marmor“ ist unbekannt"):
         write_form(house(), form)
     form["circuits"][0]["strands"][0]["rows"][0]["spec"].update(covering="parkett", system="trocken")
-    assert from_dict(write_form(house(), form)).rooms[0].emitters[0].floor == FloorBuildup("trocken", covering="parkett")
+    assert from_dict(write_form(house(), form)).rooms[0].emitters[0].buildup == FloorBuildup("trocken", covering="parkett")
