@@ -141,9 +141,9 @@ def heating_3d(building, heat_load=None):
 class _Spot:
     """Place of an emitter: foot (x, y) of its connection on the strand, storey, box or meander."""
 
-    def __init__(self, xy, floor, level, z, box=None, ends=None, loop=None):
+    def __init__(self, xy, floor, level, z, box=None, ends=None, loop=None, top=None):
         self.xy, self.floor, self.level, self.z = np.array(xy, dtype=float), floor, level, z
-        self.box, self.ends, self.loop = box, ends, loop
+        self.box, self.ends, self.loop, self.top = box, ends, loop, top
 
     @property
     def foot(self):
@@ -157,7 +157,10 @@ class _Spot:
         if self.loop is not None:
             z = self.z + PIPE_Z
             p = [[x, y, z, self.level] for x, y in self.loop]
-            return [("emitter", (tv, tr), _clean([a, *_corner(a, p[0]), *p, *_corner(p[-1], b), b]))]
+            ends = p[0], p[-1]
+            if self.top is not None:                             # below the ceiling
+                p = [[x, y, self.z + self.top, self.level] for x, y in self.loop]
+            return [("emitter", (tv, tr), _clean([a, *_corner(a, ends[0]), ends[0], *p, ends[1], *_corner(ends[1], b), b]))]
         (x0, y0), (x1, y1) = self.ends
         go, back = [x0, y0, a[2], self.level], [x1, y1, b[2], self.level]
         z = self.z + 0.2
@@ -182,16 +185,16 @@ class _Space:
         make = lambda xy, **kw: _Spot(xy, room.floor, level, z, **kw)
         out, panels = {}, []
         for e in room.emitters:
-            if e.area:
+            if e.area and e.kind != "wandheizung":
                 loop = _meander(plan.poly, min(1.0, e.area/room.area) if room.area > 0 else 1.0)
-                out[e.name] = make(loop[0], loop=loop)
+                out[e.name] = make(loop[0], loop=loop, top=room.height - 0.1 if e.kind == "deckenheizung" else None)
             else:
                 panels.append(e)
         places = self._places(room, plan, z)
         towel = [e for e in panels if e.kind == "badheizkoerper"]
         for e in sorted((e for e in panels if e not in towel), key=lambda e: -e.phi_n) + towel:
-            high, long = (1.4, 0.55) if e in towel else (e.height or 0.6, e.length or np.clip(e.phi_n/1200, 0.5, 1.8))
-            wall, mid = self._take(places, long, under=e not in towel)
+            high, long = (1.4, 0.55) if e in towel else (2.0, 0.5*e.area) if e.area else (e.height or 0.6, e.length or np.clip(e.phi_n/1200, 0.5, 1.8))
+            wall, mid = self._take(places, long, under=e not in towel and not e.area)
             t = (wall.b - wall.a)/wall.length
             n = np.array([-t[1], t[0]])                      # into the room
             long = min(long, 0.8*wall.length)

@@ -25,9 +25,9 @@ import math
 import numpy as np
 
 from .building import from_dict
-from .constants import CP_WATER, ONEPIPE_KVS, ONEPIPE_SHARE, RHO_WATER
+from .constants import CP_WATER, FLOOR_COVERINGS, FLOOR_SYSTEMS, ONEPIPE_KVS, ONEPIPE_SHARE, PANEL_SYSTEMS, RHO_WATER
 from .heatload import heat_load
-from .hvac.emitters import Emitter, radiator_catalogue
+from .hvac.emitters import KIND_LABELS, SURFACE_KINDS, Emitter, radiator_catalogue
 from .hvac.hydraulics import Pipe
 from .hvac.placement import CELLAR, floor_levels, generator_floor, move_generator
 from .hvac.system import (HeatingCircuit, HeatingSystem, Strand, Tap, circuit_problems, emitter_from_dict,
@@ -127,7 +127,7 @@ def suggest(data, generator=None):
     for n, (room, _, spec) in specs.items():
         if room not in hl:
             continue
-        (surfaces if spec.get("kind") == "fussbodenheizung" else radiators[floor_of[room]]).append(n)
+        (surfaces if spec.get("kind") in SURFACE_KINDS else radiators[floor_of[room]]).append(n)
     phi = {}
     for n, (room, _, _) in specs.items():
         phi[n] = max(hl[room].phi_HL, 0.0)/sum(1 for v in specs.values() if v[0] == room) if room in hl else 0.0
@@ -152,7 +152,8 @@ def suggest(data, generator=None):
                                                               for k, p in enumerate(filter(None, parts), start=1)]))
     if surfaces:
         surfaces.sort(key=lambda n: levels[floor_of[specs[n][0]]])
-        circuits.append(HeatingCircuit("Fußbodenheizung", *DRAFT_FLOOR,
+        floors = all(specs[n][2]["kind"] == "fussbodenheizung" for n in surfaces)
+        circuits.append(HeatingCircuit("Fußbodenheizung" if floors else "Flächenheizung", *DRAFT_FLOOR,
                                        [strand(surfaces, "Verteiler", DRAFT_FLOOR[0] - DRAFT_FLOOR[1])], mixed=True))
     b.heating = HeatingSystem(circuits, start)
     if generator:
@@ -192,10 +193,16 @@ def _check_spec(spec, where):
             _number(spec.get("length"), f"{where}: Die Länge", 20, 400, "cm", 100)
         else:
             _number(spec["sections"], f"{where}: Die Zahl der Glieder", 1, 100, "")
-    elif spec.get("kind") == "fussbodenheizung":
-        _number(spec.get("area"), f"{where}: Die beheizte Bodenfläche", 0.5, 500, "m²")
+    elif spec.get("kind") in SURFACE_KINDS:
+        floor = spec["kind"] == "fussbodenheizung"
+        _number(spec.get("area"), f"{where}: Die beheizte {'Bodenfläche' if floor else 'Fläche'}", 0.5, 500, "m²")
         _number(spec.get("spacing", 0.15), f"{where}: Der Rohrabstand", 5, 40, "cm", 100)
         _number(spec.get("q", 50.0), f"{where}: Die Leistung je m²", 5, 200, "W/m²")
+        systems = FLOOR_SYSTEMS if floor else PANEL_SYSTEMS
+        for key, options, what in (("system", systems, "Der Aufbau"), ("covering", FLOOR_COVERINGS, "Der Belag")):
+            v = spec.get(key)
+            if isinstance(v, str) and v not in options:
+                raise ValueError(f"{where}: {what} „{v}“ ist unbekannt. Möglich: {', '.join(options)}.")
     else:
         _number(spec.get("phi_n"), f"{where}: Die Normleistung", 20, 20000, "W")
     try:
@@ -244,8 +251,8 @@ def write_form(data, form):
                 if s.get("layout") == "einrohr" and not row.get("onepipe"):
                     row = {**row, "onepipe": ONEPIPE_SHARE}
                 if row.get("onepipe"):
-                    if spec.get("kind") == "fussbodenheizung":
-                        raise ValueError(f"{where}: Am Hahnblock hängt nur ein Heizkörper, keine Fußbodenheizung.")
+                    if spec.get("kind") in SURFACE_KINDS:
+                        raise ValueError(f"{where}: Am Hahnblock hängt nur ein Heizkörper, keine {KIND_LABELS[spec['kind']]}.")
                     if k == len(s["rows"]) and s.get("layout") != "einrohr":
                         raise ValueError(f"{where}: Hinter dem Hahnblock fehlt der Rest des Strangs. "
                                          "Sein Bypass muss mindestens einen weiteren Heizkörper speisen.")
