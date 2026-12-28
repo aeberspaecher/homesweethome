@@ -28,7 +28,8 @@ plot = ["matplotlib"]
 yaml = ["pyyaml"]
 notebooks = ["matplotlib", "jupyterlab", "ipywidgets", "pyyaml"]
 docs = ["sphinx>=7", "furo", "numpydoc", "myst-nb", "sphinx-copybutton", "matplotlib"]
-test = ["pytest", "matplotlib", "pyyaml", "nbformat", "nbclient", "ipykernel"]
+fast = ["wasmtime"]
+test = ["pytest", "wasmtime", "matplotlib", "pyyaml", "nbformat", "nbclient", "ipykernel"]
 
 [project.urls]
 Homepage = "https://github.com/aeberspaecher/homesweethome"
@@ -40,7 +41,7 @@ include = ["homesweethome*"]
 version = { attr = "homesweethome.__version__" }
 
 [tool.setuptools.package-data]
-"homesweethome" = ["data/*.csv", "data/buildings/*.yaml", "data/heat_pumps/*.yaml"]
+"homesweethome" = ["data/*.csv", "data/buildings/*.yaml", "data/heat_pumps/*.yaml", "kernel/*.wasm", "kernel/*.c", "kernel/*.sha256"]
 
 [tool.pytest.ini_options]
 testpaths = ["test", "homesweethome"]
