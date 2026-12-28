@@ -134,6 +134,9 @@ DRYING_RESERVE_MIN = {"roof": 0.250, "wall": 0.100}
 #: condensation at the interface to a layer that does not take up water
 #: capillarily.
 GLASER_MAX_CONDENSATE = 1.0
+#: Material keys that count as solid wood for the moisture limits; all other wood based materials count as panels.
+#: Cross-laminated timber is glued from boards of solid wood.
+SOLID_WOOD = ("nadelholz", "laubholz", "brettsperrholz")
 #: Largest admissible rise of the moisture content of wood by the condensate,
 #: as a mass fraction (DIN 4108-3:2018-10, 5.2.4): 5 % for solid wood, 3 % for
 #: wood-based panels (wood wool and multilayer boards are exempt).

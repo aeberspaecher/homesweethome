@@ -58,7 +58,7 @@ import numpy as np
 
 from .constants import (DAY, DELTA_AIR, DRYING_RESERVE_MIN, GLASER_MAX_CONDENSATE, GLASER_NORMS, GLASER_MAX_CONDENSATE_NONCAPILLARY,
                         INTERIOR_INSULATION_NO_PROOF, LINING_MAX_R_SHARE, MOULD_PHI_CRIT,
-                        R_SE_MOISTURE, R_SI_MOISTURE, REVERSE_DIFFUSION_CLIMATE, SD_RETARDING, SD_SUMMER,
+                        R_SE_MOISTURE, R_SI_MOISTURE, REVERSE_DIFFUSION_CLIMATE, SD_RETARDING, SD_SUMMER, SOLID_WOOD,
                         WOOD_MOISTURE_RISE_MAX)
 from .moisture import saturation_pressure, vapour_pressure
 
@@ -331,7 +331,7 @@ def wood_moisture(assembly, zones):
         if water <= 0:
             continue
         rise = water/(material.rho*layer.d)
-        limit = WOOD_MOISTURE_RISE_MAX["solid" if material.key in ("nadelholz", "laubholz") else "panel"]
+        limit = WOOD_MOISTURE_RISE_MAX["solid" if material.key in SOLID_WOOD else "panel"]
         out.append({"layer": k, "name": layer.name or material.name, "rise": float(rise), "limit": limit,
                     "passed": bool(rise <= limit)})
     return out

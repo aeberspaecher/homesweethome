@@ -420,7 +420,8 @@ SciPy, matplotlib und PyYAML sind Extras.
 - Materialwerte sind typische Bemessungswerte; für Nachweise gelten die Werte
   aus Leistungserklärung oder Zulassung. Für alte Baustoffe (Schüttungen, Lehm, Holzwolle-
   und Faserzementplatten) stammen die Werte aus den alten Ausgaben der DIN 4108 und
-  streuen stark. Hygrische Kennwerte gibt es erst für wenige Materialien.
+  streuen stark. Hygrische Kennwerte gibt es erst für wenige Materialien; die der Holzwerkstoffe und der
+  Holzfaserdämmplatte sind Messwerte des Fraunhofer IBP (2004).
 - Das hygrothermische Modell folgt Künzel und ist gegen Analytik und
   zwei HAMSTAD-Fälle getestet, ersetzt aber kein validiertes WUFI oder Delphin. Der Regen
   des synthetischen Jahrs ist ein Zufallsregen mit mittleren Monatssummen; die

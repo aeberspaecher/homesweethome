@@ -58,7 +58,7 @@ import numpy as np
 from .assembly import Assembly, Layer
 from .climate import standard_year
 from .constants import (ALPHA_SOLAR, Q50_COMPONENT, R_SE, R_SI_MOISTURE, SD_HUMIDITY, SD_HUMIDITY_NEW,
-                        SD_HUMIDITY_WORST, T_ZERO_CELSIUS, WOOD_DECAY_LINE, WOOD_MOISTURE_MAX)
+                        SD_HUMIDITY_WORST, SOLID_WOOD, T_ZERO_CELSIUS, WOOD_DECAY_LINE, WOOD_MOISTURE_MAX)
 from .glaser import glaser, is_wood
 from .hygrothermal import indoor_climate, load_hygric, simulate, wood_hygric
 from .materials import default_db
@@ -82,7 +82,8 @@ DECAY_DEPTH = 0.010
 CASES = {"guenstig": (0.1, -1, SD_HUMIDITY_NEW), "mittel": (0.0, 0, SD_HUMIDITY), "unguenstig": (-0.1, 1, SD_HUMIDITY_WORST)}
 
 #: Wood based materials without hygric data -> material whose data are used, scaled with the density.
-STAND_IN = {"spanplatte": "osb", "holzfaser_udp": "holzfaser_038", "hanf_040": "zellulose_040",
+STAND_IN = {"brettsperrholz": "nadelholz", "holzfaser_udp": "holzfaser_038", "holzfaser_einblas_040": "holzfaser_038",
+            "hanf_040": "zellulose_040", "flachs_040": "zellulose_040", "seegras_045": "zellulose_040",
             "schafwolle_040": "zellulose_040", "strohballen": "zellulose_040", "holzspaene": "zellulose_040"}
 #: Example roofs of `example_roof`: label, insulation between the rafters, insulation on the sheathing.
 EXAMPLES = {"beispiel_flach": ("Flachdach mit 24 cm Mineralwolle", "mineralwolle_035", 0.0),
@@ -296,7 +297,7 @@ class RoofYears:
         for k, layer in enumerate(self.assembly.layers):
             material = layer.parts[0][0]
             if is_wood(material):
-                limit = WOOD_MOISTURE_MAX["solid" if material.key in ("nadelholz", "laubholz") else "panel"]
+                limit = WOOD_MOISTURE_MAX["solid" if material.key in SOLID_WOOD else "panel"]
                 top = float(self.wood_moisture(k)[-365:].max())
                 wood.append({"layer": k, "name": layer.name or material.name, "u_max": top, "limit": limit,
                              "passed": top <= limit})

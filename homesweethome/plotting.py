@@ -105,6 +105,17 @@ MATERIAL_COLOURS = {
     "aerogel_matte": "#BFE0E8", "aerogel_putz": "#D8EEF0", "silikatputz": "#F5EFE3",
     "klinker_2000": "#8E3B2A", "plz_007": "#F1D0BC", "hbl_lb_800": "#A99E86",
     "epdm": "#151515", "alu_dampfsperre": "#9FB0C4", "zink": "#8C949C", "kupfer": "#B8733D",
+    # additions of December 2026
+    "gipskalkputz": "#F7F1E2", "leichtputz_700": "#EFE7C8", "leichtputz_1000": "#E9DDBF",
+    "vollziegel_1600": "#D07A5C", "vollziegel_2000": "#B9583B", "hlz_1200": "#E8B499", "hlz_w_800": "#E6A07C",
+    "hlz_daemm_014": "#F0B795", "ks_1400": "#DAD6E2", "ks_2000": "#B8B2C8", "porenbeton_400": "#CBDDEB",
+    "porenbeton_alt_600": "#A9C0D2", "hbl_lb_1200": "#93886F", "kalkstein": "#D6CFB4", "granit": "#8B8F98",
+    "tuffstein": "#B09A78", "hanfkalk": "#C5C79A", "brettsperrholz": "#D9A066", "dhf": "#B98F56",
+    "zementbauplatte": "#A7ADB0", "zementspanplatte": "#B3AA95", "mineralwolle_040": "#EBD777",
+    "steinwolle_035": "#DDC04A", "pur_030": "#F2B580", "uf_schaum_040": "#F6DDEB", "holzfaser_einblas_040": "#C6D690",
+    "flachs_040": "#B3C69B", "seegras_045": "#7F9A6B", "perliteplatte_045": "#E3EBE0", "laminat": "#B07B4F",
+    "kork_belag": "#B8885C", "gummi_belag": "#4F5557", "pvc_bahn": "#A9B9A6", "fpo_bahn": "#8FA9B8",
+    "edelstahl": "#7C8A97", "blei": "#6A7078",
     # membranes: blues and black
     "pe_folie": "#7FA6D1", "dampfbremse_2": "#3D6FA8", "dampfbremse_var": "#1F4E79",
     "unterdeckbahn": "#4C8C6A", "bitumenbahn": "#2B2B2B",
