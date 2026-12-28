@@ -8,7 +8,7 @@ window.HILFE = (() => {
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 114: "114_holzdach_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 304: "304_stadthaus_1905", 305: "305_fertighaus_1975", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
-  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 403: "403_nachtabsenkung", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 415: "415_speicher_und_takten", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
+  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 403: "403_nachtabsenkung", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 415: "415_speicher_und_takten", 420: "420_lueftung_waermerueckgewinnung", 421: "421_lueftung_raum_fuer_raum", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 620: "620_dach_sanieren", 621: "621_keller_und_sockel", 622: "622_fachwerk_kerndaemmung"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
@@ -332,7 +332,15 @@ const TOPICS = [
   <ul><li><b>Personen, Feuchte am Tag:</b> Leer gelassen rechnet das Werkzeug mit 2 kg je Person.</li>
   <li><b>Luftdichtheit n<sub>50</sub>:</b> steht aus der Gebäudedatei da. Nach einem Fenstertausch einen kleineren Wert probieren.</li></ul>
   <p><b>Lesen:</b> Liegt im ersten Bild eine farbige Linie über der gestrichelten, ist in diesem Monat Schimmel möglich. Rechts steht, wie viel Luft die Fugen bringen und wie viel nötig ist.</p>
-  <p class="h-tip">Mehr in ${NB(420, "Lüftung und Wärmerückgewinnung")}.</p>`},
+  <p class="h-tip">Wie die Luft in jedem einzelnen Zimmer ist, zeigt ${L("luft", "Lüftung je Raum")}. Mehr in ${NB(420, "Lüftung und Wärmerückgewinnung")}.</p>`},
+{id: "luft", g: "feuchte", t: "Lüftung je Raum", tool: "luft", k: "co2 schlafzimmer frische luft stoßlüften kippfenster abluft lüftungsanlage wärmerückgewinnung dezentral zentral tür müde kopfschmerzen", b: `
+  <p>Nachts sind die Türen zu. Dann zählt nur die Luft, die ins Schlafzimmer selbst kommt. Hier vergleichen Sie sechs Arten zu lüften, Zimmer für Zimmer.</p>
+  <ul><li><b>Luftdichtheit n<sub>50</sub>:</b> die wichtigste Angabe. Nach einem Fenstertausch einen kleineren Wert probieren.</li>
+  <li><b>Türen nachts:</b> Eine offene Tür verteilt die Luft im Haus. Das hilft oft mehr als ein weiteres Mal Stoßlüften.</li>
+  <li><b>Stufe der Lüftungsanlage:</b> Die Nennlüftung ist für alle Bewohner ausgelegt. Reduziert spart Wärme und Strom, die Luft ist aber schlechter.</li></ul>
+  <p><b>Lesen:</b> Unter 1000 ppm CO₂ ist die Luft unbedenklich, über 2000 ppm inakzeptabel. Der Grundriss zeigt die Nacht, ein Tipp auf ein Zimmer zeigt seinen Tag. „Alles zusammen“ in der Tabelle verteilt die Anschaffung auf 20 Jahre.</p>
+  <p>Die Gebäudedatei muss einzelne Räume mit Nutzung enthalten. Ein Haus aus der Schnelleingabe hat je Geschoss nur einen Raum, dafür geht das Werkzeug nicht.</p>
+  <p class="h-tip">Mehr in ${NB(421, "Lüftung Raum für Raum")}.</p>`},
 {id: "cellar", g: "feuchte", t: "Keller lüften, ja oder nein?", tool: "cellar", k: "kellerlüftung taupunkt sommer kondenswasser tauwasser muffig entfeuchter hygrometer", b: `
   <p>Trocknet Lüften den Keller gerade, oder macht es ihn nasser? Die Antwort erscheint sofort beim Eintippen, auch am Handy im Keller.</p>
   <ol><li>Temperatur und Feuchte im Keller und draußen im Schatten messen. Ein Thermometer mit Feuchteanzeige für etwa 15 € genügt.</li>

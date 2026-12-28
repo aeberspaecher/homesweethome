@@ -183,6 +183,39 @@ Raumluft im Januar dann bei \SI{40}{} statt \SI{35}{\percent} Feuchte, und der V
 neuer zweimal im Jahr 30 bis 60~Euro (\notebook{420}).
 \end{hebelbox}
 
+\section{Lüftung Raum für Raum}\label{sec:lueftung_raeume}
+
+Bisher war das Haus ein einziger, gut durchmischter Raum. Nachts sitzen die
+Bewohner aber hinter geschlossenen Türen. Dann zählt \eqref{eq:co2} für jeden Raum
+einzeln, und die Räume tauschen Luft aus:
+\begin{equation}
+  V_i\,\dot c_i = \dot G_i + \dot V_{e,i}\,c_e + \sum_j \dot V_{ji}\,c_j
+    - \Bigl(\sum_j \dot V_{ij} + \dot V_{a,i}\Bigr) c_i .
+  \label{eq:zonen}
+\end{equation}
+$\dot V_{ij}$ ist die Luft von Raum $i$ nach Raum $j$, $\dot V_{e,i}$ die Außenluft und $\dot V_{a,i}$ alles, was nach
+außen geht. Durch eine offene Tür strömen schon bei \SI{0.5}{\kelvin} Unterschied rund
+\SI{240}{\cubic\metre\per\hour} in jede Richtung, durch eine geschlossene mit Spalt nur etwa
+\SI{10}{\cubic\metre\per\hour} (Annahme).
+
+\Cref{fig:ch12_raeume} zeigt das Elternschlafzimmer des Beispielhauses mit vier Bewohnern. Lüftet
+niemand, sind es nach der Abdichtung nachts im Mittel \SI{2400}{ppm}. Zweimal Stoßlüften am Tag trocknet
+das Haus, senkt den Wert aber nur auf \SI{1830}{ppm}: Die frische Luft ist kurz nach dem
+Einschlafen verbraucht. Eine offene Schlafzimmertür bringt fast ebenso viel. Bei gleicher Luftmenge
+ist eine zentrale Anlage mit \SI{1050}{ppm} besser als Einzelgeräte mit \SI{1270}{ppm}, weil sie dieselbe Luft zweimal
+nutzt, erst im Schlafzimmer, dann in Bad und Küche. Eine Abluftanlage zieht ihre Luft durch jede Fuge: Bei
+$n_{50} = \SI{6}{\per\hour}$ kommt nur ein Viertel durch die Durchlässe in den Zimmern, bei
+\SI{0.6}{\per\hour} sind es \SI{70}{\percent}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{ch12_raeume}
+  \caption{Elternschlafzimmer des Beispielhauses im Winter (\SI{0}{\celsius} außen, vier Bewohner, Tür nachts zu). Links:
+    CO$_2$ über den Tag nach der Abdichtung auf $n_{50} = \SI{1.5}{\per\hour}$. Rechts: Mittel während des Schlafs über der
+    Luftdichtheit (\notebook{421}).}
+  \label{fig:ch12_raeume}
+\end{figure}
+
 \section{Was die Wärmerückgewinnung bringt}\label{sec:wrg_bilanz}
 
 Im Beispielhaus mit \SI{322}{\cubic\metre} und einem mittleren Luftwechsel von
@@ -214,7 +247,7 @@ der Luftwechsel ändern. Eine Wärmerückgewinnung wirkt dort wie ein
 Luftwechsel, der auf das $(1 - \eta_\mathrm{WRG})$-Fache verkleinert ist.
 \Notebook{320} wertet Blower-Door-Messungen aus, rechnet Kamineffekt und Wind, die Infiltration über das Jahr und das Tauwasser aus einer Fuge. \Notebook{420} rechnet die Luftmengen nach DIN~1946-6, Feuchte und CO$_2$, die Frage,
 ob die Infiltration für den Feuchteschutz reicht, den Strombedarf von Abluft- und
-WRG-Anlagen mit einer Wärmepumpe, die trockene Winterluft und den Badlüfter.
+WRG-Anlagen mit einer Wärmepumpe, die trockene Winterluft und den Badlüfter. \Notebook{421} rechnet \eqref{eq:zonen} für jeden Raum und vergleicht sechs Arten zu lüften, auch in Kosten.
 \end{computebox}
 
 \begin{problems}
