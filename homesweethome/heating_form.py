@@ -25,7 +25,7 @@ import math
 import numpy as np
 
 from .building import from_dict
-from .constants import CP_WATER, ONEPIPE_KVS, ONEPIPE_SHARE, RHO_WATER
+from .constants import CP_WATER, FLOOR_COVERINGS, FLOOR_SYSTEMS, ONEPIPE_KVS, ONEPIPE_SHARE, RHO_WATER
 from .heatload import heat_load
 from .hvac.emitters import Emitter, radiator_catalogue
 from .hvac.hydraulics import Pipe
@@ -196,6 +196,10 @@ def _check_spec(spec, where):
         _number(spec.get("area"), f"{where}: Die beheizte Bodenfläche", 0.5, 500, "m²")
         _number(spec.get("spacing", 0.15), f"{where}: Der Rohrabstand", 5, 40, "cm", 100)
         _number(spec.get("q", 50.0), f"{where}: Die Leistung je m²", 5, 200, "W/m²")
+        for key, options, what in (("system", FLOOR_SYSTEMS, "Der Aufbau"), ("covering", FLOOR_COVERINGS, "Der Belag")):
+            v = spec.get(key)
+            if isinstance(v, str) and v not in options:
+                raise ValueError(f"{where}: {what} „{v}“ ist unbekannt. Möglich: {', '.join(options)}.")
     else:
         _number(spec.get("phi_n"), f"{where}: Die Normleistung", 20, 20000, "W")
     try:

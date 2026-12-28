@@ -12,7 +12,7 @@ has a fixed flow q and, on a one-pipe ring, a known supply. The most it can take
 
 for the supply theta_V of the hour and the present room temperature: a cooler room draws more, so a room with a lower
 supply settles by itself. Thermostats keep the rooms from getting warmer than their set points. The body of the
-emitter follows its water with the time constant tau of `constants.EMITTER_LAG`:
+emitter follows its water with the time constant tau of `constants.EMITTER_LAG`, a heated floor of known build-up with its own (`hvac.floor`):
 its output lies between those of closed and open valve,
 
     Phi_old/(1 + dt/tau) <= Phi <= (Phi_old + dt/tau Phi_max)/(1 + dt/tau),
@@ -49,7 +49,7 @@ from itertools import pairwise
 
 import numpy as np
 
-from .constants import (BOILER_APPROACH, CP_WATER, ELECTRICITY_PRICE, EMITTER_LAG, GAS_HS_HI, GAS_PRICE_HS,
+from .constants import (BOILER_APPROACH, CP_WATER, ELECTRICITY_PRICE, GAS_HS_HI, GAS_PRICE_HS,
                         HP_ELECTRICITY_PRICE, RHO_WATER, SETBACK_ROOM_MIN)
 from .heatload import heat_load
 from .hvac.boiler import boiler_efficiency
@@ -166,7 +166,7 @@ class CircuitEmitters:
         self.phi_n = np.array([r.emitter.phi_n for r in rows])
         self.n = np.array([r.emitter.n for r in rows])
         self.dt_n = np.array([r.emitter.dt_n for r in rows])
-        self.lag = np.array([EMITTER_LAG[r.emitter.kind] for r in rows])
+        self.lag = np.array([r.emitter.lag for r in rows])
         # behind other radiators of a one-pipe ring the water is cooler, in proportion to its excess
         self.arrives = np.array([(r.theta_v - r.theta_i)/(design[r.circuit] - r.theta_i) for r in rows])
         self.theta_i = np.array([r.theta_i for r in rows])

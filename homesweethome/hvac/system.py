@@ -102,6 +102,7 @@ from scipy.optimize import brentq
 
 from ..constants import CP_WATER, ONEPIPE_KVS, ONEPIPE_SHARE, RHO_WATER, SPREAD_MIN, VALVE_DP_MIN
 from .emitters import FLOOR_OUTPUT_MAX, Emitter
+from .floor import FloorBuildup
 from .hydraulics import G, M3H, HydraulicNetwork, Pipe, Pump, Source, Valve
 
 #: Smallest k_v (m^3/h) of a closed valve in the network: a leak keeps the equations well conditioned.
@@ -207,6 +208,10 @@ def emitter_from_dict(spec, theta_i=20.0, name=""):
     return e if inst is None else e.installed(inst)
 
 
+#: Keys of the build-up of a heated floor (`hvac.floor.FloorBuildup`); they stand instead of its output `q`.
+FLOOR_KEYS = ("system", "covering", "screed", "insulation")
+
+
 def _emitter(s, theta_i, name):
     if "type" in s:
         _known(s, ("kind", "type", "height", "length"), name)
@@ -219,6 +224,10 @@ def _emitter(s, theta_i, name):
             raise ValueError(f"{name}: sections is for sectional radiators")
         return Emitter.sections(_need(s, "height", name), _need(s, "depth", name), s["sections"], name)
     if s.get("kind") == "fussbodenheizung":
+        if any(k in s for k in FLOOR_KEYS):
+            _known(s, ("kind", "area", "spacing", *FLOOR_KEYS), name)
+            kw = {k: s[k] for k in ("spacing", *FLOOR_KEYS) if k in s}
+            return Emitter.heated_floor(float(_need(s, "area", name)), FloorBuildup(**kw), name)
         _known(s, ("kind", "area", "q", "theta_v", "theta_r", "spacing"), name)
         return Emitter.underfloor(_need(s, "area", name), s.get("q", 50.0), s.get("theta_v", 35.0),
                                   s.get("theta_r", 28.0), theta_i, name, s.get("spacing", 0.15))

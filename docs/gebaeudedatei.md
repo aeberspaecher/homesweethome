@@ -465,7 +465,7 @@ Es gibt vier Arten von Einträgen. Jede hat eigene Schlüssel, andere werden mit
 | Plattenheizkörper | `type`, `height`, `length` | Typ `10`, `11`, `21`, `22` oder `33`, Höhe 0,3 bis 0,9 m (Typ 10: ab 0,4 m), Länge in m |
 | Gliederheizkörper | `sections`, `height`, `depth` | Zahl der Glieder, Höhe, Tiefe: `0.11`, `0.16` oder `0.22` m (Höhe 0,45 bis 1,0 m), `0.25` m (nur Höhe 0,3 m) |
 | mit bekannter Leistung | `kind`, `phi_n`, `n`, `rating` | Normleistung in W vom Typenschild |
-| Fußbodenheizung | `kind: fussbodenheizung`, `area`, `q`, `theta_v`, `theta_r`, `spacing` | siehe unten |
+| Fußbodenheizung | `kind: fussbodenheizung`, `area`, `spacing`, dazu der Aufbau (`system`, `covering`, `screed`, `insulation`) oder `q`, `theta_v`, `theta_r` | siehe unten |
 
 Die erste Ziffer beim Typ zählt die Platten, die zweite die Konvektorbleche: Typ 22 hat zwei Platten und zwei Bleche. Ohne Datenblatt gelten
 typische Katalogwerte, andere Fabrikate weichen um einige Prozent ab.
@@ -473,8 +473,38 @@ typische Katalogwerte, andere Fabrikate weichen um einige Prozent ab.
 **Mit bekannter Leistung:** `kind` ist `plattenheizkoerper` (Vorgabe), `gliederheizkoerper`, `badheizkoerper` oder `konvektor`. `phi_n` gilt bei 75 °C Vorlauf, 65 °C Rücklauf und 20 °C im
 Raum. Alte Datenblätter nennen oft 90/70/20, dann gehört `rating: [90, 70, 20]` dazu. `n` ist der Heizkörperexponent, falls er im Datenblatt steht.
 
-**Fußbodenheizung:** `area` ist die beheizte Fläche in m². `q` ist die Leistung in W/m² (Vorgabe 50) bei `theta_v` und `theta_r` (Vorgabe 35 und 28 °C),
-`spacing` der Rohrabstand in m (Vorgabe 0,15).
+**Fußbodenheizung:** `area` ist die beheizte Fläche in m², `spacing` der Rohrabstand in m (0,05 bis 0,4, Vorgabe 0,15). Die Leistung kommt auf einem von zwei Wegen in die Datei:
+
+- **Aufbau bekannt:** Ist einer der Schlüssel `system`, `covering`, `screed` oder `insulation` da, folgen Leistung und Trägheit aus dem Aufbau. Was fehlt, bekommt seine Vorgabe.
+- **Aufbau unbekannt:** `q` ist die Leistung in W/m² (Vorgabe 50) bei `theta_v` und `theta_r` (Vorgabe 35 und 28 °C).
+
+Beides zusammen wird abgelehnt.
+
+```yaml
+emitters:
+  - {name: Bad Boden, kind: fussbodenheizung, area: 8, spacing: 0.10, covering: fliesen}
+  - {name: Wohnen Boden, kind: fussbodenheizung, area: 30, system: duennschicht, covering: parkett}
+```
+
+| `system` | Aufbau | Material über dem Rohr (`screed`, Vorgabe) |
+|---|---|---|
+| `nass` | Rohre im Zementestrich auf der Dämmung (Vorgabe) | 0,045 m |
+| `duennschicht` | dünne Schicht auf dem alten Boden | 0,004 m |
+| `gefraest` | Rohre in Nuten im alten Estrich | 0,004 m |
+| `trocken` | Rohre in Dämmplatten mit Alublechen, darüber Trockenestrich | 0,025 m |
+
+| `covering` | Belag | Widerstand in m²K/W |
+|---|---|---|
+| `ohne` | kein Belag | 0,00 |
+| `fliesen` | Fliesen, 10 mm (Vorgabe) | 0,01 |
+| `vinyl` | Vinyl, 4 mm | 0,02 |
+| `laminat` | Laminat mit Unterlage | 0,07 |
+| `parkett` | Parkett, 15 mm | 0,08 |
+| `teppich` | Teppich | 0,15 |
+
+Statt eines Namens darf bei `covering` auch der Widerstand selbst stehen, etwa `0.10`. `insulation` ist die Dämmung unter den Rohren in m
+(Wärmeleitfähigkeit 0,035 W/(mK), Vorgabe 0,03). Sie zählt hier nur für die Leistung nach oben. Wie viel nach unten verloren geht, folgt aus dem Bauteil unter dem Raum.
+Was Rohrabstand und Belag ausmachen, zeigt Notebook 405 (Fußbodenaufbau, Vorlauf und Trägheit).
 
 **Angaben für jede Heizfläche:**
 

@@ -266,6 +266,18 @@ FLOOR_EXCESS_MAX = 9.0
 #: and practice, ASHRAE Journal 7/2002 (11 in all at design conditions, about 5.5 of it radiation).
 H_FLOOR_HEATED = 10.8
 H_RADIANT = 5.5
+#: Coverings of a heated floor: thickness (m), conductivity (W/(m K)) and heat capacity (J/(m^3 K)); conductivities of DIN EN ISO
+#: 10456 (data/materials.csv), laminate with its underlay and carpet near the limit 0.15 m^2 K/W of DIN EN 1264.
+FLOOR_COVERINGS = {"ohne": (0.0, 1.0, 0.0), "fliesen": (0.010, 1.30, 1.9e6), "vinyl": (0.004, 0.17, 1.7e6),
+                   "laminat": (0.010, 0.14, 1.1e6), "parkett": (0.015, 0.18, 1.1e6), "teppich": (0.009, 0.06, 0.26e6)}
+#: Systems of heated floors: pipe (outer diameter m, wall m, conductivity of PE-X W/(m K)), thickness above the pipe (m), conductivity
+#: and heat capacity (J/(m^3 K)) of what surrounds or covers it, conduction along an aluminium sheet (0.4 mm at 200 W/(m K), W/K), old screed below
+#: (m, W/(m K), J/(m^3 K)). Usual sizes; the thin layer as Uponor Minitec, dry: 25 mm of gypsum fibre board.
+FLOOR_SYSTEMS = {
+    "nass": {"pipe": (0.016, 0.002, 0.35), "cover": 0.045, "lambda": 1.4, "rho_c": 2.0e6, "sheet": 0.0, "old": None},
+    "duennschicht": {"pipe": (0.0099, 0.0011, 0.35), "cover": 0.004, "lambda": 1.0, "rho_c": 1.9e6, "sheet": 0.0, "old": (0.045, 1.4, 2.0e6)},
+    "gefraest": {"pipe": (0.014, 0.002, 0.35), "cover": 0.004, "lambda": 1.4, "rho_c": 2.0e6, "sheet": 0.0, "old": (0.030, 1.4, 2.0e6)},
+    "trocken": {"pipe": (0.016, 0.002, 0.35), "cover": 0.025, "lambda": 0.32, "rho_c": 1.3e6, "sheet": 0.0004*200.0, "old": None}}
 #: Least thermal resistance of the insulation below a heated floor, m^2 K/W, DIN EN 1264-4: over a heated room, and
 #: over an unheated one, the ground or outside air (down to 0 degC design temperature; colder up to 2.0).
 FLOOR_INSULATION_MIN = {"room": 0.75, "unheated": 1.25}

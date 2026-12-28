@@ -8,7 +8,7 @@ window.HILFE = (() => {
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", 101: "101_u_wert_messen", 110: "110_tauwasser_glaser", 111: "111_feuchte_ueber_die_jahre", 114: "114_holzdach_ueber_die_jahre", 120: "120_speichern_und_daempfen", 201: "201_waermebruecken_details",
   300: "300_heizlast", 301: "301_unsicherheit_der_heizlast", 304: "304_stadthaus_1905", 305: "305_fertighaus_1975", 311: "311_sommerlicher_waermeschutz", 330: "330_energiesignatur", 331: "331_hausmodell_aus_messdaten", 340: "340_thermische_behaglichkeit",
-  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 403: "403_nachtabsenkung", 404: "404_strahlung_konvektion", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 415: "415_speicher_und_takten", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
+  401: "401_hydraulik_pumpen", 402: "402_heizkoerper_heizkreise", 403: "403_nachtabsenkung", 404: "404_strahlung_konvektion", 405: "405_fussbodenaufbau", 410: "410_waermepumpe_im_bestand", 411: "411_waermepumpe_und_pv", 412: "412_waermepumpe_abgleich", 413: "413_waermepumpe_wenig_aufwand", 414: "414_waermepumpen_vergleich", 415: "415_speicher_und_takten", 420: "420_lueftung_waermerueckgewinnung", 430: "430_trinkwarmwasser", 440: "440_heizungen_im_vergleich",
   600: "600_sanierungsfahrplan", 610: "610_wirtschaftlichkeit_foerderung", 620: "620_dach_sanieren", 621: "621_keller_und_sockel", 622: "622_fachwerk_kerndaemmung"};
 const BOOK = `<a href="https://github.com/aeberspaecher/homesweethome/blob/main/book/bauphysik.pdf" target="_blank">Büchlein</a>`;
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
@@ -80,6 +80,7 @@ const TOPICS = [
   <h4>Auswahlfelder</h4>
   <ul><li><b>Weiche oder Trennspeicher:</b> ankreuzen, wenn einer zwischen Gerät und Heizkreisen sitzt.</li>
   <li><b>Rücklauf:</b> im Zweifel „kehrt um“. Woran man Tichelmann erkennt, steht im Formular.</li>
+  <li><b>Aufbau und Belag</b> bei der Fußbodenheizung: Daraus folgt, wie warm das Wasser sein muss. Teppich und Parkett brauchen wärmeres Wasser als Fliesen, eng verlegte Rohre kühleres. „Dünnschicht“ liegt auf dem alten Boden, „eingefräst“ in Nuten im alten Estrich, „Trockenbau“ hat Alubleche unter Trockenestrich. „Nicht bekannt“ rechnet mit 50 W/m² bei 35/28 °C. Mehr dazu in ${NB(405, "Fußbodenaufbau, Vorlauf und Trägheit")}.</li>
   <li><b>Anschluss:</b> fast immer „Zweirohr“. Zum Hahnblock siehe ${L("bypass", "Heizkörper an den Bypass hängen")}.</li></ul>
   <p class="h-tip">Ein Raum darf mehrere Heizkörper haben, dann hat er mehrere Zeilen. Mehr dazu in ${NB(402, "Heizkörper und Heizkreise im Haus")}.</p>`},
 {id: "haeuser", g: "wie", t: "Häuser wechseln, umbenennen, kopieren, löschen", at: "haeuser", k: "auswahl laden verwalten meine häuser beispielhaus kopie name", b: `

@@ -15,8 +15,18 @@ const KINDS = [
     make: () => ({kind: "gliederheizkoerper", height: 0.6, depth: d, sections: 12}), is: s => "sections" in s && Math.abs(s.depth - d) < 1e-6, fields: [HEIGHT, ["sections", "Glieder", 1, 1, 100, 1]]})),
   ...[["badheizkoerper", "Badheizkörper", 600], ["konvektor", "Konvektor", 1000], ["plattenheizkoerper", "Anderer Heizkörper, Leistung bekannt", 1500], ["gliederheizkoerper", "Gliederheizkörper, Leistung bekannt", 1500]]
     .map(([k, t, p]) => ({key: "n" + k, label: t, short: t.split(",")[0], make: () => ({kind: k, phi_n: p}), is: s => "phi_n" in s && (s.kind || "plattenheizkoerper") === k, fields: [["phi_n", "Normleistung, W", 1, 20, 20000, 10]]})),
-  {key: "f", label: "Fußbodenheizung", short: "Fußboden", make: () => ({kind: "fussbodenheizung", area: 10, spacing: 0.15, q: 50}), is: s => s.kind === "fussbodenheizung",
+  {key: "f", label: "Fußbodenheizung", short: "Fußboden", make: () => ({kind: "fussbodenheizung", area: 10, spacing: 0.15, system: "nass", covering: "fliesen"}), is: s => s.kind === "fussbodenheizung",
     fields: [["area", "Fläche, m²", 1, 0.5, 500, 0.5], ["spacing", "Rohrabstand, cm", 100, 5, 40, 1]]}];
+// build-up of a heated floor (constants.FLOOR_SYSTEMS, FLOOR_COVERINGS), instead of an output q assumed in the file
+const SYSTEMS = [["", "nicht bekannt"], ["nass", "Nassestrich"], ["duennschicht", "Dünnschicht"], ["gefraest", "eingefräst"], ["trocken", "Trockenbau"]];
+const COVERINGS = [["ohne", "ohne Belag"], ["fliesen", "Fliesen"], ["vinyl", "Vinyl"], ["laminat", "Laminat"], ["parkett", "Parkett, 15 mm"], ["teppich", "Teppich"]];
+const systemOf = s => s.system ?? (["covering", "screed", "insulation"].some(k => k in s) ? "nass" : "");
+const options = (list, v) => list.map(([k, t]) => `<option value="${k}"${k === v ? " selected" : ""}>${t}</option>`).join("");
+const floorSelects = s => {
+  const sys = systemOf(s), cov = s.covering ?? "fliesen";
+  return `<label style="width:13em">Aufbau<select data-f="system">${options(SYSTEMS, sys)}</select></label>`
+    + (sys ? `<label style="width:9em">Belag<select data-f="covering">${options(typeof cov === "number" ? [...COVERINGS, [cov, `R = ${fmt(cov, 2)} m²K/W`]] : COVERINGS, cov)}</select></label>` : "");
+};
 // what stands in front of a radiator (constants.EMITTER_INSTALLATION), a number in the file is a factor of its own
 const INSTALLED = [["", "frei"], ["verkleidung_glieder", "Glieder, verkleidet"], ["verkleidung_glieder_offen", "Glieder, offene Verkleidung"], ["verkleidung_einreihig", "Typ 10, verkleidet"],
   ["verkleidung_einreihig_konvektor", "Typ 11, verkleidet"], ["verkleidung_mehrreihig", "Typ 21 bis 33, verkleidet"], ["moebel_vor_nische", "Möbel davor"], ["sessel", "Sessel davor"], ["gardine_duenn", "dünne Gardine davor"], ["nische_anstossend", "stößt oben an die Nische"]];
@@ -80,7 +90,7 @@ function rowHtml(x, at, n, ring) {
     <label style="width:10em">Raum<select data-f="room">${form.rooms.map(r => `<option${r.name === x.room ? " selected" : ""} value="${esc(r.name)}">${esc(r.name)}</option>`).join("")}</select></label>
     <label style="width:11em">Bauart<select data-f="kind">${KINDS.map(q => `<option value="${q.key}"${q === k ? " selected" : ""}>${q.label}</option>`).join("")}</select></label>
     ${k.fields.map(([f, t, u, lo, hi, st]) => input(t, "spec." + f, round((x.spec[f] ?? NaN) * u, 2), `min="${lo}" max="${hi}" step="any"`, 7)).join("")}
-    ${k.key === "f" ? "" : installSelect(x.spec.installation)}
+    ${k.key === "f" ? floorSelects(x.spec) : installSelect(x.spec.installation)}
     ${input(i ? "Rohr davor, m" : "Rohr ab Gerät, m", "length", round(x.length, 2), 'min="0" max="200" step="any"', 8.5)}
     ${input("Rohr innen, mm", "d", round(x.d * 1000, 1), 'min="6" max="100" step="any"', 7.5)}
     ${k.key === "f" || ring ? "" : `<label style="width:9.6em">Anschluss<select data-f="block"><option value="">Zweirohr</option><option value="1"${x.onepipe ? " selected" : ""}>Hahnblock</option></select></label>`}
@@ -174,6 +184,13 @@ $("hf-body").addEventListener("change", e => {
     const x = row(p).spec, v = e.target.value;
     if (!v) delete x.installation; else x.installation = isNaN(v) ? v : +v;
   }
+  else if (f === "system") {
+    const x = row(p).spec, v = e.target.value;
+    if (v) { for (const k of ["q", "theta_v", "theta_r"]) delete x[k]; Object.assign(x, {system: v, covering: x.covering ?? "fliesen"}); delete x.screed; }
+    else { for (const k of ["system", "covering", "screed", "insulation"]) delete x[k]; x.q = 50; }
+    draw(); focus(p, "system");
+  }
+  else if (f === "covering") { const v = e.target.value; row(p).spec.covering = isNaN(v) ? v : +v; }
   else if (f === "kind") { row(p).spec = KINDS.find(k => k.key === e.target.value).make(); if (e.target.value === "f") row(p).onepipe = 0; draw(); focus(p, "kind"); }
 });
 function focus(p, f) { $("hf-body").querySelector(`[data-at="${p.c}.${p.s}.${p.r}"] [data-f="${f}"]`)?.focus(); }

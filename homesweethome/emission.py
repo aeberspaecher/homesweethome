@@ -16,7 +16,7 @@ has to give a little more for the same air temperature. Surfaces the building fi
 belong to the internal mass, which takes its part whole.
 
 **Heated floor.** The water is warmer than the room by R_up q, with q the output per m^2 and R_up the resistance from
-the water to the room, which follows from the temperatures and the output of the building file. Through every floor
+the water to the room, which follows from the build-up (`homesweethome.hvac.floor`) or the temperatures and the output of the building file. Through every floor
 element below, of resistance R_dn from the water down, the pipes therefore lose, on top of the heat an unheated floor lets through,
 
     q R_up/R_dn    per m^2.
@@ -295,7 +295,10 @@ class Emission:
     def _down(self, emitter, element, area, room_below):
         """Heat to below through a floor element, per W the heated floor gives to the room of `area` m^2."""
         dT = 10.0                            # the exponent 1.1 makes the resistance almost independent of the output
-        R_up = dT*emitter.area/(emitter.phi_n*(dT/emitter.dt_n)**emitter.n)
+        if emitter.floor is not None:        # the plane of the pipes, cooler than the water
+            R_up = emitter.floor.R_up
+        else:
+            R_up = dT*emitter.area/(emitter.phi_n*(dT/emitter.dt_n)**emitter.n)
         U = self.model.ground_U.get(id(element), element.U)
         R_down = max(1.0/U - _to_screed(element.construction.assembly), 0.05)
         if self.new_floors:
