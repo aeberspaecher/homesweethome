@@ -261,6 +261,21 @@ RADIATOR_EXPONENT = {"plattenheizkoerper": 1.30, "gliederheizkoerper": 1.30,
 #: living rooms, 33 degC in a bathroom at 24 degC), DIN EN 1264-2.
 FLOOR_OUTPUT = (8.92, 1.1)
 FLOOR_EXCESS_MAX = 9.0
+#: Heat transfer from a heated floor to the room, and its radiant part (also taken for people and other
+#: surfaces near room temperature), W/(m^2 K): DIN EN 1264-5 and Olesen, Radiant floor heating in theory
+#: and practice, ASHRAE Journal 7/2002 (11 in all at design conditions, about 5.5 of it radiation).
+H_FLOOR_HEATED = 10.8
+H_RADIANT = 5.5
+#: Least thermal resistance of the insulation below a heated floor, m^2 K/W, DIN EN 1264-4: over a heated room, and
+#: over an unheated one, the ground or outside air (down to 0 degC design temperature; colder up to 2.0).
+FLOOR_INSULATION_MIN = {"room": 0.75, "unheated": 1.25}
+#: Share of the heat an emitter gives off as radiation. Panel radiators by type and sectional radiators:
+#: AixLib (RWTH Aachen), model Radiator, documentation; type 33 as type 32 there. Heated floor:
+#: H_RADIANT/H_FLOOR_HEATED (the Recknagel of 2005 says about two thirds). Towel radiators (as sectional ones) and
+#: convectors are assumptions. A panel radiator without a type counts as type 22.
+EMITTER_RADIANT_PANEL = {"10": 0.50, "11": 0.35, "21": 0.20, "22": 0.15, "33": 0.10}
+EMITTER_RADIANT = {"plattenheizkoerper": 0.15, "gliederheizkoerper": 0.30, "badheizkoerper": 0.30,
+                   "konvektor": 0.05, "fussbodenheizung": H_RADIANT/H_FLOOR_HEATED}
 #: Hydraulic balancing: pressure loss a radiator valve in the least favourable
 #: position should keep, Pa (planning value; valve makers name 5 to 20 kPa), and the
 #: smallest spread worth designing for, K (below it more water adds hardly any heat).

@@ -60,6 +60,7 @@ Gebäude
    homesweethome.heating3d
    homesweethome.browser
    homesweethome.simulation
+   homesweethome.emission
    homesweethome.identification
    homesweethome.logger
    homesweethome.field_data
