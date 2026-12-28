@@ -94,8 +94,10 @@ def test_year_is_packed_with_the_shares_of_its_numbers(year):
         assert q["share"]["warm"] == pytest.approx((v["pmv"][i] > 0.7).mean(), abs=2e-3)
     assert "Geräteraum" not in [q["name"] for q in year["rooms"]]
     assert year["air_change"] == 0.5                                  # n50/20 is smaller
-    # in winter the surfaces are colder than the air of a heated room
-    assert (v["radiant"][:, :744].mean(axis=1) < v["air"][:, :744].mean(axis=1)).all()
+    # in winter the surfaces are colder than the air of a heated room, but not in the small WC between warm
+    # rooms, where the radiator makes up for its one window
+    outer = [q["name"] != "WC" for q in year["rooms"]]
+    assert (v["radiant"][outer, :744].mean(axis=1) < v["air"][outer, :744].mean(axis=1)).all()
     te = cm.unpack(year["outside"], (2, year["hours"]))[0]/year["scale"]["air"]
     assert te == pytest.approx(standard_year("mittel").theta_e, abs=0.006)
 
@@ -114,3 +116,11 @@ def test_tool_of_the_page():
     r = json.loads(tool("comfort_year", json.dumps(HOUSE), json.dumps({"climate": "warm", "air_change": None, "persons": 2})))
     assert r["moisture"] == 4.0 and len(r["rooms"]) == 1
     assert "error" in json.loads(tool("comfort_year", json.dumps(HOUSE), json.dumps({"air_change": 0})))
+
+
+def test_the_warm_floor_is_felt(house, year):
+    rooms = {q["name"]: q["heating"] for q in year["rooms"]}
+    # 38 m^2 of heated floor in the L, radiators elsewhere
+    assert rooms["Wohnen-Essen"]["floor"] > 0.5 and rooms["Gast"]["floor"] == 0
+    assert 0.3 < rooms["Wohnen-Essen"]["rise"] < 1.5 > rooms["Gast"]["rise"] > 0
+    assert year["floor_loss"] > 0 and year["emitters"]

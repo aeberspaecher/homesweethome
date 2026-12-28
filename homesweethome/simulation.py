@@ -43,6 +43,11 @@ point whenever it would leave the band between heating and cooling set
 point; the powers follow from the influence matrix of the room nodes, so
 the controlled step is exact and needs no iteration of the integrator.
 
+By default the heating warms the air. With ``emission`` it goes where the emitters of the rooms send
+it, part of it as radiation to the surfaces and, below a heated floor, into the cellar
+(`homesweethome.emission`), and with ``control="operative"`` the set point is that of the
+operative temperature, the mean of air and surfaces, which a person feels.
+
 The simulation is a simplified model in the spirit of DIN EN ISO 52016-1
 (hourly method) and of the simulation method of DIN 4108-2:2013-02, 8.4,
 for summer heat protection; it is not a validated program in the sense of
@@ -143,6 +148,7 @@ class BuildingModel:
         self.windows = []
         self.window_parts = []       # (room, area, U incl. thermal bridges) of outside windows
         self._reduced = {}
+        self.ground_U = {}           # id of an element on the ground -> U with the soil, W/(m^2 K)
         self.air = []
         self.mass = []
         for i, r in enumerate(self.rooms):
@@ -203,6 +209,7 @@ class BuildingModel:
                            else float(sum(c.assembly.layer_resistances())))
                     U_eq = u_ground_slab(A_g, P_g, R_f, g.get("wall_thickness", 0.3))
                     U_eq *= G_W[bool(building.groundwater_shallow)]
+                    self.ground_U[id(e)] = U_eq
                     self._element(i, e, "ground", prefix, U_total=U_eq)
                 else:
                     self._partition(i, e, prefix, seen)
@@ -361,6 +368,11 @@ class SimulationResult:
     phi_internal: np.ndarray
     night_ventilation: np.ndarray = field(default=None)
     states: np.ndarray = field(default=None, repr=False)
+    #: Mean radiant temperature, degC (with ``emission`` or ``control="operative"``).
+    theta_radiant: np.ndarray = field(default=None, repr=False)
+    #: Heat given off downwards by heated floors, not in `phi_heat`, W (with ``emission``), and its part that leaves the house.
+    phi_down: np.ndarray = field(default=None, repr=False)
+    phi_down_lost: np.ndarray = field(default=None, repr=False)
 
     @property
     def room_names(self):
@@ -368,7 +380,9 @@ class SimulationResult:
 
     @property
     def theta_op(self):
-        """Operative temperature, approximated as the mean of air and internal mass node."""
+        """Operative temperature: mean of air and radiant temperature, or of air and internal mass node if that is not known."""
+        if self.theta_radiant is not None:
+            return 0.5*(self.theta_air + self.theta_radiant)
         has = self.model.has_mass
         return np.where(has, 0.5*(self.theta_air + self.theta_mass), self.theta_air)
 
@@ -388,6 +402,16 @@ class SimulationResult:
     def Q_h(self):
         """Annual heating demand of the building in kWh."""
         return float(self.heating_demand().sum())
+
+    @property
+    def Q_down(self):
+        """Annual heat that heated floors lose downwards out of the house, kWh; the generator makes it on top of `Q_h`."""
+        return 0.0 if self.phi_down_lost is None else float(self.phi_down_lost.sum()/1000.0)
+
+    @property
+    def Q_heat(self):
+        """Annual heat all emitters take from the water, kWh: `Q_h` and all heat given off downwards."""
+        return self.Q_h + (0.0 if self.phi_down is None else float(self.phi_down.sum()/1000.0))
 
     @property
     def q_h(self):
@@ -453,7 +477,8 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
              internal_gains=3.0, radiant_fraction=0.5, shading=None, shading_threshold=200.0,
              night_ventilation=None, night_hours=(23, 6), night_threshold=23.0,
              setback=None, shutters=None, shutter_hours=(19, 7), schedule=None,
-             max_power=None, warmup_days=14, model=None, store_states=False, theta0=None, **model_options):
+             max_power=None, warmup_days=14, model=None, store_states=False, theta0=None,
+             emission=None, control="air", **model_options):
     """Hourly simulation of a building over the climate data.
 
     Parameters
@@ -503,6 +528,11 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
         of the first hour (before the warm-up).
     store_states : bool
         Keep the temperatures of all nodes (`SimulationResult.states`).
+    emission : "file", str, dict or homesweethome.emission.Emission, optional
+        Where the heat of the emitters goes: those of the building file ("file"), or other ones as in
+        `homesweethome.emission.Emission`. Default: all to the air.
+    control : {"air", "operative"}
+        Temperature the set points hold for.
     **model_options
         Passed to `BuildingModel`.
 
@@ -549,11 +579,32 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
     np.add.at(Fq, m.im, (rf*gains).T)
     F_base = m.BT @ U + Fq
 
+    # what the heating reaches and what the set points hold for
+    if control not in ("air", "operative"):
+        raise ValueError(f"control must be 'air' or 'operative', not {control!r}")
+    radiant = None
+    if emission is not None or control == "operative":
+        from .emission import Emission, RadiantOperator
+        if cooled.any():
+            raise ValueError("cooling works on the air only: no emission and no operative control with theta_cool")
+        if emission is not None and not isinstance(emission, Emission):
+            emission = Emission(m, None if isinstance(emission, str) and emission == "file" else emission)
+        elif emission is not None and emission.model is not m:
+            raise ValueError("the emission belongs to another model")
+        radiant = RadiantOperator(m, emission)
+    operative = control == "operative"
+    if operative:
+        sense = 0.5*radiant.R
+        sense[np.arange(nr), m.ia] += 0.5
+        sense_U, direct = 0.5*(U.T @ radiant.S.T), np.diag(0.5*radiant.D)
+
     # system matrix: A T_new = C/dt T_old + F + E P
     dt = HOUR
     A = np.diag(m.C/dt) + m.K
     Ainv = np.linalg.inv(A)
-    G0 = Ainv[:, m.ia]                  # nodes warmed by 1 W to each room
+    GA = Ainv[:, m.ia]                  # nodes warmed by 1 W to the air of each room
+    G0 = GA if emission is None else Ainv @ emission.E       # and by 1 W of heating
+    felt = (lambda G: sense @ G + direct) if operative else (lambda G: G[m.ia])
     volume = np.array([r.volume for r in m.rooms])
     dH_night = (RHO_CP_AIR*np.maximum((night_ventilation or 0.0) - m.air_change, 0.0)
                 *volume/HOUR)
@@ -585,9 +636,9 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
     # All matrix products that do not depend on the state are done once: what is left per step
     # are a few small products, because every call of NumPy is dear in the browser.
     AC, AF = Ainv*(m.C/dt), (Ainv @ F_base).T
-    control = _SteadyControl(heated, cooled, th_c)
+    regulate = _SteadyControl(heated, cooled, th_c)
     unchanged = (0.0,)*nr
-    lossy = {unchanged: (None, G0, G0[m.ia])}        # changed conductances per room -> terms of the Woodbury identity
+    lossy = {unchanged: (None, G0, felt(G0))}        # changed conductances per room -> terms of the Woodbury identity
     in_night, in_shut = (in_night & bool(night_ventilation)).tolist(), in_shut.tolist()
     none = np.zeros(nr)
     T = None
@@ -615,28 +666,32 @@ def simulate(building, climate, theta_heat=None, theta_cool=None, heating=True,
         if key not in lossy:
             if len(lossy) > 500:                         # many rooms, each with windows of its own
                 lossy = {unchanged: lossy[unchanged]}
-                control.known.clear()
+                regulate.known.clear()
             # extra (or, for shutters, removed) conductances D from the air nodes N
             # to the outside air, by the Woodbury identity:
             # (A + E_N D E_N^T)^-1 = A^-1 - G_N (D^-1 + G_NN)^-1 G_N^T
             N = np.flatnonzero(dG != 0.0)
-            D, at, GN = dG[N], m.ia[N], G0[:, N]
+            D, at, GN = dG[N], m.ia[N], GA[:, N]
             X = GN @ np.linalg.inv(np.diag(1.0/D) + GN[at])
             G = G0 - X @ G0[at]
-            lossy[key] = (GN @ D, at, X), G, G[m.ia]
+            lossy[key] = (GN @ D, at, X), G, felt(G)
         change, G, Gaa = lossy[key]
         if change is not None:
             gain, at, X = change
             y = T_free + gain*th_e[k]
             T_free = y - X @ y[at]
-        P = control(T_free[m.ia], Gaa, key, th_h_k[k], p_max[k] if p_series else p_max)
+        P = regulate(sense @ T_free + sense_U[k] if operative else T_free[m.ia], Gaa, key, th_h_k[k], p_max[k] if p_series else p_max)
         T = T_free if P is None else T_free + G.dot(P)
         if step >= n_warm:
             states[k] = T
             if P is not None:
                 power[k] = P
-    return SimulationResult(m, hour, th_e, states[:, m.ia], states[:, m.im], np.clip(power, 0, None),
-                            np.clip(power, None, 0), q_sol, q_int, out_night, states if store_states else None)
+    heat = np.clip(power, 0, None)
+    return SimulationResult(m, hour, th_e, states[:, m.ia], states[:, m.im], heat,
+                            np.clip(power, None, 0), q_sol, q_int, out_night, states if store_states else None,
+                            None if radiant is None else radiant(states, U, heat),
+                            None if emission is None else heat*emission.down,
+                            None if emission is None else heat*emission.down_lost)
 
 
 class _SteadyControl:

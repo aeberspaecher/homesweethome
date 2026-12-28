@@ -60,6 +60,7 @@ Gebäude
    homesweethome.heating3d
    homesweethome.browser
    homesweethome.simulation
+   homesweethome.emission
    homesweethome.identification
    homesweethome.logger
    homesweethome.field_data
@@ -94,6 +95,7 @@ Anlagentechnik
    homesweethome.hvac.schematic
    homesweethome.indoor_air
    homesweethome.ventilation
+   homesweethome.room_ventilation
    homesweethome.cellar
    homesweethome.laundry
    homesweethome.pv

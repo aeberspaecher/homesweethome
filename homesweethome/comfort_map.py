@@ -6,7 +6,8 @@ each hour in each room with the predicted mean vote of DIN EN ISO 7730
 simulation returns:
 
 * The **mean radiant temperature** is the area-weighted mean of the inner surfaces
-  (`radiant_temperature`). The surface of an element follows from the heat it takes from
+  (`radiant_temperature`) plus the radiation of the radiators and heated floors of the
+  building file (`homesweethome.emission`); the thermostats hold the air temperature. The surface of an element follows from the heat it takes from
   the room, theta_s = theta_i - q R_si, so that a cold wall or an old window counts.
   Surfaces the building file does not describe (inner walls, intermediate floors,
   furniture) have the temperature of the internal mass.
@@ -47,7 +48,8 @@ import base64
 import numpy as np
 
 from .comfort import pmv_ppd
-from .constants import COMFORT_CATEGORIES, R_SI, R_VAPOUR
+from .constants import COMFORT_CATEGORIES, H_RADIANT, R_VAPOUR
+from .emission import Emission, RadiantOperator
 from .moisture import absolute_humidity, saturation_pressure
 from .planning import _r, _year
 from .simulation import BuildingModel, simulate
@@ -69,48 +71,21 @@ MOISTURE_PER_PERSON = 2.0
 SCALE = {"pmv": 100, "air": 100, "radiant": 100, "rh": 1000}
 
 
-def surface_area(room):
-    """Area of all surfaces around a room (m^2): floor, ceiling and the walls along its perimeter.
-
-    The perimeter comes from the outline, else from a square of the same floor area.
-    """
-    if room.outline:
-        p = np.asarray(room.outline, dtype=float)
-        perimeter = float(np.hypot(*(np.roll(p, -1, axis=0) - p).T).sum())
-    else:
-        perimeter = 4.0*np.sqrt(room.area)
-    return 2.0*room.area + perimeter*room.volume/room.area
-
-
 def radiant_temperature(result, climate):
     """Hourly mean radiant temperature of every room, array (n_hours, n_rooms), degC.
 
     Parameters
     ----------
     result : SimulationResult
-        With `store_states`, without shutters.
+        With `store_states`, without shutters. The radiation of the heating is in it if the simulation had an
+        `homesweethome.emission.Emission`.
     climate : ClimateData
         The one of the simulation.
     """
-    m = result.model
-    U, _ = m.boundary_temperatures(climate)
-    # an element may have several conductances (thermal bridges): add up their heat first
-    heat, elements = {}, {}
-    for i, e, other, G in m.links:
-        T_o = U[m.boundaries.index(other)] if other in m.boundaries else result.states[:, m.net.index(other)]
-        key = (i, id(e))
-        elements[key] = e
-        heat[key] = heat.get(key, 0.0) + G*(result.theta_air[:, i] - T_o)
-    area = np.zeros(len(m.rooms))
-    total = np.zeros_like(result.theta_air)
-    for (i, _), e in elements.items():
-        a = e.construction.assembly
-        R_si = a.R_si if a is not None else R_SI["horizontal"]
-        total[:, i] += e.area*result.theta_air[:, i] - R_si*heat[i, id(e)]
-        area[i] += e.area
-    rest = np.maximum([surface_area(r) for r in m.rooms] - area, 0.0)
-    inside = np.where(m.has_mass, result.theta_mass, result.theta_air)
-    return (total + rest*inside)/(area + rest)
+    if result.theta_radiant is not None:
+        return result.theta_radiant
+    U, _ = result.model.boundary_temperatures(climate)
+    return RadiantOperator(result.model)(result.states, U)
 
 
 def room_humidity(theta_air, air_change, v_e, source):
@@ -184,8 +159,11 @@ def comfort_year(building, climate="mittel", air_change=None, night_ventilation=
         series, room, hour, with `scale` (pmv; air and radiant temperature in degC; rh as a
         fraction); theta_e and rh_e (outside, per hour, packed the same way in `outside`);
         limits (`VOTE_LIMITS`); rooms: name, theta_set (degC) and share: fraction of the hours that
-        are too cold, comfortable, just comfortable ("fair") and too warm; house: the same
-        shares, weighted by floor area; and the assumptions air_change (1/h), n50,
+        are too cold, comfortable, just comfortable ("fair") and too warm, and heating: share of
+        radiation, share of a heated floor in the heat of the room, and rise (K), what the emitters
+        add to the radiant temperature on average below 0 degC outside; house: the same
+        shares, weighted by floor area; floor_loss (kWh/a): extra heat of heated floors to cellar and ground;
+        emitters: False if the file names none (type 22 assumed); and the assumptions air_change (1/h), n50,
         night_ventilation, shading, persons, moisture (kg/d).
     """
     from .windows import SHADING
@@ -199,8 +177,12 @@ def comfort_year(building, climate="mittel", air_change=None, night_ventilation=
                           framed_storage=True)
     res = simulate(model, c, shading=SHADING[shading] if shading else None,
                    night_ventilation=night_ventilation or None,
-                   night_threshold=np.maximum(NIGHT_THRESHOLD, [r.theta + 1.0 for r in model.rooms]), internal_gains=internal_gains, store_states=True)
+                   night_threshold=np.maximum(NIGHT_THRESHOLD, [r.theta + 1.0 for r in model.rooms]), internal_gains=internal_gains, store_states=True, emission=(em := Emission(model)))
     t_r = radiant_temperature(res, c)
+    # on frosty days: what the emitters add to the radiant temperature
+    frost = np.asarray(c.theta_e) < 0
+    P = res.phi_heat[frost].mean(axis=0) if frost.any() else np.zeros(len(model.rooms))
+    rise = em.radiant*P/(H_RADIANT*RadiantOperator(model).area)
     n = np.where(res.night_ventilation, np.maximum(night_ventilation, model.air_change), model.air_change)
     moisture = MOISTURE_PER_PERSON*persons
     height = np.array([r.volume/r.area for r in model.rooms])
@@ -221,7 +203,10 @@ def comfort_year(building, climate="mittel", air_change=None, night_ventilation=
             "outside": _pack([np.asarray(c.theta_e)*SCALE["air"], np.asarray(c.phi_e)*SCALE["rh"]]),
             "limits": list(VOTE_LIMITS),
             "rooms": [{"name": model.rooms[i].name, "theta_set": model.rooms[i].theta,
-                       "share": dict(zip(keys, _r(share[:, k], 4), strict=True))} for k, i in enumerate(heated)],
+                       "share": dict(zip(keys, _r(share[:, k], 4), strict=True)),
+                       "heating": {"radiant": _r(em.radiant[i], 2), "floor": _r(em.floor_share[i], 2), "rise": _r(rise[i], 2)}}
+                      for k, i in enumerate(heated)],
+            "floor_loss": _r(res.Q_down), "emitters": any(r.emitters for r in building.rooms),
             "house": dict(zip(keys, _r(share @ area/area.sum(), 4), strict=True)),
             "air_change": _r(np.average(model.air_change[heated], weights=[model.rooms[i].volume for i in heated]), 2),
             "n50": building.n50, "night_ventilation": night_ventilation, "shading": shading,
