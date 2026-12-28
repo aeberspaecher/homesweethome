@@ -896,6 +896,9 @@ function comfortText(r) {
   const jan = r.rooms.map((_, i) => { let a = 0, s = 0; for (let k = 0; k < 744; k++) { a += d.air(i, k); s += d.radiant(i, k); } return [a / 744, s / 744]; });
   const w = jan.reduce((a, q, i) => q[0] + q[1] < jan[a][0] + jan[a][1] ? i : a, 0);
   if (jan[w][0] - jan[w][1] > 1) t.push(`Im Winter ziehen kalte Flächen das Gefühl nach unten, am stärksten im Raum ${esc(r.rooms[w].name)}: Im Januar ist die Luft ${fmt(jan[w][0], 1)} °C warm, Wände, Fenster und Decken sind es im Mittel nur ${fmt(jan[w][1], 1)} °C.`);
+  // the warm floor radiates: without it the surfaces would be cooler
+  const floors = r.rooms.filter(q => q.heating.floor > 0 && q.heating.rise >= 0.1), warm = floors.reduce((a, q) => !a || q.heating.rise > a.heating.rise ? q : a, null);
+  if (warm) t.push(`Die Fußbodenheizung hilft: Im Raum ${esc(warm.name)} heben die Heizflächen die mittlere Strahlungstemperatur bei Frost um rund ${fmt(warm.heating.rise, 1)} K.${r.floor_loss >= 10 ? ` Dafür gehen im Jahr etwa ${fmt(10 * Math.round(r.floor_loss / 10))} kWh zusätzlich nach unten verloren, in Keller und Erdreich.` : ""}`);
   return t.filter(Boolean).join(" ");
 }
 function airingText(r) {
@@ -964,7 +967,7 @@ TOOLS.comfort = {title: "Behaglichkeit",
       <div><h4>Zu diesem Zeitpunkt</h4><p class="verdict cm-now" id="cm-now"></p>
       <h4>So ist das Lüften angenommen</h4><p class="note" style="margin-top:0">${airingText(r)}</p></div></div>
       <h4>Wann: alle Räume, Januar bis Dezember, unten Mitternacht, oben 23 Uhr</h4><div id="cm-strips"></div>
-      <p class="note">Stundensimulation mit einem synthetischen Klimajahr, Uhrzeit ohne Sommerzeit, Heizung ohne Nachtabsenkung. Bewertet nach DIN EN ISO 7730 (PMV) für jemanden, der mitten im Raum still sitzt und sich zwischen T-Shirt (0,5 clo) und Pullover (1,0 clo) passend anzieht. Behaglich heißt höchstens 10 % Unzufriedene, noch behaglich höchstens 15 %. Direkt am Fenster kann es kühler sein und ziehen, unter der Bettdecke gilt die Bewertung nicht. „Gefühlt“ ist das Mittel aus Luft und Flächen. Die Feuchte folgt hier aus Luftwechsel und Bewohnern, im Abschnitt „Das Jahr in Stunden“ aus einer Feuchteklasse, deshalb weichen beide voneinander ab. Bauteile, von denen nur der U-Wert bekannt ist, speichern keine Wärme.</p>`);
+      <p class="note">Stundensimulation mit einem synthetischen Klimajahr, Uhrzeit ohne Sommerzeit, Heizung ohne Nachtabsenkung. Die Strahlung von Heizkörpern und Fußbodenheizung zählt mit${r.emitters ? "" : " (die Datei nennt keine, angenommen sind Plattenheizkörper Typ 22)"}. Bewertet nach DIN EN ISO 7730 (PMV) für jemanden, der mitten im Raum still sitzt und sich zwischen T-Shirt (0,5 clo) und Pullover (1,0 clo) passend anzieht. Behaglich heißt höchstens 10 % Unzufriedene, noch behaglich höchstens 15 %. Direkt am Fenster kann es kühler sein und ziehen, unter der Bettdecke gilt die Bewertung nicht. „Gefühlt“ ist das Mittel aus Luft und Flächen. Die Feuchte folgt hier aus Luftwechsel und Bewohnern, im Abschnitt „Das Jahr in Stunden“ aus einer Feuchteklasse, deshalb weichen beide voneinander ab. Bauteile, von denen nur der U-Wert bekannt ist, speichern keine Wärme.</p>`);
     drawCarpets();
     const set = (k, room = cf.room) => { cmStop(); cf.k = k; cf.room = room; drawMoment(); };
     $("cm-view").addEventListener("change", e => { cf.view = e.target.value; drawCarpets(); });

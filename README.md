@@ -86,6 +86,7 @@ print(glaser(wand).summary())
 | 401 | [Hydraulik und Pumpen](notebooks/401_hydraulik_pumpen.ipynb) |
 | 402 | [Heizkörper und Heizkreise im Haus](notebooks/402_heizkoerper_heizkreise.ipynb) |
 | 403 | [Nachtabsenkung je Heizkreis](notebooks/403_nachtabsenkung.ipynb) |
+| 404 | [Strahlung und Konvektion der Heizflächen](notebooks/404_strahlung_konvektion.ipynb) |
 | 410 | [Wärmepumpe im Bestand](notebooks/410_waermepumpe_im_bestand.ipynb) |
 | 411 | [Wärmepumpe und PV](notebooks/411_waermepumpe_und_pv.ipynb) |
 | 412 | [Wärmepumpe und hydraulischer Abgleich](notebooks/412_waermepumpe_abgleich.ipynb) |

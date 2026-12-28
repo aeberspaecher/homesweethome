@@ -165,6 +165,8 @@ class Emitter:
         Key of `EMITTER_INSTALLATION` if the output is reduced by the installation.
     factor : float
         Factor of the installation contained in phi_n.
+    type : str
+        Type of a panel radiator ("22"), "" if not known.
     """
 
     phi_n: float
@@ -179,6 +181,7 @@ class Emitter:
     length: float = None
     situation: str = ""
     factor: float = 1.0
+    type: str = ""
 
     @classmethod
     def radiator(cls, phi_n, kind="plattenheizkoerper", name="", n=None, rating=EN442_RATING, label=""):
@@ -210,7 +213,8 @@ class Emitter:
             raise ValueError(f"unknown panel radiator type {type!r}; known: {', '.join(types)}")
         phi, n = _at_height(rows, height, f"Typ {type}")
         return cls(phi*length, n, DT_N, name, "plattenheizkoerper",
-                   f"Typ {type}, {1000*height:.0f} × {1000*length:.0f} mm", height=height, length=length)
+                   f"Typ {type}, {1000*height:.0f} × {1000*length:.0f} mm", height=height, length=length,
+                   type=str(type))
 
     @classmethod
     def sections(cls, height, depth, count, name=""):

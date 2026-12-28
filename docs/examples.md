@@ -175,12 +175,13 @@ Wie die Wärme in die Räume kommt: Heizkörper, Heizkurve, Hydraulik, Pumpen un
 
 ### Heizkreis und Hydraulik
 
-Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydraulischer Abgleich, hydraulische Weiche am Beispiel einer Bestandsanlage; Heizkörpertypen, Heizkreise und Voreinstellwerte für ein ganzes Haus; Nachtabsenkung je Heizkreis mit Kosten.
+Heizkörperkennlinie (DIN EN 442), Heizkurve, Druckverlust, Pumpenregelung, hydraulischer Abgleich, hydraulische Weiche am Beispiel einer Bestandsanlage; Heizkörpertypen, Heizkreise und Voreinstellwerte für ein ganzes Haus; Nachtabsenkung je Heizkreis mit Kosten; Strahlung und Konvektion von Heizkörpern und Fußbodenheizung.
 
 - {doc}`400 Heizkreis und Heizkurve <notebooks/400_heizkreis_heizkurve>`
 - {doc}`401 Hydraulik und Pumpen <notebooks/401_hydraulik_pumpen>`
 - {doc}`402 Heizkörper und Heizkreise im Haus <notebooks/402_heizkoerper_heizkreise>`
 - {doc}`403 Nachtabsenkung je Heizkreis <notebooks/403_nachtabsenkung>`
+- {doc}`404 Strahlung und Konvektion der Heizflächen <notebooks/404_strahlung_konvektion>`
 
 ### Wärmepumpe
 
@@ -219,6 +220,7 @@ notebooks/400_heizkreis_heizkurve
 notebooks/401_hydraulik_pumpen
 notebooks/402_heizkoerper_heizkreise
 notebooks/403_nachtabsenkung
+notebooks/404_strahlung_konvektion
 notebooks/410_waermepumpe_im_bestand
 notebooks/411_waermepumpe_und_pv
 notebooks/412_waermepumpe_abgleich

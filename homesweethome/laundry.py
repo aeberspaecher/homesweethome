@@ -246,7 +246,7 @@ class DryingRoom:
         Closed windows let in n50 times 0.07 (DIN V 18599-2). One sash of the size of the window in the file can be
         opened. Without `spots` the plain outside wall is watched (R_si = 0.25 m^2 K/W).
         """
-        from .comfort_map import surface_area
+        from .emission import surface_area
         room = next(r for r in building.rooms if r.name == name)
         H, C, glass, window, wall = 0.0, 60e3*room.area/3600.0, 0.0, None, None
         for e in room.elements:

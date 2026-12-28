@@ -197,6 +197,7 @@ homesweethome/
 ├── airtightness.py    Luftdichtheit: Blower Door (ISO 9972), Auftrieb, Wind, Fugen, Tauwasser
 ├── economics.py       Wirtschaftlichkeit: Annuität, Kapitalwert, BEG-Förderung (Stand 07/2026), CO₂-Preis, Biotreppe des GModG
 ├── comfort.py         Behaglichkeit: PMV/PPD (ISO 7730), Strahlungsasymmetrie, Kaltluftabfall, adaptiv
+├── emission.py        Heizflächen im Hausmodell: Strahlung, Konvektion, beheizter Boden mit Verlust nach unten
 ├── comfort_map.py     Behaglichkeit je Raum und Stunde: Oberflächen, Feuchtebilanz, PMV mit passender Kleidung
 ├── cellar.py          Keller lüften: Taupunktvergleich, Kellerjahr mit speichernden Wänden
 ├── laundry.py         Wäsche trocknen im Zimmer: Verdunstung, Lüften, Luftentfeuchter, Feuchtepuffer, kalte Stellen
@@ -323,7 +324,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Sanierungsfahrplan | `make_planner`, `plan_result`, `order_result` | `renovation`, `economics` |
 | Sommerhitze | `summer` | `simulation`, Übertemperaturgradstunden nach DIN 4108-2 |
 | Hitzewoche im Zimmer | `thermal_response.heat_week` | `climate.heat_wave`, `simulation` mit Wärmebilanz des Raums (`BuildingModel.links`) |
-| Behaglichkeit | `comfort_map.comfort_year` | `simulation`, `comfort` (PMV nach DIN EN ISO 7730) mit Oberflächentemperaturen und Feuchtebilanz je Raum |
+| Behaglichkeit | `comfort_map.comfort_year` | `simulation` mit `emission` (Strahlung der Heizflächen), `comfort` (PMV nach DIN EN ISO 7730) mit Oberflächentemperaturen und Feuchtebilanz je Raum |
 | Auskühlen und Aufheizen | `thermal_response.cooling_down` | `simulation`, Heizkurve und Arbeitszahl je Stunde |
 | Nachtabsenkung je Heizkreis | `night_setback.night_setback` | `simulation` mit trägen Heizflächen (`emitters`), `hvac.placement`, `hvac.heating_curve`, `hvac.boiler`, `hvac.heat_pump`; braucht `heating`; Rechnung aus Notebook 403 (Nachtabsenkung je Heizkreis) |
 | Schimmel an Ecken | `cold_corners` | `details` (2D-FEM), f_Rsi |
