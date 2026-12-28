@@ -84,6 +84,7 @@ Anlagentechnik
 
    homesweethome.hvac
    homesweethome.hvac.emitters
+   homesweethome.hvac.floor
    homesweethome.hvac.heating_curve
    homesweethome.hvac.hydraulics
    homesweethome.hvac.pump_control

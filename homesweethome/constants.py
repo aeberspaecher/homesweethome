@@ -255,7 +255,8 @@ NU_WATER = 0.658e-6
 #: Technischer Katalog Badheizkörper 1-2021). The rating test gives the exact n.
 EN442_RATING = (75.0, 65.0, 20.0)
 RADIATOR_EXPONENT = {"plattenheizkoerper": 1.30, "gliederheizkoerper": 1.30,
-                     "badheizkoerper": 1.25, "konvektor": 1.40, "fussbodenheizung": 1.10}
+                     "badheizkoerper": 1.25, "konvektor": 1.40, "fussbodenheizung": 1.10,
+                     "wandheizung": 1.0, "deckenheizung": 1.0}
 #: Heat output of a warm floor, q = 8.92 (theta_F - theta_i)^1.1 in W/m^2, and the
 #: largest mean excess of the floor surface in the occupied zone, 9 K (29 degC in
 #: living rooms, 33 degC in a bathroom at 24 degC), DIN EN 1264-2.
@@ -266,6 +267,34 @@ FLOOR_EXCESS_MAX = 9.0
 #: and practice, ASHRAE Journal 7/2002 (11 in all at design conditions, about 5.5 of it radiation).
 H_FLOOR_HEATED = 10.8
 H_RADIANT = 5.5
+#: The same for a heated wall and a heated ceiling (warm air stays below the ceiling, so little convection), W/(m^2 K), and the largest
+#: excess of their surface over the room, K: wall 40 degC, ceiling 29 degC. DIN EN 1264-5 as quoted by BDH, Infoblatt 77, Wand- und
+#: Deckenheizung, 2019, whose example gives 58.5 W/m^2 for 9 K (its limit for rooms 2.6 m high is 33 degC); 29 degC: Uponor, TI
+#: Deckenheizung/-kuehlung. `comfort.warm_ceiling_excess` gives the limit for a room.
+H_WALL_HEATED = 8.0
+H_CEILING_HEATED = 6.5
+WALL_EXCESS_MAX = 20.0
+CEILING_EXCESS_MAX = 9.0
+#: Coverings of a heated floor: thickness (m), conductivity (W/(m K)) and heat capacity (J/(m^3 K)); conductivities of DIN EN ISO
+#: 10456 (data/materials.csv), laminate with its underlay and carpet near the limit 0.15 m^2 K/W of DIN EN 1264.
+FLOOR_COVERINGS = {"ohne": (0.0, 1.0, 0.0), "fliesen": (0.010, 1.30, 1.9e6), "vinyl": (0.004, 0.17, 1.7e6),
+                   "laminat": (0.010, 0.14, 1.1e6), "parkett": (0.015, 0.18, 1.1e6), "teppich": (0.009, 0.06, 0.26e6)}
+#: Systems of heated floors: pipe (outer diameter m, wall m, conductivity of PE-X W/(m K)), thickness above the pipe (m), conductivity
+#: and heat capacity (J/(m^3 K)) of what surrounds or covers it, conduction along an aluminium sheet (0.4 mm at 200 W/(m K), W/K), old screed below
+#: (m, W/(m K), J/(m^3 K)). Usual sizes; the thin layer as Uponor Minitec, dry: 25 mm of gypsum fibre board.
+FLOOR_SYSTEMS = {
+    "nass": {"pipe": (0.016, 0.002, 0.35), "cover": 0.045, "lambda": 1.4, "rho_c": 2.0e6, "sheet": 0.0, "old": None},
+    "duennschicht": {"pipe": (0.0099, 0.0011, 0.35), "cover": 0.004, "lambda": 1.0, "rho_c": 1.9e6, "sheet": 0.0, "old": (0.045, 1.4, 2.0e6)},
+    "gefraest": {"pipe": (0.014, 0.002, 0.35), "cover": 0.004, "lambda": 1.4, "rho_c": 2.0e6, "sheet": 0.0, "old": (0.030, 1.4, 2.0e6)},
+    "trocken": {"pipe": (0.016, 0.002, 0.35), "cover": 0.025, "lambda": 0.32, "rho_c": 1.3e6, "sheet": 0.0004*200.0, "old": None}}
+#: Systems of heated walls and ceilings, as `FLOOR_SYSTEMS`: pipes in gypsum lime or clay plaster on masonry or concrete, the same on interior
+#: insulation, and gypsum fibre boards with pipes laid in at the works (as Uponor Renovis: 15 mm, 50 mm between the pipes). "old" is here
+#: the masonry, which spreads the heat between the pipes; its heat capacity belongs to the building and is left out (0). "contact" is a
+#: resistance around the pipe in K m/W, for the boards fitted to the 55 W/m^2 at 15 K that Uponor names for a ceiling.
+PANEL_SYSTEMS = {
+    "putz": {"pipe": (0.014, 0.002, 0.35), "cover": 0.010, "lambda": 0.8, "rho_c": 1.6e6, "sheet": 0.0, "old": (0.24, 0.8, 0.0)},
+    "putz_daemmung": {"pipe": (0.014, 0.002, 0.35), "cover": 0.010, "lambda": 0.8, "rho_c": 1.6e6, "sheet": 0.0, "old": None},
+    "platte": {"pipe": (0.0099, 0.0011, 0.35), "cover": 0.004, "lambda": 0.3, "rho_c": 1.2e6, "sheet": 0.0, "old": None, "contact": 0.9}}
 #: Least thermal resistance of the insulation below a heated floor, m^2 K/W, DIN EN 1264-4: over a heated room, and
 #: over an unheated one, the ground or outside air (down to 0 degC design temperature; colder up to 2.0).
 FLOOR_INSULATION_MIN = {"room": 0.75, "unheated": 1.25}
@@ -275,7 +304,8 @@ FLOOR_INSULATION_MIN = {"room": 0.75, "unheated": 1.25}
 #: convectors are assumptions. A panel radiator without a type counts as type 22.
 EMITTER_RADIANT_PANEL = {"10": 0.50, "11": 0.35, "21": 0.20, "22": 0.15, "33": 0.10}
 EMITTER_RADIANT = {"plattenheizkoerper": 0.15, "gliederheizkoerper": 0.30, "badheizkoerper": 0.30,
-                   "konvektor": 0.05, "fussbodenheizung": H_RADIANT/H_FLOOR_HEATED}
+                   "konvektor": 0.05, "fussbodenheizung": H_RADIANT/H_FLOOR_HEATED, "wandheizung": H_RADIANT/H_WALL_HEATED,
+                   "deckenheizung": H_RADIANT/H_CEILING_HEATED}
 #: Hydraulic balancing: pressure loss a radiator valve in the least favourable
 #: position should keep, Pa (planning value; valve makers name 5 to 20 kPa), and the
 #: smallest spread worth designing for, K (below it more water adds hardly any heat).
@@ -458,6 +488,8 @@ COMFORT_CATEGORIES = {"A": {"ppd": 6.0, "pmv": 0.2, "dr": 10.0, "pd_asym": 5.0},
 #: Largest radiant temperature asymmetry towards a cold wall (window), K,
 #: categories A/B/C (DIN EN ISO 7730, table A.4).
 ASYMMETRY_COLD_WALL = {"A": 10.0, "B": 10.0, "C": 13.0}
+#: The same towards a warm ceiling, K.
+ASYMMETRY_WARM_CEILING = {"A": 5.0, "B": 5.0, "C": 7.0}
 #: Adaptive model of DIN EN 16798-1, annex B: theta_c = slope theta_rm + offset,
 #: valid for 10 <= theta_rm <= 30 degC; limits (upper, lower) in K by category.
 ADAPTIVE_SLOPE = 0.33
@@ -630,9 +662,9 @@ HEATING_WATER = {"platte": 8.7, "guss": 12.0, "stahl": 15.0, "fussboden": 18.5}
 HEATING_WATER_OPEN = 0.5
 #: Time constant in h with which the output of an emitter follows its water (heat capacity over the slope of the
 #: output). Radiators: water of `HEATING_WATER` and 20 to 60 kg of metal per kW hold 45 to 90 kJ/K, 26 W/K at the
-#: rated point. Floor: 65 mm of screed (130 kJ/(m^2 K)), 9 W/(m^2 K) from the screed to the room through tiles.
+#: rated point. Floor: 65 mm of screed (130 kJ/(m^2 K)), 9 W/(m^2 K) from the screed to the room through tiles. Heated wall and ceiling: 24 mm of plaster (`hvac.floor`).
 EMITTER_LAG = {"plattenheizkoerper": 0.5, "gliederheizkoerper": 1.0, "badheizkoerper": 0.5, "konvektor": 0.2,
-               "fussbodenheizung": 4.0}
+               "fussbodenheizung": 4.0, "wandheizung": 1.6, "deckenheizung": 1.9}
 #: Lowest room temperature a night setback may reach, degC (Umweltbundesamt, FAQ on lowering room
 #: temperatures: the risk of mould rises below 16 to 18 degC).
 SETBACK_ROOM_MIN = 16.0

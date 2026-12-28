@@ -46,7 +46,7 @@ Examples
 import numpy as np
 
 from .constants import (ADAPTIVE_CATEGORIES, ADAPTIVE_OFFSET, ADAPTIVE_SLOPE,
-                        ASYMMETRY_COLD_WALL, CLO, COMFORT_CATEGORIES, MET,
+                        ASYMMETRY_COLD_WALL, ASYMMETRY_WARM_CEILING, CLO, COMFORT_CATEGORIES, MET,
                         PLANE_RADIANT_WEIGHTS)
 
 
@@ -189,6 +189,19 @@ def plane_radiant_temperature(distance, window, theta_window, theta_wall, height
     # The infinite plane in front of a plane element fills its whole hemisphere
     # (view factor 1), so the window takes the share F and the wall 1 - F.
     return F*theta_window + (1.0 - F)*theta_wall
+
+
+def warm_ceiling_excess(length, width, height, category="B", person=0.6):
+    """Largest excess of a heated ceiling over the other surfaces of the room, K, for the radiant asymmetry of DIN EN ISO 7730, table A.4.
+
+    The whole ceiling of `length` x `width` (m) is heated; the person sits below its middle, `person` m above the
+    floor. The ceiling fills the share F of what a plane element there sees upwards, so its excess may be the limit over F.
+
+    >>> round(warm_ceiling_excess(5.0, 4.0, 2.5), 1), round(warm_ceiling_excess(5.0, 4.0, 3.2), 1)
+    (8.0, 10.5)
+    """
+    a, b = 0.5*length, 0.5*width
+    return ASYMMETRY_WARM_CEILING[category]/view_factor_rectangle(-a, a, -b, b, height - person)
 
 
 def radiant_asymmetry_dissatisfied(delta, kind="cold_wall"):

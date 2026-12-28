@@ -212,6 +212,7 @@ homesweethome/
 ├── heating_form.py    Heizkörper und Stränge als Formular: lesen, vorschlagen, schreiben
 └── hvac/
     ├── emitters.py      Heizkörper und Fußbodenheizung (DIN EN 442, DIN EN 1264)
+    ├── floor.py         Boden-, Wand- und Deckenheizung: Leistung, Vorlauf und Trägheit aus Rohrabstand, Estrich, Belag und Dämmung
     ├── system.py        Heizkörper je Raum, Heizkreise, Stränge, hydraulischer Abgleich
     ├── placement.py     Geschoss des Wärmeerzeugers, Fülldruck, Auftrieb, Abgleich für die Wärmepumpe
     ├── heating_curve.py Heizkurve: Vorlauf über Außentemperatur

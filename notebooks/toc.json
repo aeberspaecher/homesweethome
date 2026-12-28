@@ -147,7 +147,9 @@
       "401_hydraulik_pumpen",
       "402_heizkoerper_heizkreise",
       "403_nachtabsenkung",
-      "404_strahlung_konvektion"
+      "404_strahlung_konvektion",
+      "405_fussbodenaufbau",
+      "406_wand_deckenheizung"
      ]
     },
     {
