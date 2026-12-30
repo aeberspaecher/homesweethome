@@ -9,7 +9,7 @@ window.HILFE = (() => {
 "use strict";
 const NB = (n, t) => `<a href="../notebooks/${FILES[n]}.html" target="_blank">Notebook ${n} (${t})</a>`;
 const FILES = {"001": "001_mein_haus_erfassen", "002": "002_faustregeln", "100": "100_schichtaufbau_u_wert", "101": "101_u_wert_messen", "110": "110_tauwasser_glaser", "111": "111_feuchte_ueber_die_jahre", "112": "112_schimmel_ursachen_finden", "113": "113_waesche_trocknen", "114": "114_holzdach_ueber_die_jahre", "120": "120_speichern_und_daempfen", "201": "201_waermebruecken_details", "202": "202_waermebild_lesen", "300": "300_heizlast", "301": "301_unsicherheit_der_heizlast", "302": "302_altbau_mit_dachgeschoss", "311": "311_sommerlicher_waermeschutz", "320": "320_luftdichtheit", "330": "330_energiesignatur", "331": "331_hausmodell_aus_messdaten", "340": "340_thermische_behaglichkeit", "400": "400_heizkreis_heizkurve", "401": "401_hydraulik_pumpen", "402": "402_heizkoerper_heizkreise", "403": "403_nachtabsenkung", "404": "404_strahlung_konvektion", "405": "405_fussbodenaufbau", "406": "406_wand_deckenheizung", "410": "410_waermepumpe_im_bestand", "411": "411_waermepumpe_und_pv", "412": "412_waermepumpe_abgleich", "413": "413_waermepumpe_wenig_aufwand", "415": "415_speicher_und_takten", "420": "420_lueftung_waermerueckgewinnung",
-  "421": "421_lueftung_raum_fuer_raum",
+  "421": "421_lueftung_raum_fuer_raum", "422": "422_lueftungskonzept",
   "430": "430_trinkwarmwasser", "440": "440_heizungen_im_vergleich", "600": "600_sanierungsfahrplan", "610": "610_wirtschaftlichkeit_foerderung", "620": "620_dach_sanieren", "621": "621_keller_und_sockel", "622": "622_fachwerk_kerndaemmung"};
 const L = (id, t) => `<a href="#hilfe=${id}" data-hilfe="${id}">${t}</a>`;
 
@@ -303,7 +303,7 @@ const TOPICS = [
   <li><b>Zeigen:</b> statt der Behaglichkeit auch die gefühlte Temperatur oder die Feuchte.</li></ul>
   <p><b>Bewertung:</b> der Behaglichkeitswert PMV nach DIN EN ISO 7730 für jemanden, der still sitzt und sich zwischen T-Shirt und Pullover passend anzieht. Bis 0,5 ist es behaglich, bis 0,7 noch behaglich. Kalte Wände und Fenster zählen mit: Bei 20 °C Luft und 17 °C Wänden fühlt es sich wie 18,5 °C an. Auch die Heizung strahlt: eine Fußbodenheizung mit gut der Hälfte ihrer Wärme, ein Heizkörper vom Typ 22 mit einem Siebtel. Fürs Schlafen unter der Decke gilt das nicht.</p>
   <p><b>Lüften:</b> Jeder Raum tauscht seine Luft gleichmäßig mit draußen, Tag und Nacht, das ganze Jahr. Stoßlüften, Luft von Raum zu Raum und Abluft in Bad und Küche fehlen. Offene Fenster in Sommernächten gibt es nur, wenn Sie sie eintragen.</p>
-  <p class="h-tip">Hintergrund: ${L("w-wohl", "Wann ein Raum behaglich ist")}. Ob das Lüften gegen Schimmel reicht, sagt ${L("air", "Lüftung")}.</p>`},
+  <p class="h-tip">Hintergrund: ${L("w-wohl", "Wann ein Raum behaglich ist")}. Ob das Lüften gegen Schimmel reicht, sagt ${L("air", "Lüftungskonzept")}.</p>`},
 {id: "mould", g: "feuchte", t: "Schimmel an Ecken", tool: "mould", k: "wärmebrücke laibung balkon frsi 12,6", b: `
   <p>An Ecken, Fensterlaibungen und Decken ist die Wand innen kälter als in der Fläche. Das Werkzeug rechnet dort die Temperatur bei 20 °C drinnen und −5 °C draußen.</p>
   <ul><li><b>Außenwand:</b> welcher Aufbau geprüft wird. Von der Wand müssen die Schichten bekannt sein, nicht nur der U-Wert.</li><li><b>Balkonplatte:</b> ankreuzen, wenn der Beton von innen nach außen durchläuft.</li></ul>
@@ -330,11 +330,15 @@ const TOPICS = [
   <p>Das ${L("werkstatt", "Glaser-Verfahren der Werkstatt")} kennt weder Sonne noch Lücken. Bei solchen Dächern kann es zu einem anderen Urteil kommen, und dann zählt diese Rechnung mehr.</p>
   <p>Die Rechnung dauert am Rechner ein bis zwei Minuten, am Handy länger. Bitte die Seite so lange offen lassen.</p>
   <p class="h-tip">Das ersetzt keinen Nachweis durch eine Fachplanung. Hintergrund: ${L("w-dach", "Dach dämmen")}.</p>`},
-{id: "air", g: "feuchte", t: "Lüftung", tool: "air", k: "fenstertausch lüftungskonzept din 1946-6 feuchte schimmel personen", b: `
-  <p>Neue Fenster machen das Haus dicht. Reicht die Luft durch die Fugen noch gegen Schimmel?</p>
-  <ul><li><b>Personen, Feuchte am Tag:</b> Leer gelassen rechnet das Werkzeug mit 2 kg je Person.</li>
-  <li><b>Luftdichtheit n<sub>50</sub>:</b> steht aus der Gebäudedatei da. Nach einem Fenstertausch einen kleineren Wert probieren.</li></ul>
-  <p><b>Lesen:</b> Liegt im ersten Bild eine farbige Linie über der gestrichelten, ist in diesem Monat Schimmel möglich. Rechts steht, wie viel Luft die Fugen bringen und wie viel nötig ist.</p>
+{id: "air", g: "feuchte", t: "Lüftungskonzept", tool: "air", k: "lüftung fenstertausch din 1946-6 feuchte schimmel personen windstark windschwach feuchteschutz nennlüftung zuluft abluft außenluftdurchlass", b: `
+  <p>Neue Fenster machen das Haus dicht. Reicht die Luft durch die Fugen noch gegen Schimmel? Wenn nicht, zeigt das Werkzeug, wie viel Luft jedes Zimmer braucht.</p>
+  <ul><li><b>Was wird gemacht?</b> Ab einem Drittel neuer Fenster oder abgedichteter Dachfläche ist das Konzept Pflicht, beim Neubau immer.</li>
+  <li><b>Wind am Ort:</b> Windstark ist es an der Küste, im flachen Norden und auf Höhen, wenn der Wind im Jahresmittel stärker als 3,3 m/s weht. Im Zweifel windschwach lassen, das ist die sichere Seite.</li>
+  <li><b>Wärmeschutz:</b> Hoch ist ein Haus, das so gut gedämmt ist wie ab 1995 vorgeschrieben. Ein Altbau, der nur neue Fenster bekommt, zählt als gering.</li>
+  <li><b>Personen, Feuchte am Tag:</b> Leer gelassen rechnet das Werkzeug mit 2 kg je Person.</li>
+  <li><b>Luftdichtheit n<sub>50</sub>:</b> steht aus der Gebäudedatei da, gilt also vor der Arbeit. Gefragt ist der Wert danach. Ohne Messung setzt die Norm im Altbau 2 an, im Neubau 1,5.</li></ul>
+  <p><b>Lesen:</b> Zuerst steht da, ob die Fugen reichen. Der Grundriss zeigt die Luft je Raum: Blau strömt sie ein, rot wird sie abgesaugt. Liegt im ersten Bild eine farbige Linie über der gestrichelten, ist in diesem Monat Schimmel möglich. Rechts steht, wie viel Luft die Fugen bringen und wie viel nötig ist.</p>
+  <p>Das Ergebnis ist eine Vorplanung. Das unterschriebene Konzept macht ein Fachbetrieb oder eine Energieberatung.</p>
   <p class="h-tip">Wie die Luft in jedem einzelnen Zimmer ist, zeigt ${L("luft", "Lüftung je Raum")}. Hintergrund: ${L("w-luft", "Lüften und Luftdichtheit")}.</p>`},
 {id: "luft", g: "feuchte", t: "Lüftung je Raum", tool: "luft", k: "co2 schlafzimmer frische luft stoßlüften kippfenster abluft lüftungsanlage wärmerückgewinnung dezentral zentral tür müde kopfschmerzen", b: `
   <p>Nachts sind die Türen zu. Dann zählt nur die Luft, die ins Schlafzimmer selbst kommt. Hier vergleichen Sie sechs Arten zu lüften, Zimmer für Zimmer.</p>

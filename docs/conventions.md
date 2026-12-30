@@ -31,7 +31,7 @@ normativen Konstanten stehen mit Quelle in `homesweethome.constants`.
 | Heizlast | DIN EN 12831-1 | `homesweethome.heatload` |
 | Heizkörperkennlinie, Heizkurve | DIN EN 442 | `homesweethome.hvac` |
 | Wärmepumpe: Prüfpunkte, Teillast und Takten | DIN EN 14511, DIN EN 14825 | `homesweethome.hvac` |
-| Lüftung: Luftmengen | DIN 1946-6 | `homesweethome.ventilation` |
+| Lüftung: Luftmengen, Lüftungskonzept | DIN 1946-6 (nach Sekundärquellen) | `homesweethome.ventilation`, `homesweethome.ventilation_concept` |
 | Behaglichkeit | DIN EN ISO 7730 | `homesweethome.comfort` |
 | Wärmebrücken | DIN EN ISO 10211 | `homesweethome.fem2d` |
 | Hygrothermische Simulation | DIN EN 15026 | `homesweethome.hygrothermal` |

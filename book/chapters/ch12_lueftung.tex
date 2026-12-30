@@ -39,8 +39,17 @@ DIN~1946-6 \parencite{DIN_1946_6} verlangt für jede Wohnung ein
 getauscht oder im Einfamilienhaus mehr als ein Drittel der Dachfläche abgedichtet
 wird. Es prüft, ob die Infiltration durch die Hülle für den \emph{Feuchteschutz}
 reicht, die kleinste Stufe, die auch bei Abwesenheit der Bewohner Schimmel\index{schimmel@Schimmel}
-verhindert. Nach einer guten Sanierung mit $n_{50} \le \SI{3}{\per\hour}$ reicht sie
-meist nicht, und es braucht eine lüftungstechnische Maßnahme.
+verhindert. Die Norm vergleicht dafür
+\begin{equation}
+  \dot V_\mathrm{inf} = e_z V n_{50}
+  \quad\text{mit}\quad
+  \dot V_\mathrm{FL} = f_\mathrm{WS}\,\bigl(\num{-0.002}\,A^2 + \num{1.15}\,A + 11\bigr) ,
+  \label{eq:lueftungskonzept}
+\end{equation}
+$A$ in \si{\square\metre}, $\dot V_\mathrm{FL}$ in \si{\cubic\metre\per\hour}. Der Beiwert $e_z$ ist bei mehreren Geschossen \num{0.06} in windschwacher und \num{0.09} in windstarker
+Lage, bei einem Geschoss \num{0.04} und \num{0.08}. $f_\mathrm{WS}$ liegt zwischen \num{0.2} für gut gedämmte Häuser mit viel Platz je Person und \num{0.4} für schlecht gedämmte, eng bewohnte. Im Beispielhaus mit vier Bewohnern
+und wenig Wind reichen die Fugen, solange $n_{50}$ über \SI{2.6}{\per\hour} liegt. Nach einem Fenstertausch ist das Haus meist dichter, und es braucht eine
+lüftungstechnische Maßnahme, die ohne Zutun der Bewohner läuft (\notebook{422}).
 
 \begin{figure}[t]
   \centering
@@ -247,7 +256,7 @@ der Luftwechsel ändern. Eine Wärmerückgewinnung wirkt dort wie ein
 Luftwechsel, der auf das $(1 - \eta_\mathrm{WRG})$-Fache verkleinert ist.
 \Notebook{320} wertet Blower-Door-Messungen aus, rechnet Kamineffekt und Wind, die Infiltration über das Jahr und das Tauwasser aus einer Fuge. \Notebook{420} rechnet die Luftmengen nach DIN~1946-6, Feuchte und CO$_2$, die Frage,
 ob die Infiltration für den Feuchteschutz reicht, den Strombedarf von Abluft- und
-WRG-Anlagen mit einer Wärmepumpe, die trockene Winterluft und den Badlüfter. \Notebook{421} rechnet \eqref{eq:zonen} für jeden Raum und vergleicht sechs Arten zu lüften, auch in Kosten.
+WRG-Anlagen mit einer Wärmepumpe, die trockene Winterluft und den Badlüfter. \Notebook{422} führt das Lüftungskonzept vor, mit den Luftmengen für jedes Zimmer. \Notebook{421} rechnet \eqref{eq:zonen} für jeden Raum und vergleicht sechs Arten zu lüften, auch in Kosten.
 \end{computebox}
 
 \begin{problems}

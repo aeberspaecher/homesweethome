@@ -184,7 +184,7 @@
   notebook: 420
 - term: Lüftung zum Feuchteschutz
   text: 'Kleinste Lüftungsstufe der DIN 1946-6, die ohne Zutun der Bewohner laufen muss, damit kein Schimmel entsteht.'
-  notebook: 420
+  notebook: 422
 - term: Legionellenschutz
   text: 'Trinkwarmwasser muss am Speicheraustritt mindestens 60 °C und im Rücklauf der Zirkulation mindestens 55 °C haben (DVGW W 551), bei großen Anlagen.'
   notebook: 430
