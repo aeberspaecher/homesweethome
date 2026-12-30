@@ -31,6 +31,12 @@ panel therefore fails with far less water than the 1 kg/m^2 allowed otherwise.
 In hot, humid weather the vapour moves inwards and can condense on the outer
 side of a vapour barrier (**reverse diffusion**, `reverse_diffusion`).
 
+DIN 4108-3:2018-10, 5.2.1, does not allow the method for unheated, cooled or very
+damp rooms, components in the ground or towards cellars, green and gravel roofs,
+interior insulation above 1.0 m^2 K/W on single-leaf walls of capillary active
+masonry, and unventilated timber roofs with sheet metal or a waterproofing on
+the boarding. Those need a transient simulation.
+
 Limits of the method: it ignores capillary transport, sorption, the heat and
 moisture stored in the layers, rain, solar radiation and convection through
 leaks. It is a screening test for components it is meant for (DIN 4108-3
@@ -57,9 +63,9 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from .constants import (DAY, DELTA_AIR, DRYING_RESERVE_MIN, GLASER_MAX_CONDENSATE, GLASER_NORMS, GLASER_MAX_CONDENSATE_NONCAPILLARY,
-                        INTERIOR_INSULATION_NO_PROOF, LINING_MAX_R_SHARE, MOULD_PHI_CRIT,
-                        R_SE_MOISTURE, R_SI_MOISTURE, REVERSE_DIFFUSION_CLIMATE, SD_RETARDING, SD_SUMMER, SOLID_WOOD,
-                        WOOD_MOISTURE_RISE_MAX)
+                        INTERIOR_INSULATION_NO_PROOF, LINING_MAX_R_SHARE, MOULD_PHI_CRIT, NONCAPILLARY,
+                        R_SE_MOISTURE, R_SI_MOISTURE, REVERSE_DIFFUSION_CLIMATE, SD_AIR, SD_MIN_OUTER, SD_RETARDING, SD_SUMMER,
+                        SOLID_WOOD, WOOD_MOISTURE_RISE_MAX)
 from .moisture import saturation_pressure, vapour_pressure
 
 
@@ -82,6 +88,9 @@ class CondensationZone:
         Water that can evaporate in the evaporation period, kg/m^2.
     layers : list of int
         Indices of the layers the zone touches.
+    drying_seconds : float
+        Time in the evaporation climate until the condensate is gone (may
+        exceed the period; inf if it never dries).
     """
 
     sd_in: float
@@ -92,11 +101,12 @@ class CondensationZone:
     mass: float
     evaporation: float = 0.0
     layers: list = field(default_factory=list)
+    drying_seconds: float = np.inf
 
     @property
     def dries_out(self):
         """True if the evaporation period removes all condensate."""
-        return self.evaporation >= self.mass
+        return self.evaporation >= self.mass*(1.0 - 1e-9)
 
 
 @dataclass
@@ -156,6 +166,7 @@ class GlaserResult:
     delta_air: float = DELTA_AIR
     wood: list = field(default_factory=list)
     mu: tuple = ()
+    noncapillary: bool = False
 
     @property
     def phi(self):
@@ -190,35 +201,38 @@ class GlaserResult:
 
     @property
     def evaporation(self):
-        """Total water that can evaporate in the evaporation period, kg/m^2."""
+        """Total water that can evaporate in the evaporation period, kg/m^2 (`_evaporate`)."""
         return sum(z.evaporation for z in self.zones)
 
     @property
     def drying_days(self):
         """Days of the evaporation climate until all condensate is gone.
 
-        The zones dry at the same time, so the slowest one counts. May exceed
-        the evaporation period (the component stays wet); 0 without
-        condensate, inf if nothing can evaporate.
+        The slowest zone counts. May exceed the evaporation period (the
+        component stays wet); 0 without condensate, inf if nothing can
+        evaporate.
         """
-        days = self.evaporation_climate["days"]
-        return max((days*z.mass/z.evaporation if z.evaporation > 0 else np.inf for z in self.zones), default=0.0)
+        return max((z.drying_seconds/DAY for z in self.zones), default=0.0)
 
     @property
     def sd_total(self):
         """Total s_d of the assembly in m."""
         return float(self.sd_layers.sum())
 
-    def check(self, max_condensate=None, noncapillary=False):
+    def check(self, max_condensate=None, noncapillary=None):
         """Verdict of DIN 4108-3 (condensate mass, wood moisture, drying), as a dict.
 
         Parameters
         ----------
         max_condensate : float, optional
-            Admissible condensate in kg/m^2; 1.0 by default, 0.5 if the zone
+            Admissible condensate in kg/m^2; by default 1.0, or 0.5 if a zone
             borders a layer that does not take up water capillarily
-            (``noncapillary=True``).
+            (DIN 4108-3:2018-10, 5.2.2).
+        noncapillary : bool, optional
+            Whether there is such a layer. Default: from the materials
+            (`takes_up_water`).
         """
+        noncapillary = self.noncapillary if noncapillary is None else noncapillary
         if max_condensate is None:
             max_condensate = (GLASER_MAX_CONDENSATE_NONCAPILLARY if noncapillary
                               else GLASER_MAX_CONDENSATE)
@@ -270,11 +284,18 @@ def _lower_hull(xs, ys):
     return hull
 
 
-def _sample(assembly, theta_i, theta_e, rsi, rse, n_sub, mu):
+def _sample(assembly, theta_i, theta_e, rsi, rse, n_sub, mu, sd_min_outer=0.0):
     """Sample points through the assembly: x, s_d, theta, layer index."""
     layers = assembly.layers
     R = assembly.layer_resistances()
     sd_layers = np.array([layer.sd(mu=m) for layer, m in zip(layers, mu, strict=True)])
+    for k, layer in enumerate(layers):
+        if layer.is_air:
+            sd_layers[k] = SD_AIR
+    insulation = [k for k, layer in enumerate(layers) if layer.parts[0][0].category == "Dämmstoffe"]
+    for k in range(min(max(insulation, default=len(layers)) + 1, len(layers) - 1), len(layers)):
+        if layers[k].parts[0][0].category != "Luft":
+            sd_layers[k] = max(sd_layers[k], sd_min_outer)
     R_T = rsi + R.sum() + rse
     q = (theta_i - theta_e)/R_T
     xs, sds, thetas, idx = [0.0], [0.0], [theta_i - q*rsi], [0]
@@ -294,6 +315,53 @@ def _sample(assembly, theta_i, theta_e, rsi, rse, n_sub, mu):
 def is_wood(material):
     """True for solid wood and wood-based panels (not for wood fibre insulation)."""
     return material.category == "Holz und Holzwerkstoffe"
+
+
+def takes_up_water(material):
+    """True if a material takes up liquid water capillarily, W_w >= 0.1 kg/(m^2 h^0.5).
+
+    DIN 4108-3:2018-10, 5.2.2, names metals, foils and most insulation of plastic
+    foam or mineral wool as materials that do not. Told from the category and
+    the key (`homesweethome.constants.NONCAPILLARY`).
+    """
+    return not (material.category in NONCAPILLARY["categories"] or material.key.startswith(NONCAPILLARY["keys"]))
+
+
+def _touched(assembly, zone, eps=1e-9):
+    """Layers in or next to a condensation zone."""
+    b = assembly.boundaries()
+    return [layer for k, layer in enumerate(assembly.layers) if zone.x_out >= b[k] - eps and zone.x_in <= b[k + 1] + eps]
+
+
+def _evaporate(zones, sd_total, p_zone, evaporation, delta_air):
+    """Fill in evaporation and drying time of the zones (DIN 4108-3:2018-10, A.2.6).
+
+    All zones are at the same saturation pressure, so no vapour flows between
+    them: the innermost dries to the room, the outermost to the outside. Once a
+    zone is dry, its neighbour takes over its side. The last zone dries to both
+    sides, and what it could give off until the end of the period counts too.
+    """
+    end, t, wet = evaporation["days"]*DAY, 0.0, list(zones)
+    left = {id(z): z.mass for z in zones}
+    while wet:
+        g = {id(z): 0.0 for z in wet}
+        if wet[0].sd_in > 0:
+            g[id(wet[0])] += max(delta_air*(p_zone - evaporation["p_i"])/wet[0].sd_in, 0.0)
+        if sd_total > wet[-1].sd_out:
+            g[id(wet[-1])] += max(delta_air*(p_zone - evaporation["p_e"])/(sd_total - wet[-1].sd_out), 0.0)
+        times = [left[id(z)]/g[id(z)] if g[id(z)] > 0 else np.inf for z in wet]
+        dt = min(times)
+        inside = max(min(t + dt, end) - t, 0.0)
+        for z in wet:
+            z.evaporation += float(g[id(z)]*(max(end - t, 0.0) if len(wet) == 1 else inside))
+            left[id(z)] -= g[id(z)]*dt if np.isfinite(dt) else 0.0
+        if not np.isfinite(dt):
+            break
+        t += dt
+        for z, time in zip(list(wet), times, strict=True):
+            if time <= dt*(1.0 + 1e-12):
+                z.drying_seconds = float(t)
+                wet.remove(z)
 
 
 def wood_moisture(assembly, zones):
@@ -417,7 +485,8 @@ def _unfavourable(assembly, inwards, solve):
 
 
 def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="unfavourable",
-           rsi=R_SI_MOISTURE, rse=R_SE_MOISTURE, n_sub=40, delta_air=DELTA_AIR, norm="2018"):
+           rsi=R_SI_MOISTURE, rse=R_SE_MOISTURE, n_sub=40, delta_air=DELTA_AIR, norm="2018",
+           sd_min_outer=SD_MIN_OUTER):
     """Glaser method for a homogeneous assembly.
 
     Parameters
@@ -432,7 +501,9 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="unfavourab
         Evaporation period with keys p_i, p_e, p_sat_zone (number or dict
         by kind), days. Entries override those of `norm`.
     kind : {"wall", "roof"}
-        Selects the saturation pressure in the zone during evaporation.
+        Selects the saturation pressure in the zone during evaporation. Take
+        "wall" also for roofs that are mostly shaded or very light (solar
+        absorptance below 0.6; DIN 4108-3:2018-10, 5.2.1).
     mu : {"unfavourable", "mean", "min", "max"} or sequence of str
         Which value of the mu range to use. "unfavourable" as DIN 4108-3 asks: the
         low value on the warm side of the condensation, the high one on its cold
@@ -446,6 +517,10 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="unfavourab
     norm : {"2018", "2001"}
         Edition of DIN 4108-3 for the default climates (see
         `homesweethome.constants.GLASER_NORMS`).
+    sd_min_outer : float
+        Least s_d in m of the outermost layer and of layers outside the
+        insulation; smaller values cannot be measured well enough
+        (DIN 4108-3:2018-10, A.2.3).
 
     Returns
     -------
@@ -462,7 +537,7 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="unfavourab
             c = {**base_cond, **(climate or {})}
             inwards = vapour_pressure(c["theta_e"], c["phi_e"]) > vapour_pressure(c["theta_i"], c["phi_i"])
             return _unfavourable(assembly, inwards, lambda choice: glaser(
-                assembly, climate, evaporation, kind, choice, rsi, rse, n_sub, delta_air, norm))
+                assembly, climate, evaporation, kind, choice, rsi, rse, n_sub, delta_air, norm, sd_min_outer))
         mu = (mu,)*n
     if len(mu) != n:
         raise ValueError("mu needs one name for each layer")
@@ -472,7 +547,7 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="unfavourab
     p_e = vapour_pressure(climate["theta_e"], climate["phi_e"])
 
     x, sd, theta, idx, sd_layers = _sample(assembly, climate["theta_i"], climate["theta_e"],
-                                           rsi, rse, n_sub, mu)
+                                           rsi, rse, n_sub, mu, sd_min_outer)
     p_sat = saturation_pressure(theta)
     # Points on the s_d axis with the end pressures; layers with s_d = 0
     # collapse onto one abscissa, where the lowest saturation pressure counts.
@@ -513,22 +588,18 @@ def glaser(assembly, climate=None, evaporation=None, kind="wall", mu="unfavourab
         if rate <= 0:
             continue
         sd_i, sd_o = sd[a], sd[b]
-        total = sd[-1]
-        evap = 0.0
-        if sd_i > 0:
-            evap += delta_air*(p_zone - evaporation["p_i"])/sd_i
-        if total - sd_o > 0:
-            evap += delta_air*(p_zone - evaporation["p_e"])/(total - sd_o)
-        evap *= evaporation["days"]*DAY
         zones.append(CondensationZone(
             sd_in=float(sd_i), sd_out=float(sd_o), x_in=float(x[a]), x_out=float(x[b]),
-            rate=float(rate), mass=float(rate*seconds), evaporation=float(max(evap, 0.0)),
+            rate=float(rate), mass=float(rate*seconds),
             layers=sorted(set(int(i) for i in idx[a:b + 1])),
         ))
+    _evaporate(zones, float(sd[-1]), p_zone, evaporation, delta_air)
+    noncapillary = any(not takes_up_water(layer.parts[0][0]) for z in zones for layer in _touched(assembly, z))
     return GlaserResult(x=x, sd=sd, theta=theta, p_sat=p_sat, p=p, zones=zones,
                         p_i=float(p_i), p_e=float(p_e), sd_layers=sd_layers,
                         x_bounds=assembly.boundaries(), kind=kind, norm=norm,
                         p_zone=float(p_zone), delta_air=delta_air, wood=wood_moisture(assembly, zones), mu=tuple(mu),
+                        noncapillary=noncapillary,
                         evaporation_climate={k: evaporation[k] for k in ("p_i", "p_e", "days")})
 
 
@@ -681,7 +752,7 @@ def drying_reserve(assembly, kind="roof", plane=None, minimum=None, **kwargs):
 def interior_insulation_no_proof(delta_R, sd_inner):
     """Check interior insulation against the no-proof stages of DIN 4108-3.
 
-    DIN 4108-3:2018-10 (5.3.3) waives the moisture proof for interior
+    DIN 4108-3:2018-10 (5.3.2.2) waives the moisture proof for interior
     insulation on masonry or concrete walls with added thermal resistance
     ``Delta R <= 0.5 m^2K/W``, and for ``Delta R <= 1.0 m^2K/W`` if the layers
     on the room side of the insulation have ``s_d,i >= 0.5 m``. Both stages

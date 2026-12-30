@@ -88,7 +88,7 @@ stattdessen ein fester s<sub>d</sub>-Wert, egal wie dick sie sind.
 | `anhydritestrich` | Calciumsulfatestrich | 1,2 | 2100 | 15 bis 35 |
 | `beton` | Normalbeton (unbewehrt) | 2 | 2300 | 60 bis 100 |
 | `stahlbeton` | Stahlbeton (2 % Bewehrung) | 2,5 | 2400 | 80 bis 130 |
-| `leichtbeton` | Leichtbeton (ρ 1000) | 0,49 | 1000 | 5 bis 15 |
+| `leichtbeton` | Leichtbeton (ρ 1000) | 0,49 | 1000 | 70 bis 150 |
 | `gussasphalt` | Gussasphaltestrich | 0,9 | 2300 | dampfdicht |
 
 ## Holz und Holzwerkstoffe
@@ -120,7 +120,7 @@ stattdessen ein fester s<sub>d</sub>-Wert, egal wie dick sie sind.
 | `ks_2000` | Kalksandstein (ρ 2000) | 1,1 | 2000 | 15 bis 25 |
 | `porenbeton_350` | Porenbeton (ρ 350) | 0,09 | 350 | 5 bis 10 |
 | `porenbeton_400` | Porenbeton (ρ 400) | 0,1 | 400 | 5 bis 10 |
-| `porenbeton_500` | Porenbeton (ρ 500) | 0,14 | 500 | 5 bis 10 |
+| `porenbeton_500` | Porenbeton (ρ 500) | 0,16 | 500 | 5 bis 10 |
 | `porenbeton_alt_600` | Porenbeton-Blockstein alt (Gasbeton ρ 600) | 0,24 | 600 | 5 bis 10 |
 | `bims_800` | Bimsstein (ρ 800) | 0,3 | 800 | 5 bis 10 |
 | `naturstein` | Naturstein (Sandstein) | 2,3 | 2600 | 30 bis 40 |
@@ -132,7 +132,7 @@ stattdessen ein fester s<sub>d</sub>-Wert, egal wie dick sie sind.
 | `huettenstein` | Hüttenstein (Hochofenschlacke) | 0,68 | 1600 | 5 bis 10 |
 | `klinker_2000` | Vormauerziegel / Klinker (ρ 2000) | 0,96 | 2000 | 50 bis 100 |
 | `plz_007` | Planziegel perlitgefüllt (λ 0.07) | 0,07 | 650 | 5 bis 10 |
-| `hbl_lb_800` | Leichtbeton-Hohlblock (ρ 800) | 0,4 | 800 | 5 bis 10 |
+| `hbl_lb_800` | Leichtbeton-Hohlblock (ρ 800) | 0,41 | 800 | 5 bis 10 |
 | `hbl_lb_1200` | Leichtbeton-Hohlblock (ρ 1200; Bestand 1950-1970) | 0,6 | 1200 | 5 bis 10 |
 
 ## Metalle und Glas
@@ -165,8 +165,8 @@ stattdessen ein fester s<sub>d</sub>-Wert, egal wie dick sie sind.
 | Schlüssel | Material | λ | ρ | μ |
 |---|---|---|---|---|
 | `kalkzementputz` | Kalkzementputz | 1 | 1800 | 15 bis 35 |
-| `kalkputz` | Kalkputz | 0,87 | 1600 | 10 |
-| `gipsputz` | Gipsputz | 0,51 | 1200 | 10 |
+| `kalkputz` | Kalkputz | 1 | 1800 | 15 bis 35 |
+| `gipsputz` | Gipsputz | 0,43 | 1200 | 4 bis 10 |
 | `gipskalkputz` | Gipskalkputz | 0,7 | 1400 | 10 |
 | `lehmputz` | Lehmputz | 0,8 | 1700 | 5 bis 10 |
 | `dämmputz` | Wärmedämmputz | 0,07 | 250 | 5 bis 20 |

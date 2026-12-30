@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from homesweethome.building import construction, example, from_dict
+from homesweethome.constants import N_MIN
 from homesweethome.heatload import heat_load, u_ground_slab, unheated_temperatures
 
 
@@ -159,3 +160,8 @@ def test_unheated_room_settles_between_its_neighbours():
     d["rooms"][1]["theta"] = 5.0
     assert unheated_temperatures(from_dict(d)) == {}
     assert heat_load(from_dict(d)).rooms[0].phi_T == pytest.approx(20*15.0)
+
+
+def test_kitchen_and_bathroom_have_the_air_change_of_the_other_rooms():
+    # DIN/TS 12831-1:2020; the 2003 edition had 1.5
+    assert {N_MIN[u] for u in ("wohnen", "kueche", "bad", "wc")} == {0.5}

@@ -75,7 +75,7 @@ rooms:
     area: 12.0
     height: 2.5
     emitters:
-      - {type: 11, height: 0.6, length: 2.0}   # seit der Einbauküche
+      - {type: 11, height: 0.6, length: 1.6}   # seit der Einbauküche
     elements:
       - {assembly: aussenwand, area: 10.04, to: outside, orientation: E}
       - {assembly: fenster, area: 1.56, to: outside, orientation: E, name: fenster}
@@ -89,7 +89,7 @@ rooms:
     area: 3.0
     height: 2.5
     emitters:
-      - {kind: gliederheizkoerper, height: 0.6, depth: 0.11, sections: 10}
+      - {kind: gliederheizkoerper, height: 0.6, depth: 0.11, sections: 8}
     elements:
       - {assembly: aussenwand, area: 3.87, to: outside, orientation: N}
       - {assembly: fenster, area: 0.48, to: outside, orientation: N, name: fenster_klein}
@@ -147,8 +147,8 @@ rooms:
     area: 9.0
     height: 2.5
     emitters:
-      - {name: Bad Fenster, kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 16}
-      - {name: Bad Handtuch, kind: badheizkoerper, phi_n: 1050}   # Typenschild 75/65/20, vorher wie am Fenster
+      - {name: Bad Fenster, kind: gliederheizkoerper, height: 0.6, depth: 0.22, sections: 14}
+      - {name: Bad Handtuch, kind: badheizkoerper, phi_n: 910}   # Typenschild 75/65/20, vorher wie am Fenster
     elements:
       - {assembly: aussenwand, area: 10.04, to: outside, orientation: E}
       - {assembly: fenster, area: 1.56, to: outside, orientation: E, name: fenster}

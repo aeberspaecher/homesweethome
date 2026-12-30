@@ -121,7 +121,7 @@ return [
   ${more([300, "Heizlast nach DIN EN 12831-1"], ["002", "Faustregeln nachgerechnet"])}`},
 {id: "w-bruecken", g: "wissen", t: "Wärmebrücken", k: "psi laibung balkon rollladenkasten sockel ecke anschluss deckenauflager 0,10 0,05 zuschlag frsi", b: `
   <p>An manchen Stellen geht mehr Wärme verloren als in der Fläche: an Ecken, Fensterrändern, Deckenauflagern, Rollladenkästen und durchlaufenden Balkonplatten. Dort ist auch die Oberfläche innen am kältesten.</p>
-  <ul><li><b>Für den Verlust</b> gibt es ψ (Psi), den zusätzlichen Verlust je Meter Länge. Wer nicht jeden Anschluss rechnet, schlägt pauschal auf alle U-Werte 0,10 W/(m²K) auf, bei geplanten Anschlüssen 0,05, bei sehr guten 0,03.</li>
+  <ul><li><b>Für den Verlust</b> gibt es ψ (Psi), den zusätzlichen Verlust je Meter Länge. Wer nicht jeden Anschluss rechnet, schlägt pauschal auf alle U-Werte 0,10 W/(m²K) auf, bei geplanten Anschlüssen 0,05, bei sehr guten 0,03. Stoßen massive Decken durch eine Innendämmung, sind es 0,15.</li>
   <li><b>Für den Schimmel</b> gibt es f<sub>Rsi</sub>. 1 heißt so warm wie der Raum, 0 so kalt wie draußen. Gefordert sind 0,70. Bei 20 °C drinnen und −5 °C draußen sind das 12,6 °C an der Oberfläche.</li></ul>
   <h4>Nach dem Dämmen zählt jede Lücke</h4>
   <ul><li><b>Fenster</b> gehören in die Ebene der Dämmung oder an die Außenkante der Mauer. Die Dämmung überdeckt den Rahmen.</li>

@@ -6,7 +6,7 @@ from homesweethome.building import example
 
 def test_siedlungshaus_outside_wall_by_hand():
     # R_si + plaster + 38 cm solid brick + render + R_se, lambda from materials.csv
-    R = 0.13 + 0.015/0.87 + 0.38/0.81 + 0.02/1.0 + 0.04
+    R = 0.13 + 0.015/1.0 + 0.38/0.81 + 0.02/1.0 + 0.04
     b = example("siedlungshaus_1928")
     assert b.constructions["aussenwand"].U == pytest.approx(1/R, rel=1e-6)
 

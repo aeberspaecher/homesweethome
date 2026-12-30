@@ -134,11 +134,18 @@ DRYING_RESERVE_MIN = {"roof": 0.250, "wall": 0.100}
 #: condensation at the interface to a layer that does not take up water
 #: capillarily.
 GLASER_MAX_CONDENSATE = 1.0
+#: Materials that do not take up water capillarily (W_w < 0.1 kg/(m^2 h^0.5)): DIN 4108-3:2018-10, 5.2.2, names metals,
+#: foils and most insulation of plastic foam or mineral wool. By category and by the start of the key.
+NONCAPILLARY = {
+    "categories": ("Bahnen und Folien", "Metalle und Glas"),
+    "keys": ("mineralwolle", "steinwolle", "mw_", "schlackenwolle", "eps_", "xps_", "pir_", "pur_", "pf_", "uf_schaum",
+             "schaumglas", "vip_", "aerogel_matte"),
+}
 #: Material keys that count as solid wood for the moisture limits; all other wood based materials count as panels.
 #: Cross-laminated timber is glued from boards of solid wood.
 SOLID_WOOD = ("nadelholz", "laubholz", "brettsperrholz")
 #: Largest admissible rise of the moisture content of wood by the condensate,
-#: as a mass fraction (DIN 4108-3:2018-10, 5.2.4): 5 % for solid wood, 3 % for
+#: as a mass fraction (DIN 4108-3:2018-10, 5.2.2 d): 5 % for solid wood, 3 % for
 #: wood-based panels (wood wool and multilayer boards are exempt).
 WOOD_MOISTURE_RISE_MAX = {"solid": 0.05, "panel": 0.03}
 #: Hot, humid outer side for reverse diffusion (not a norm climate): outer layers
@@ -185,17 +192,24 @@ LINING_MAX_R_SHARE = 0.20
 #: From this s_d (m) on a membrane counts as vapour retarding (DIN 4108-3:
 #: up to 0.5 m a layer is "diffusionsoffen").
 SD_RETARDING = 0.5
+#: Least s_d (m) in the Glaser method for the outermost layer and layers outside the insulation (DIN 4108-3:2018-10, A.2.3).
+SD_MIN_OUTER = 0.1
+#: s_d (m) of a still air layer in the Glaser method, whatever its thickness (DIN 4108-3:2018-10, A.2.3).
+SD_AIR = 0.01
 GLASER_MAX_CONDENSATE_NONCAPILLARY = 0.5
 
 # --- Heating load (DIN EN 12831-1, simplified method) ----------------------
 #: Volumetric heat capacity of air used by the standard, rho*c_p = 0.34
 #: Wh/(m^3 K), in J/(m^3 K).
 RHO_CP_AIR = 0.34*3600.0
-#: Minimum air change rates in 1/h by room use (DIN EN 12831:2003, table
-#: D.5a / national annex): living and bedrooms 0.5, kitchens and bathrooms
-#: with window 1.5 (as defaults; DIN/TS 12831-1 gives volume flows by use).
-N_MIN = {"wohnen": 0.5, "schlafen": 0.5, "kind": 0.5, "arbeiten": 0.5, "kueche": 1.5,
-         "bad": 1.5, "wc": 1.5, "flur": 0.5, "treppenhaus": 0.5, "abstell": 0.5, "keller": 0.5}
+#: Minimum air change rates in 1/h by room use: 0.5 for living rooms, kitchens
+#: and bathrooms with a window (DIN/TS 12831-1:2020, as quoted by K. Jagnow and
+#: D. Wolff, Heizlastberechnung, 2019, delta-q.de). The older DIN EN 12831:2003
+#: had 1.5 for kitchens and bathrooms. For side rooms nobody stays in, the source
+#: gives 0; the default here stays at 0.5, on the safe side. Override per room
+#: with n_min.
+N_MIN = {"wohnen": 0.5, "schlafen": 0.5, "kind": 0.5, "arbeiten": 0.5, "kueche": 0.5,
+         "bad": 0.5, "wc": 0.5, "flur": 0.5, "treppenhaus": 0.5, "abstell": 0.5, "keller": 0.5}
 #: Design room temperatures in degC by use (DIN/TS 12831-1:2020, table 32, as
 #: quoted in the literature, e.g. Markert, Praxis Heizlastberechnung): living
 #: rooms, kitchens, WCs and halls inside the dwelling 20, bathrooms 24, heated
@@ -642,7 +656,7 @@ CO2_GUIDE = {"unbedenklich": 1000.0, "inakzeptabel": 2000.0}
 CO2_PER_PERSON = 18.0
 CO2_OUTDOOR = 420.0
 
-# --- Interior insulation without proof (DIN 4108-3:2018-10, 5.3.3) -----------
+# --- Interior insulation without proof (DIN 4108-3:2018-10, 5.3.2.2) ---------
 #: Interior insulation on masonry or concrete walls needs no moisture
 #: calculation if the wall is protected against driving rain and no room air
 #: can flow behind the insulation, and if the added thermal resistance

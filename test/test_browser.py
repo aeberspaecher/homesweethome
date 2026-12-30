@@ -13,11 +13,11 @@ DATA = Path(__file__).resolve().parent.parent/"homesweethome"/"data"/"buildings"
 def test_assembly_report_brick_wall_by_hand():
     spec = {"layers": [["kalkputz", 0.015], ["vollziegel", 0.38], ["kalkzementputz", 0.02]]}
     r = json.loads(assembly_report(json.dumps(spec)))
-    R_T = 0.13 + 0.015/0.87 + 0.38/0.81 + 0.02/1.0 + 0.04
+    R_T = 0.13 + 0.015/1.0 + 0.38/0.81 + 0.02/1.0 + 0.04
     assert r["U"] == pytest.approx(1/R_T)
     assert r["thickness"] == pytest.approx(0.415)
-    # s_d = sum mu d with the mean mu: 10*0.015 + 7.5*0.38 + 25*0.02
-    assert r["sd"] == pytest.approx(0.15 + 2.85 + 0.5)
+    # s_d = sum mu d with the mean mu: 25*0.015 + 7.5*0.38 + 25*0.02
+    assert r["sd"] == pytest.approx(0.375 + 2.85 + 0.5)
     # profile from 20 to -5 degC with the inner surface at 20 - 25*0.13/R_T
     assert r["profile"]["theta"][0] == pytest.approx(20 - 25*0.13/R_T)
     m = r["moisture"]

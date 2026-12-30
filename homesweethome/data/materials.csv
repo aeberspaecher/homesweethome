@@ -7,8 +7,8 @@
 # the values of the product's declaration or approval (abZ/ETA).
 key,name,category,lambda,rho,c,mu_min,mu_max,sd,source
 kalkzementputz,Kalkzementputz,Putz und Mörtel,1.0,1800,1000,15,35,,DIN 4108-4:2020-11 (typ.)
-kalkputz,Kalkputz,Putz und Mörtel,0.87,1600,1000,10,10,,DIN 4108-4:2020-11 (typ.)
-gipsputz,Gipsputz,Putz und Mörtel,0.51,1200,1000,10,10,,DIN 4108-4:2020-11 (typ.)
+kalkputz,Kalkputz,Putz und Mörtel,1.0,1800,1000,15,35,,"DIN 4108-4:2020-11, Tab. 1, Zeile 1.1.1"
+gipsputz,Gipsputz,Putz und Mörtel,0.43,1200,1000,4,10,,"DIN 4108-4:2020-11, Tab. 1, Zeile 1.1.2"
 gipskalkputz,Gipskalkputz,Putz und Mörtel,0.70,1400,1000,10,10,,DIN 4108-4 (lambda und rho: Zusammenstellung schweizer-fn.de; mu wie Gipsputz)
 lehmputz,Lehmputz,Putz und Mörtel,0.80,1700,1000,5,10,,DIN 4108-4:2020-11 (typ.)
 dämmputz,Wärmedämmputz,Putz und Mörtel,0.070,250,1000,5,20,,Herstellerangaben marktüblicher Produkte (typ.)
@@ -19,7 +19,7 @@ zementestrich,Zementestrich,Estrich und Beton,1.4,2000,1000,15,35,,DIN 4108-4:20
 anhydritestrich,Calciumsulfatestrich,Estrich und Beton,1.2,2100,1000,15,35,,DIN 4108-4:2020-11 (typ.)
 beton,Normalbeton (unbewehrt),Estrich und Beton,2.0,2300,1000,60,100,,DIN EN ISO 10456:2010-05 (typ.)
 stahlbeton,Stahlbeton (2 % Bewehrung),Estrich und Beton,2.5,2400,1000,80,130,,DIN EN ISO 10456:2010-05 (typ.)
-leichtbeton,Leichtbeton (rho 1000),Estrich und Beton,0.49,1000,1000,5,15,,DIN 4108-4:2020-11 (typ.)
+leichtbeton,Leichtbeton (rho 1000),Estrich und Beton,0.49,1000,1000,70,150,,"DIN 4108-4:2020-11, Tab. 1, Zeile 2.2 (geschlossenes Gefüge)"
 vollziegel,Vollziegel (rho 1800),Mauerwerk,0.81,1800,1000,5,10,,DIN 4108-4:2020-11 (typ.)
 vollziegel_1600,Vollziegel (rho 1600),Mauerwerk,0.68,1600,1000,5,10,,DIN 4108-4 (lambda und rho: Zusammenstellung schweizer-fn.de); mu wie verwandte Steine der DIN 4108-4 (typ.)
 vollziegel_2000,Vollziegel (rho 2000),Mauerwerk,0.96,2000,1000,5,10,,DIN 4108-4 (lambda und rho: Zusammenstellung schweizer-fn.de); mu wie verwandte Steine der DIN 4108-4 (typ.)
@@ -33,7 +33,7 @@ ks_1400,Kalksandstein (rho 1400),Mauerwerk,0.70,1400,1000,5,10,,DIN 4108-4 (UNIK
 ks_2000,Kalksandstein (rho 2000),Mauerwerk,1.1,2000,1000,15,25,,DIN 4108-4 (UNIKA Bautechnische Werte Tafel 3)
 porenbeton_350,Porenbeton (rho 350),Mauerwerk,0.09,350,1000,5,10,,Herstellerangaben marktüblicher Produkte (typ.)
 porenbeton_400,Porenbeton (rho 400),Mauerwerk,0.10,400,1000,5,10,,Herstellerangaben marktüblicher Produkte (Zusammenstellung schweizer-fn.de; typ.)
-porenbeton_500,Porenbeton (rho 500),Mauerwerk,0.14,500,1000,5,10,,DIN 4108-4:2020-11 (typ.)
+porenbeton_500,Porenbeton (rho 500),Mauerwerk,0.16,500,1000,5,10,,"DIN 4108-4:2020-11, Tab. 1, Zeile 4.3 (Plansteine)"
 porenbeton_alt_600,Porenbeton-Blockstein alt (Gasbeton rho 600),Mauerwerk,0.24,600,1000,5,10,,DIN 4108-4 (lambda und rho: Zusammenstellung schweizer-fn.de); mu wie verwandte Steine der DIN 4108-4 (typ.)
 bims_800,Bimsstein (rho 800),Mauerwerk,0.30,800,1000,5,10,,DIN 4108-4:2020-11 (typ.)
 naturstein,Naturstein (Sandstein),Mauerwerk,2.3,2600,1000,30,40,,DIN EN ISO 10456:2010-05 (typ.)
@@ -138,7 +138,7 @@ aerogel_putz,Aerogel-Dämmputz,Putz und Mörtel,0.028,220,1000,5,5,,Herstelleran
 silikatputz,Silikatputz,Putz und Mörtel,0.70,1800,1000,25,50,,DIN 4108-4:2020-11 / DIN EN ISO 10456 Putze (typ.)
 klinker_2000,Vormauerziegel / Klinker (rho 2000),Mauerwerk,0.96,2000,1000,50,100,,DIN 4108-4:2020-11 Mauerwerk aus Vollklinker (typ.)
 plz_007,Planziegel perlitgefüllt (lambda 0.07),Mauerwerk,0.07,650,1000,5,10,,Herstellerangaben (abZ; typ.)
-hbl_lb_800,Leichtbeton-Hohlblock (rho 800),Mauerwerk,0.40,800,1000,5,10,,DIN 4108-4:2020-11 Hohlblöcke aus Leichtbeton (typ.)
+hbl_lb_800,Leichtbeton-Hohlblock (rho 800),Mauerwerk,0.41,800,1000,5,10,,"DIN 4108-4:2020-11, Tab. 1, Zeile 4.4.2 (Normalmörtel)"
 hbl_lb_1200,Leichtbeton-Hohlblock (rho 1200; Bestand 1950-1970),Mauerwerk,0.60,1200,1000,5,10,,DIN 4108-4 (lambda und rho: Zusammenstellung schweizer-fn.de); mu wie verwandte Steine der DIN 4108-4 (typ.)
 epdm,EPDM-Dachbahn,Bahnen und Folien,0.25,1150,1000,6000,6000,,DIN EN ISO 10456:2010-05 Tab. 3 EPDM (typ.)
 pvc_bahn,PVC-Dachbahn (1.5 mm),Bahnen und Folien,0.17,1200,900,20000,20000,,Datenblatt Sikaplan G-15 (mu 20000 +- 30 %; 1.8 kg/m2)

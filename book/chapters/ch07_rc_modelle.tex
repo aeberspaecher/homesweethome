@@ -116,13 +116,13 @@ Eine einfache Kennzahl für das Speichervermögen ist die \emph{Zeitkonstante}
 die wirksame Wärmekapazität geteilt durch den Wärmeverlust. Wäre das Haus ein
 einziges RC-Glied\index{rc-modell@RC-Modell}, würde es nach einem Heizungsausfall wie $\theta_e + (\theta_0
 - \theta_e)\,\ee^{-t/\tau}$ abkühlen. Für das Beispielhaus ergibt das Netzwerk
-$\tau = \SI{85}{\hour}$ im Bestand und \SI{235}{\hour} nach der Sanierung: Die
+$\tau = \SI{85}{\hour}$ im Bestand und \SI{236}{\hour} nach der Sanierung: Die
 Masse ist dieselbe, der Verlust nur noch ein Drittel.
 
 \Cref{fig:ch07_network} links zeigt den Heizungsausfall bei \SI{-5}{\celsius}
 ohne Sonne und ohne Bewohner. Im Bestand ist die Luft nach einem Tag bei
-\SI{10.7}{\celsius} und nach zwei Tagen bei \SI{5}{\celsius}; das sanierte Haus
-hat nach zwei Tagen noch \SI{14.7}{\celsius}. In der ersten Stunde fällt die
+\SI{10.8}{\celsius} und nach zwei Tagen bei \SI{5}{\celsius}; das sanierte Haus
+hat nach zwei Tagen noch \SI{14.8}{\celsius}. In der ersten Stunde fällt die
 Temperatur schneller, als die einfache Exponentialfunktion mit $\tau$ sagt, weil
 zuerst die Luft und die raumnahen Schichten auskühlen; erst danach bestimmt die
 große Zeitkonstante den Verlauf. Ein Netzwerk hat so viele Zeitkonstanten wie
@@ -140,9 +140,9 @@ Knoten, und $\tau$ ist die größte und wichtigste davon.
 \end{figure}
 
 \begin{hebelbox}{Thermostat und Nachtabsenkung}
-Ein Grad weniger in allen Räumen spart im Beispielhaus \SI{3520}{\kWh} im
+Ein Grad weniger in allen Räumen spart im Beispielhaus \SI{3530}{\kWh} im
 Jahr, fast \SI{10}{\percent}; Schlafzimmer mit 17 und \SI{18}{\celsius} sparen
-\SI{2780}{\kWh}. Eine Nachtabsenkung\index{nachtabsenkung@Nachtabsenkung} um \SI{4}{\kelvin} von 22 bis 6~Uhr
+\SI{2790}{\kWh}. Eine Nachtabsenkung\index{nachtabsenkung@Nachtabsenkung} um \SI{4}{\kelvin} von 22 bis 6~Uhr
 bringt im Bestand mit $\tau = \SI{85}{\hour}$ \SI{10}{\percent}, im gedämmten Haus nur
 \SI{6}{\percent}; die ideale Heizung der Simulation heizt morgens ohne
 Leistungsgrenze auf, das ist eine Obergrenze. Kühle Schlafzimmer haben kältere
@@ -154,10 +154,10 @@ Wände und vertragen weniger Feuchte (\cref{sec:schimmel}, \notebook{310}).
 Sortiert man die stündlichen Heizleistungen eines Jahres der Größe nach,
 erhält man die \emph{Jahresdauerlinie\index{jahresdauerlinie@Jahresdauerlinie}} (\cref{fig:ch07_network} rechts). Ihre
 Fläche ist der Jahresbedarf, ihr linkes Ende die höchste auftretende Leistung.
-Im Bestand liegt dieses bei \SI{12.9}{\kilo\watt}, drei Viertel der Heizlast;
-nach der Sanierung bei \SI{3.9}{} von \SI{5.8}{\kilo\watt}. Mehr als die Hälfte
-der Heizlast wird im Bestand nur in \num{1030} Stunden gebraucht, nach der Sanierung in
-330. Für die Auslegung einer Wärmepumpe ist das die entscheidende Information
+Im Bestand liegt dieses bei \SI{12.9}{\kilo\watt}, vier Fünftel der Heizlast;
+nach der Sanierung bei \SI{3.9}{} von \SI{5.1}{\kilo\watt}. Mehr als die Hälfte
+der Heizlast wird im Bestand nur in \num{1300} Stunden gebraucht, nach der Sanierung in
+810. Für die Auslegung einer Wärmepumpe ist das die entscheidende Information
 (\cref{sec:bivalenz}): Eine Maschine, die nur \SI{70}{\percent} der Heizlast
 schafft, deckt trotzdem fast den ganzen Jahresbedarf, und der Heizstab\index{heizstab@Heizstab}
 übernimmt die wenigen kältesten Stunden.
@@ -172,7 +172,7 @@ monatlichen Verbrauch gegen die mittlere Außentemperatur auf. Die Punkte liegen
 auf einer Geraden, deren Steigung $H/\eta$ ist und deren Nullstelle die
 Heizgrenze. Diese \emph{Energiesignatur\index{energiesignatur@Energiesignatur}} liefert die Heizlast, wie das Haus
 bewohnt wird, und eine witterungsbereinigte Einsparung nach einer Maßnahme;
-im Beispielhaus liegt sie gut zehn Prozent unter der Normheizlast, weil die
+im Beispielhaus liegt sie rund zehn Prozent unter der Normheizlast, weil die
 Bewohner nicht überall \SI{20}{\celsius} heizen (\notebook{330}).
 \Cref{fig:ch07_signatur} zeigt ein Jahr Wochenwerte: Unterhalb der Heizgrenze
 von knapp \SI{14}{\celsius} steigt die Gasleistung um \SI{0,62}{\kilo\watt} je
@@ -186,7 +186,7 @@ wichtigste Kennzahl seines Hauses selbst gemessen.
   \caption{Energiesignatur des Beispielhauses aus 52 Wochenablesungen des
     Gaszählers (hier simuliert mit Alltagsnutzung, Nachtabsenkung,
     Kesselnutzungsgrad \SI{90}{\percent} und \SI{8}{\percent} Rauschen).
-    Bei \SI{-12}{\celsius} liegt die Gerade gut zehn Prozent unter der durch
+    Bei \SI{-12}{\celsius} liegt die Gerade rund zehn Prozent unter der durch
     $\eta$ geteilten Normheizlast (\notebook{330}).}
   \label{fig:ch07_signatur}
 \end{figure}
