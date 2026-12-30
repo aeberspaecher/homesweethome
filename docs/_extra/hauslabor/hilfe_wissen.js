@@ -76,7 +76,7 @@ return [
   <li>Mit dem Bild vergleichen: Liegt Ihr Punkt im farbigen Bereich, ist es dort zu feucht.</li></ol>
   ${pic("bild_schimmel.svg", "Diagramm: Raumfeuchte bei 20 °C, ab der an einer Oberfläche Schimmel möglich ist. Bei 12,6 °C sind es 50 Prozent")}
   <p>Bis etwa einen halben Quadratmeter dürfen Bewohner selbst entfernen: Handschuhe, FFP2-Maske, 70-prozentiger Alkohol, nicht trocken abbürsten. Mehr davon, nasse Dämmung oder kranke Bewohner sind Sache eines Fachbetriebs. Ohne die Ursache zu beheben, kommt er wieder.</p>
-  <p class="h-tip">Rechnen: ${L("mould", "Schimmel an Ecken")} und ${L("air", "Lüftung")}.</p>
+  <p class="h-tip">Rechnen: ${L("mould", "Schimmel an Ecken")} und ${L("air", "Lüftungskonzept")}.</p>
   ${more([112, "Schimmel: Ursachen finden"])}`},
 // ---- heat ---------------------------------------------------------------------------------------------------------
 {id: "w-energie", g: "wissen", t: "Kilowatt, Kilowattstunde und Kelvin", k: "einheit kw kwh mwh leistung energie grad unterschied grundlagen heizwert brennwert", b: `
@@ -139,14 +139,16 @@ return [
   <div class="h-tab" tabindex="0"><table><thead><tr><th>Haus</th><th>n<sub>50</sub> je Stunde</th></tr></thead><tbody><tr><td>Altbau</td><td>4 bis 10</td></tr><tr><td>saniert</td><td>1 bis 3</td></tr><tr><td>Neubau</td><td>unter 1,5</td></tr><tr><td>Passivhaus</td><td>unter 0,6</td></tr></tbody></table></div>
   <p>Im Winter drückt warme Luft oben hinaus. Lücken im Dach sind deshalb besonders schädlich: Die feuchte Luft kühlt in der Dämmung ab, und es wird dort nass.</p>
   <h4>Nach neuen Fenstern</h4>
-  <p>Vorher lüfteten die Fugen mit, danach nicht mehr. Werden mehr als ein Drittel der Fenster getauscht oder mehr als ein Drittel der Dachfläche abgedichtet, verlangt DIN 1946-6 ein <b>Lüftungskonzept</b>: Reicht die Luft auch ohne offene Fenster gegen Schimmel?</p>
+  <p>Vorher lüfteten die Fugen mit, danach nicht mehr. Werden mehr als ein Drittel der Fenster getauscht oder mehr als ein Drittel der Dachfläche abgedichtet, verlangt DIN 1946-6 ein <b>Lüftungskonzept</b>: Reicht die Luft auch ohne offene Fenster gegen Schimmel? Im Haus von 1965 mit vier Bewohnern bringen die Fugen das nur, solange n<sub>50</sub> über 2,6 liegt. Mit neuen Fenstern ist es meist weniger.</p>
   <h4>Womit lüften?</h4>
-  <ul><li><b>Stoßlüften:</b> drei- bis viermal am Tag alle Fenster ein paar Minuten weit auf, im Winter kürzer. Gekippte Fenster kühlen die Laibung aus und bringen wenig.</li>
+  <ul><li><b>Stoßlüften:</b> drei- bis viermal am Tag alle Fenster ein paar Minuten weit auf, im Winter kürzer. Gegen Feuchte genügt das, für die ganze Nacht im Schlafzimmer nicht.</li>
+  <li><b>Gekippte Fenster:</b> Über Nacht halten sie die Luft frisch, kosten aber viel Wärme und kühlen die Laibung aus.</li>
+  <li><b>Offene Schlafzimmertür:</b> Sie verteilt die verbrauchte Luft im Haus und hilft in der Nacht fast so viel wie zweimal Stoßlüften.</li>
   <li><b>Badlüfter:</b> Ein kleiner, der immer leise läuft, hilft mehr als ein großer, der nur mit dem Licht angeht.</li>
   <li><b>Anlage mit Wärmerückgewinnung:</b> Die Abluft wärmt die Zuluft vor, 75 bis 90 % der Wärme bleiben im Haus. Das lohnt sich nur, wenn das Haus dicht ist, am besten mit n<sub>50</sub> unter 1,5.</li></ul>
   <p>Ob genug gelüftet wird, zeigt ein CO₂-Messgerät: Unter 1.000 ppm ist die Luft gut.</p>
-  <p class="h-tip">Rechnen: ${L("air", "Lüftung")}. Für den Keller gilt etwas anderes: ${L("cellar", "Keller lüften, ja oder nein?")}</p>
-  ${more([320, "Luftdichtheit"], [420, "Lüftung und Wärmerückgewinnung"])}`},
+  <p class="h-tip">Rechnen: ${L("air", "Lüftungskonzept")} und ${L("luft", "Lüftung je Raum")}. Für den Keller gilt etwas anderes: ${L("cellar", "Keller lüften, ja oder nein?")}</p>
+  ${more([320, "Luftdichtheit"], [420, "Lüftung und Wärmerückgewinnung"], [421, "Lüftung Raum für Raum"], [422, "Lüftungskonzept nach DIN 1946-6"])}`},
 {id: "w-feuchte", g: "wissen", t: "Luftfeuchte, Taupunkt und Schimmel", k: "relative feuchte absolute wasserdampf gramm kondenswasser 12,6 grad 80 prozent hygrometer beschlagen", b: `
   <p>Warme Luft kann mehr Wasser tragen als kalte. Die <b>relative Feuchte</b> sagt, wie voll sie ist:</p>
   <div class="h-tab" tabindex="0"><table><thead><tr><th>Temperatur</th><th>höchstens in 1 m³ Luft</th></tr></thead><tbody><tr><td>−5 °C</td><td>3,2 g</td></tr><tr><td>0 °C</td><td>4,8 g</td></tr><tr><td>10 °C</td><td>9,4 g</td></tr><tr><td>16 °C</td><td>13,6 g</td></tr><tr><td>20 °C</td><td>17,3 g</td></tr><tr><td>24 °C</td><td>21,7 g</td></tr></tbody></table></div>

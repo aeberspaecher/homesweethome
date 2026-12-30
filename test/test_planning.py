@@ -202,10 +202,15 @@ def test_energy_prices_are_the_same_everywhere():
 
 def test_ventilation_check(quick):
     r = pl.ventilation_check(quick, persons=3, n50=1.0, f_rsi=0.7)
-    # 0.07 n50 V through the joints
-    assert r["infiltration"] == pytest.approx(0.07*quick.heated_volume, abs=1)
+    # 0.06 n50 V through the joints: two storeys, little wind (DIN 1946-6)
+    assert r["infiltration"] == pytest.approx(0.06*quick.heated_volume, abs=1)
     assert r["needed"] and r["infiltration"] < r["flows"]["FL"]
-    assert r["heat"]["with"] == pytest.approx(0.2*r["heat"]["without"], abs=1)
+    # over the year 0.07 n50 V (DIN V 18599-2); 80 % of the nominal flow comes back, but not of the air through the joints, which bypasses the unit
+    h = r["heat"]
+    assert h["with"] == pytest.approx(0.2*h["without"] + h["joints"], abs=2)
+    assert h["joints"] == pytest.approx(h["without"]*0.07*quick.heated_volume/r["flows"]["NL"], rel=0.02)
+    leaky = pl.ventilation_check(quick, persons=3, n50=12.0, f_rsi=0.7)["heat"]
+    assert leaky["with"] > leaky["without"] == leaky["joints"]      # no gain in a leaky house
     m = r["months"]
     assert all(a >= b for a, b in zip(m["infiltration"], m["NL"], strict=True))
     assert not pl.ventilation_check(quick, n50=12.0)["needed"]

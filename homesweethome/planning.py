@@ -1218,8 +1218,18 @@ def heating_schematic(building, radiators=None, floor=None, spread=7.0, theta_v=
 
 
 # --- ventilation ----------------------------------------------------------------------------------------
+def _corner_factor(building):
+    """Temperature factor of the outside corner of the largest layered wall, 0.70 without one."""
+    from .details import outside_corner
+    walls = [v for v in _envelope(building).values() if v[2] == "wand" and v[0].assembly is not None and v[0].assembly.homogeneous]
+    if not walls:
+        return 0.70
+    a = max(walls, key=lambda v: v[1])[0].assembly
+    return outside_corner(a, L=max(1.5, a.thickness + 1.0), h=0.02).f_rsi
+
+
 def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mittel", recovery=0.8,
-                      f_rsi=None):
+                      f_rsi=None, wind="schwach", insulation=None, reason="fenster"):
     """Does the leakage still protect the house from moisture, and what does air cost?
 
     Parameters
@@ -1235,20 +1245,27 @@ def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mit
     f_rsi : float, optional
         Temperature factor of the coldest corner; default that of the outside corner
         of the largest layered wall, else 0.70.
+    wind : {"schwach", "stark"}
+        Wind at the place, for the infiltration of the ventilation concept.
+    insulation : {"hoch", "gering"}, optional
+        Thermal protection; "hoch" is WSchV 1995 or better. Default: "hoch" if the mean U-value of the envelope is below 0.5 W/(m^2 K).
+    reason : {"fenster", "dach", "neubau", "nichts"}
+        What is done to the house, see `ventilation_concept.ventilation_concept`.
 
     Returns
     -------
     dict
-        flows (m^3/h by DIN 1946-6: FL, RL, NL, IL), infiltration (m^3/h), needed
-        (bool: measure needed), n50, f_rsi, moisture (kg/d), months (theta_e, rh_limit: highest
+        concept (`ventilation_concept.ventilation_concept` with the stages of the fans, rounded), flows (m^3/h by DIN 1946-6: FL, RL, NL, IL),
+        infiltration (m^3/h, by the ventilation concept), needed (bool: measure needed), n50, f_rsi, moisture (kg/d), months (theta_e, rh_limit: highest
         humidity without mould, and the indoor humidity at 20 degC for infiltration
         only, reduced and nominal ventilation; fractions, at most 1), co2 (ppm with everyone
-        at home at reduced and nominal ventilation), and heat: loss of nominal ventilation without and
-        with recovery and the fan electricity (kWh/a).
+        at home at reduced and nominal ventilation), and heat (kWh/a): without a system, where joints and
+        windows together bring the nominal air flow or the joints alone bring more; with heat recovery, where the air through the
+        joints bypasses the unit (joints: its share) and the fans need electricity (fan).
     """
     from . import ventilation as vt
-    from .details import outside_corner
     from .moisture import absolute_humidity, max_room_humidity
+    from .ventilation_concept import stages, ventilation_concept
     persons = float(persons)
     n50 = building.n50 if n50 in (None, "") else float(n50)
     moisture = 2.0*persons if moisture in (None, "") else float(moisture)
@@ -1256,16 +1273,13 @@ def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mit
         raise ValueError("Personenzahl, Feuchte und n50 müssen positiv sein.")
     c = _year(climate)
     env = _envelope(building)
-    A, V = building.heated_area, building.heated_volume
-    walls = [v for v in env.values() if v[2] == "wand" and v[0].assembly is not None and v[0].assembly.homogeneous]
-    if f_rsi is None:
-        a = max(walls, key=lambda v: v[1])[0].assembly if walls else None
-        f_rsi = outside_corner(a, L=max(1.5, a.thickness + 1.0), h=0.02).f_rsi if a is not None else 0.70
+    V = building.heated_volume
+    f_rsi = _corner_factor(building) if f_rsi is None else f_rsi
     area = sum(v[1] for v in env.values())
     well = sum(v[0].U*v[1] for v in env.values())/area < 0.5
-    q = vt.nominal_air_flow(A)
-    flows = {"FL": q["FL_hoch" if well else "FL_gering"], "RL": q["RL"], "NL": q["NL"], "IL": q["IL"]}
-    q_inf = vt.infiltration_flow(n50, V)
+    concept = ventilation_concept(building, persons, n50, wind, insulation or ("hoch" if well else "gering"), reason)
+    flows, q_inf = concept["flows"], concept["infiltration"]
+    q_year = vt.infiltration_flow(n50, V)            # mean over the year for the heat, the concept has the flow of design
     te = c.monthly_mean()
     c_e = 1000.0*c.monthly_mean(absolute_humidity(np.asarray(c.theta_e), np.asarray(c.phi_e)))
     sat = 1000.0*float(absolute_humidity(20.0, 1.0))
@@ -1274,14 +1288,19 @@ def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mit
     limit = np.minimum(max_room_humidity(te + f_rsi*(20.0 - te)), 1.0)
     G_t = float(np.maximum(20.0 - np.asarray(c.theta_e), 0.0)[np.repeat(c.daily_mean_temperature() < 15.0, 24)].sum())
     return {"flows": {k: _r(v, 0) for k, v in flows.items()}, "infiltration": _r(q_inf, 0),
-            "needed": bool(q_inf < flows["FL"]), "n50": n50, "f_rsi": _r(f_rsi, 2), "moisture": moisture,
+            "concept": concept | {"stages": {k: _r(v, 0) for k, v in stages(concept["total"]).items()},
+                                  "flows": {k: _r(v, 1) for k, v in flows.items()},
+                                  "rooms": concept["rooms"] and [x | {"supply": _r(x["supply"], 0), "exhaust": _r(x["exhaust"], 0)} for x in concept["rooms"]]}
+            | {k: _r(concept[k], 1) for k in ("infiltration", "missing", "inlets", "n50_enough", "area", "volume", "total")},
+            "needed": concept["needed"], "n50": n50, "f_rsi": _r(f_rsi, 2), "moisture": moisture,
             "well_insulated": bool(well),
             "months": {"theta_e": _r(te), "rh_limit": _r(limit, 3), "infiltration": rh(q_inf),
                        "RL": rh(flows["RL"]), "NL": rh(flows["NL"])},
             "co2": {"RL": _r(vt.co2_concentration(persons, flows["RL"]), 0),
                     "NL": _r(vt.co2_concentration(persons, flows["NL"]), 0), "guide": CO2_GUIDE["unbedenklich"]},
-            "heat": {"without": _r(vt.heat_loss(flows["NL"], G_t), 0), "recovery": recovery,
-                     "with": _r(vt.heat_loss(flows["NL"], G_t, recovery), 0),
+            "heat": {"without": _r(vt.heat_loss(max(flows["NL"], q_year), G_t), 0), "recovery": recovery,
+                     "with": _r(vt.heat_loss(flows["NL"], G_t, recovery) + vt.heat_loss(q_year, G_t), 0),
+                     "joints": _r(vt.heat_loss(q_year, G_t), 0),
                      "fan": _r(vt.fan_energy(flows["NL"]), 0)}}
 
 

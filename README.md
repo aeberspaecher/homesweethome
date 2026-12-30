@@ -96,6 +96,8 @@ print(glaser(wand).summary())
 | 414 | [Wärmepumpen im Vergleich](notebooks/414_waermepumpen_vergleich.ipynb) |
 | 415 | [Speicher und Takten](notebooks/415_speicher_und_takten.ipynb) |
 | 420 | [Lüftung und Wärmerückgewinnung](notebooks/420_lueftung_waermerueckgewinnung.ipynb) |
+| 421 | [Lüftung Raum für Raum](notebooks/421_lueftung_raum_fuer_raum.ipynb) |
+| 422 | [Lüftungskonzept nach DIN 1946-6](notebooks/422_lueftungskonzept.ipynb) |
 | 430 | [Trinkwarmwasser](notebooks/430_trinkwarmwasser.ipynb) |
 | 440 | [Heizungen im Vergleich](notebooks/440_heizungen_im_vergleich.ipynb) |
 | 500 | [Klimadaten](notebooks/500_klimadaten.ipynb) |

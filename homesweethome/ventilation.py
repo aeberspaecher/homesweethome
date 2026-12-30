@@ -10,7 +10,7 @@ nominal and intensive ventilation (1.3). Moisture protection must work
 without the occupants (no window opening); if the infiltration through the
 envelope is smaller, a ventilation measure is needed ("lüftungstechnische
 Maßnahme"). The infiltration here uses the simple estimate n50 e_wind of
-DIN V 18599-2, not the full procedure of DIN 1946-6.
+DIN V 18599-2, `ventilation_concept` the procedure of DIN 1946-6.
 
 A well-mixed zone with a source G and an outside air flow V' reaches the
 steady concentration c = c_e + G/V' (moisture in g/m^3, CO2 in ppm with G
@@ -35,17 +35,20 @@ Examples
 
 import numpy as np
 
-from .constants import (CO2_OUTDOOR, CO2_PER_PERSON, DIN1946_6_FACTORS, DIN1946_6_NL, E_WIND,
-                        RHO_CP_AIR)
+from .constants import (CO2_OUTDOOR, CO2_PER_PERSON, DIN1946_6_FACTORS, DIN1946_6_NL, DIN1946_6_RANGE,
+                        DIN1946_6_SLOPE, E_WIND, RHO_CP_AIR)
 
 
 def nominal_air_flow(area):
     """Outside air flows of a dwelling by DIN 1946-6 for its floor area (m^2), m^3/h.
 
-    Returns a dict with the levels FL_hoch, FL_gering, RL, NL and IL.
+    Returns a dict with the levels FL_hoch, FL_gering (both for a high occupancy), RL, NL and IL.
+    The whole concept, room by room, is in `ventilation_concept`.
     """
     a, b, c = DIN1946_6_NL
-    q = a*area**2 + b*area + c
+    low, high = DIN1946_6_RANGE
+    A = min(max(area, low), high)
+    q = a*A**2 + b*A + c + DIN1946_6_SLOPE*max(area - high, 0.0)
     return {k: f*q for k, f in DIN1946_6_FACTORS.items()}
 
 
