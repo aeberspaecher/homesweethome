@@ -112,6 +112,10 @@ Verlangen die Regeln eine Simulation, rechnet `roof_moisture.roof_years` das Dac
 Jahre)). Holz und feuchtevariable Bremsen haben dort einen Dampfwiderstand, der mit der Feuchte sinkt, Raumluft aus Undichtigkeiten bringt Wasser an die kalte Schalung,
 und `ClimateData.sky_loss` kühlt die Bahn nachts. `roof_range` rechnet günstige, mittlere und ungünstige Annahmen. `RoofCases` rechnet die mittleren und die ungünstigen Annahmen Jahr für Jahr für das Werkzeug „Dach über Jahre“ im Hauslabor.
 
+**Lüftung je Raum.** `ventilation` rechnet das Haus als eine Zone, `room_ventilation` jeden beheizten Raum als eigene. Türen kennt das Format nicht:
+`door_graph` verbindet jeden Raum mit dem Flur seines Geschosses und die Flure über die Treppe. Die Nutzung (`use`) bestimmt, wer wo schläft und wo Zu- und Abluft sitzen.
+`compare_ventilation` rechnet das Werkzeug „Lüftung je Raum“ im Hauslabor, `plotting.plot_air_paths` zeichnet den Weg der Luft. Beispiel: Notebook 421 (Lüftung Raum für Raum).
+
 **Alte Wände.** `old_walls.timber_frame_check` prüft Innendämmung an Sichtfachwerk nach den WTA-Grenzen, `old_walls.fill_cavity` füllt die
 Luftschicht einer zweischaligen Wand. Beides rechnet Notebook 622 (Fachwerk und Kerndämmung).
 
@@ -203,6 +207,7 @@ homesweethome/
 ├── laundry.py         Wäsche trocknen im Zimmer: Verdunstung, Lüften, Luftentfeuchter, Feuchtepuffer, kalte Stellen
 ├── indoor_air.py      Raumluft: Formaldehyd umrechnen, Asbest-Freimessung
 ├── ventilation.py     Lüftung: DIN 1946-6, Feuchte, CO₂, WRG, Ventilatorstrom        
+├── room_ventilation.py Lüftung je Raum: CO₂ und Feuchte über einen Wintertag, Türen, Fenster, Fugen, Abluft, Einzelgeräte, zentrale Anlage
 ├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551)
 ├── heating_form.py    Heizkörper und Stränge als Formular: lesen, vorschlagen, schreiben
 └── hvac/

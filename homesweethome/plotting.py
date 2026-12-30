@@ -1170,6 +1170,95 @@ def plot_floor_plans(building, values=None, label="", fmt="{:.0f}", cmap="Reds",
     return fig
 
 
+def _common_wall(a, b, gap=0.4):
+    """Point on the longest wall between two rooms of a plan, near its end, and the direction from a to b; (None, None) without one."""
+    a, b, best = np.array(a, dtype=float), np.array(b, dtype=float), (0.3, None, None)
+    for p, p1 in zip(a, np.roll(a, -1, axis=0), strict=True):
+        length = np.hypot(*(p1 - p))
+        t = (p1 - p)/length
+        n = np.array([-t[1], t[0]])
+        for q, q1 in zip(b, np.roll(b, -1, axis=0), strict=True):
+            u, v = np.dot(q - p, n), np.dot(q1 - p, n)
+            if abs(u) > gap or abs(v) > gap:
+                continue
+            lo, hi = sorted((np.dot(q - p, t), np.dot(q1 - p, t)))
+            lo, hi = max(lo, 0.0), min(hi, length)
+            if hi - lo > best[0]:
+                m = p + (lo + 0.25*(hi - lo))*t + 0.5*u*n
+                inside = np.dot(b.mean(axis=0) - m, n)
+                best = (hi - lo, m, n if inside > 0 else -n)
+    return best[1:]
+
+
+def plot_air_paths(building, day, label="CO₂ nachts [ppm]", values=None, cmap="Reds", vmin=420, vmax=2500):
+    """Floor plans with the way of the air through the house for a `room_ventilation.RoomDay`.
+
+    Rooms are coloured by the mean CO2 at night (between midnight and six) or by `values`. Blue arrows: outside air coming in through joints,
+    inlets or fans; grey: air passing from room to room; red: air taken out by fans. Numbers in m^3/h, flows
+    below 1 m^3/h are left out. Doors sit where the model assumes them (`room_ventilation.door_graph`), the arrows
+    show only from where to where. Air that joints let in and out of the same room has no way through the house.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    f, names = day.flows, day.names
+    if values is None:
+        values = dict(zip(names, day.co2[:72].mean(axis=0), strict=True))
+    fig = plot_floor_plans(building, values, label=label, cmap=cmap, vmin=vmin, vmax=vmax)
+    rooms = {r.name: r for r in building.rooms}
+    floors, frame = list(dict.fromkeys(r.floor for r in building.rooms)), plan_frame(building.rooms)
+    geo = {fl: floor_geometry([r for r in building.rooms if r.floor == fl], frame) for fl in floors}
+    blue, grey, red = "#1F6FB2", "#444444", "#B22222"
+
+    def arrow(ax, a, b, q, color, at=0.5):
+        ax.annotate("", b, a, arrowprops={"arrowstyle": "-|>", "color": color, "lw": 0.8 + min(q, 120)/30, "shrinkA": 0, "shrinkB": 0}, zorder=8)
+        ax.text(a[0] + at*(b[0] - a[0]), a[1] + at*(b[1] - a[1]), f"{q:.0f}", color=color, fontsize=8, fontweight="bold", ha="center", va="center",
+                bbox={"boxstyle": "round,pad=0.15", "fc": "white", "ec": "none", "alpha": 0.85}, zorder=9)
+
+    for i, name in enumerate(names):
+        fl = rooms[name].floor
+        ax, g = fig.axes[floors.index(fl)], geo[fl]["rooms"][name]
+        poly, size = np.array(g["poly"]), max(geo[fl]["width"], geo[fl]["height"])
+        walls = [(poly[k], poly[(k + 1) % len(poly)]) for k, o in enumerate(g["outer"]) if o]
+        if not walls:
+            continue
+        p0, p1 = max(walls, key=lambda w: np.hypot(*(w[1] - w[0])))
+        t, n = (p1 - p0)/np.hypot(*(p1 - p0)), None
+        n = np.array([-t[1], t[0]])
+        if np.dot(np.asarray(g["label"]) - p0, n) < 0:
+            n = -n                                   # into the room
+        for q, color, side, place in ((f.outside[i], blue, 1, 0.22), (f.exhaust[i], red, -1, 0.78)):
+            if q >= 1:
+                m = p0 + place*(p1 - p0)
+                a, b = m - 0.07*size*n, m + 0.05*size*n
+                arrow(ax, *((a, b) if side > 0 else (b, a)), q, color, at=0.15 if side > 0 else 0.85)
+    stairs = {}
+    for (i, j), q in zip(f.doors, f.transfer, strict=True):
+        if abs(q) < 1:
+            continue
+        i, j, q = (i, j, q) if q > 0 else (j, i, -q)
+        a, b = rooms[names[i]], rooms[names[j]]
+        if a.floor == b.floor:
+            g, size = geo[a.floor]["rooms"], max(geo[a.floor]["width"], geo[a.floor]["height"])
+            m, n = _common_wall(g[a.name]["poly"], g[b.name]["poly"])
+            if m is None:                            # no common wall in the plan: along the lower part of the rooms
+                pa, pb = (np.asarray(g[r.name]["label"], dtype=float) - (0.0, 0.33*np.ptp(np.array(g[r.name]["poly"])[:, 1])) for r in (a, b))
+                pa, pb = pa + 0.15*(pb - pa), pa + 0.85*(pb - pa)
+            else:
+                pa, pb = m - 0.05*size*n, m + 0.07*size*n
+            arrow(fig.axes[floors.index(a.floor)], pa, pb, q, grey, at=0.0 if m is not None else 0.1)
+        else:
+            stairs.setdefault(a.floor, []).append(f"{q:.0f} m³/h über die Treppe nach {b.floor}")
+    for ax, fl in zip(fig.axes, floors, strict=False):
+        size = max(geo[fl]["width"], geo[fl]["height"])
+        ax.set_xlim(-0.10*size, geo[fl]["width"] + 0.14*size)
+        ax.set_ylim(-0.12*size, geo[fl]["height"] + 0.10*size)
+        if fl in stairs:
+            ax.set_title(ax.get_title() + "\n" + ", ".join(stairs[fl]), fontsize=10)
+    return fig
+
+
 # --- the house in 3D ----------------------------------------------------------------------------
 
 _GLASS, _DOOR, _NO_VALUE, _SHELL = "#5BA3D0", "#8A6A48", "#D5D0C8", "#A89E92"    # as in the Hauslabor

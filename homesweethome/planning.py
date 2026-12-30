@@ -1218,6 +1218,16 @@ def heating_schematic(building, radiators=None, floor=None, spread=7.0, theta_v=
 
 
 # --- ventilation ----------------------------------------------------------------------------------------
+def _corner_factor(building):
+    """Temperature factor of the outside corner of the largest layered wall, 0.70 without one."""
+    from .details import outside_corner
+    walls = [v for v in _envelope(building).values() if v[2] == "wand" and v[0].assembly is not None and v[0].assembly.homogeneous]
+    if not walls:
+        return 0.70
+    a = max(walls, key=lambda v: v[1])[0].assembly
+    return outside_corner(a, L=max(1.5, a.thickness + 1.0), h=0.02).f_rsi
+
+
 def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mittel", recovery=0.8,
                       f_rsi=None):
     """Does the leakage still protect the house from moisture, and what does air cost?
@@ -1243,11 +1253,11 @@ def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mit
         (bool: measure needed), n50, f_rsi, moisture (kg/d), months (theta_e, rh_limit: highest
         humidity without mould, and the indoor humidity at 20 degC for infiltration
         only, reduced and nominal ventilation; fractions, at most 1), co2 (ppm with everyone
-        at home at reduced and nominal ventilation), and heat: loss of nominal ventilation without and
-        with recovery and the fan electricity (kWh/a).
+        at home at reduced and nominal ventilation), and heat (kWh/a): without a system, where joints and
+        windows together bring the nominal air flow or the joints alone bring more; with heat recovery, where the air through the
+        joints bypasses the unit (joints: its share) and the fans need electricity (fan).
     """
     from . import ventilation as vt
-    from .details import outside_corner
     from .moisture import absolute_humidity, max_room_humidity
     persons = float(persons)
     n50 = building.n50 if n50 in (None, "") else float(n50)
@@ -1257,10 +1267,7 @@ def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mit
     c = _year(climate)
     env = _envelope(building)
     A, V = building.heated_area, building.heated_volume
-    walls = [v for v in env.values() if v[2] == "wand" and v[0].assembly is not None and v[0].assembly.homogeneous]
-    if f_rsi is None:
-        a = max(walls, key=lambda v: v[1])[0].assembly if walls else None
-        f_rsi = outside_corner(a, L=max(1.5, a.thickness + 1.0), h=0.02).f_rsi if a is not None else 0.70
+    f_rsi = _corner_factor(building) if f_rsi is None else f_rsi
     area = sum(v[1] for v in env.values())
     well = sum(v[0].U*v[1] for v in env.values())/area < 0.5
     q = vt.nominal_air_flow(A)
@@ -1280,8 +1287,9 @@ def ventilation_check(building, persons=3, moisture=None, n50=None, climate="mit
                        "RL": rh(flows["RL"]), "NL": rh(flows["NL"])},
             "co2": {"RL": _r(vt.co2_concentration(persons, flows["RL"]), 0),
                     "NL": _r(vt.co2_concentration(persons, flows["NL"]), 0), "guide": CO2_GUIDE["unbedenklich"]},
-            "heat": {"without": _r(vt.heat_loss(flows["NL"], G_t), 0), "recovery": recovery,
-                     "with": _r(vt.heat_loss(flows["NL"], G_t, recovery), 0),
+            "heat": {"without": _r(vt.heat_loss(max(flows["NL"], q_inf), G_t), 0), "recovery": recovery,
+                     "with": _r(vt.heat_loss(flows["NL"], G_t, recovery) + vt.heat_loss(q_inf, G_t), 0),
+                     "joints": _r(vt.heat_loss(q_inf, G_t), 0),
                      "fan": _r(vt.fan_energy(flows["NL"]), 0)}}
 
 

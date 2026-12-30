@@ -319,7 +319,7 @@ def tool(name, text, params="{}"):
         matplotlib), "ventilation_check" or "small_levers" (functions of `homesweethome.planning`), "heat_week" or
         "cooling_down" (`homesweethome.thermal_response`), "comfort_year"
         (`homesweethome.comfort_map`), "cellar_year" (`homesweethome.cellar`),
-        "hot_water" (`homesweethome.dhw`), "compare_heating"
+        "compare_ventilation" (`homesweethome.room_ventilation`), "hot_water" (`homesweethome.dhw`), "compare_heating"
         (`homesweethome.heating_comparison`), "heat_pump_design"
         (`homesweethome.heat_pump_design`), "heating_topology" (`homesweethome.heating_topology`), "heat_pump_units"
         (`homesweethome.heat_pump_comparison`), "night_setback"
@@ -344,7 +344,7 @@ def tool(name, text, params="{}"):
     str
         JSON of the result, or with "error".
     """
-    from . import cellar, comfort_map, dhw, field_data, heat_pump_comparison, heat_pump_design, heating_comparison, heating_topology, night_setback, planning, thermal_response
+    from . import cellar, comfort_map, dhw, field_data, heat_pump_comparison, heat_pump_design, heating_comparison, heating_topology, night_setback, planning, room_ventilation, thermal_response
     try:
         p = json.loads(params)
         if name in ("plan_state", "plan", "orders"):
@@ -374,7 +374,7 @@ def tool(name, text, params="{}"):
             return json.dumps({"years": case.years, "done": bool(case.done),
                                "state": run.state(p["case"]) if case.done else None})
         module = {**dict.fromkeys(("heat_week", "cooling_down"), thermal_response), "cellar_year": cellar,
-                  "comfort_year": comfort_map, "hot_water": dhw,
+                  "comfort_year": comfort_map, "compare_ventilation": room_ventilation, "hot_water": dhw,
                   "compare_heating": heating_comparison, "heat_pump_design": heat_pump_design,
                   "heating_topology": heating_topology,
                   "heat_pump_units": heat_pump_comparison, "night_setback": night_setback,

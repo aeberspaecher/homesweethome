@@ -62,13 +62,13 @@ function hints(h, st, x) {
   }
   if (newWindows && !st.wrg && !cold) add("lueftungskonzept", "pruefen", true, "Neue Fenster: an die Lüftung denken",
     "Neue Fenster machen das Haus dichter. Werden mehr als ein Drittel erneuert, verlangt DIN 1946-6 ein Lüftungskonzept: Reicht die Luft durch Fugen, oder braucht es Lüfter?",
-    ["Fensterbauer oder Energieberatung vor dem Auftrag nach dem Lüftungskonzept fragen."], [["air", "Lüftung prüfen"]]);
+    ["Fensterbauer oder Energieberatung vor dem Auftrag nach dem Lüftungskonzept fragen."], [["air", "Lüftung prüfen"], ["luft", "Lüftung je Raum"]]);
   if (!st.wrg && st.n < 0.5 - 1e-6 && st.n < h.n - 1e-6) add("wenig-luft", "achtung", true, "Zu wenig frische Luft",
     `Ein Luftwechsel von ${de(st.n, 2)} je Stunde spart Wärme, führt aber Feuchte und CO₂ schlecht ab. Die Heizlastnorm rechnet für Wohnräume mit mindestens 0,5.`,
-    ["Nicht am Lüften sparen, sondern eine Lüftungsanlage mit Wärmerückgewinnung prüfen."], [["air", "Lüftung prüfen"]]);
+    ["Nicht am Lüften sparen, sondern eine Lüftungsanlage mit Wärmerückgewinnung prüfen."], [["air", "Lüftung prüfen"], ["luft", "Lüftung je Raum"]]);
   if (st.wrg && h.n50 > L.n50_ventilation) add("anlage-undicht", "pruefen", true, "Lüftungsanlage in undichtem Haus",
     `Die Datei nennt eine Luftdichtheit n50 von ${de(h.n50, 1)} je Stunde. Mit Lüftungsanlage sollten es höchstens ${de(L.n50_ventilation, 1)} sein: Was durch Fugen zieht, geht an der Wärmerückgewinnung vorbei. Die Zahlen oben sind dann zu günstig.`,
-    ["Zuerst Fugen, Dachanschlüsse und Fenster abdichten.", "Mit einem Blower-Door-Test nachmessen, solange man noch herankommt."], [["air", "Lüftung prüfen"]]);
+    ["Zuerst Fugen, Dachanschlüsse und Fenster abdichten.", "Mit einem Blower-Door-Test nachmessen, solange man noch herankommt."], [["air", "Lüftung prüfen"], ["luft", "Lüftung je Raum"]]);
 
   // ---- walls ----
   const inside = c => !!(over[c.name] && over[c.name].spec && insulatedInside(layersOf(c), x.cat));
@@ -101,7 +101,7 @@ function hints(h, st, x) {
       "Undichte Stellen innen abdichten und mit einem Blower-Door-Test prüfen."], [["#werkstatt", "Aufbau-Werkstatt"]]);
   if (panel.length && h.year && h.year < L.prefab_year) add("raumluft", "pruefen", false, "Älteres Fertighaus: Raumluft prüfen lassen",
     `In Fertighäusern der 1960er- bis 1980er-Jahre stecken oft Formaldehyd in den Spanplatten und Holzschutzmittel wie PCP im Holz (hier Baujahr ${h.year}). Muffiger Geruch ist ein typisches Zeichen für deren Abbauprodukte.`,
-    ["Vor Kauf oder Sanierung Raumluft und Staub von einem unabhängigen Labor messen lassen.", "Erst messen, dann abdichten: In einem dichteren Haus sammeln sich Schadstoffe stärker an, wenn niemand mehr lüftet.", "Bei belasteten Häusern die Kosten der Sanierung mit Abriss und Neubau vergleichen."], [["air", "Lüftung prüfen"]]);
+    ["Vor Kauf oder Sanierung Raumluft und Staub von einem unabhängigen Labor messen lassen.", "Erst messen, dann abdichten: In einem dichteren Haus sammeln sich Schadstoffe stärker an, wenn niemand mehr lüftet.", "Bei belasteten Häusern die Kosten der Sanierung mit Abriss und Neubau vergleichen."], [["air", "Lüftung prüfen"], ["luft", "Lüftung je Raum"]]);
 
   // ---- condensation in the components as they are, or as built in the workshop ----
   const wet = [], tight = [];
