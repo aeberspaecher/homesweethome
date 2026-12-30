@@ -8,6 +8,16 @@
 .h-text .h-list li{margin:0}
 .h-text .h-list a{display:block;padding:7px 0}
 .h-text dt{font-weight:700;margin-top:10px}.h-text dd{margin:0}
+.h-text .h-more{font-size:.88em;color:var(--mute);margin-top:14px}
+.h-grp{border-bottom:1px solid var(--line)}
+.h-grp summary{font-weight:800;padding:10px 0;cursor:pointer}
+.h-text .h-tab{overflow-x:auto;margin:0 0 12px;border:1px solid var(--line);border-radius:8px}
+.h-tab table{width:100%;border-collapse:collapse;font-size:.92em;line-height:1.35;font-variant-numeric:tabular-nums}
+.h-tab th,.h-tab td{text-align:left;vertical-align:top;padding:6px 9px;border:0;border-bottom:1px solid var(--line);white-space:normal}
+.h-tab th{font-weight:700;color:var(--mute)}
+.h-tab tbody tr:last-child td{border-bottom:0}
+.h-text pre{overflow-x:auto;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.h-text code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;overflow-wrap:break-word}
 .h-tip{border-left:3px solid var(--cold);padding-left:10px;color:var(--mute)}
 .h-schema{display:block;width:100%;background:#fff;border-radius:8px;padding:6px;margin:0 0 10px}
 .h-q{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border:1.5px solid var(--cold);border-radius:50%;color:var(--cold);font-size:.85em;line-height:1}
