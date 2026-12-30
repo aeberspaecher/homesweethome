@@ -63,7 +63,7 @@ const RETURN_HELP = `<details class="hl" id="hf-return" style="margin:12px 0"><s
   <li><b>Drittes Rohr:</b> Daneben läuft ein dickes Heizungsrohr ohne Abzweig zurück. Geht die Leitung als Ring um das Haus, fehlt es.</li>
   <li><b>Probe im Heizbetrieb:</b> Alle Ventile öffnen, dann den letzten Heizkörper schließen und warten. Werden dort beide Rohre kühl, kehrt der Rücklauf um. Bleibt der Rücklauf warm, läuft er weiter.</li></ul>
   <p>Hängen beide Anschlüsse eines Heizkörpers an demselben Rohr, ist es eine Einrohrheizung, nicht Tichelmann. Dafür „Einrohrring (nur ein Rohr)“ wählen.</p>
-  <p class="note">Tichelmann macht die Wege gleich lang, nicht den Bedarf gleich groß. Ventile voreinstellen muss man meist trotzdem. Gerechnet wird mit einem dritten Rohr so lang wie der ganze Vorlauf. Endet Ihr Ring am Gerät, braucht die Pumpe etwas weniger, die Ventilwerte bleiben gleich. Mehr dazu steht im Büchlein im Kapitel „Hydraulik“ und in Notebook 402 (Heizkörper und Heizkreise im Haus).</p></div></details>`;
+  <p class="note">Tichelmann macht die Wege gleich lang, nicht den Bedarf gleich groß. Ventile voreinstellen muss man meist trotzdem. Gerechnet wird mit einem dritten Rohr so lang wie der ganze Vorlauf. Endet Ihr Ring am Gerät, braucht die Pumpe etwas weniger, die Ventilwerte bleiben gleich. Mehr dazu in der Hilfe: <a href="hilfe.html#hilfe=w-hydraulik" data-hilfe="w-hydraulik">Wie das Wasser fließt</a>.</p></div></details>`;
 
 $("hf-body").innerHTML = `<p class="note" style="margin-top:0">Gehen Sie vom Gerät aus das Rohr entlang und tragen Sie die Heizkörper in der Reihenfolge ein, in der das Wasser sie erreicht. Steht das Gerät mitten im Haus, beginnt dort meist ein Strang nach oben und einer nach unten.</p>
   <p class="verdict" id="hf-info"></p>

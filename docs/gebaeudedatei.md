@@ -112,7 +112,7 @@ Die Schlüssel der obersten Ebene. Pflicht ist nur `rooms`.
 | `theta_me` | `9.5` | Jahresmittel der Außentemperatur in °C, für den Verlust ins Erdreich |
 | `latitude`, `longitude` | `51.0`, `10.0` | Lage in Grad, für den Sonnenstand in der Hitzewoche |
 
-Das Wetter der Jahressimulation steht nicht in der Datei. Im Hauslabor wählt man ein Klimajahr, in Python übergibt man
+Das Wetter der Jahressimulation steht nicht in der Datei. Im Hauslabor wählt man ein Klimajahr. In Python übergibt man
 Klimadaten, siehe Notebook 500 (Klimadaten).
 
 **`ground`** beschreibt die *ganze* Bodenplatte des Hauses, nicht den einzelnen Raum. Nach DIN EN ISO 13370 verliert der
@@ -229,8 +229,8 @@ assemblies:
 Eine Luftschicht, die außen offen ist, etwa unter Dachziegeln, ist keine ruhende Luft. Der Aufbau endet dann innen davor,
 und `outside: ventilated` sagt den Rest. Mauerfugen brauchen keine eigene Schicht, sie stecken in den Materialwerten.
 
-**Eigene Materialien** gehen in Python mit einer CSV-Datei in der Form von `homesweethome/data/materials.csv`. Das
-Hauslabor kennt nur die mitgelieferten. Dort nimmt man das ähnlichste oder gibt den U-Wert an.
+**Eigene Materialien:** Das Hauslabor kennt nur die mitgelieferten. Dort nimmt man das ähnlichste oder gibt den U-Wert an. In
+Python geht eine CSV-Datei in der Form von `homesweethome/data/materials.csv`.
 
 ```python
 from homesweethome.materials import default_db, load_csv
@@ -340,7 +340,7 @@ Auf die Rechnung wirkt der Umriss nur, wenn `area` fehlt. Die Wandflächen träg
 - Einmal innen herumgehen und jedes Wandstück eintragen. Stücke mit gleicher Richtung und gleichem Nachbarn dürfen in
   eine Zeile.
 - Unter der **Dachschräge** bekommt das Dach seine Fläche entlang der Schräge, dazu `tilt` und `orientation`. Das kleinere Volumen
-  steht in `volume`, `homesweethome.building.sloped_room_volume` rechnet es aus. Ein Beispiel ist das Siedlungshaus in
+  steht in `volume`. In Python rechnet es `homesweethome.building.sloped_room_volume` aus. Ein Beispiel ist das Siedlungshaus in
   Notebook 302 (Altbau mit ausgebautem Dach).
 
 ## Flächen eines Raums (`elements`)
@@ -601,7 +601,7 @@ heating:
 |---|---|---|---|---|---|
 | Innendurchmesser in m | `0.013` | `0.016` | `0.020` | `0.026` | `0.032` |
 
-So sieht die Heizung des Musterhauses vom Ende dieser Seite aus, mit zwei Strängen und einem gemischten Kreis für den Fußboden:
+So sieht die Heizung des [Musterhauses](#ein-vollständiges-beispiel) aus, mit zwei Strängen und einem gemischten Kreis für den Fußboden:
 
 ![Hydraulikschema des Musterhauses, Rohre nach Wassertemperatur gefärbt](figures/gebaeudedatei_heizung.png)
 
@@ -661,7 +661,7 @@ sich dasselbe Haus mit verschiedenen Anlagen vergleichen lässt.
 
 ## Wärmepumpe: eine eigene Datei
 
-Mitgeliefert sind einige Geräte. Ein weiteres beschreibt man aus seinem Datenblatt. Im Hauslabor lädt man die Datei unter „Wärmepumpen vergleichen“, in Python mit
+Mitgeliefert sind einige Geräte. Ein weiteres beschreibt man aus seinem Datenblatt. Im Hauslabor lädt man die Datei unter „Wärmepumpen vergleichen“. In Python geht das mit
 `homesweethome.hvac.load_heat_pump`.
 
 ```yaml
@@ -697,8 +697,8 @@ Was fehlt, nimmt die Rechnung an und nennt es im Ergebnis. Mehr in Notebook 414 
 
 ## Prüfen und häufige Fehler
 
-`Building.check()` und das Hauslabor nach „Rechnen“ melden unbekannte Nachbarräume, fehlende `b_u`, Raumflächen, die mehr als 5 % vom Umriss abweichen, beheizte Räume ohne Heizkörper (wenn andere einen haben)
-und Heizkörper, die an keinem oder an zwei Strängen hängen. Dazu kommen Hinweise auf Einträge, die überlesen werden oder unplausibel sind (Tabelle „Fehler mit Hinweis“).
+Das Hauslabor meldet nach „Rechnen“ unbekannte Nachbarräume, fehlende `b_u`, Raumflächen, die mehr als 5 % vom Umriss abweichen, beheizte Räume ohne Heizkörper (wenn andere einen haben)
+und Heizkörper, die an keinem oder an zwei Strängen hängen. In Python tut das `Building.check()`. Dazu kommen Hinweise auf Einträge, die überlesen werden oder unplausibel sind (Tabelle „Fehler mit Hinweis“).
 In Python gibt `load` diese Hinweise auch als Warnung aus. Im Hauslabor stehen sie unter dem Textfeld der Gebäudedatei.
 
 **Fehler mit Meldung**
@@ -744,7 +744,7 @@ im Hauslabor aus wie das Haus? Passt die Heizlast zum Verbrauch, siehe Notebook 
 
 ## Ein vollständiges Beispiel
 
-Ein Bungalow mit vier Räumen, Heizkörpern und Fußbodenheizung im Bad. Alle Flächen lassen sich am Bild oben nachrechnen.
+Ein Bungalow mit vier Räumen, Heizkörpern und Fußbodenheizung im Bad. Alle Flächen lassen sich am [Bild mit den Maßen](#außenmaß-oder-innenmaß) nachrechnen.
 Die Datei zum Herunterladen: {download}`musterhaus.yaml`.
 
 ![Grundriss des Musterhauses mit der Heizlast je Raum in Watt](figures/gebaeudedatei_grundriss.png)

@@ -494,7 +494,7 @@ body.druck{background:#fff}
   <h2 id="t-bars">Wohin die Wärme geht</h2>
   <p class="conf" data-conf="Gezeigt wird"></p>
   <div id="bars"></div>
-  <details class="hl" style="margin:18px 0 0"><summary>So rechnen Regler und Balken</summary><div class="hl-body"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über das gewählte Klimajahr mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand im selben Jahr. Die drei Klimajahre sind synthetisch (climate.standard_year), keine Testreferenzjahre des DWD. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Kosten: Gaspreis plus die Änderung des CO₂-Preises gegenüber 2026 (BEHG, ab 2028 Szenario für den EU-ETS2), Strom ohne CO₂-Preis; Effizienzklasse nach GEG Anlage 10 auf die Wohnfläche bezogen. Gebäudedateien, Bauteilprüfung und Aufbau-Werkstatt rechnet die Bibliothek selbst, in Ihrem Browser mit <a href="https://pyodide.org">Pyodide</a>. Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p><p class="note">Die Notebooks und das Büchlein rechnen mit dem Jahr <code>synthetic_year()</code> (9,5 °C, anderes Wetter); ihre Heizwärme liegt deshalb einige Prozent neben der Zahl hier, beim Einfamilienhaus 1965 etwa 36,7 statt 35,5 MWh.</p></div></details>
+  <details class="hl" style="margin:18px 0 0"><summary>So rechnen Regler und Balken</summary><div class="hl-body"><p class="note">Vereinfachtes Modell der Beispielhäuser aus <a href="https://github.com/aeberspaecher/homesweethome">homesweethome</a>. Die Leitwerte je Bauteil stammen aus der Heizlastrechnung nach DIN EN 12831-1 (Raum für Raum, mit b<sub>u</sub>, Erdreich und Wärmebrückenzuschlag) und ändern sich linear mit dem U-Wert. Die Heizwärme ist eine Tagesbilanz über das gewählte Klimajahr mit 3 W/m² inneren Gewinnen und der Sonne durch die Fenster, kalibriert auf die Stundensimulation der Bibliothek im Bestand im selben Jahr. Die drei Klimajahre sind synthetisch (climate.standard_year), keine Testreferenzjahre des DWD. Wärmepumpe: Carnot-Wirkungsgrad mal Gütegrad 0,45 mit Heizkurve. Warmwasser pauschal 12,5 kWh je m² und Jahr. CO₂: Gas 0,24, Strom 0,56 kg/kWh (GEG Anlage 9). Kosten: Gaspreis plus die Änderung des CO₂-Preises gegenüber 2026 (BEHG, ab 2028 Szenario für den EU-ETS2), Strom ohne CO₂-Preis; Effizienzklasse nach GEG Anlage 10 auf die Wohnfläche bezogen. Gebäudedateien, Bauteilprüfung und Aufbau-Werkstatt rechnet die Bibliothek selbst, in Ihrem Browser mit <a href="https://pyodide.org">Pyodide</a>. Für die Planung zählt das Haus selbst, nicht dieses Spielzeug.</p><p class="note">Einfacher erklärt, mit der Unsicherheit der Ergebnisse: <a href="hilfe.html#hilfe=w-rechnung" data-hilfe="w-rechnung">So rechnet das Hauslabor</a>.</p></div></details>
 </div></section>
 <section class="band" id="monate-box"><div class="wrap">
   <h2>Heizwärme je Monat</h2>
@@ -709,7 +709,7 @@ body.druck{background:#fff}
 
 <section class="band" id="editor" data-seite="editor"><div class="wrap">
   <h2>Gebäudedatei bearbeiten</h2>
-  <p class="lede">Die ganze Hausbeschreibung im Format der Bibliothek (YAML oder JSON): Räume, Bauteile, Flächen, Standort, Heizung. <a href="../gebaeudedatei.html" target="_blank">Alle Angaben erklärt</a>. Ändern und rechnen: Ein eigenes Haus wird dabei aktualisiert, aus einem Beispielhaus wird Ihr eigenes.</p>
+  <p class="lede">Die ganze Hausbeschreibung im Format der Bibliothek (YAML oder JSON): Räume, Bauteile, Flächen, Standort, Heizung. <a href="hilfe.html#hilfe=datei-start" data-hilfe="datei-start">Alle Angaben erklärt</a>. Ändern und rechnen: Ein eigenes Haus wird dabei aktualisiert, aus einem Beispielhaus wird Ihr eigenes.</p>
   <p class="conf" id="ed-haus"></p>
   <p class="load" id="ed-entwurf" hidden><span class="hint">Der Text ist geändert, aber noch nicht gerechnet. Bis dahin gilt das Haus wie zuvor.</span><button type="button" id="ed-weg">Änderungen verwerfen</button></p>
   <div class="ed"><pre id="ed-farben" aria-hidden="true"></pre><textarea id="ed-text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Gebäudebeschreibung"></textarea></div>
@@ -2446,6 +2446,8 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
 </script>
 <script src="editor.js"></script>
+<script src="hilfe_daten.js"></script>
+<script src="hilfe_wissen.js"></script>
 <script src="hilfe.js"></script>
 <script src="keller.js"></script>
 <script src="werkzeuge.js"></script>
