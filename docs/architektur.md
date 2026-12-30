@@ -393,6 +393,10 @@ nimmt das längste Stück ohne Lücke. Beim ganzen Haus trennt eine Erwartung f�
 Wärmeverlust von den Gewinnen, sonst passen in gleichmäßigem Wetter beide zugleich größer ebenso gut.
 
 Die **Hilfe** steht nur einmal, in `hilfe.js`: je Thema Titel, Suchwörter, Text und die Stelle der Seite, zu der es gehört.
+Sie kommt ohne Notebooks, Büchlein und diese Doku aus. Was man wissen muss, steht in ihr selbst: die Grundlagen in
+`hilfe_wissen.js`, Tabellen, Diagramme und die Gebäudedatei in `hilfe_daten.js` und `bild_*`. Diese schreibt
+`python scripts/make_hauslabor_hilfe.py` aus `gebaeudedatei.md`, der Materialliste und der Bibliothek; ein Test prüft, ob sie
+aktuell sind. Ein Notebook darf nur in der letzten Zeile eines Themas stehen („Zum Vertiefen, nicht nötig“).
 `hilfefenster.js` zeigt sie neben den Formularen (am Handy als Blatt am unteren Rand) und setzt die ?-Knöpfe, `hilfe.html` zeigt alle
 Themen auf einer eigenen Seite. `#hilfe=bypass` hinter der Adresse öffnet ein Thema. Auch die Begriffe des Berichts stehen dort.
 Wer ein Werkzeug ergänzt oder ein Feld umbenennt, ändert das Thema mit; `test/test_hauslabor_hilfe.py` prüft, dass jedes
@@ -425,7 +429,8 @@ SciPy, matplotlib und PyYAML sind Extras.
 - Materialwerte sind typische Bemessungswerte; für Nachweise gelten die Werte
   aus Leistungserklärung oder Zulassung. Für alte Baustoffe (Schüttungen, Lehm, Holzwolle-
   und Faserzementplatten) stammen die Werte aus den alten Ausgaben der DIN 4108 und
-  streuen stark. Hygrische Kennwerte gibt es erst für wenige Materialien.
+  streuen stark. Hygrische Kennwerte gibt es erst für wenige Materialien; die der Holzwerkstoffe und der
+  Holzfaserdämmplatte sind Messwerte des Fraunhofer IBP (2004).
 - Das hygrothermische Modell folgt Künzel und ist gegen Analytik und
   zwei HAMSTAD-Fälle getestet, ersetzt aber kein validiertes WUFI oder Delphin. Der Regen
   des synthetischen Jahrs ist ein Zufallsregen mit mittleren Monatssummen; die

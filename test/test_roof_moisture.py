@@ -166,9 +166,16 @@ def test_with_retarder_swaps_only_the_foil_inside():
 
 
 def test_wood_without_data_borrows_them_by_density():
-    hygric, notes = roof_hygric(flat_roof(deck="spanplatte"))
-    assert hygric["spanplatte"].w80/DB["spanplatte"].rho == pytest.approx(hygric["osb"].w80/DB["osb"].rho)
-    assert len(notes) == 1 and "Spanplatte" in notes[0]
+    hygric, notes = roof_hygric(flat_roof(deck="brettsperrholz"))
+    assert hygric["brettsperrholz"].w80/DB["brettsperrholz"].rho == pytest.approx(hygric["nadelholz"].w80/DB["nadelholz"].rho)
+    assert len(notes) == 1 and "Brettsperrholz" in notes[0]
+
+
+def test_every_wooden_material_can_be_calculated():
+    for m in DB:
+        if m.category == "Holz und Holzwerkstoffe":
+            hygric, _ = roof_hygric(flat_roof(deck=m.key))
+            assert 0.10 < hygric[m.key].w80/m.rho < 0.20            # 10 to 20 mass-% at 80 % humidity
 
 
 def test_cases_are_the_ends_of_the_range_and_refuse_open_roofs():
