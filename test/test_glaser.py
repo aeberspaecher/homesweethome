@@ -3,7 +3,7 @@ import pytest
 
 from homesweethome.assembly import Assembly, Layer
 from homesweethome.constants import DAY, DELTA_AIR
-from homesweethome.glaser import drying_reserve, glaser, lining_check, mould_check
+from homesweethome.glaser import drying_reserve, glaser, lining_check, mould_check, takes_up_water
 from homesweethome.materials import Material, default_db
 from homesweethome.moisture import saturation_pressure, vapour_pressure
 
@@ -214,8 +214,9 @@ def flat_roof(foil):
 
 def test_wood_limit_fails_a_roof_that_passes_the_kilogram():
     res = glaser(flat_roof("dampfbremse_2"), kind="roof")
+    assert res.check(noncapillary=False)["mass_ok"]
     check = res.check()
-    assert check["mass_ok"] and check["dries_out"]
+    assert check["max_condensate"] == 0.5 and check["dries_out"]          # mineral wool takes up no water
     # all condensate in 22 mm OSB of 650 kg/m^3
     (wood,) = res.wood
     assert wood["rise"] == pytest.approx(res.mass/(650*0.022)) and wood["limit"] == 0.03
@@ -267,3 +268,48 @@ def test_reverse_diffusion_by_hand():
     assert reverse_diffusion(roof("dampfbremse_var"), sd_summer={}).condensation
     # a tight roofing membrane keeps the damp outside
     assert reverse_diffusion(flat_roof("pe_folie")).mass < 1e-5
+
+
+# --- worked example of DIN 4108-3:2018-10, annex B ---------------------------------------------
+
+def norm_wall():
+    def layer(key, lambda_, mu, d, category):
+        return Layer(Material(key, key, lambda_, 1000.0, 1000.0, mu, mu, category=category), d)
+    return Assembly([layer("gipskarton", 0.21, 8, 0.0125, "Platten"), layer("mineralwolle", 0.04, 2, 0.08, "Dämmstoffe"),
+                     layer("vollziegel", 0.79, 10, 0.30, "Mauerwerk"), layer("eps_alt", 0.035, 25, 0.06, "Dämmstoffe"),
+                     layer("kunstharzputz", 1.0, 150, 0.008, "Putz und Mörtel")])
+
+
+def test_worked_example_of_the_standard():
+    # tables B.2 to B.4: two planes; the outer one is dry first, then the inner one dries to both sides
+    res = glaser(norm_wall())
+    inner, outer = res.zones
+    assert res.sd_total == pytest.approx(5.96) and (inner.sd_in, outer.sd_in) == pytest.approx((0.26, 4.76))
+    assert (inner.mass, outer.mass) == pytest.approx((0.783, 0.089), abs=6e-4)
+    assert (inner.evaporation, outer.evaporation) == pytest.approx((3.108, 0.089), abs=6e-4)
+    assert outer.drying_seconds == pytest.approx(1068e3, rel=0.005)       # the standard rounds the pressures
+    check = res.check()
+    assert check["max_condensate"] == 0.5 and check["dries_out"] and not check["passed"]
+
+
+def test_two_planes_that_do_not_dry_in_time():
+    # inner plane: only to the room while the outer one is wet
+    ev = {"days": 5.0}
+    inner, outer = glaser(norm_wall(), evaporation=ev).zones
+    t, d0 = 5*86400.0, 2e-10
+    assert inner.evaporation == pytest.approx(d0*500/0.26*t) and outer.evaporation == pytest.approx(d0*500/1.2*t)
+    assert not inner.dries_out and not outer.dries_out
+
+
+def test_least_sd_outside_and_of_air_layers():
+    db = default_db()
+    roof = Assembly([Layer(db["gipskarton"], 0.0125), Layer.air(0.04), Layer(db["mineralwolle_035"], 0.2),
+                     Layer(db["unterdeckbahn"], 0.0005)], heat_flow="up")
+    sd = glaser(roof).sd_layers
+    assert sd[-1] == 0.1 and sd[1] == 0.01 and glaser(roof, sd_min_outer=0.0).sd_layers[-1] == pytest.approx(0.02)
+
+
+def test_materials_without_capillary_uptake():
+    db = default_db()
+    assert not any(takes_up_water(db[k]) for k in ("mineralwolle_035", "eps_035", "pe_folie", "stahl", "mw_einblas_035"))
+    assert all(takes_up_water(db[k]) for k in ("vollziegel", "osb", "calciumsilikat", "holzfaser_040", "kalkputz"))

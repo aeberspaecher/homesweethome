@@ -19,7 +19,7 @@ guide with all keys is ``docs/gebaeudedatei.md``)::
     location: {name: Musterstadt, theta_e: -12.0, theta_me: 9.5}
     n50: 4.0                    # air changes at 50 Pa, 1/h
     shielding: moderate         # none / moderate / good
-    delta_U_tb: 0.10            # thermal bridge surcharge, W/(m^2 K)
+    delta_U_tb: 0.10            # thermal bridge surcharge, W/(m^2 K); 0.15 if solid floors pierce interior insulation
     ground: {area: 100.0, perimeter: 40.0, wall_thickness: 0.36}
     assemblies:
       aw:     {layers: [[kalkputz, 0.015], [vollziegel, 0.365], [kalkzementputz, 0.02]]}

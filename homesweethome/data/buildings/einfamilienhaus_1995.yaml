@@ -94,7 +94,7 @@ rooms:
     height: 2.5
     outline: [[5.72, 0.28], [9.72, 0.28], [9.72, 3.9], [5.72, 3.9]]
     emitters:
-      - {type: 22, height: 0.6, length: 1.5}
+      - {type: 22, height: 0.6, length: 1.1}
     elements:
       - {assembly: aussenwand, area: 10.59, to: outside, orientation: S}
       - {assembly: fenster, area: 1.56, to: outside, orientation: S}
@@ -126,7 +126,7 @@ rooms:
     height: 2.5
     outline: [[3.92, 5.22], [6.0, 5.22], [6.0, 8.22], [3.92, 8.22]]
     emitters:
-      - {type: 11, height: 0.6, length: 0.9}
+      - {type: 11, height: 0.6, length: 0.6}
     elements:
       - {assembly: aussenwand, area: 5.66, to: outside, orientation: N}
       - {assembly: fenster, area: 0.50, to: outside, orientation: N}
@@ -228,7 +228,7 @@ rooms:
     height: 2.5
     outline: [[3.52, 5.62], [6.6, 5.62], [6.6, 8.22], [3.52, 8.22]]
     emitters:
-      - {type: 22, height: 0.6, length: 0.9}
+      - {type: 22, height: 0.6, length: 0.7}
     elements:
       - {assembly: aussenwand, area: 7.96, to: outside, orientation: N}
       - {assembly: fenster, area: 1.00, to: outside, orientation: N}

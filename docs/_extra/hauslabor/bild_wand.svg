@@ -715,10 +715,10 @@ L 399.652104 25.79375
    </g>
    <g id="line2d_16">
     <path d="M 50.433398 35.806808 
-L 76.301451 75.380581 
-L 88.4271 80.629092 
-L 383.484571 217.80314 
-L 399.652104 223.891412 
+L 76.301451 75.515873 
+L 88.4271 80.097688 
+L 383.484571 217.740697 
+L 399.652104 223.849784 
 L 425.520156 236.067958 
 " clip-path="url(#p7b5d25fa46)" style="fill: none; stroke: #b22222; stroke-width: 1.8; stroke-linecap: square"/>
    </g>
@@ -950,7 +950,7 @@ z
     </g>
    </g>
    <g id="text_16">
-    <!-- Ziegelwand, ungedämmt, U = 1,52 W/(m²K) -->
+    <!-- Ziegelwand, ungedämmt, U = 1,53 W/(m²K) -->
     <g style="fill: #1d1a17" transform="translate(50.433398 19.79375) scale(0.13 -0.13)">
      <defs>
       <path id="Inter-Regular-1f1" d="M 406 0 
@@ -1167,15 +1167,15 @@ z
      <use xlink:href="#Inter-Regular-540" transform="translate(1421.390625 0)"/>
      <use xlink:href="#Inter-Regular-5df" transform="translate(1462.0625 0)"/>
      <use xlink:href="#Inter-Regular-545" transform="translate(1489.453125 0)"/>
-     <use xlink:href="#Inter-Regular-541" transform="translate(1550.25 0)"/>
-     <use xlink:href="#Inter-Regular-6eb" transform="translate(1611.234375 0)"/>
-     <use xlink:href="#Inter-Regular-1cc" transform="translate(1639.359375 0)"/>
-     <use xlink:href="#Inter-Regular-5b1" transform="translate(1737.890625 0)"/>
-     <use xlink:href="#Inter-Regular-59f" transform="translate(1773.921875 0)"/>
-     <use xlink:href="#Inter-Regular-300" transform="translate(1810.390625 0)"/>
-     <use xlink:href="#Inter-Regular-647" transform="translate(1897.984375 0)"/>
-     <use xlink:href="#Inter-Regular-110" transform="translate(1942.171875 0)"/>
-     <use xlink:href="#Inter-Regular-5a0" transform="translate(2009.359375 0)"/>
+     <use xlink:href="#Inter-Regular-543" transform="translate(1550.25 0)"/>
+     <use xlink:href="#Inter-Regular-6eb" transform="translate(1612.015625 0)"/>
+     <use xlink:href="#Inter-Regular-1cc" transform="translate(1640.140625 0)"/>
+     <use xlink:href="#Inter-Regular-5b1" transform="translate(1738.671875 0)"/>
+     <use xlink:href="#Inter-Regular-59f" transform="translate(1774.703125 0)"/>
+     <use xlink:href="#Inter-Regular-300" transform="translate(1811.171875 0)"/>
+     <use xlink:href="#Inter-Regular-647" transform="translate(1898.765625 0)"/>
+     <use xlink:href="#Inter-Regular-110" transform="translate(1942.953125 0)"/>
+     <use xlink:href="#Inter-Regular-5a0" transform="translate(2010.140625 0)"/>
     </g>
    </g>
    <g id="legend_1">
@@ -1697,12 +1697,12 @@ L 399.652104 321.17375
    </g>
    <g id="line2d_38">
     <path d="M 50.433398 331.186808 
-L 76.301451 336.767673 
-L 85.16847 337.507841 
-L 300.932618 356.852722 
-L 312.755311 357.711317 
-L 395.514161 529.430261 
-L 399.652104 529.730769 
+L 76.301451 336.770356 
+L 85.16847 337.414612 
+L 300.932618 356.768792 
+L 312.755311 357.627799 
+L 395.514161 529.429291 
+L 399.652104 529.729943 
 L 425.520156 531.447958 
 " clip-path="url(#pb2c2391de4)" style="fill: none; stroke: #b22222; stroke-width: 1.8; stroke-linecap: square"/>
    </g>

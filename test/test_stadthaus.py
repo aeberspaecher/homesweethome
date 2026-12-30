@@ -60,7 +60,7 @@ def test_partitions_match_in_both_rooms(house):
 
 def test_heat_load_of_a_room_by_hand(house):
     # Salon: street wall and windows with the surcharge 0.10, vaulted cellar ceiling with b_u = 0.5
-    U = 1/(0.13 + 0.015/0.87 + 0.38/0.81 + 0.03/0.87 + 0.04)
+    U = 1/(0.13 + 0.015/1.0 + 0.38/0.81 + 0.03/1.0 + 0.04)
     U_w = house.constructions["fenster"].U
     U_k = 1/(0.17 + 0.028/0.13 + 0.12/0.62 + 0.12/0.81 + 0.04)
     salon = next(r for r in heat_load(house).rooms if r.name == "Salon")

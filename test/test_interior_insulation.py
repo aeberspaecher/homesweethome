@@ -29,9 +29,9 @@ def west():
 
 def test_u_values_by_hand():
     run = ii.LongRun(ii.example_wall(WALL), thickness=0.06)
-    R = 0.13 + 0.015/0.51 + 0.24/0.81 + 0.02/1.0 + 0.04
+    R = 0.13 + 0.015/0.43 + 0.24/0.81 + 0.02/1.0 + 0.04
     assert run.walls["heute"].U == pytest.approx(1/R)
-    assert run.walls["innen"].U == pytest.approx(1/(R + 0.005/0.87 + 0.06/0.06))
+    assert run.walls["innen"].U == pytest.approx(1/(R + 0.005/1.0 + 0.06/0.06))
 
 
 def test_going_on_equals_one_run():

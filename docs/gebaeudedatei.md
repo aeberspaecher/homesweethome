@@ -96,7 +96,7 @@ Die Schlüssel der obersten Ebene. Pflicht ist nur `rooms`.
 | `location` | siehe unten | Standort und Auslegungstemperaturen |
 | `n50` | `4.0` | Luftwechsel bei 50 Pa in 1/h aus dem Blower-Door-Test. Die Beispielhäuser haben 8 (1928), 6 (1965) und 4 (1995). Mehr in Notebook 320 (Luftdichtheit). |
 | `shielding` | `moderate` | Windschutz durch die Umgebung: `none` (freie Lage), `moderate`, `good` (dicht umbaut) |
-| `delta_U_tb` | `0.10` | Zuschlag für Wärmebrücken in W/(m²K) auf jede Fläche der Hülle. 0,10 ohne Nachweis, 0,05 mit Details nach DIN 4108 Beiblatt 2 |
+| `delta_U_tb` | `0.10` | Zuschlag für Wärmebrücken in W/(m²K) auf jede Fläche der Hülle. 0,10 ohne Nachweis, 0,05 mit Details nach DIN 4108 Beiblatt 2, 0,15 bei Innendämmung, durch die massive Bauteile wie Betondecken stoßen (DIN/TS 12831-1) |
 | `ground` | keine | Maße der Bodenplatte. Nötig, sobald eine Fläche `to: ground` hat |
 | `groundwater_shallow` | `false` | `true`, wenn Grundwasser weniger als 1 m unter der Bodenplatte steht |
 | `assemblies` | leer | die [Aufbauten](#aufbauten-assemblies) |
@@ -312,9 +312,9 @@ Stehen `U` und `layers` im selben Aufbau, gilt nur `U`.
 | `schlafen` | 20 | 0,5 |
 | `kind` | 20 | 0,5 |
 | `arbeiten` | 20 | 0,5 |
-| `kueche` | 20 | 1,5 |
-| `bad` | 24 | 1,5 |
-| `wc` | 20 | 1,5 |
+| `kueche` | 20 | 0,5 |
+| `bad` | 24 | 0,5 |
+| `wc` | 20 | 0,5 |
 | `flur` | 20 | 0,5 |
 | `treppenhaus` (außerhalb der Wohnung) | 15 | 0,5 |
 | `abstell` | 15 | 0,5 |

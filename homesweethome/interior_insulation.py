@@ -46,7 +46,7 @@ Examples
 --------
 >>> run = LongRun(example_wall("beispiel_ziegel_36"), system="calciumsilikat", thickness=0.06)
 >>> round(run.walls["heute"].U, 2), round(run.walls["innen"].U, 2)
-(1.49, 0.6)
+(1.48, 0.6)
 """
 
 from dataclasses import replace
