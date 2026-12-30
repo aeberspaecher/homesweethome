@@ -95,7 +95,7 @@ ausführlich behandelt. Die Quelle ist `docs/glossar.yaml`; das Skript
 : Luftwechsel bei 50 Pa Druckdifferenz im Blower-Door-Test (DIN EN ISO 9972). GModG-Grenzwert 3,0, mit Lüftungsanlage 1,5. Notebook 320 (Luftdichtheit).
 
 **Lüftung zum Feuchteschutz**
-: Kleinste Lüftungsstufe der DIN 1946-6, die ohne Zutun der Bewohner laufen muss, damit kein Schimmel entsteht. Notebook 420 (Lüftung und Wärmerückgewinnung).
+: Kleinste Lüftungsstufe der DIN 1946-6, die ohne Zutun der Bewohner laufen muss, damit kein Schimmel entsteht. Notebook 422 (Lüftungskonzept nach DIN 1946-6).
 
 **Mindestvolumenstrom**, in l/h
 : Wassermenge, die durch eine Wärmepumpe immer fließen muss, vor allem beim Abtauen. Laut Datenblättern etwa 80 bis 100 l/h je kW Gerätegröße. Notebook 412 (Wärmepumpe und hydraulischer Abgleich).
