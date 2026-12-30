@@ -112,6 +112,9 @@ Verlangen die Regeln eine Simulation, rechnet `roof_moisture.roof_years` das Dac
 Jahre)). Holz und feuchtevariable Bremsen haben dort einen Dampfwiderstand, der mit der Feuchte sinkt, Raumluft aus Undichtigkeiten bringt Wasser an die kalte Schalung,
 und `ClimateData.sky_loss` kühlt die Bahn nachts. `roof_range` rechnet günstige, mittlere und ungünstige Annahmen. `RoofCases` rechnet die mittleren und die ungünstigen Annahmen Jahr für Jahr für das Werkzeug „Dach über Jahre“ im Hauslabor.
 
+**Lüftungskonzept.** `ventilation_concept` rechnet nach DIN 1946-6: Infiltration $e_z V n_{50}$ gegen den Feuchteschutz, die Gesamtluft einer Anlage und ihre Aufteilung auf die Räume.
+Der Normtext lag nicht vor, die Werte in `constants.py` nennen ihre Sekundärquelle. Für den Jahresverbrauch gilt weiter $n_{50}$ · 0,07 (DIN V 18599-2). Beispiel: Notebook 422 (Lüftungskonzept nach DIN 1946-6).
+
 **Lüftung je Raum.** `ventilation` rechnet das Haus als eine Zone, `room_ventilation` jeden beheizten Raum als eigene. Türen kennt das Format nicht:
 `door_graph` verbindet jeden Raum mit dem Flur seines Geschosses und die Flure über die Treppe. Die Nutzung (`use`) bestimmt, wer wo schläft und wo Zu- und Abluft sitzen.
 `compare_ventilation` rechnet das Werkzeug „Lüftung je Raum“ im Hauslabor, `plotting.plot_air_paths` zeichnet den Weg der Luft. Beispiel: Notebook 421 (Lüftung Raum für Raum).
@@ -207,6 +210,7 @@ homesweethome/
 ├── laundry.py         Wäsche trocknen im Zimmer: Verdunstung, Lüften, Luftentfeuchter, Feuchtepuffer, kalte Stellen
 ├── indoor_air.py      Raumluft: Formaldehyd umrechnen, Asbest-Freimessung
 ├── ventilation.py     Lüftung: DIN 1946-6, Feuchte, CO₂, WRG, Ventilatorstrom        
+├── ventilation_concept.py Lüftungskonzept nach DIN 1946-6: reichen die Fugen, Luftmengen je Stufe und Raum
 ├── room_ventilation.py Lüftung je Raum: CO₂ und Feuchte über einen Wintertag, Türen, Fenster, Fugen, Abluft, Einzelgeräte, zentrale Anlage
 ├── dhw.py             Trinkwarmwasser: Zapfungen, Speicher, Zirkulation, Hygiene (W 551)
 ├── heating_form.py    Heizkörper und Stränge als Formular: lesen, vorschlagen, schreiben
@@ -347,7 +351,7 @@ Die Gruppen selbst stehen in `TOOL_GROUPS` (`hilfe.js`):
 | Wärmepumpe auslegen | `heat_pump_design.heat_pump_design`, mit `unit` für ein Gerät aus `hvac.devices` und `topology` für andere Rohrwege (`heating_topology.joint_search`); `browser.design_file` übernimmt eine Lösung als eigenes Haus | `hvac.placement`, `hvac.system`, `hvac.heat_pump`, `simulation`; braucht `heating`; Rechnung aus Notebook 413 (Wärmepumpe mit wenig Aufwand) |
 | Rohre neu ordnen (experimentell) | `heating_topology.heating_topology`, mit `today_source`, wenn das Gerät wechselt; `browser.design_file` übernimmt einen Vorschlag als eigenes Haus | `heating_comparison.device_cost` (Gerätepreis, KfW 458), `hvac.placement`, `hvac.system`, `hvac.pump_control`, `heating3d` (Plätze), `heat_pump_design` (Heizkörper für einen gewünschten Vorlauf); braucht `heating` |
 | Warmwasser und Zirkulation | `dhw.hot_water` | `dhw` (Speicher, Rohr über den Tag), `hvac.heat_pump`, DVGW W 551; hängt nicht an der Hülle |
-| Lüftung | `ventilation_check` | `ventilation`, `moisture`, DIN 1946-6 |
+| Lüftungskonzept | `ventilation_check` | `ventilation_concept`, `ventilation`, `moisture`, DIN 1946-6 |
 | Keller lüften | `cellar.cellar_year`; die Sofortantwort `cellar.airing_now` steht auch in `keller.js` | `moisture`, Wasserbilanz mit speichernden Wänden |
 | Kleine Hebel | `small_levers` | `renovation`, `dhw`, `airtightness`, `economics` |
 

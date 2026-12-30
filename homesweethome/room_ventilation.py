@@ -63,7 +63,8 @@ from scipy.linalg import expm
 from scipy.optimize import brentq
 
 from .airtightness import infiltration_air_change
-from .constants import CO2_GUIDE, CO2_OUTDOOR, CO2_PER_PERSON, ELECTRICITY_PRICE, GAS_PRICE, HP_ELECTRICITY_PRICE, MOULD_PHI_CRIT, RHO_CP_AIR
+from .constants import (CO2_GUIDE, CO2_OUTDOOR, CO2_PER_PERSON, DIN1946_6_SUPPLY, ELECTRICITY_PRICE, GAS_PRICE, HP_ELECTRICITY_PRICE, MOULD_PHI_CRIT,
+                        RHO_CP_AIR)
 from .economics import annuity_factor
 from .laundry import BUFFER_CAPACITY, BUFFER_TIME, window_flow
 from .moisture import absolute_humidity
@@ -77,7 +78,7 @@ VARIANTS = {"fugen": "niemand lüftet", "stoss": "Stoßlüften", "kipp": "Stoßl
 #: good units in operation; the power of the single units is an assumption).
 SYSTEMS = {"abluft": (0.0, 0.20), "einzel": (0.75, 0.20), "zentral": (0.80, 0.35)}
 #: Shares of the supply air by use of the room (DIN 1946-6: living room 3, bedrooms 2, study 1.5).
-SUPPLY_SHARE = {"wohnen": 3.0, "schlafen": 2.0, "kind": 2.0, "arbeiten": 1.5}
+SUPPLY_SHARE = DIN1946_6_SUPPLY
 #: Shares of the exhaust air: kitchen and bathroom twice as much as a WC (DIN 1946-6).
 EXHAUST_SHARE = {"kueche": 2.0, "bad": 2.0, "wc": 1.0}
 #: Pressure difference for which outside air inlets are sized, Pa (usual design value).

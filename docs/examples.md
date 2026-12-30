@@ -198,10 +198,11 @@ Leistungszahl, Bivalenzpunkt und Jahresarbeitszahl im Bestand, mit der Gebäudes
 
 ### Lüftung
 
-Luftmengen nach DIN 1946-6, Feuchte und CO₂, Infiltration gegen Feuchteschutz, Abluft und Wärmerückgewinnung, trockene Winterluft, Badlüfter. Raum für Raum: CO₂ und Feuchte hinter geschlossenen Türen, Fensterlüften, Abluft, Einzelgeräte und zentrale Anlage im Vergleich.
+Luftmengen nach DIN 1946-6, Feuchte und CO₂, Infiltration gegen Feuchteschutz, Abluft und Wärmerückgewinnung, trockene Winterluft, Badlüfter. Raum für Raum: CO₂ und Feuchte hinter geschlossenen Türen, Fensterlüften, Abluft, Einzelgeräte und zentrale Anlage im Vergleich. Lüftungskonzept: Reichen die Fugen, und wie viel Luft braucht welches Zimmer?
 
 - {doc}`420 Lüftung und Wärmerückgewinnung <notebooks/420_lueftung_waermerueckgewinnung>`
 - {doc}`421 Lüftung Raum für Raum <notebooks/421_lueftung_raum_fuer_raum>`
+- {doc}`422 Lüftungskonzept nach DIN 1946-6 <notebooks/422_lueftungskonzept>`
 
 ### Trinkwarmwasser
 
@@ -234,6 +235,7 @@ notebooks/414_waermepumpen_vergleich
 notebooks/415_speicher_und_takten
 notebooks/420_lueftung_waermerueckgewinnung
 notebooks/421_lueftung_raum_fuer_raum
+notebooks/422_lueftungskonzept
 notebooks/430_trinkwarmwasser
 notebooks/440_heizungen_im_vergleich
 ```

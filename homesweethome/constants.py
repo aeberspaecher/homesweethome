@@ -634,6 +634,32 @@ DIN1946_6_NL = (-0.002, 1.15, 11.0)
 #: moisture protection (FL; f_WS = 0.3 with high, 0.4 with low thermal
 #: protection), reduced (RL) and intensive (IL) ventilation.
 DIN1946_6_FACTORS = {"FL_hoch": 0.3, "FL_gering": 0.4, "RL": 0.7, "NL": 1.0, "IL": 1.3}
+#: The curve q_NL holds from 20 m^2 (smaller dwellings count as 20 m^2) to 210 m^2; above, 4 m^3/h are added per
+#: 10 m^2 (DIN 1946-6 as quoted by MAICO, Planungsleitfaden 2023, and SBZ).
+DIN1946_6_RANGE = (20.0, 210.0)
+DIN1946_6_SLOPE = 0.4
+#: Factor f_WS for the moisture protection by thermal protection and occupancy (DIN 1946-6 as quoted by IKZ 10/2022 and
+#: MAICO): high protection is the level of WSchV 1995 or better, low occupancy at least 40 m^2 per person.
+DIN1946_6_MOISTURE = {("hoch", "gering"): 0.2, ("hoch", "hoch"): 0.3, ("gering", "gering"): 0.3, ("gering", "hoch"): 0.4}
+DIN1946_6_LOW_OCCUPANCY = 40.0
+#: Coefficient e_z of the infiltration q = e_z V n50 for the ventilation concept by wind and number of storeys of the
+#: dwelling (one, more), buildings up to 15 m (DIN 1946-6 table 5 as quoted by IKZ 10/2022 and MAICO).
+DIN1946_6_WIND = {"schwach": (0.04, 0.06), "stark": (0.08, 0.09)}
+#: Yearly mean wind speed above which a place counts as windy ("windstark"), m/s (MAICO).
+WINDY = 3.3
+#: Exhaust air of the wet rooms at nominal ventilation, m^3/h, and the limit of their sum as a multiple of q_NL
+#: (DIN 1946-6 table 16 as quoted by MAICO).
+DIN1946_6_EXHAUST = {"kueche": 40.0, "bad": 40.0, "wc": 20.0}
+DIN1946_6_EXHAUST_LIMIT = 1.2
+#: Shares of the supply air by use of the room (DIN 1946-6: living room 3, bedrooms 2, study 1.5).
+DIN1946_6_SUPPLY = {"wohnen": 3.0, "schlafen": 2.0, "kind": 2.0, "arbeiten": 1.5}
+#: Largest factor of a bedroom: DIN 1946-6 allows 2.0 +- 1.0.
+DIN1946_6_SUPPLY_BEDROOM_MAX = 3.0
+#: n50 of the ventilation concept without a measurement, 1/h: new buildings and existing single-family houses with free
+#: ventilation (DIN 1946-6 as quoted by MAICO, categories B and C).
+DIN1946_6_N50 = {"neubau": 1.5, "bestand": 2.0}
+#: Smallest outside air flow of a bedroom, m^3/h per person (DIN EN 15251 category III as quoted by MAICO).
+BEDROOM_FLOW = 15.0
 #: Guide values for CO2 in indoor air, ppm (Umweltbundesamt, Ad-hoc-AG
 #: Innenraumrichtwerte 2008): below 1000 harmless, 1000 to 2000 elevated,
 #: above 2000 unacceptable.
